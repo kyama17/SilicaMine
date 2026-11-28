@@ -24,7 +24,7 @@ declarations**:
   D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 526 declarations (298 theorems, 23 modules); this
+cycle. The whole artifact has 539 declarations (304 theorems, 24 modules); this
 paper owns six modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 

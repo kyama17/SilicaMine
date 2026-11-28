@@ -39,6 +39,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Approx.SystolicArray": 25,
         "SilicaMine.Approx.MXFP8Systolic": 19,
         "SilicaMine.Approx.SaturatingAccum": 36,
+        "SilicaMine.Approx.MXScale": 6,
     },
     "approx-refinement": {
         "SilicaMine.Core.Circuit": 3,

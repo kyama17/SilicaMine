@@ -292,6 +292,18 @@
       "keywords": ["saturating accumulator", "saturation", "stochastic rounding", "unbiased", "overflow penalty"],
       "expected_theorems": ["satClamp_lipschitz", "satAcc_stall_invariance", "satAcc_no_overflow", "satAcc_error_bound", "satAcc_error_tight", "stochastic_round_unbiased", "stochastic_round_variance_bound", "stochastic_round_sum_unbiased"]
     },
+
+    {
+      "id": "approx_mx_scale",
+      "paper": "mxfp8-accelerator",
+      "vein": "Approx",
+      "name": "E8M0 Block-Scale Policy Cost Analysis",
+      "module": "SilicaMine.Approx.MXScale",
+      "lean_path": "SilicaMine/Approx/MXScale.lean",
+      "rtl_path": null,
+      "keywords": ["MX scale", "E8M0", "block scale selection", "format conversion", "scale policy"],
+      "expected_theorems": ["ceilScale_step_lt_two", "scale_policy_separation"]
+    },
     {
       "id": "core_approx_refinement",
       "paper": "approx-refinement",

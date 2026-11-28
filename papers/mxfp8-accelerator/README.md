@@ -10,8 +10,8 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative -- how far can the output
 drift, for every block length, array size, and cycle count -- rather than
 whether the circuit is functionally equal to a reference.  This paper presents
-a machine-checked error theory for this datapath class in Lean 4, spanning 114
-theorems over 7 modules.  It covers a uniform quantizer with INT4/INT8 bounds,
+a machine-checked error theory for this datapath class in Lean 4, spanning 120
+theorems over 8 modules.  It covers a uniform quantizer with INT4/INT8 bounds,
 a dot-product bound, and a bit-level truncated-operand multiplier bound; a
 total finite surrogate for FP8 E4M3 with a 1/16 binade-relative rounding
 theorem and bit-level sign symmetry; an MXFP8 block theory in which the shared
@@ -23,8 +23,8 @@ whose arbitrary-cycle bound is attained; a composition with contractive
 feedback giving a uniform stepErr/(1-alpha) bound for all t; and a saturating
 accumulator with exact overflow accounting plus unbiased stochastic rounding
 with a 1/4 variance bound.  All results are kernel-checked, free of
-placeholders, and audited by vacuity witnesses and semantic mutants (7/7
-killed across the three relevant tasks).
+placeholders, and audited by vacuity witnesses and semantic mutants (10/10
+killed across the four relevant tasks).
 
 ## Section-to-module map
 
@@ -35,14 +35,14 @@ killed across the three relevant tasks).
 | FP8 and MXFP8 | E4M3 surrogate, E8M0 scales, block dot, outlier coupling | `SilicaMine.Approx.FP8`, `SilicaMine.Approx.MXFP8` | `fp8_neg_real`, `fp8_e4m3_round_error_bound`, `mxBlockDot_eq_factored`, `mx_block_quant_error_bound`, `mx_block_dot_error_bound`, `mx_outlier_scale_coupling` |
 | Systolic datapath | PEs, stalls, three-term decomposition, tight bound, leaky loop | `SilicaMine.Approx.SystolicArray`, `SilicaMine.Approx.MXFP8Systolic` | `pe_stall_invariance`, `systolic_chain_error_decomposition`, `systolic_chain_error_bound`, `systolic_array_error_tight`, `mxfp8_systolic_leaky_approxRefines` |
 | Saturating accumulation | symmetric clamp, overflow penalty, stall-aware bound, stochastic rounding | `SilicaMine.Approx.SaturatingAccum` | `satClamp_overflow_penalty`, `satAcc_no_overflow`, `satAcc_error_bound`, `satAcc_error_tight`, `stochastic_round_unbiased`, `stochastic_round_variance_bound`, `stochastic_round_sum_unbiased` |
-| Evaluation | module counts, RTL correspondence, Gate G4 audit | `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl`, `rtl/*.sv` | 114 theorems / 199 declarations; 7/7 mutants killed |
+| Evaluation | module counts, RTL correspondence, Gate G4 audit | `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl`, `rtl/*.sv` | 120 theorems / 212 declarations; 10/10 mutants killed |
 
-The 7 modules owned by this paper contribute exactly 114 theorems among 199
+The 8 modules owned by this paper contribute exactly 120 theorems among 212
 indexed declarations: `UniformQuant` 10/19, `FP8` 9/18, `MXFP8` 10/18,
-`ApproxMul` 5/9, `SystolicArray` 25/44, `MXFP8Systolic` 19/34, and
-`SaturatingAccum` 36/57.  The whole artifact has 526 declarations (298
-theorems, 194 definitions, 31 structures, 2 abbreviations, 1 inductive) over
-23 modules.
+`ApproxMul` 5/9, `SystolicArray` 25/44, `MXFP8Systolic` 19/34,
+`SaturatingAccum` 36/57, and `MXScale` 6/13.  The whole artifact has 539
+declarations (304 theorems, 201 definitions, 31 structures, 2 abbreviations,
+1 inductive) over 24 modules.
 
 ## Consistency check
 

@@ -74,7 +74,7 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative---how far can the output
 drift, for every block length, array size, and cycle count---rather than whether
 the circuit is functionally equal to a reference.  We present a machine-checked
-error theory for this datapath class in Lean~4, spanning 114 theorems over 7
+error theory for this datapath class in Lean~4, spanning 120 theorems over 8
 modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, and
 a bit-level truncated-operand multiplier bound; (ii) a total finite surrogate
 for FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
@@ -478,6 +478,18 @@ two, so a per-element analysis that keeps the old exponent underestimates every
 step by exactly this factor.  The companion \lean{mxStep\_mono} gives the
 one-sided version: a larger exponent field never decreases any element's step.
 
+The choice of the shared exponent itself is analyzed in
+\file{Approx/MXScale.lean}.  For any E8M0 ceil-scale
+$S\in[\mathit{amax}/448,\,2\,\mathit{amax}/448)$, no element saturates
+(\lean{ceilScale\_no\_saturation}) and the quantization step is strictly
+below twice the ideal real scale at every exponent
+(\lean{ceilScale\_step\_lt\_two}).  A subnormal-grid witness shows that the
+gap is real (\lean{scale\_policy\_separation}), and the factor propagates to
+the scale-dependent part of the block-dot budget
+(\lean{ceilScale\_dot\_budget\_lt\_two}).  This is a cost analysis of the
+E8M0 restriction, not a new rounding theorem: in a normal binade the relative
+error is already scale-independent (Theorem~\ref{thm:elem}).
+
 \section{The Systolic Datapath}
 \label{sec:systolic}
 
@@ -707,14 +719,14 @@ independence hypothesis is explicit in the joint-expectation construction.
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 7 modules of this paper.  Counts are read from
-\file{research/memory/lemma\_index.json}: 114 theorems among 199 declarations.
-The whole artifact has 298 theorems over 23 modules, so this paper covers 38\%
-of the theorem corpus.  Across all 23 modules the index contains 526
-declarations: 298 theorems, 194 definitions, 31 structures, 2 abbreviations, and
+Table~\ref{tab:modules} lists the 8 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 120 theorems among 212 declarations.
+The whole artifact has 304 theorems over 24 modules, so this paper covers 39\%
+of the theorem corpus.  Across all 24 modules the index contains 539
+declarations: 304 theorems, 201 definitions, 31 structures, 2 abbreviations, and
 1 inductive type.  \file{scripts/verify.sh} exits $0$ with zero
 \texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
-registry lists 24 targets, all with an artifact.
+registry lists 25 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -734,8 +746,9 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \texttt{Approx/SystolicArray}  & 25 & 44 \\
 \texttt{Approx/MXFP8Systolic}  & 19 & 34 \\
 \texttt{Approx/SaturatingAccum} & 36 & 57 \\
+\texttt{Approx/MXScale}         &  6 & 13 \\
 \midrule
-\textbf{Total}                 & \textbf{114} & \textbf{199} \\
+\textbf{Total}                 & \textbf{120} & \textbf{212} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -768,7 +781,7 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the three accelerator tasks, as logged in
+\caption{Gate G4 results for the four accelerator tasks, as logged in
 \file{research/logs/proof\_log.jsonl}.  Every listed mutant was killed.}
 \label{tab:audit}
 \scriptsize
@@ -781,13 +794,14 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 \texttt{mxfp8-block-dot}    & 3.88 & 1 & 1 & 3.50 \\
 \texttt{mxfp8-systolic-e2e} & 4.06 & 2 & 2 & 3.87, 3.66 \\
 \texttt{sat-accum-sr}       & 5.76 & 4 & 4 & 4.11, 3.34, 3.50, 4.15 \\
+\texttt{mx-scale-policy}    & 4.68 & 3 & 3 & 4.26, 4.32, 4.09 \\
 \midrule
-\textbf{Total}              & --- & \textbf{7} & \textbf{7} & 3.34--4.15 \\
+\textbf{Total}              & --- & \textbf{10} & \textbf{10} & 3.34--4.32 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two caveats.  Seven mutants over three tasks is a smoke test, not a mutation
+Two caveats.  Ten mutants over four tasks is a smoke test, not a mutation
 score with statistical content.  And the audit runner implements contract lint,
 vacuity, and mutation; the faithfulness audit (reverse translation plus an
 independent judge) is specified by the protocol but not automated, and the axiom
@@ -880,7 +894,7 @@ The paper gives a machine-checked, layer-by-layer error theory for a
 low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
 bounds, and a saturating accumulator with exact overflow accounting and unbiased
-stochastic rounding.  The 114 theorems are reusable: each layer exposes a budget
+stochastic rounding.  The 120 theorems are reusable: each layer exposes a budget
 and the nonnegativity facts the composition rules need, so a new datapath variant
 can be composed from existing pieces.  The next steps are a machine-checked RTL
 co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction

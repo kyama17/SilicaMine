@@ -195,3 +195,22 @@ double-rounding theory, and the spec ambiguity itself is already documented.
 | Separation theorem between MAX_ALIGNED and MAX_POW2 | `verified-novel-candidate` (first machine-checked separation, if confirmed) |
 | Conversion + block-dot composition | `verified-novel-candidate` |
 | MX -> BF16/FP16 range-aware exactness | `verified-novel-candidate` |
+
+## 9. G3 outcome (2026-11-28)
+
+The scoped claim was implemented as `SilicaMine/Approx/MXScale.lean` (the G1
+working name `MXConvert` was dropped: the normal-binade relative error is
+scale-independent, so the new content is the scale-policy analysis, not a total
+quantizer).  The module has 7 definitions and 6 theorems:
+
+- `ceilScale_spec`, `ceilScale_no_saturation`, `ceilScale_step_lt_two`,
+  `subnormalQuantize_error`, `scale_policy_separation`,
+  `ceilScale_dot_budget_lt_two`.
+
+Gate G4: vacuity witness compiles, 3/3 semantic mutants rejected (factor-one
+step, dropped lower rail, reversed separation).  The task contract is at
+`research/tasks/mx-scale-policy/`.
+
+Artifact totals after integration: 304 theorems, 539 declarations, 24 modules,
+25 targets.  Paper 1 carries a short paragraph on the scale-policy result; the
+full treatment is a candidate DAC/ICCAD short paper.

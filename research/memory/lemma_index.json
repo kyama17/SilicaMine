@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-11-28T19:40:08+09:00",
-  "total_entries": 526,
-  "theorem_count": 298,
-  "def_count": 228,
+  "generated_at": "2026-11-28T21:13:33+09:00",
+  "total_entries": 539,
+  "theorem_count": 304,
+  "def_count": 235,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
+    "SilicaMine/Approx/MXScale.lean": "e75ef5d526d5323a",
     "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
@@ -660,6 +661,110 @@
       "file": "SilicaMine/Approx/MXFP8Systolic.lean",
       "line": 661,
       "signature": "theorem mxfp8_systolic_outlier_impact_mono (N k : Nat) (Sa : ℝ) (s_before s_after : BitVec 8) (Ma Mb εa εb εpe : ℝ) (hSa : 0 ≤ Sa) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb)"
+    },
+    {
+      "kind": "def",
+      "name": "fp8Max",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 40,
+      "signature": "def fp8Max : ℝ := 448"
+    },
+    {
+      "kind": "def",
+      "name": "alignedScale",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 43,
+      "signature": "def alignedScale (amax : ℝ) : ℝ := amax / fp8Max"
+    },
+    {
+      "kind": "def",
+      "name": "CeilScale",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 47,
+      "signature": "def CeilScale (amax S : ℝ) : Prop := 0 < S ∧ (∃ e : ℤ, S = (2 : ℝ) ^ e) ∧ alignedScale amax ≤ S ∧ S < 2 * alignedScale amax"
+    },
+    {
+      "kind": "def",
+      "name": "ceilScale",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 52,
+      "signature": "def ceilScale (amax : ℝ) : ℝ := (2 : ℝ) ^ (Int.ceil (Real.logb 2 (alignedScale amax)))"
+    },
+    {
+      "kind": "def",
+      "name": "mxStepR",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 56,
+      "signature": "def mxStepR (S : ℝ) (e : Nat) : ℝ := S * fp8ULP e"
+    },
+    {
+      "kind": "def",
+      "name": "subnormalQuantize",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 59,
+      "signature": "def subnormalQuantize (S x : ℝ) : ℝ := S * (roundToInt (x / (S / 512)) : ℝ) / 512"
+    },
+    {
+      "kind": "def",
+      "name": "mxDotBudget",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 63,
+      "signature": "def mxDotBudget (k : Nat) (Sa Sb Ma Mb ea eb : ℝ) : ℝ := (k : ℝ) * Sa * Sb * (ea * Mb + Ma * eb + ea * eb)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ceilScale_spec",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 74,
+      "signature": "theorem ceilScale_spec {amax : ℝ} (hamax : 0 < amax) : CeilScale amax (ceilScale amax) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ceilScale_no_saturation",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 109,
+      "signature": "theorem ceilScale_no_saturation {k : Nat} (x : Fin k → ℝ) {amax S : ℝ} (hamax : ∀ i, |x i| ≤ amax) (hS : CeilScale amax S) : ∀ i, |x i / S| ≤ fp8Max := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ceilScale_step_lt_two",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 137,
+      "signature": "theorem ceilScale_step_lt_two {amax S : ℝ} (hS : CeilScale amax S) (e : Nat) : mxStepR S e < 2 * mxStepR (alignedScale amax) e := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "subnormalQuantize_error",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 157,
+      "signature": "theorem subnormalQuantize_error (S x : ℝ) (hS : 0 < S) : |subnormalQuantize S x - x| ≤ S / 1024 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "scale_policy_separation",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 180,
+      "signature": "theorem scale_policy_separation : ∃ (Sstar S x : ℝ), 0 < Sstar ∧ Sstar = alignedScale 1 ∧ CeilScale 1 S ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "ceilScale_dot_budget_lt_two",
+      "module": "SilicaMine.Approx.MXScale",
+      "file": "SilicaMine/Approx/MXScale.lean",
+      "line": 207,
+      "signature": "theorem ceilScale_dot_budget_lt_two {amax Sa Sb Ma Mb ea eb : ℝ} {k : Nat} (hS : CeilScale amax Sa) (hk : 0 < k) (hSb : 0 < Sb) (hfac : 0 < ea * Mb + Ma * eb + ea * eb) :"
     },
     {
       "kind": "def",

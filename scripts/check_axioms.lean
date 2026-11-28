@@ -63,6 +63,11 @@ import SilicaMine
 #print axioms SilicaMine.Approx.approxMul_toNat
 #print axioms SilicaMine.Approx.approxMul_error_bound
 
+-- MX E8M0 block-scale policy
+#print axioms SilicaMine.Approx.ceilScale_step_lt_two
+#print axioms SilicaMine.Approx.scale_policy_separation
+#print axioms SilicaMine.Approx.ceilScale_dot_budget_lt_two
+
 -- MXFP8 block-scale error theory
 #print axioms SilicaMine.Approx.e8m0ToReal_pos
 #print axioms SilicaMine.Approx.e8m0ToReal_mul
