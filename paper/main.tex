@@ -342,13 +342,12 @@ output at cycle $t$; \lean{SeqCircuit} is this record, and \lean{run\_succ} and
 \label{def:approxrefines}
 For observation maps $\mathit{obs}_C:O_1\to\R$ and
 $\mathit{obs}_D:O_2\to\R$ and a budget $\eps\in\R$,
-\[
-\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ \eps\ C\ D
-\;\triangleq\;
-\forall\,\mathit{inp}\ t,\;
-\bigl|\mathit{obs}_C(C.\mathit{eval}\ \mathit{inp}\ t)
-     -\mathit{obs}_D(D.\mathit{eval}\ \mathit{inp}\ t)\bigr|\le\eps .
-\]
+\begin{align*}
+&\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ \eps\ C\ D \\
+&\quad \triangleq\; \forall\,\mathit{inp}\ t,\;
+\bigl|\mathit{obs}_C(C.\mathit{eval}\ \mathit{inp}\ t) \\
+&\qquad\qquad\qquad -\mathit{obs}_D(D.\mathit{eval}\ \mathit{inp}\ t)\bigr|\le\eps .
+\end{align*}
 \end{definition}
 
 \begin{lstlisting}[caption={The relation, with \texttt{Real} for $\R$ and
@@ -390,21 +389,23 @@ second.  An upstream error can only be amplified by the downstream stage, so
 the rule is parameterized by a gain:
 \begin{equation}
 \label{eq:lipschitz}
-\mathsf{LipschitzMap}\ S\ \mathit{obs}_M\ \mathit{obs}_O\ L
-\;\triangleq\;
-0\le L \;\wedge\; \forall u\,v\,t,\;
-\bigl|\mathit{obs}_O(S.\mathit{eval}\ u\ t)-\mathit{obs}_O(S.\mathit{eval}\ v\ t)\bigr|
-\le L\,\bigl|\mathit{obs}_M(u\,t)-\mathit{obs}_M(v\,t)\bigr| .
+\begin{aligned}
+&\mathsf{LipschitzMap}\ S\ \mathit{obs}_M\ \mathit{obs}_O\ L
+  \;\triangleq\; 0\le L \;\wedge\; \forall u\,v\,t, \\
+&\quad \bigl|\mathit{obs}_O(S.\mathit{eval}\ u\ t)
+  -\mathit{obs}_O(S.\mathit{eval}\ v\ t)\bigr| \\
+&\qquad \le L\,\bigl|\mathit{obs}_M(u\,t)-\mathit{obs}_M(v\,t)\bigr| .
+\end{aligned}
 \end{equation}
 \begin{theorem}[Serial composition]
 \label{thm:seq}
 Let $C_1,C_2$ be $\eps_1$- and $\eps_2$-close to $S_1,S_2$ on their
 respective interfaces, and suppose the downstream specification $S_2$ is
 $L$-Lipschitz in the sense of \eqref{eq:lipschitz}.  Then
-\[
-\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ (L\eps_1+\eps_2)\
-(C_1\!\seq C_2)\ (S_1\!\seq S_2).
-\]
+\begin{align*}
+&\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ (L\eps_1+\eps_2) \\
+&\qquad\qquad (C_1\!\seq C_2)\ (S_1\!\seq S_2).
+\end{align*}
 \end{theorem}
 The proof (mechanized as \lean{approxRefines\_seq\_lipschitz}) inserts the
 specification's intermediate output between the two observed values and
@@ -429,10 +430,12 @@ The second pattern is the leaky feedback loop
 $s_{t+1}=\alpha s_t+x_t$ with $0\le\alpha<1$.  Here the error contracts:
 \begin{equation}
 \label{eq:geometric}
+\begin{aligned}
 \bigl|s^{a}_{t}-s^{b}_{t}\bigr|
-\;\le\;\eps\,\frac{1-\alpha^{t}}{1-\alpha},
-\qquad\text{hence}\qquad
-\sup_{t}\bigl|s^{a}_{t}-s^{b}_{t}\bigr|\;\le\;\frac{\eps}{1-\alpha}.
+  &\;\le\;\eps\,\frac{1-\alpha^{t}}{1-\alpha}, \\
+\sup_{t}\bigl|s^{a}_{t}-s^{b}_{t}\bigr|
+  &\;\le\;\frac{\eps}{1-\alpha}.
+\end{aligned}
 \end{equation}
 The geometric form is \lean{leakyFeedback\_run\_geometric}, proved by
 induction on $t$ with the algebraic identity
@@ -486,11 +489,11 @@ The first theorem is that the shared scales factor out \emph{exactly}:
 \begin{theorem}[Exact block factoring]
 \label{thm:factored}
 For all $k$ and all $a,b:\mathsf{MXBlock}\ k$,
-\[
+\begin{align*}
 \mathsf{mxBlockDot}\ a\ b
-= S_a\,S_b\sum_{i<k}\mathsf{fp8ToReal}(a_i)\,\mathsf{fp8ToReal}(b_i)
-= \mathsf{mxFactoredDot}\ a\ b .
-\]
+  &= S_a\,S_b\sum_{i<k}\mathsf{fp8ToReal}(a_i)\,\mathsf{fp8ToReal}(b_i) \\
+  &= \mathsf{mxFactoredDot}\ a\ b .
+\end{align*}
 \end{theorem}
 The proof is \lean{mxBlockDot\_eq\_factored}: unfold, rewrite
 $\sum_i (S_a x_i)(S_b y_i)=S_aS_b\sum_i x_iy_i$ with
@@ -509,9 +512,10 @@ homogeneous, and the scale cancels:
 Let $1\le e\le14$, $x\in\R$, and suppose
 $S\,\mathsf{fp8Scale}\ e\le x\le S\,(2\,\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e)$.
 With $m=\mathsf{roundToInt}\bigl((x/S-\mathsf{fp8Scale}\ e)/\mathsf{fp8ULP}\ e\bigr)$,
-\[
-\bigl|S\cdot\mathsf{fp8ToReal}(\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat}))-x\bigr|\le x/16 .
-\]
+\begin{align*}
+&\bigl|S\cdot\mathsf{fp8ToReal}(\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat})) - x\bigr| \\
+&\qquad \le x/16 .
+\end{align*}
 \end{theorem}
 This is \lean{mx\_block\_quant\_error\_bound}, derived from the unscaled
 \lean{fp8\_e4m3\_round\_error\_bound} by dividing by $S$ and multiplying back;
@@ -527,10 +531,10 @@ $|\mathsf{mxElemToReal}\ a\ i-u_i|\le S_a\eps_a$, and
 $|\mathsf{mxElemToReal}\ b\ i-v_i|\le S_b\eps_b$ for all $i<k$, and suppose
 the four products $S_aM_a$, $S_bM_b$, $S_a\eps_a$, $S_b\eps_b$ are
 nonnegative (as they are in every admissible block).  Then
-\[
-\Bigl|\mathsf{mxBlockDot}\ a\ b-\sum_{i<k}u_iv_i\Bigr|
-\le k\,S_aS_b\,(\eps_aM_b+M_a\eps_b+\eps_a\eps_b).
-\]
+\begin{align*}
+&\Bigl|\mathsf{mxBlockDot}\ a\ b-\sum_{i<k}u_iv_i\Bigr| \\
+&\qquad \le k\,S_aS_b\,(\eps_aM_b+M_a\eps_b+\eps_a\eps_b).
+\end{align*}
 \end{theorem}
 Theorem~\ref{thm:blockdot} is \lean{mx\_block\_dot\_error\_bound}.  The
 tiled version \lean{mx\_multi\_block\_dot\_error\_bound} sums the same
@@ -546,13 +550,14 @@ $\mathsf{mxStep}\ s\ e=S\,\mathsf{fp8ULP}\ e$.  Then
 \begin{theorem}[Outlier scale coupling]
 \label{thm:outlier}
 For all $s_{\text{before}},s_{\text{after}}:\mathsf{BitVec}\ 8$ and $e$,
-\[
+\begin{align*}
 \mathsf{mxStep}\ s_{\text{after}}\ e
-=\frac{\mathsf{e8m0ToReal}\ s_{\text{after}}}
-       {\mathsf{e8m0ToReal}\ s_{\text{before}}}\,
- \mathsf{mxStep}\ s_{\text{before}}\ e
-=2^{\,s_{\text{after}}-s_{\text{before}}}\,\mathsf{mxStep}\ s_{\text{before}}\ e .
-\]
+  &=\frac{\mathsf{e8m0ToReal}\ s_{\text{after}}}
+         {\mathsf{e8m0ToReal}\ s_{\text{before}}}\,
+   \mathsf{mxStep}\ s_{\text{before}}\ e \\
+  &=2^{\,s_{\text{after}}-s_{\text{before}}}\,
+    \mathsf{mxStep}\ s_{\text{before}}\ e .
+\end{align*}
 \end{theorem}
 This is \lean{mx\_outlier\_scale\_coupling} together with its exponent form
 \lean{mx\_outlier\_scale\_coupling\_exp}.  Operationally: if one outlier
@@ -582,15 +587,15 @@ bounded but \emph{decomposed}:
 Write $\mathit{err}$ for
 $(\mathit{approxChain}).\mathit{eval}-(\mathit{exactChain}).\mathit{eval}$.
 For every $N$, $t$, and input stream,
-\[
+\begin{align*}
 \mathit{err}
-=\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
-  (q_{s_x}(x_k)-x_k)\,q_{s_w}(w_j)}_{\text{input quantization}}
-+\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
-  x_k\,(q_{s_w}(w_j)-w_j)}_{\text{weight quantization}}
-+\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
-  \mathsf{peLocalError}(\dots)}_{\text{PE arithmetic}} .
-\]
+  &= \underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+       (q_{s_x}(x_k)-x_k)\,q_{s_w}(w_j)}_{\text{input quantization}} \\
+  &\quad + \underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+       x_k\,(q_{s_w}(w_j)-w_j)}_{\text{weight quantization}} \\
+  &\quad + \underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+       \mathsf{peLocalError}(\dots)}_{\text{PE arithmetic}} .
+\end{align*}
 \end{theorem}
 This is \lean{systolic\_chain\_error\_decomposition}.  Applying the uniform
 quantization bound $|q_s(x)-x|\le s/2$ to each term, and counting only firing
@@ -600,11 +605,11 @@ beats, gives the headline bound:
 If $0<s_x$, $0<s_w$, $0\le\eps$, $0\le M_x$, $0\le M_w$, $|x_k|\le M_x$,
 $|q_{s_w}(w_j)|\le M_w$, and the local MAC error is at most $\eps$, then for
 every $N$ and every $t$,
-\[
-\bigl|\mathit{approxChain}(t)-\mathit{exactChain}(t)\bigr|
-\le \mathit{fires}(t)\cdot N\cdot
+\begin{align*}
+&\bigl|\mathit{approxChain}(t)-\mathit{exactChain}(t)\bigr| \\
+&\qquad \le \mathit{fires}(t)\cdot N\cdot
 \Bigl(\frac{s_x}{2}M_w+M_x\frac{s_w}{2}+\eps\Bigr).
-\]
+\end{align*}
 \end{theorem}
 Theorem~\ref{thm:systolic-bound} is \lean{systolic\_chain\_error\_bound}.
 Because the right-hand side counts \emph{firing} beats rather than cycles,
@@ -624,23 +629,24 @@ The three developments are then composed.  An MXFP8 beat carries an
 admissible activation block (shared exponent bounded by $S_a$, true entries by
 $S_aM_a$, quantization error by $S_a\eps_a$); each PE owns an admissible
 weight block with its own $S_b,M_b,\eps_b$.  Define
-\[
-\mathsf{peStepErr}=k\,S_aS_b(\eps_aM_b+M_a\eps_b+\eps_a\eps_b)+\eps_{pe},
-\qquad
-\mathsf{stepErr}=N\cdot\mathsf{peStepErr}.
-\]
+\begin{align*}
+\mathsf{peStepErr} &= k\,S_aS_b(\eps_aM_b+M_a\eps_b+\eps_a\eps_b)+\eps_{pe}, \\
+\mathsf{stepErr} &= N\cdot\mathsf{peStepErr}.
+\end{align*}
 The chain-level theorem is:
 \begin{theorem}[Unbounded-cycle MXFP8 systolic refinement]
 \label{thm:mxfp8-leaky}
 For admissible activation and weight blocks, a local MAC error bounded by
 $\eps_{pe}$, and $0\le\alpha<1$, the approximate MXFP8 stage wired into the
 leaky loop satisfies
-\[
-\mathsf{ApproxRefines}\ \mathrm{id}\ \mathrm{id}\
-\Bigl(\frac{\mathsf{stepErr}}{1-\alpha}\Bigr)
-\bigl(\mathit{approxMXStage}\seq\mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr)
-\bigl(\mathit{exactMXStage}\seq\mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr).
-\]
+\begin{align*}
+&\mathsf{ApproxRefines}\ \mathrm{id}\ \mathrm{id}\
+  \Bigl(\frac{\mathsf{stepErr}}{1-\alpha}\Bigr) \\
+&\quad \bigl(\mathit{approxMXStage}\seq
+  \mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr) \\
+&\quad \bigl(\mathit{exactMXStage}\seq
+  \mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr).
+\end{align*}
 \end{theorem}
 The proof of \lean{mxfp8\_systolic\_leaky\_approxRefines} is short precisely
 because the layering is right: \lean{mxfp8\_beat\_dot\_error} is
