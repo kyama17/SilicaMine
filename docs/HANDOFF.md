@@ -53,6 +53,7 @@
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位は C01（飽和分散リダクションツリー）、C07（MXFP8↔BF16/FP16 変換誤差）、C12（レイテンシ／スループット付き定量 refinement）。
+- **C01 G0（2026-11-28）**: 飽和加算の非結合性は FPT 2005 が既存。加法的 penalty 界は三角不等式なので主結果にせず、「最終 clamp が全木の中で最適」「exact sum が範囲内でも分散飽和が strict に悪化」に再スコープ。レポート: `research/tasks/sat-tree/G0_novelty.md`。
 - **C07 G0（2026-11-28）**: 二重丸めの一般定理は Lean 4 で形式化済み（arXiv 2610.09005）と判明。C07 は「スケール選択ポリシーごとの誤差界＋ポリシー分離定理＋block-dot 合成」に再スコープし、G3 まで完了。実装は `SilicaMine/Approx/MXScale.lean`（6 定理）と `MXScaleGap.lean`（4 定理、step bound ≠ error bound の非有界族）。Web 追補で `mx-conformance` の Gap C（scale selection 未規定、0.0000 vs 0.1892）を確認。G0 レポート: `research/tasks/mx-format-convert/G0_novelty.md`、契約: `research/tasks/mx-scale-policy/`。
 
 ### 鉱脈別の検証済みモジュール一覧

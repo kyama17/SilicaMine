@@ -13,7 +13,8 @@
 
 ## 1. エグゼクティブサマリ（上位 3 件）
 
-**1位 C01 — 飽和分散型リダクションツリーの誤差代数**（`SilicaMine/Approx/ReductionTree.lean`）
+**1位 C01 — 飽和分散型リダクションツリーの誤差代数**（`SilicaMine/Approx/SatTree.lean`）
+（2026-11-28 G0 で再スコープ済み。`research/tasks/sat-tree/G0_novelty.md`）
 現行の誤差保証は「1 本の chain（systolic）」と「1 個のアキュムレータ（sat accum）」に閉じており、
 実際の MXFP8 MAC が使う **多段リダクションツリー（部分和を各段で飽和・再スケールする）** は未証明である。
 既存の `systolic_chain_error_decomposition` / `satClamp_lipschitz` / `mx_multi_block_dot_error_bound` を
@@ -80,6 +81,13 @@ new Lean: S = 〜1 週、M = 2〜4 週、L = 1〜2 か月以上。novelty は §
 「最終出力の誤差」を上回ることを示す順序補題が要る。
 **kill criterion**: 分解定理が「中間段で飽和しない」仮定を要求し、実質 no-overflow の場合しか覆えないなら、
 「分散飽和」の主張は空虚。その時点で C01 を捨て、飽和なし木（C01' として小さい）に縮退させる。
+
+**G0 結果（2026-11-28）**: `research/tasks/sat-tree/G0_novelty.md`。
+FPT 2005 が飽和加算の非結合性と prefix-tree 化を既に扱い、ICCAD 2022 と低ビットアキュムレータ研究が
+経験的評価を与えている。加法的 penalty 界は三角不等式なので主結果にしない。
+代わりに **「最後に一度だけ飽和するのが最適」**（任意の木の誤差 ≥ 最終 clamp の誤差）と、
+**exact sum が範囲内でも分散飽和が厳密に悪化する witness** を主結果にする。
+
 
 ### C02 NaN/Inf を扱う FP8 意味論
 **新規性**: 現行 `FP8.lean` は 256 パターン全てに有限値を割り当てる surrogate で、NaN を有限値に潰している。
@@ -264,7 +272,7 @@ faithfulness score を比較する（Lean 定理ではなく統計）。
 
 | id | label | 根拠（確認できた範囲） |
 |---|---|---|
-| C01 | `verified-novel-candidate` | arXiv 全フィールド検索 "reduction tree accumulation error bound" は 1 件のみ（無関係な agent 論文）。Crossref では浮動小数点総和の誤差解析（1970 年代〜2025）が出るが、**飽和＋段数の機械検証**は無し。総和誤差解析自体は古典なので、主張は「Lean 4 での機械検証」に限定する。 |
+| C01 | `reformalization`（全体）/ `verified-novel-candidate`（final-clamp 最適性と strict separation） | G0 で FPT 2005（非結合性・prefix tree）、CAV 2025（FP accumulation networks）、arXiv 2607.18758（reduction tree MSE）を確認。飽和木の形式的な最適性・分離定理は見つからない。加法的 penalty 界は三角不等式なので主張しない。 |
 | C02 | `reformalization` | `[ITP:R6]` FloatLib、`[LLM:P35]`、`[LLM:P36]` FLoPS が意味論を保有。SilicaMine 側の差分は橋渡し定理のみ。 |
 | C03 | `engineering` | AXI4 の性質は SVA VIP `[ITP:P14][ITP:R20]` で既知。Lean 4 定理ライブラリとしての空白が価値。 |
 | C04 | `prior-art-unchecked` | NoC/fabric の deadlock freedom は古典的に研究が厚いが、今回のクエリは 429 で確認できず。**新規性を主張しない**。 |
