@@ -1,0 +1,175 @@
+% =====================================================================
+% SilicaMine --- references for papers/approx-refinement
+%
+% Subset of the verified project bibliography (paper/references.bib).
+% Every entry was checked against the live-API surveys in docs/ on
+% 2026-11-28; see those files for provenance.
+% =====================================================================
+
+@article{boving2025bvdecide,
+  author  = {B{\"o}ving, Henrik and Bhat, Siddharth and Cicolini, Luisa and
+             Keizer, Alex C. and Frenot, L{\'e}on and Mohamed, Abdalrhman and
+             Stefanesco, L{\'e}o and Khan, Harun and Clune, Joshua and
+             Barrett, Clark and Grosser, Tobias},
+  title   = {Interactive Bitvector Reasoning using Verified Bit-Blasting},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {9},
+  number  = {OOPSLA2},
+  pages   = {3259--3285},
+  year    = {2025},
+  doi     = {10.1145/3763167}
+}
+
+@inproceedings{bhat2024peephole,
+  author    = {Bhat, Siddharth and Keizer, Alex and Hughes, Chris and
+               Goens, Andr{\'e}s and Grosser, Tobias},
+  title     = {Verifying Peephole Rewriting In {SSA} Compiler {IRs}},
+  booktitle = {15th International Conference on Interactive Theorem Proving (ITP 2024)},
+  series    = {LIPIcs},
+  volume    = {309},
+  pages     = {9:1--9:20},
+  year      = {2024},
+  doi       = {10.4230/LIPIcs.ITP.2024.9},
+  eprint    = {2407.03685},
+  archivePrefix = {arXiv}
+}
+
+@article{choi2017kami,
+  author  = {Choi, Joonwon and Vijayaraghavan, Muralidaran and
+             Sherman, Benjamin and Chlipala, Adam J. and {Arvind}},
+  title   = {Kami: a platform for high-level parametric hardware specification
+             and its modular verification},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {1},
+  number  = {ICFP},
+  year    = {2017},
+  doi     = {10.1145/3110268}
+}
+
+@inproceedings{bourgeat2020koika,
+  author    = {Bourgeat, Thomas and Pit-Claudel, Cl{\'e}ment and
+               Chlipala, Adam J. and {Arvind}},
+  title     = {The essence of {Bluespec}: a core language for rule-based
+               hardware design},
+  booktitle = {Proceedings of the 41st ACM SIGPLAN Conference on Programming
+               Language Design and Implementation (PLDI)},
+  year      = {2020},
+  doi       = {10.1145/3385412.3385965}
+}
+
+@inproceedings{boldo2011flocq,
+  author    = {Boldo, Sylvie and Melquiond, Guillaume},
+  title     = {Flocq: A Unified Library for Proving Floating-Point Algorithms
+               in {Coq}},
+  booktitle = {2011 IEEE Symposium on Computer Arithmetic (ARITH)},
+  year      = {2011},
+  doi       = {10.1109/ARITH.2011.40}
+}
+
+@article{daumas2010gappa,
+  author  = {Daumas, Marc and Melquiond, Guillaume},
+  title   = {Certification of bounds on expressions involving rounded operators},
+  journal = {ACM Transactions on Mathematical Software},
+  year    = {2010},
+  doi     = {10.1145/1644001.1644003}
+}
+
+@article{solovyev2018fptaylor,
+  author  = {Solovyev, Alexey and Baranowski, Marek S. and Briggs, Ian and
+             Jacobsen, Charles and Rakamari{\'c}, Zvonimir and others},
+  title   = {Rigorous Estimation of Floating-Point Round-Off Errors with
+             Symbolic {Taylor} Expansions},
+  journal = {ACM Transactions on Programming Languages and Systems},
+  year    = {2018},
+  doi     = {10.1145/3230733}
+}
+
+% ---------------------------------------------------------------------
+% Low-precision formats and approximate-hardware verification
+% ---------------------------------------------------------------------
+
+@book{russinoff2022book,
+  author    = {Russinoff, David M.},
+  title     = {Formal Verification of Floating-Point Hardware Design:
+               A Mathematical Approach},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-030-87181-9}
+}
+
+@incollection{russinoff2000athlon,
+  author    = {Russinoff, David M.},
+  title     = {A Case Study in Formal Verification of Register-Transfer Logic
+               with {ACL2}: The Floating Point Adder of the {AMD} {Athlon}
+               Processor},
+  booktitle = {Lecture Notes in Computer Science},
+  year      = {2000},
+  doi       = {10.1007/3-540-40922-x_3}
+}
+
+@article{ahmadipour2025fvlidac,
+  author  = {Ahmadi-Pour, Sallar and Parvin, Sajjad and Jha, Chandan Kumar and
+             Drechsler, Rolf},
+  title   = {{FV-LIDAC}: Formally Verified Library of Input Data Aware
+             Approximate Arithmetic Circuits},
+  journal = {ACM Transactions on Design Automation of Electronic Systems},
+  year    = {2025},
+  doi     = {10.1145/3744710}
+}
+
+@article{jha2024cecapprox,
+  author  = {Jha, Chandan Kumar and Hassan, Muhammad and Drechsler, Rolf},
+  title   = {{cecApprox}: Enabling Automated Combinational Equivalence Checking
+             for Approximate Circuits},
+  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
+  year    = {2024},
+  doi     = {10.1109/TCSI.2024.3388256}
+}
+
+@article{jha2024cav,
+  author  = {Jha, Chandan Kumar and Qayyum, Khushboo and Hassan, Muhammad and
+             Drechsler, Rolf},
+  title   = {Correct and Verify---{CAV}: Exploiting Binary Decision Diagrams to
+             Enable Formal Verification of Approximate Adders With Correct
+             Carry Bits},
+  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
+  year    = {2024},
+  doi     = {10.1109/TCSI.2024.3509013}
+}
+
+% ---------------------------------------------------------------------
+% LLM-driven hardware formalization
+% ---------------------------------------------------------------------
+
+@article{yang2026circuitprover,
+  author  = {Yang, Ziyi and Fang, Wenji and Chen, Chen and Xie, Zhiyao and
+             Zhang, Hongce},
+  title   = {{CircuitProver}: Agentic {Lean} 4 Theorem Proving with Reusable
+             Circuit Proof Library for Hardware Verification},
+  journal = {arXiv preprint arXiv:2607.27259},
+  year    = {2026}
+}
+
+@article{lyu2026rtl2lean,
+  author  = {Lyu, Hongqin and Dong, Junxing and Wang, Yonghao and Chao, Zhiteng
+             and Wang, Tiancheng and Li, Huawei},
+  title   = {{Rtl2lean}: Automated {RTL}-to-{Lean} Translation with
+             Hierarchical Theorem Generation and Lemma Reuse},
+  journal = {arXiv preprint arXiv:2607.16855},
+  year    = {2026}
+}
+
+@article{george2026floatlib,
+  author  = {George, Robert Joseph and Adkisson, Will and Anandkumar, Anima},
+  title   = {{FloatLib}: Verified Floating-Point Arithmetic in {Lean}},
+  journal = {arXiv preprint arXiv:2609.19352},
+  year    = {2026}
+}
+
+@misc{silicamine2026artifact,
+  author       = {{SilicaMine Project}},
+  title        = {{SilicaMine}: {Lean}~4 Hardware Verification Artifact},
+  howpublished = {\url{https://github.com/kyama17/SilicaMine}},
+  year         = {{2026}},
+  note         = {MIT license; commit referenced in the paper}
+}

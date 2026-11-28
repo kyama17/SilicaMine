@@ -1,16 +1,63 @@
-name: Build SilicaMine Paper PDF
+name: Build SilicaMine Paper PDFs
 
 on:
   push:
     branches: [ main ]
     paths:
+      - 'papers/**'
+      - 'paper/**'
+      - '.github/workflows/paper.yml'
+  pull_request:
+    paths:
+      - 'papers/**'
       - 'paper/**'
       - '.github/workflows/paper.yml'
   workflow_dispatch:
 
 jobs:
-  build_pdf:
+  build_papers:
+    name: Build ${{ matrix.paper }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - paper: mxfp8-accelerator
+            artifact: paper-mxfp8-accelerator
+          - paper: approx-refinement
+            artifact: paper-approx-refinement
+          - paper: protocol-library
+            artifact: paper-protocol-library
+          - paper: agent-audit
+            artifact: paper-agent-audit
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Consistency check (citations, refs, Lean names, counts)
+        run: python3 papers/check_papers.py ${{ matrix.paper }}
+
+      - name: Compile LaTeX paper
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: papers/${{ matrix.paper }}
+          root_file: main.tex
+          args: -pdf -interaction=nonstopmode -file-line-error
+
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: papers/${{ matrix.paper }}/main.pdf
+          if-no-files-found: error
+
+  # The unified draft under paper/ is kept as an archive of the pre-split
+  # manuscript.  It is built separately so that a breakage in the archive
+  # does not block the four focused papers.
+  build_legacy_paper:
+    name: Build legacy unified draft (archive)
+    runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,5 +72,6 @@ jobs:
       - name: Upload compiled PDF
         uses: actions/upload-artifact@v4
         with:
-          name: silicamine-paper-pdf
+          name: silicamine-legacy-unified-paper
           path: paper/main.pdf
+          if-no-files-found: warn

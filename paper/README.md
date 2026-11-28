@@ -1,4 +1,11 @@
-# SilicaMine paper (IEEE conference draft)
+# SilicaMine paper (archived unified draft)
+
+> **Status:** this is the pre-split unified manuscript, kept as an archive.
+> The submission candidates live in [`../papers/`](../papers/), split by
+> theme (accelerator error theory, refinement calculus, protocol library,
+> agent audit).  The counts in this draft (225 theorems, 22 targets) predate
+> the final integration; the four focused papers carry the current numbers
+> (285 theorems, 23 targets).
 
 `main.tex` is an `IEEEtran` two-column conference paper:
 

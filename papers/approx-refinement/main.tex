@@ -1,0 +1,1117 @@
+% =====================================================================
+% SilicaMine companion paper --- compositional approximate refinement
+%
+% Build:  make          (latexmk: pdflatex + bibtex + reruns)
+%         or: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\seqc}{\mathbin{\mathsf{seq}}}
+\newcommand{\parc}{\mathbin{\mathsf{par}}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{A Compositional Approximate-Refinement Calculus for Parameterized
+Hardware, with a Fixed-Width/Width-Generic Verification Bridge}
+
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+
+\maketitle
+
+\begin{abstract}
+Approximate hardware is designed to be wrong.  Truncated multipliers,
+reduced-precision datapaths, and deliberately inexact accumulation stages are
+correct only up to a numeric budget, and the budget must hold for every
+operand width and every cycle count the design may encounter.  We present a
+compositional calculus of \emph{approximate refinement} for synchronous
+sequential circuits in Lean~4: a circuit refines another with budget $\eps$
+when their real-valued observations differ by at most $\eps$ on every input
+stream and at every cycle.  The relation is reflexive, symmetric, monotone, and
+transitive with additive budgets, and it is equipped with proved rules for
+parallel composition (pointwise maximum and sum), serial composition with a
+Lipschitz gain, linear accumulation, and contractive feedback with the uniform
+bound $\eps/(1-\alpha)$ for $0\le\alpha<1$.  We instantiate the calculus on a
+bit-level truncated multiplier and then describe a hybrid verification bridge:
+width-generic structural induction supplies the specification of record, while
+Lean~4's verified bit-blasting tactic \texttt{bv\_decide} discharges
+independent fixed-width leaves.  The paper's 8 modules contain 80 theorems
+among 106 indexed declarations; the bridge contributes 20 of them in a
+four-layer dependency structure with explicit induction/SAT regression pairs.
+A reproducible benchmark shows that isolated \texttt{bv\_decide} proof cost
+grows $7.98\times$ from $W{=}4$ to $W{=}64$, whereas one inductive proof covers
+every width, and an adversarial audit kills both mutation-tested bridge bugs.
+\end{abstract}
+
+\begin{IEEEkeywords}
+formal verification, Lean~4, approximate computing, refinement, hardware,
+bit-blasting, interactive theorem proving
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+An approximate datapath is not a buggy exact datapath; it is a design whose
+contract is a number.  A truncated multiplier discards the low $K$ bits of each
+operand before multiplying, on purpose.  A leaky accumulation loop trades steady-state accuracy for
+a bounded state.  In each case the engineering question is quantitative and
+doubly universal: how far can the observed output drift, for \emph{every}
+operand width the generator may elaborate, and after \emph{any} number of
+cycles the interface may run?
+
+Existing verification technology answers narrower questions.  Bit-blasting
+into SAT or BDDs, as in combinational equivalence checking for approximate
+circuits~\cite{jha2024cecapprox,jha2024cav} and in verified libraries of
+approximate arithmetic~\cite{ahmadipour2025fvlidac}, establishes a property at
+one concrete width.  Bounded model checking establishes it up to a bound.
+Interactive developments such as Kami~\cite{choi2017kami} and
+K\^oika~\cite{bourgeat2020koika} support parametric hardware and unbounded
+time, but they target functional correctness, and their refinement relation is
+equality of behaviours rather than a numeric error index.  On the numeric side,
+Flocq~\cite{boldo2011flocq}, Gappa~\cite{daumas2010gappa},
+FPTaylor~\cite{solovyev2018fptaylor}, and the ACL2/Russinoff
+line~\cite{russinoff2000athlon,russinoff2022book} give deep guarantees about
+rounding, but for straight-line expressions or a fixed RTL block.
+
+The gap is compositional.  A real accelerator is assembled from stages, and the
+error of the assembly is not the error of any single stage: an upstream
+approximation is amplified by whatever consumes it, an accumulator converts a
+per-cycle error into linear-in-time drift, and feedback either diverges or
+contracts.  A method that can only bound a leaf forces the engineer to
+re-derive the end-to-end budget by hand for every configuration.
+
+This paper closes that gap for a small, deterministic circuit model.  The
+organizing idea is to replace equality refinement by an \emph{error-indexed}
+relation: an implementation circuit approximately refines a specification
+circuit with budget $\eps$ when their real-valued observations differ by at
+most $\eps$ at every cycle and on every input stream.  This single definition
+supports a calculus whose rules are the ones hardware engineers actually use,
+and each rule is a theorem about the relation, not a tactic or a heuristic.
+The calculus is the centrepiece; the fixed-width bridge of \S\ref{sec:bridge}
+is the second half, because a calculus is only usable if its leaves can be
+discharged by something other than hand.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+We make four contributions and state what each does not claim.
+\begin{enumerate}
+\item \textbf{A compositional approximate-refinement calculus}
+(\S\ref{sec:model}--\S\ref{sec:feedback}).  Over a generic synchronous circuit
+type \lean{SeqCircuit} we define $\mathsf{ApproxRefines}$ and prove
+reflexivity, symmetry, monotonicity, and transitivity with additive budgets
+(\lean{approxRefines\_refl}, \lean{approxRefines\_symm},
+\lean{approxRefines\_mono}, \lean{approxRefines\_trans}); a parallel rule for
+a pointwise maximum observer ($\max\{\eps_1,\eps_2\}$,
+\lean{approxRefines\_par\_max}) and for a sum observer ($\eps_1+\eps_2$,
+\lean{approxRefines\_par\_add}); a serial rule with a Lipschitz gain
+($L\eps_1+\eps_2$, \lean{approxRefines\_seq\_lipschitz}); an accumulator rule
+linear in the cycle count ($t\eps$, \lean{approxRefines\_accum\_linear}); and a
+contractive-feedback rule with the uniform bound $\eps/(1-\alpha)$ for
+$0\le\alpha<1$ (\lean{approxRefines\_feedback\_contraction}).  The underlying
+inequalities are standard analysis; the contribution is their mechanized
+composition over time with explicit side conditions.  We do not claim new
+mathematics.
+\item \textbf{Circuit constructors and a worked instance}
+(\S\ref{sec:constructors}).  We define parallel, serial, and output-mapping
+constructors (\lean{par}, \lean{seq}, \lean{mapOut}) with their run/eval
+equations, an accumulator (\lean{accumCircuit}), and a leaky feedback stage
+(\lean{leakyFeedbackCircuit}).  The bit-level truncated multiplier of
+\file{Approx/ApproxMul.lean} is packaged as a registered circuit and proved to
+refine exact multiplication at every cycle with a uniform real budget
+(\lean{truncMul\_approxRefines}).  That instance is proved directly from the
+bit-level error lemma rather than by composing the rules, because it is one
+combinational block; it validates the relation against a real datapath, not the
+composition machinery.
+\item \textbf{A hybrid fixed-width/width-generic bridge}
+(\S\ref{sec:bridge}).  The width-generic induction is the specification of
+record, and \texttt{bv\_decide} discharges independent concrete instances, with
+two propositions each proved twice at $W{=}16$ so that a regression in either
+checker is visible.  The bridge module contains 20 theorems in four layers.
+This is a pattern, not a new decision procedure, and the fixed-width half
+inherits the trust axiom of native LRAT checking.
+\item \textbf{A reproducible evaluation of the pattern}
+(\S\ref{sec:eval}).  We report the five-obligation \texttt{bv\_decide} suite at
+$W\in\{4,8,16,32,64\}$ against the width-generic inductive modules, and the
+Gate~G4 audit of the bridge task: the vacuity witness compiles in 2.83\,s and
+both semantic mutants are killed by bit-blasting counterexamples.  The
+benchmark is one host and one tactic version, not a general performance claim.
+\end{enumerate}
+
+\subsection{Scope and non-claims}
+\label{sec:scope}
+
+The circuit model is deterministic, untimed, and real-observed.  It has no
+clock domains, reset semantics, handshake protocol, or probabilistic choice;
+stalls can be encoded as stuttering transitions, but this paper does not reason
+about them.  The error index is a worst-case $L_\infty$ bound, so it is sound
+but may be loose, and budgets add along composition.  Fixed-width leaves
+delegate to \texttt{bv\_decide}~\cite{boving2025bvdecide}, which emits a native
+LRAT trust axiom.  The reference RTL files \file{rtl/rca.sv} and
+\file{rtl/prefix\_adder.sv} are parameterized counterparts of the Lean adders,
+and their correspondence is a manual table, not a proof.
+Section~\ref{sec:limits} discusses each threat.
+
+\section{The Circuit Model and Temporal Induction}
+\label{sec:model}
+
+A synchronous circuit is a Moore machine: an initial state
+$\mathit{init}:S$, a transition $\mathit{next}:S\times I\to S$, and an
+observation $\mathit{out}:S\to O$, packaged as the record \lean{SeqCircuit}
+with state, input, and output types as parameters.  The same record models a
+one-bit full adder, a bit-vector datapath, or a control block.  The trajectory
+is a structural recursion on the cycle index,
+\begin{align*}
+\mathit{run}\ \mathit{inp}\ 0 &=\mathit{init},\\
+\mathit{run}\ \mathit{inp}\ (t+1)
+ &=\mathit{next}\ (\mathit{run}\ \mathit{inp}\ t)\ (\mathit{inp}\ t),
+\end{align*}
+with two definitional computation rules \lean{run\_zero} and \lean{run\_succ},
+and the observation at cycle $t$ is
+$\mathit{eval}\ \mathit{inp}\ t=\mathit{out}\ (\mathit{run}\ \mathit{inp}\ t)$.
+
+Because the trajectory is an ordinary function $\Nat\to S$, temporal reasoning
+needs no bespoke temporal logic.  The workhorse is one induction principle.
+
+\begin{theorem}[Temporal induction]
+\label{thm:invariant}
+For a state predicate $P:S\to\mathsf{Prop}$, if $P(\mathit{init})$ holds and
+$P$ is preserved by every transition, then $P$ holds at every cycle of every
+run:
+\begin{align*}
+&\bigl(P\ \mathit{init}\ \wedge\
+ \forall s\,i,\ P\ s\to P(\mathit{next}\ s\ i)\bigr)\\
+&\qquad\Longrightarrow\ \forall\,\mathit{inp}\,t,\
+ P(\mathit{run}\ \mathit{inp}\ t).
+\end{align*}
+\end{theorem}
+
+The proof is \lean{invariant\_holds}, ordinary induction on $t$; the Lean term
+is five lines.  This is the entire temporal infrastructure of the paper: every
+unconditional-in-$t$ statement below is proved by this principle, by induction
+on the cycle index directly, or by a closed form (\S\ref{sec:feedback}).
+Nothing is bounded, unrolled, or encoded into a finite-state model.
+
+Two modelling choices matter.  The machine is Moore, so the output at cycle $t$
+depends on the state before the transition at $t$, and serial composition
+(\S\ref{sec:serial}) needs no extra register; a Mealy interface is recovered by
+enlarging the state with the last input, at one cycle of latency.  Inputs are
+an arbitrary stream $\Nat\to I$ rather than a finite trace, so there is no
+trace length to instantiate and no bound to choose.
+
+\section{Approximate Refinement and Its Structural Laws}
+\label{sec:relation}
+
+Equality refinement asks that two circuits produce the same output.  For an
+approximate datapath that is the wrong question: the implementation is
+\emph{designed} to differ.  We replace equality by a budget.
+
+\begin{definition}[Approximate refinement]
+\label{def:approxrefines}
+For observation maps $\mathit{obs}_C:O_1\to\R$ and
+$\mathit{obs}_D:O_2\to\R$ and a budget $\eps\in\R$,
+\begin{align*}
+&\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ \eps\ C\ D\\
+&\quad\triangleq\ \forall\,\mathit{inp}:\Nat\to I,\ \forall t:\Nat,\\
+&\qquad\bigl|\mathit{obs}_C(C.\mathit{eval}\ \mathit{inp}\ t)
+ -\mathit{obs}_D(D.\mathit{eval}\ \mathit{inp}\ t)\bigr|\le\eps .
+\end{align*}
+\end{definition}
+
+The definition is \lean{ApproxRefines}; the listing shows the argument order,
+which matters when reading the theorems.
+
+\begin{lstlisting}[caption={The relation (ASCII transliteration; the artifact
+uses \texttt{Real}, \texttt{eps}, and Unicode binders).},
+label={lst:approxrefines}]
+def ApproxRefines {S1 O1 S2 O2 I : Type}
+    (obsImpl : O1 -> Real) (obsSpec : O2 -> Real) (eps : Real)
+    (impl : SeqCircuit S1 I O1) (spec : SeqCircuit S2 I O2) : Prop :=
+  forall (inp : Nat -> I) (t : Nat),
+    |obsImpl (impl.eval inp t) - obsSpec (spec.eval inp t)| <= eps
+\end{lstlisting}
+
+Three features are deliberate.  (i) The relation is pointwise in time and
+uniform over streams: one $\eps$ serves every cycle and every history, which
+makes the composition rules additive rather than history-dependent.  (ii) The
+comparison goes through observation maps, so a bit-vector output can be
+compared as an integer while a real-valued stage is compared by the identity.
+(iii) The circuits may have different state and output types but must share the
+input type $I$.
+
+\begin{proposition}[Structural laws]
+\label{thm:laws}
+For circuits and observers of matching interface:
+\begin{enumerate}
+\item \textbf{Reflexivity.}  If $0\le\eps$ then
+$\mathsf{ApproxRefines}\ \mathit{obs}\ \mathit{obs}\ \eps\ C\ C$
+(\lean{approxRefines\_refl}).
+\item \textbf{Symmetry.}  From
+$\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ \eps\ C\ D$ infer
+$\mathsf{ApproxRefines}\ \mathit{obs}_D\ \mathit{obs}_C\ \eps\ D\ C$
+(\lean{approxRefines\_symm}); no side condition is needed because
+$|x-y|=|y-x|$.
+\item \textbf{Monotonicity.}  If $\eps_1\le\eps_2$ and $C$ refines $D$ with
+$\eps_1$, then it refines $D$ with $\eps_2$ (\lean{approxRefines\_mono}).
+\item \textbf{Transitivity.}  If $C$ refines $M$ with $\eps_1$ and $M$ refines
+$D$ with $\eps_2$, then $C$ refines $D$ with $\eps_1+\eps_2$
+(\lean{approxRefines\_trans}).
+\end{enumerate}
+\end{proposition}
+
+Reflexivity is the only law with a side condition, and it is the expected one.
+Transitivity is the triangle inequality inserted at the intermediate
+observation $\mathit{obs}_M(M.\mathit{eval}\ \mathit{inp}\ t)$, applied
+pointwise; the Lean proof is a three-step \texttt{calc} block.  It collapses a
+chain of independently verified IP blocks into one statement: each block is
+proved once, and the integrator pays the sum of the budgets.  Monotonicity
+lets a tight leaf budget be weakened once, at the composition site, instead of
+re-proving the leaf.
+
+\begin{remark}[What the relation is not]
+\label{rem:notbisim}
+$\mathsf{ApproxRefines}$ is not a bisimulation and does not preserve
+behavioural equivalence.  It compares two fixed circuits under a shared input
+stream and does not relate their internal states.  The rules of
+\S\ref{sec:parallel}--\S\ref{sec:feedback} are exactly the permitted contexts,
+each proved; a context with no rule is a context in which the calculus says
+nothing.
+\end{remark}
+
+\section{Parallel Composition}
+\label{sec:parallel}
+
+Parallel composition pairs two circuits that receive the same input.  The
+constructor stores the product of the states, transitions both components on
+the same input, and emits the pair of outputs:
+\begin{align*}
+\mathit{par}\ c_1\ c_2 &:\ \mathsf{SeqCircuit}\ (S_1\times S_2)\ I\
+ (O_1\times O_2),\\
+\mathit{init} &= (c_1.\mathit{init},\,c_2.\mathit{init}),\\
+\mathit{next}\ (s_1,s_2)\ i
+ &= (c_1.\mathit{next}\ s_1\ i,\ c_2.\mathit{next}\ s_2\ i),\\
+\mathit{out}\ (s_1,s_2) &= (c_1.\mathit{out}\ s_1,\ c_2.\mathit{out}\ s_2).
+\end{align*}
+The trajectory equations are proved by induction and registered for the
+simplifier: \lean{par\_run} and \lean{par\_eval} state that
+$(c_1\parc c_2).\mathit{run}\ \mathit{inp}\ t
+=(c_1.\mathit{run}\ \mathit{inp}\ t,\ c_2.\mathit{run}\ \mathit{inp}\ t)$, and
+the same for $\mathit{eval}$.  Both components see the same stream and run in
+lockstep, so no scheduling side condition appears.
+
+There are two ways to observe a pair, and they give different budgets.
+
+\begin{theorem}[Parallel maximum]
+\label{thm:parmax}
+Suppose $C_i$ refines $D_i$ with budget $\eps_i$ for $i=1,2$.  Then the pair
+refines the pair under the pointwise-maximum observer with budget
+$\max\{\eps_1,\eps_2\}$:
+\begin{align*}
+&\mathsf{ApproxRefines}
+ \bigl(\lambda p.\max(\mathit{obs}^C_1 p_1)(\mathit{obs}^C_2 p_2)\bigr)\\
+&\qquad\bigl(\lambda p.\max(\mathit{obs}^D_1 p_1)(\mathit{obs}^D_2 p_2)\bigr)\
+ \max\{\eps_1,\eps_2\}\\
+&\qquad\qquad (C_1\parc C_2)\ (D_1\parc D_2).
+\end{align*}
+\end{theorem}
+
+\begin{theorem}[Parallel sum]
+\label{thm:paradd}
+Under the same hypotheses, the pair refines the pair under the
+pointwise-sum observer with budget $\eps_1+\eps_2$:
+\begin{align*}
+&\mathsf{ApproxRefines}
+ \bigl(\lambda p.\mathit{obs}^C_1 p_1+\mathit{obs}^C_2 p_2\bigr)\\
+&\qquad\bigl(\lambda p.\mathit{obs}^D_1 p_1+\mathit{obs}^D_2 p_2\bigr)\
+ (\eps_1+\eps_2)\\
+&\qquad\qquad (C_1\parc C_2)\ (D_1\parc D_2).
+\end{align*}
+\end{theorem}
+
+The maximum rule (\lean{approxRefines\_par\_max}) rests on
+$|\max a_1 a_2-\max b_1 b_2|\le\max\{|a_1-b_1|,|a_2-b_2|\}$, which Mathlib
+supplies.  The sum rule (\lean{approxRefines\_par\_add}) is the triangle
+inequality after regrouping.  Both are short; the value is in keeping them
+distinct.  Using the sum rule where a maximum is intended inflates the budget
+by a factor of two per level of a reduction tree---a factor of 32 on a 32-input
+tree---and using the maximum rule where a sum is intended is unsound.  When one
+component is exact the two rules agree, so the difference appears exactly when
+both sides carry error, as in a tree of approximate adders.
+
+\section{Serial Composition and Lipschitz Gain}
+\label{sec:serial}
+
+Serial composition feeds the output stream of one circuit into the next:
+\begin{align*}
+\mathit{seq}\ c_1\ c_2 &:\ \mathsf{SeqCircuit}\ (S_1\times S_2)\ I\ O,\\
+\mathit{init} &= (c_1.\mathit{init},\,c_2.\mathit{init}),\\
+\mathit{next}\ (s_1,s_2)\ i
+ &= (c_1.\mathit{next}\ s_1\ i,\ c_2.\mathit{next}\ s_2\ (c_1.\mathit{out}\ s_1)),\\
+\mathit{out}\ (s_1,s_2) &= c_2.\mathit{out}\ s_2 .
+\end{align*}
+The second component consumes the first component's output at the same cycle,
+and the trajectory equation is definitional after induction:
+\begin{equation}
+\label{eq:seqrun}
+(c_1\seqc c_2).\mathit{run}\ \mathit{inp}\ t
+ =\bigl(c_1.\mathit{run}\ \mathit{inp}\ t,\
+ c_2.\mathit{run}\ (\lambda k.\,c_1.\mathit{eval}\ \mathit{inp}\ k)\ t\bigr),
+\end{equation}
+which is \lean{seq\_run}; \lean{seq\_eval} reads
+$(c_1\seqc c_2).\mathit{eval}\ \mathit{inp}\ t
+=c_2.\mathit{eval}\ (\lambda k.\,c_1.\mathit{eval}\ \mathit{inp}\ k)\ t$.
+Equation~\eqref{eq:seqrun} is where composition becomes temporal: the
+downstream circuit runs on the upstream \emph{output stream}, not on a value.
+
+An upstream error can only be amplified downstream, so the rule is
+parameterized by a gain.
+
+\begin{definition}[Lipschitz map]
+\label{def:lipschitz}
+A circuit $S$ with input observation $\mathit{obs}_M$ and output observation
+$\mathit{obs}_O$ is $L$-Lipschitz when
+\begin{align*}
+&\mathsf{LipschitzMap}\ S\ \mathit{obs}_M\ \mathit{obs}_O\ L
+ \;\triangleq\; 0\le L\ \wedge\\
+&\quad\forall\,u\,v:\Nat\to M,\ \forall t,\
+ \bigl|\mathit{obs}_O(S.\mathit{eval}\ u\ t)\\
+&\qquad\qquad-\mathit{obs}_O(S.\mathit{eval}\ v\ t)\bigr|
+ \le L\,\bigl|\mathit{obs}_M(u\,t)-\mathit{obs}_M(v\,t)\bigr| .
+\end{align*}
+\end{definition}
+
+The definition is \lean{LipschitzMap}.  The input side is compared pointwise
+at $t$, not stream-wise: the stage must not integrate its input.  A stage that
+accumulates is handled by \S\ref{sec:feedback}, not here.
+
+\begin{theorem}[Serial composition]
+\label{thm:serial}
+Let $C_1$ refine $S_1$ with budget $\eps_1$ at the intermediate observation
+$\mathit{obs}_M$, let $C_2$ refine $S_2$ with budget $\eps_2$, and suppose the
+downstream specification $S_2$ is $L$-Lipschitz in the sense of
+Definition~\ref{def:lipschitz}.  Then
+\begin{align*}
+&\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\
+ (L\eps_1+\eps_2)\\
+&\qquad\qquad (C_1\seqc C_2)\ (S_1\seqc S_2).
+\end{align*}
+\end{theorem}
+
+The proof is \lean{approxRefines\_seq\_lipschitz}.  It fixes $\mathit{inp}$ and
+$t$, abbreviates $u=c_1.\mathit{eval}\ \mathit{inp}$ and
+$v=s_1.\mathit{eval}\ \mathit{inp}$, inserts the specification's intermediate
+observation $\mathit{obs}_M(v\,t)$ between the two outputs, and applies the
+triangle inequality once.  The terms are bounded by $\eps_2$ (the downstream
+rule at stream $u$) and by $L\eps_1$ (Lipschitz, then the upstream rule), giving
+$L\eps_1+\eps_2$.
+
+The gain is attached to the \emph{specification} stage, not the implementation.
+This asymmetry is essential and is the sequential analogue of a simulation
+relation.  We need the specification to be stable because the implementation is
+the object whose error we are bounding: demanding that the \emph{implementation}
+be Lipschitz would require proving a property of the very circuit we distrust.
+For an exact adder observed as an integer, $L=1$ and the rule gives
+$\eps_1+\eps_2$; a doubler has $L=2$ and doubles the upstream budget at no
+proof cost.
+
+\section{Accumulation and Contractive Feedback}
+\label{sec:feedback}
+
+Two temporal patterns cover most approximate datapaths.  The first integrates
+its input and degrades linearly in time; the second contracts and has a
+horizon-independent bound.  The contrast is the main qualitative content of the
+calculus.
+
+\subsection{Linear accumulation}
+
+The accumulator is the simplest stateful stage: state and types are $\R$, with
+$\mathit{next}\ s\ x=s+x$ and $\mathit{out}\ s=s$ (\lean{accumCircuit}).  Its
+trajectory has the closed form (\lean{accumCircuit\_run})
+\begin{equation}
+\label{eq:accum}
+(\mathit{accum}\ \mathit{init}).\mathit{run}\ \mathit{inp}\ t
+ =\mathit{init}+\sum_{k<t}\mathit{inp}\ k ,
+\end{equation}
+proved by induction with \texttt{Finset.sum\_range\_succ}.  Subtracting two
+runs cancels the initial value, so the error of the sum is the sum of the
+errors.
+
+\begin{lemma}[Accumulator error]
+\label{thm:accum}
+If $|a_k-b_k|\le\eps$ for every $k$, then for every $t$
+\begin{align*}
+\bigl|(\mathit{accum}\ \mathit{init}).\mathit{eval}\ a\ t
+ -(\mathit{accum}\ \mathit{init}).\mathit{eval}\ b\ t\bigr|
+ \le t\,\eps .
+\end{align*}
+\end{lemma}
+
+Lemma~\ref{thm:accum} is \lean{accumCircuit\_error}: rewrite the difference of
+sums as a sum of differences, apply
+$\bigl|\sum_k d_k\bigr|\le\sum_k|d_k|$, and count the $t$ terms.  Lifting it to
+circuits is immediate because the accumulator is linear in its input.
+
+\begin{theorem}[Linear accumulation]
+\label{thm:accumlinear}
+If $C$ refines $S$ with budget $\eps$ under the identity observation on $\R$,
+then for every input stream and every cycle
+\begin{align*}
+&\bigl|(C\seqc\mathit{accum}\ 0).\mathit{eval}\ \mathit{inp}\ t\\
+&\qquad-(S\seqc\mathit{accum}\ 0).\mathit{eval}\ \mathit{inp}\ t\bigr|
+ \le t\,\eps .
+\end{align*}
+\end{theorem}
+
+Theorem~\ref{thm:accumlinear} is \lean{approxRefines\_accum\_linear}.  It
+carries no side condition on $\eps$: if $\eps<0$ the hypothesis is
+unsatisfiable, so the statement is vacuous.  The bound is linear in $t$ and
+therefore \emph{not} uniform: an accumulator with a persistent per-cycle error
+genuinely drifts, and no proof effort produces a constant bound.  At $t=0$ the
+bound is $0$, correct because both circuits start from the same state.
+
+\subsection{Contractive feedback}
+
+The leaky integrator is the second pattern: $\mathit{next}\ s\ x=\alpha s+x$,
+$\mathit{out}\ s=s$ (\lean{leakyFeedbackCircuit}), the discrete first-order IIR
+filter with pole $\alpha$ and DC gain $1/(1-\alpha)$ for $0\le\alpha<1$.  The
+error recursion is $e_{t+1}=\alpha e_t+d_t$ with $|d_t|\le\eps$, whose solution
+is a geometric series.
+
+\begin{lemma}[Geometric error]
+\label{thm:geom}
+Let $0\le\alpha<1$, $0\le\eps$, and let $a,b:\Nat\to\R$ satisfy
+$|a_k-b_k|\le\eps$ for all $k$.  Then for every $t$
+\begin{align*}
+\bigl|s^{a}_{t}-s^{b}_{t}\bigr|
+ \le\eps\,\frac{1-\alpha^{t}}{1-\alpha},
+\end{align*}
+where $s^{a}_{t}$ and $s^{b}_{t}$ are the two runs from the same initial state.
+\end{lemma}
+
+Lemma~\ref{thm:geom} is \lean{leakyFeedback\_run\_geometric}, proved by
+induction on $t$.  The step uses
+$|{\alpha(s^{a}_{t}-s^{b}_{t})+(a_t-b_t)}|
+\le\alpha|s^{a}_{t}-s^{b}_{t}|+\eps$ and then the identity
+\begin{align*}
+\alpha\,\frac{1-\alpha^{t}}{1-\alpha}+\eps
+ =\eps\,\frac{1-\alpha^{t+1}}{1-\alpha},
+\end{align*}
+discharged by \texttt{field\_simp} with the side condition $1-\alpha\ne0$,
+which follows from $\alpha<1$.  Both runs share the initial state, so the
+initial difference is zero; with different initial states one would add
+$\alpha^{t}|\mathit{init}_a-\mathit{init}_b|$.
+
+\begin{theorem}[Uniform feedback bound]
+\label{thm:uniform}
+Under the hypotheses of Lemma~\ref{thm:geom}, for every $t$
+\begin{align*}
+\bigl|s^{a}_{t}-s^{b}_{t}\bigr|\le\frac{\eps}{1-\alpha}.
+\end{align*}
+Moreover, if $0\le\eps$, $0\le\alpha<1$, and $C$ refines $S$ with budget $\eps$
+at the identity observation on $\R$, then
+\begin{align*}
+&\bigl|(C\seqc\mathit{leaky}\ \alpha\ 0).\mathit{eval}\ \mathit{inp}\ t\\
+&\qquad-(S\seqc\mathit{leaky}\ \alpha\ 0).\mathit{eval}\ \mathit{inp}\ t\bigr|
+ \le\frac{\eps}{1-\alpha}
+\end{align*}
+at every cycle and for every stream.
+\end{theorem}
+
+The first half is \lean{leakyFeedback\_run\_uniform}: $\eps(1-\alpha^t)\le\eps$
+because $0\le\alpha^t$, and division by the positive denominator preserves the
+inequality.  The second half is
+\lean{approxRefines\_feedback\_contraction}, obtained by instantiating the
+uniform lemma at the two output streams of the upstream circuits.  This is the
+only rule in the calculus that produces a bound independent of the horizon, and
+it is why a systolic statement can be made for $\forall t$ rather than for a
+bounded unrolling.
+
+\begin{remark}[Tightness and the pole]
+\label{rem:tight}
+The bound $\eps/(1-\alpha)$ is the DC gain of the loop applied to the
+per-cycle error, and it is attained in the limit by the constant perturbation
+$d_t=\eps$ from $s_0=0$: the run is $\eps(1-\alpha^{t})/(1-\alpha)$, increasing
+monotonically to the bound.  The constant is not a proof artifact.  As
+$\alpha\to1$ the bound diverges, the calculus saying that a marginal integrator
+does not bound drift; the correct rule there is the linear one of
+Theorem~\ref{thm:accumlinear}.
+\end{remark}
+
+\section{Circuit Constructors and a Truncated-Multiplier Instance}
+\label{sec:constructors}
+
+The third constructor, \lean{mapOut}, keeps the state and transition of a
+circuit $c$ and emits $f(c.\mathit{out}\ s)$.  It attaches an observation map
+to a circuit once instead of at every theorem.  No rule is stated for it
+because observation maps are already parameters of $\mathsf{ApproxRefines}$;
+the constructor is a convenience, not a new principle.
+
+The six constructor equations are all proved by induction on the cycle index
+and tagged \texttt{@[simp]}, so a proof about a composed circuit rewrites to a
+proof about its components without case analysis on the composition:
+\lean{par\_run} and \lean{par\_eval} say that a pair's trajectory and
+observation are the componentwise pair,
+$(c_1\parc c_2).\mathit{run}\ \mathit{inp}\ t
+=(c_1.\mathit{run}\ \mathit{inp}\ t,\ c_2.\mathit{run}\ \mathit{inp}\ t)$ and
+similarly for $\mathit{eval}$; \lean{seq\_run} is
+equation~\eqref{eq:seqrun} and \lean{seq\_eval} is its observation form;
+\lean{mapOut\_run} leaves the trajectory unchanged, and \lean{mapOut\_eval}
+post-composes the observation,
+$(c.\mathit{mapOut}\ f).\mathit{eval}\ \mathit{inp}\ t
+=f\,(c.\mathit{eval}\ \mathit{inp}\ t)$.
+
+The bit-level truncated multiplier is the first real datapath.  For a $W$-bit
+operand pair and truncation width $K$, $\mathit{approxMul}\ W\ K$ and
+$\mathit{exactMul}\ W$ produce $2W$-bit results, and truncating the low $K$
+bits of each operand gives the pointwise bound
+\begin{align*}
+&\bigl|(\mathit{approxMul}\ W\ K\ a\ b).\mathsf{toNat}
+ -(\mathit{exactMul}\ W\ a\ b).\mathsf{toNat}\bigr|\\
+&\qquad\le(a.\mathsf{toNat}+b.\mathsf{toNat})\,2^{K}+2^{2K},
+\end{align*}
+which is \lean{approxMul\_error\_bound} in \file{Approx/ApproxMul.lean}, an
+inequality over the integers whose right-hand side is the displayed natural
+number.  That module is not one of the 8 counted in \S\ref{sec:eval}; the
+calculus imports it and packages its result.
+
+\begin{definition}[Registered truncated multiplier]
+\label{def:truncmul}
+For $W,K:\Nat$, the circuit $\mathit{truncMulCircuit}\ W\ K$ has state and
+input type $\mathsf{BitVec}\ W\times\mathsf{BitVec}\ W$, output type
+$\mathsf{BitVec}\ (2W)$, initial state $(0,0)$, transition
+$\mathit{next}\ \_\,i=i$, and output
+$\mathit{out}\ (a,b)=\mathit{approxMul}\ W\ K\ a\ b$.  The circuit
+$\mathit{exactMulCircuit}\ W$ is identical with $\mathit{exactMul}\ W$ as its
+output function.
+\end{definition}
+
+The transition registers the operand pair, so the output at cycle $t+1$ is the
+product of the operands presented at cycle $t$; at cycle $0$ it is the product
+of zeros.  The uniform real budget is
+\begin{equation}
+\label{eq:truncbound}
+\mathit{truncMulErrorBound}\ W\ K
+ =\bigl((2^{W}+2^{W})\,2^{K}+2^{2K}\bigr),
+\end{equation}
+read as a natural number and coerced to $\R$; it is the pointwise bound with
+$a.\mathsf{toNat},b.\mathsf{toNat}<2^{W}$ substituted.  At $W=8,K=4$ it is
+$512\cdot16+256=8448$, just above $2^{13}$: the first term is the discarded
+width times the operand magnitude, the second the carry interaction between the
+two discarded halves.
+
+\begin{theorem}[Pointwise and temporal error]
+\label{thm:truncmul}
+For all $W,K:\Nat$ and all $a,b:\mathsf{BitVec}\ W$,
+\begin{align*}
+\bigl|(\mathit{approxMul}\ W\ K\ a\ b).\mathsf{toNat}
+ -(\mathit{exactMul}\ W\ a\ b).\mathsf{toNat}\bigr|
+ \le\mathit{truncMulErrorBound}\ W\ K ,
+\end{align*}
+and the registered circuits satisfy
+\begin{align*}
+&\mathsf{ApproxRefines}\ (\lambda x.\,x.\mathsf{toNat})\
+ (\lambda x.\,x.\mathsf{toNat})\\
+&\qquad(\mathit{truncMulErrorBound}\ W\ K)\
+ (\mathit{truncMulCircuit}\ W\ K)\ (\mathit{exactMulCircuit}\ W).
+\end{align*}
+\end{theorem}
+
+The halves are \lean{truncMul\_pointwise\_error} and
+\lean{truncMul\_approxRefines}.  The first transports the bit-level bound to
+$\R$ by \texttt{exact\_mod\_cast} and weakens it with
+$a.\mathsf{toNat}+b.\mathsf{toNat}\le2^{W}+2^{W}$; the second is a case split
+on the cycle index using the two definitional evaluation equations
+\lean{truncMulCircuit\_eval\_zero} and
+\lean{truncMulCircuit\_eval\_succ}.
+
+Two points about scope.  The instance validates $\mathsf{ApproxRefines}$
+against a genuinely approximate datapath and exercises the observation-map
+design.  It does \emph{not} exercise the composition rules: the proof goes from
+the bit-level lemma straight to the temporal statement, because a truncated
+multiplier is one combinational block.  The rules are validated by their own
+proofs and, in the wider artifact, by a multi-stage systolic development that
+applies the feedback rule to a chain of approximate processing elements.
+
+\section{Hybrid Verification: Fixed-Width Leaves in a Width-Generic Proof}
+\label{sec:bridge}
+
+The calculus produces statements of the form ``for all widths, for all
+cycles''.  Such a statement is only credible if its leaves are checked, and the
+two available checkers have complementary strengths.  Structural induction on
+the width gives one proof for every $W$ but requires an invariant.  Verified
+bit-blasting gives a decision procedure at a closed width but knows nothing
+about a variable $W$.  The bridge uses both in a fixed dependency structure.
+
+\subsection{The width-generic half}
+
+The adders are defined by structural recursion on the width.  The ripple-carry
+adder \lean{rca} peels the least significant bit (\lean{lsb}), recurses on the
+tail (\lean{tail}), and reattaches the sum bit (\lean{snocLsb}).  Its
+specification is
+\begin{align*}
+&(\mathit{rca}\ W\ a\ b\ \mathit{cin}).1
+ +(\mathit{rca}\ W\ a\ b\ \mathit{cin}).2\cdot2^{W}\\
+&\qquad=a.\mathsf{toNat}+b.\mathsf{toNat}+\mathit{cin}.\mathsf{toNat},
+\end{align*}
+which is \lean{rca\_toNat}; its sum output is Lean's native modular addition,
+$(\mathit{rca}\ W\ a\ b\ \mathit{cin}).1
+=a+b+\mathsf{BitVec.ofNat}\ W\ \mathit{cin}.\mathsf{toNat}$
+(\lean{rca\_eq\_add}).  The parallel-prefix adder is a separate structural
+development: a generate/propagate pair per bit (\lean{gpBit}), an associative
+combining operator (\lean{prefixOp}, \lean{prefixOp\_assoc}) with identity
+\lean{prefixId}, a bottom-up prefix scan (\lean{prefixSum}), and a block pair
+(\lean{gpOf}).  Its correctness is the structural equivalence
+\lean{prefixAdder\_eq\_rca},
+$\mathit{prefixAdder}\ W\ a\ b\ \mathit{cin}
+=\mathit{rca}\ W\ a\ b\ \mathit{cin}$, from which the numeric specification
+(\lean{prefixAdder\_eq\_add}) and the carry-out characterization follow by
+rewriting.  Neither development mentions a concrete width.
+
+\subsection{The fixed-width half}
+
+At a concrete width the same obligations go to
+\texttt{bv\_decide}~\cite{boving2025bvdecide}, which bit-blasts to AIG, calls
+CaDiCaL, and checks the LRAT certificate inside Lean.  It is used here as an
+independent oracle, not as the primary proof.
+
+Two obstacles appear.  First, \lean{lsb}, \lean{tail}, and \lean{snocLsb} are
+defined through \texttt{toNat}, \texttt{\%}, and \texttt{/}, which the
+bit-blaster cannot digest; the bridge therefore provides fragment lemmas
+\begin{align*}
+\lean{lsb\_eq\_getLsbD}&:\ \mathit{lsb}\ x=x.\mathsf{getLsbD}\ 0,\\
+\lean{tail\_eq\_extractLsb'}&:\ \mathit{tail}\ x
+ =\mathsf{BitVec.extractLsb'}\ 1\ W\ x,\\
+\lean{snocLsb\_eq\_append}&:\ \mathit{snocLsb}\ b\ \mathit{hi}
+ =\mathit{hi}\mathbin{+\!+}\mathsf{BitVec.ofBool}\ b,
+\end{align*}
+the first in \file{Core/BitVecExt.lean} and the other two in the bridge, all
+proved by \texttt{toNat} extensionality and arithmetic, not by SAT.  Second,
+unfolding the recursion at 64 bits exceeds Lean's default recursion depth, so
+the module sets \texttt{maxRecDepth 10000}, \texttt{maxHeartbeats 1000000}, and
+\texttt{autoImplicit false}; these options are part of the recipe.
+
+Every leaf then follows three steps: \texttt{simp only} unfolds \lean{rca} or
+\lean{prefixAdder} and rewrites the fragment primitives to \texttt{getLsbD},
+\texttt{extractLsb'}, and \texttt{++}; the goal is a closed-width bit-vector
+equivalence; \texttt{bv\_decide} closes it and emits its certificate.
+
+\begin{table}[t]
+\centering
+\caption{Dependency layers of \file{Spec/BVDecideBridge.lean}.  All 20
+declarations are theorems.  Two of the three $W{=}16$ corollaries duplicate a
+SAT leaf of the same proposition; the third instantiates the structural
+equivalence at the same width.}
+\label{tab:bridge}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{4.4cm}r@{}}
+\toprule
+\textbf{Layer} & \textbf{Count} \\
+\midrule
+Fragment bridge (\lean{tail\_eq\_extractLsb'},
+\lean{snocLsb\_eq\_append}) & 2 \\
+Generic identities at 16/32 bits (\texttt{add\_comm},
+\texttt{add\_assoc}, \texttt{mul\_double}, \texttt{trunc\_mask}) & 7 \\
+\texttt{rca} leaves at $W=4,8,16,32$ & 4 \\
+\texttt{prefixAdder} leaves at $W=4,8,16,32$ & 4 \\
+Concrete-width induction corollaries at $W=16$ & 3 \\
+\midrule
+\textbf{Total} & \textbf{20} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:bridge} groups the declarations into four dependency layers,
+with the eight adder leaves split into two rows for readability.  The seven
+generic identities
+(\lean{bv\_decide\_add\_comm\_16} through \lean{bv\_decide\_trunc\_mask\_8})
+contain no hardware definitions; they establish that the tactic is wired
+correctly and give the audit a target.  The eight adder leaves
+(\lean{rca\_bv\_decide\_4}, \lean{rca\_bv\_decide\_8},
+\lean{rca\_bv\_decide\_16}, \lean{rca\_bv\_decide\_32}, and the four prefix
+leaves from \lean{prefixAdder\_bv\_decide\_4} to
+\lean{prefixAdder\_bv\_decide\_32}) are the real checks.  The prefix leaves are
+independent of the ripple-carry ones because the two implementations share no
+structure below the specification; agreement at four widths is therefore
+evidence, not a re-run of the same circuit.
+
+\subsection{Regression pairing and the trust boundary}
+
+The last layer is what makes the bridge useful in maintenance.  At $W=16$, the
+width frozen in the task contract, the same proposition is proved twice:
+\begin{align*}
+\lean{rca\_bv\_decide\_16}&:\ (\mathit{rca}\ 16\ a\ b\ \mathit{cin}).1\\
+&\quad=a+b+\mathsf{BitVec.ofNat}\ 16\ \mathit{cin}.\mathsf{toNat},\\
+\lean{rca\_at\_16\_via\_induction}&:\ \text{the same, by}\
+ \lean{rca\_eq\_add}\ 16 .
+\end{align*}
+The prefix side has the analogous pair \lean{prefixAdder\_bv\_decide\_16}
+versus \lean{prefixAdder\_at\_16\_via\_induction}, plus the structural
+corollary \lean{prefixAdder\_eq\_rca\_at\_16\_via\_induction}.  So two
+propositions are each proved twice---once by SAT, once by instantiating the
+generic theorem---and a third is proved once by instantiation: five proofs,
+two independent checkers.  If either checker regresses---a tactic change, a
+definition change, a Mathlib bump---a pair diverges, and the divergence is a
+compile error in the regression suite.  That is the concrete sense in which
+the bridge ties the generic specification to a fixed-width oracle at a point
+both can reach.
+
+The price is a trust boundary.  Native LRAT checking produces an automatically
+generated \texttt{Std.Tactic.BVDecide.Reflect.}\allowbreak
+\texttt{verifyBVExpr} trust axiom, and the audit whitelist for this task
+includes \texttt{Lean.ofReduceBool} and \texttt{Lean.trustCompiler} in
+addition to \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}.  The bridge is therefore \emph{not} axiom-free in the same
+sense as the inductive theorems of
+\S\ref{sec:relation}--\S\ref{sec:constructors}: 15 of the 20 theorems call
+\texttt{bv\_decide} and carry the trust axiom, while the two fragment lemmas
+and the three instantiation corollaries are proved by arithmetic and
+rewriting.  The module as a whole therefore trusts the bit-blaster, the
+certificate checker's native evaluation, and the compiler.  No hand-written
+axiom appears, and the artifact's purity gate reports no axiom outside the
+whitelist, but the distinction is real and we do not blur it.
+
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Artifact slice}
+
+Table~\ref{tab:modules} lists the 8 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 80 theorems among 106 indexed
+declarations.  The whole artifact has 509 declarations, of which 285 are
+theorems and 224 definitions, structures, and other declarations, over 21
+modules and 23 registry targets (22 with artifacts); this paper covers 28\% of
+the theorem corpus.  The build is clean: \file{verify.sh} exits zero, with no
+\texttt{sorry}, no \texttt{admit}, and no hand-written axiom.
+
+\begin{table}[t]
+\centering
+\caption{Modules covered by this paper.  ``Decl.'' counts every indexed
+declaration; ``Thm'' only theorems.}
+\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Module} & \textbf{Thm} & \textbf{Decl.} \\
+\midrule
+\texttt{Core/Circuit}            &  3 &  6 \\
+\texttt{Core/ApproxRefinement}   & 26 & 36 \\
+\texttt{Core/BitVecExt}          &  8 & 11 \\
+\texttt{Core/Tactics}            &  3 &  3 \\
+\texttt{Arithmetic/FullAdder}    &  4 &  7 \\
+\texttt{Arithmetic/RippleCarryAdder} & 5 & 6 \\
+\texttt{Arithmetic/PrefixAdder}  & 11 & 17 \\
+\texttt{Spec/BVDecideBridge}     & 20 & 20 \\
+\midrule
+\textbf{Total}                   & \textbf{80} & \textbf{106} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The counts show where the work sits.  The bridge is 20 of 80 theorems but only
+20 declarations, because it is all proof and no new definitions.  The calculus
+module is the opposite: 26 theorems among 36 declarations, with the
+definitions of \lean{ApproxRefines} and the constructors carrying the rest.
+The arithmetic modules are small in theorem count but large in proof effort,
+which is what a width-generic induction costs.
+
+\subsection{Benchmark: fixed-width automation versus width-generic induction}
+
+Table~\ref{tab:bench} reproduces the measured scaling of \texttt{bv\_decide}.
+Each row is a fresh \texttt{lake env lean} process on a file outside the
+production tree, importing \texttt{Std.Tactic.BVDecide} plus the Mathlib-free
+\texttt{RippleCarryAdder} and \texttt{PrefixAdder} modules; five obligations
+(\texttt{add\_comm}, \texttt{add\_assoc}, \texttt{mul\_double},
+\texttt{rca\_sum}, \texttt{prefix\_sum}) are measured together, three repeats
+are taken, and the minimum is reported.  A baseline with the same imports but
+no theorem is subtracted, removing the $\approx2.4$\,s start-up.
+
+\begin{table}[t]
+\centering
+\caption{Measured \texttt{bv\_decide} scaling (seconds).  ``Suite proof'' is
+$\max(\text{total}-\text{baseline},0)$, the isolated cost of the five proofs
+plus their LRAT certificate checks.  Lean 4.36.0, 4 logical CPUs, 3 repeats,
+300\,s timeout, artifact commit \texttt{d88c93f}.}
+\label{tab:bench}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$W$ & baseline & suite total & suite proof \\
+\midrule
+4  & 2.390 & 2.669 & 0.2790 \\
+8  & 2.336 & 2.705 & 0.3690 \\
+16 & 2.332 & 2.818 & 0.4864 \\
+32 & 2.327 & 3.362 & 1.035  \\
+64 & 2.377 & 4.603 & 2.226  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The isolated proof cost grows $7.98\times$ from $W{=}4$ to $W{=}64$, while the
+suite total grows only $1.72\times$ because the shared baseline dominates.
+Per property, the simple identities stay at the noise floor
+(\texttt{add\_comm} $0.98\times$, \texttt{mul\_double} $0.90\times$,
+\texttt{add\_assoc} $1.12\times$), whereas the adder-family obligations that
+bit-blast a carry chain grow $1.53\times$ (\texttt{rca\_sum}) and $1.46\times$
+(\texttt{prefix\_sum}) in total wall time.  An $n$-bit adder's bit-blasted circuit is linear in $n$, while a
+commutativity goal is discharged by a small symmetric argument.
+
+The width-generic side is measured differently: each inductive module is
+elaborated once, and its cost does not depend on $W$.
+\file{RippleCarryAdder.lean} takes 2.511\,s and covers \lean{rca\_eq\_add}
+together with the numeric, carry-out, and commutativity lemmas for every width;
+\file{PrefixAdder.lean} takes 2.559\,s and covers \lean{prefixAdder\_eq\_rca}
+and its consequences for every width.  Summed against the five-width
+\texttt{bv\_decide} suite, the aggregate is 4.396\,s versus 5.070\,s; the pair
+is deliberately not a like-for-like price, because the \texttt{bv\_decide}
+figure stops at the largest measured width and needs one new proof per width,
+whereas the inductive pair covers all widths at once.
+
+The honest reading is not ``induction is faster''.  The methods answer
+different questions.  \texttt{bv\_decide} is an independent, proof-producing
+cross-check of a concrete instance, cheap at small widths; the inductive
+theorem is the specification of record, its cost paid once for all widths.  What
+the numbers show is that the fixed-width route is affordable for the widths a
+real interface uses, which is what makes it usable as an oracle.
+
+\subsection{Gate G4 audit}
+
+The bridge task (\texttt{bv-decide-bridge}) has completed the adversarial gate.
+The contract was frozen before proving, the lint passed, and the runner
+reported Table~\ref{tab:audit}.  The vacuity witness compiles in 2.83\,s and
+exhibits concrete values: $3+5=8$ at $W=4$; $200+100=44$ with a high carry-out
+at $W=8$; $0+0+1=1$ with $\mathit{cin}$ high; the wraparound $65535+1=0$ at
+$W=16$ through both the SAT theorem and its inductive twin; $0\mathrm{xAB}$
+masked to a nibble is $0\mathrm{xB}$; and commutativity at $7+9=9+7$.  The
+witness is all \texttt{decide} and direct instantiation, so the theorems are
+not vacuous.
+
+\begin{table}[t]
+\centering
+\caption{Gate G4 results for the bridge task, as logged in
+\file{research/logs/proof\_log.jsonl}.  ``Vac.'' is the wall time of
+\texttt{lake env lean} on \texttt{audit/vacuity.lean}.}
+\label{tab:audit}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} & \textbf{Total} &
+\textbf{Mutant wall (s)} \\
+\midrule
+\texttt{bv-decide-bridge} & 2.83 & 2 & 2 & 2.72, 2.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both mutants are semantic, not typographical.
+\texttt{mutant\_rca\_ignores\_carry\_in} claims that at $W=4$ the carry-in can
+be dropped, $(\mathit{rca}\ 4\ a\ b\ \mathsf{true}).1=a+b$;
+\texttt{mutant\_wrong\_trunc\_mask} claims that masking with $0\mathrm{x0F}$
+equals masking with $0\mathrm{x07}$, i.e.\ that truncation drops a fourth bit.
+Both are refuted, and the diagnostic in each case is Lean's \texttt{The prover
+found a counterexample, consider the following assignment}: the mutation was
+caught by bit-blasting, not by a broken import.  Two mutants on one task is a
+smoke test, not a mutation score.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Interactive hardware verification}
+Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modules
+modularly; K\^oika~\cite{bourgeat2020koika} distils rule-based hardware into a
+core language with a Coq semantics.  Both support parametric designs and
+unbounded time, and both aim at functional correctness.  Russinoff's ACL2
+line---the AMD Athlon floating-point adder~\cite{russinoff2000athlon} and the
+monograph~\cite{russinoff2022book}---demonstrates industrial-scale bit-level
+arithmetic verification at fixed formats and widths.  These are the closest in
+ambition, and the difference is the index: they prove that a circuit implements
+a function, while we prove that it approximates one within a budget that
+composes.
+
+\paragraph{Numeric error analysis}
+Flocq~\cite{boldo2011flocq} is a unified Coq library for IEEE rounding,
+Gappa~\cite{daumas2010gappa} certifies bounds on rounded expressions, and
+FPTaylor~\cite{solovyev2018fptaylor} estimates round-off error by symbolic
+Taylor expansion.  These are the right tools for the error of an expression or
+a straight-line program.  Our calculus is complementary: it assumes a per-stage
+bound, however obtained, and computes how the bound propagates through
+parallel, serial, accumulating, and feedback structure.  The two could be
+connected by instantiating a stage's error with a Flocq or Gappa certificate;
+we have not done so.
+
+\paragraph{Lean~4 verification and approximate hardware}
+\texttt{bv\_decide} bit-blasts to AIG, calls CaDiCaL, and checks the LRAT proof
+inside Lean~\cite{boving2025bvdecide}; it is the backend for
+\S\ref{sec:bridge}, and we measure its scaling.  \texttt{lean-mlir} verifies
+peephole rewrites in SSA compiler IRs~\cite{bhat2024peephole}, a mature example
+of Lean~4 semantics-and-rewrite proofs, and FloatLib~\cite{george2026floatlib}
+provides verified floating-point arithmetic with rounding theory.
+CircuitProver~\cite{yang2026circuitprover} translates parametric hardware into
+Lean~4 with a reusable circuit proof library, and
+Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog into executable Lean~4
+with hierarchical theorem generation; both target functional correctness over
+finite benchmarks.  On the approximate side, FV-LIDAC~\cite{ahmadipour2025fvlidac}
+is a verified library of input-data-aware approximate arithmetic circuits,
+cecApprox~\cite{jha2024cecapprox} performs combinational equivalence checking
+for approximate circuits, and the BDD method of~\cite{jha2024cav} verifies
+approximate adders with correct carry bits.  All three reason about a single
+combinational block at a fixed width, and the last two decide equivalence
+rather than bound an error.  Our leaf instance is a truncated multiplier of the
+same flavour, but the point of the paper is what happens above the leaf.  The
+full development, RTL counterparts, benchmark script, and audit logs are in the
+SilicaMine artifact~\cite{silicamine2026artifact}.
+
+\section{Limitations and Threats to Validity}
+\label{sec:limits}
+
+\paragraph{The RTL correspondence is manual}
+The two SystemVerilog files in scope, \file{rtl/rca.sv} and
+\file{rtl/prefix\_adder.sv}, are parameterized counterparts of the Lean adders.
+The mapping of signals, state, and transitions is a hand-written table, not a
+refinement proof.  A genuine connection needs a one-step co-simulation theorem
+between the RTL transition relation and the Lean \texttt{next} function, plus an
+initial-state correspondence.  Until then, ``verified'' means verified against
+the Lean model, never against silicon.
+
+\paragraph{The \texttt{bv\_decide} trust axiom}
+The 15 leaves that call \texttt{bv\_decide} carry an automatically generated
+\texttt{verifyBVExpr} trust axiom, and the audit task is whitelisted to
+\texttt{Lean.ofReduceBool} and \texttt{Lean.trustCompiler}.  This is inherent
+to native LRAT checking and is why the tactic is fast, but the fixed-width
+half is not axiom-free in the same sense as the inductive theorems.  The
+purity gate reports no axiom outside the whitelist; the distinction between
+``no hand-written axiom'' and ``no axiom at all'' must be kept in view.
+
+\paragraph{The calculus is narrow}
+The model is deterministic, untimed, and real-observed.  It has no
+probabilistic semantics, so it bounds a worst case, not the expected error of
+stochastic rounding, and no timing or energy model.  The relation is a uniform
+$L_\infty$ bound, sound but possibly loose: worst-case budgets add along
+composition, and a design with cancelling errors is over-charged.  The serial
+rule requires the downstream specification to be Lipschitz \emph{pointwise} in
+its input; a stage that integrates must use the accumulation or feedback rule,
+and a stage that is neither Lipschitz nor contractive is outside the calculus.
+
+\paragraph{Composition is proved but thinly instantiated}
+The rules of \S\ref{sec:parallel}--\S\ref{sec:feedback} are theorems, but the
+only worked instance in these 8 modules is a single combinational block.  A
+multi-stage end-to-end composition appears elsewhere in the artifact, not here.
+We present the calculus as proved and usable, not as validated on many designs.
+
+\paragraph{Benchmark and audit scope}
+Timings come from one host (4 logical CPUs, Lean 4.36.0), use the minimum of
+three repeats, and report process-level wall time with a subtracted baseline;
+per-property differences below roughly 0.05\,s are at the noise floor, which is
+why the aggregated suite is the primary signal.  The comparison is not a
+price-per-proof: five widths against proofs that cover all widths.  The audit
+covers one task and two mutants, a smoke test rather than a mutation score, and
+says nothing about the false-negative rate of the vacuity witness.
+
+\paragraph{Reformalization, not new mathematics}
+The inequalities are standard analysis; the adders are textbook constructions.
+Our claims are about the mechanized composition over time with explicit side
+conditions, the observation-map formulation that lets bit-vector and
+real-valued stages share one relation, and the hybrid leaf pattern with
+regression pairing.  There is no external adoption and no user study; the
+artifact is a research prototype.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Approximate hardware needs a refinement relation that carries a number.  We
+have presented one: a budget-indexed, pointwise-in-time relation on a generic
+synchronous circuit type, with a calculus for parallel composition (maximum or
+sum), serial composition (Lipschitz gain), accumulation (linear in the cycle
+count), and contractive feedback ($\eps/(1-\alpha)$, uniform in the horizon).
+Each rule is a proved theorem with explicit side conditions, so a derivation is
+a composition of theorems rather than a chain of hand calculations.  The
+calculus is instantiated on a truncated multiplier and connected to a
+width-generic arithmetic library.
+
+The second half is about credibility.  A calculus whose leaves are unchecked is
+a specification, not a verification result.  The bridge proves the same
+propositions twice at $W=16$, once by induction on the width and once by
+verified bit-blasting, and keeps both in the build so that a regression in
+either checker is visible.  The benchmark says what that costs; the audit says
+that the fixed-width fragment can reject a wrong datapath.
+
+The next steps follow from the limitations: replace the manual RTL table with a
+machine-checked one-step co-simulation obligation, so that ``verified'' can
+mean ``verified against the RTL''; instantiate the calculus on more than one
+multi-stage design and measure the slack of worst-case composition; and connect
+the error index to a standard floating-point semantics, so that budgets derived
+here compose with existing rounding libraries.
+
+\section*{Artifact Availability}
+The Lean development, RTL counterparts, benchmark script, audit runner,
+contracts, and logs are available at
+\url{https://github.com/kyama17/SilicaMine} under the MIT license.  The counts
+in Table~\ref{tab:modules} are generated from
+\file{research/memory/lemma\_index.json}; the timings in
+Table~\ref{tab:bench} are generated by
+\file{scripts/benchmark\_scaling.py} and recorded in
+\file{docs/benchmark\_scaling.md}; the audit row of Table~\ref{tab:audit} is
+read from \file{research/logs/proof\_log.jsonl}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

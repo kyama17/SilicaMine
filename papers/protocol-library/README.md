@@ -1,0 +1,108 @@
+# Paper 3 --- Unbounded-Cycle Handshake and Bus Protocols in Lean 4
+
+Self-contained IEEEtran conference paper (target: FMCAD / CAV tool track) on the
+SilicaMine Lean 4 library of parameterized, unbounded-cycle handshake and bus
+blocks.
+
+## Summary
+
+The paper presents six Lean 4 modules that together own **91 theorems among 204
+declarations**:
+
+- a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
+  valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
+- a two-entry registered skid buffer with zero-bubble streaming, data integrity,
+  bounded occupancy, and output stability;
+- an arbitrary-depth synchronous FIFO with a queue-as-list state and an exact
+  trace equality;
+- an `(N+1)`-way round-robin arbiter with one-hot grants, work conservation, and
+  starvation freedom within `N+2` cycles;
+- a single-outstanding AXI4-Lite register-file slave with safety, stability,
+  no-spurious-response, one-cycle liveness, and write-then-read theorems;
+- a TileLink-UL (uncached lightweight, Channels A/D) register-file slave with
+  opcode/source/size matching, masked writes, D-channel stability, no spurious
+  D, one-cycle liveness, and put-then-get.
+
+All statements are quantified over payload types or bit widths and over every
+cycle. The whole artifact has 509 declarations (285 theorems, 21 modules); this
+paper owns six modules. `verify.sh` exits 0 and the sources contain no `sorry`,
+no `admit`, and no custom axioms.
+
+The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
+kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
+`mutant_get_returns_ack` (1.82 s), `mutant_partial_write_mask` (1.88 s).
+
+## Section-to-module table
+
+| Section | Module | Theorems | Declarations |
+| --- | --- | ---: | ---: |
+| II (model) | `Core/Circuit.lean` (shared, not counted here) | -- | -- |
+| III (valid/ready, skid) | `Protocol/ValidReady.lean` | 1 | 4 |
+| III (valid/ready, skid) | `Protocol/SkidBuffer.lean` | 11 | 26 |
+| IV (FIFO) | `Protocol/SyncFifo.lean` | 12 | 27 |
+| V (arbiter) | `Protocol/RoundRobinArbiter.lean` | 21 | 33 |
+| VI (AXI4-Lite) | `Protocol/Axi4Lite.lean` | 22 | 60 |
+| VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
+| **Total** | **6 modules** | **91** | **204** |
+
+Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
+`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`.  The correspondence is
+manual, not machine-checked.  `docs/rtl_correspondence.md` contains
+signal/state/transition tables for the skid buffer and the AXI4-Lite slave (and
+an unrelated adder); the other blocks have a reference RTL file but no
+correspondence table.
+
+## Consistency check
+
+Run from the repository root:
+
+```bash
+python3 papers/check_papers.py protocol-library
+```
+
+The checker verifies that every `\cite` key exists in `references.bib`, every
+`\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
+placeholder markers remain, every `\lean{...}` identifier exists in
+`research/memory/lemma_index.json`, and the claimed counts (91 theorems,
+6 modules) match the index.
+
+## Build
+
+TeX Live is not installed in the artifact environment, so the PDF is built in CI
+or on a workstation with a full TeX distribution.
+
+```bash
+cd papers/protocol-library
+make                # latexmk: pdflatex + bibtex + reruns
+make quick          # one pdflatex pass (syntax check)
+make clean          # remove auxiliary files
+make distclean      # remove auxiliary files and main.pdf
+```
+
+The paper needs only standard packages: `IEEEtran`, `amsmath`, `amssymb`,
+`amsthm`, `booktabs`, `array`, `url`, `xcolor`, `listings`.  No shell escape,
+TikZ, or external figure is required.
+
+## Scope / non-claims
+
+- The protocol mathematics is textbook.  The contribution is a reusable,
+  width- and time-generic Lean 4 library, not new protocol theory.
+- The AXI4-Lite model is a single-outstanding register-file slave: no IDs, no
+  bursts, no interleaving, no exclusive access, no address decoding.  It always
+  responds `OKAY`; `strb` is a per-bit mask, not byte strobes.
+- The TileLink model is uncached lightweight with Channels A and D only: no
+  coherence, no Channels B/C/E, no denial (`ddenied` is always false), and the
+  `size` field is echoed but not interpreted.
+- The circuit model is Moore-style, so no output may depend combinationally on
+  an input in the same cycle.  A design whose `ready` depends on `valid` would
+  need a wrapper.
+- The FIFO state is a list, not a circular buffer, so the proofs say nothing
+  about pointer wrap or the specific `sync_fifo.sv` encoding.
+- The RTL correspondence is manual and not machine-checked.  No theorem in the
+  paper states that a SystemVerilog module implements the Lean model.
+- The adversarial audit covers one module (TileLink-UL) and three mutants; the
+  vacuity witness is a file of concrete instantiations, not a per-theorem
+  non-vacuity proof.
+- Counts and timings are read from `research/memory/lemma_index.json` and
+  `research/logs/proof_log.jsonl`; the full build was not re-run in the
+  environment where the manuscript was prepared.

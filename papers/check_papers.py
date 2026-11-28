@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Consistency checks for the split SilicaMine papers.
+
+Usage:
+    python3 papers/check_papers.py            # check every paper directory
+    python3 papers/check_papers.py mxfp8-accelerator protocol-library
+
+Checks per paper:
+  (a) every \\cite key exists in that paper's references.bib;
+  (b) every \\ref / \\eqref has a matching \\label;
+  (c) \\begin / \\end environments are balanced;
+  (d) every \\lean{...} identifier exists in research/memory/lemma_index.json;
+  (e) the source is ASCII-only (pdfLaTeX + inputenc portability);
+  (f) no leftover TODO / FIXME / placeholder markers;
+  (g) the per-paper theorem count claimed in EXPECTED, when set, matches the
+      index (sum over the paper's modules).
+
+Exit code 0 iff no errors (warnings are printed but do not fail).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "research" / "memory" / "lemma_index.json"
+
+# Modules owned by each paper and the theorem count those modules contribute.
+EXPECTED: dict[str, dict[str, int]] = {
+    "mxfp8-accelerator": {
+        "SilicaMine.Approx.UniformQuant": 10,
+        "SilicaMine.Approx.FP8": 9,
+        "SilicaMine.Approx.MXFP8": 10,
+        "SilicaMine.Approx.ApproxMul": 5,
+        "SilicaMine.Approx.SystolicArray": 25,
+        "SilicaMine.Approx.MXFP8Systolic": 19,
+        "SilicaMine.Approx.SaturatingAccum": 36,
+    },
+    "approx-refinement": {
+        "SilicaMine.Core.Circuit": 3,
+        "SilicaMine.Core.ApproxRefinement": 26,
+        "SilicaMine.Core.BitVecExt": 8,
+        "SilicaMine.Core.Tactics": 3,
+        "SilicaMine.Arithmetic.FullAdder": 4,
+        "SilicaMine.Arithmetic.RippleCarryAdder": 5,
+        "SilicaMine.Arithmetic.PrefixAdder": 11,
+        "SilicaMine.Spec.BVDecideBridge": 20,
+    },
+    "protocol-library": {
+        "SilicaMine.Protocol.ValidReady": 1,
+        "SilicaMine.Protocol.SkidBuffer": 11,
+        "SilicaMine.Protocol.SyncFifo": 12,
+        "SilicaMine.Protocol.RoundRobinArbiter": 21,
+        "SilicaMine.Protocol.Axi4Lite": 22,
+        "SilicaMine.Protocol.TileLinkUL": 24,
+    },
+}
+
+
+def check_paper(paper: Path, names: set[str], thm_by_module: dict[str, int]) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    notes: list[str] = []
+
+    tex_path = paper / "main.tex"
+    bib_path = paper / "references.bib"
+    if not tex_path.exists():
+        return [f"{paper.name}: missing main.tex"], notes
+    if not bib_path.exists():
+        return [f"{paper.name}: missing references.bib"], notes
+    tex = tex_path.read_text(encoding="utf-8")
+    bib = bib_path.read_text(encoding="utf-8")
+
+    # (e) ASCII-only source
+    for lineno, line in enumerate(tex.splitlines(), 1):
+        for ch in line:
+            if ord(ch) > 127:
+                errors.append(f"{paper.name}: non-ASCII {ch!r} at main.tex:{lineno}")
+                break
+
+    # (a) citations
+    bibkeys = set(re.findall(r"@\w+\{([^,]+),", bib))
+    cites = {k.strip() for m in re.findall(r"\\cite\{([^}]*)\}", tex) for k in m.split(",") if k.strip()}
+    for k in sorted(cites - bibkeys):
+        errors.append(f"{paper.name}: \\cite without bib entry: {k}")
+    for k in sorted(bibkeys - cites):
+        notes.append(f"{paper.name}: uncited bib entry: {k}")
+    if not cites:
+        errors.append(f"{paper.name}: no citations at all")
+
+    # (b) cross references
+    labels = set(re.findall(r"\\label\{([^}]*)\}", tex))
+    refs = {m.strip() for m in re.findall(r"\\(?:ref|eqref)\{([^}]*)\}", tex)}
+    for r in sorted(refs - labels):
+        errors.append(f"{paper.name}: \\ref without \\label: {r}")
+    for lab in sorted(labels):
+        line_start = tex.rfind("\n", 0, tex.find(f"\\label{{{lab}}}")) + 1
+        line_end = tex.find("\n", tex.find(f"\\label{{{lab}}}"))
+        if any(ref == lab for ref in refs):
+            continue
+        # A label may be referenced from another paper; only flag unreferenced
+        # labels in this paper as a note.
+        notes.append(f"{paper.name}: label never referenced locally: {lab}")
+
+    # (c) environment balance
+    stack: list[tuple[str, int]] = []
+    for m in re.finditer(r"\\(begin|end)\{([^}]*)\}", tex):
+        kind, name = m.groups()
+        line = tex[: m.start()].count("\n") + 1
+        if kind == "begin":
+            stack.append((name, line))
+        elif not stack or stack[-1][0] != name:
+            errors.append(f"{paper.name}: unbalanced \\end{{{name}}} at main.tex:{line}")
+        else:
+            stack.pop()
+    for name, line in stack:
+        errors.append(f"{paper.name}: unclosed \\begin{{{name}}} at main.tex:{line}")
+
+    # (d) Lean identifiers
+    lean = [c.replace("\\_", "_").strip() for c in re.findall(r"\\lean\{([^}]*)\}", tex)]
+    for c in sorted(set(lean)):
+        if c not in names:
+            errors.append(f"{paper.name}: \\lean name not in lemma_index.json: {c}")
+    if not lean:
+        errors.append(f"{paper.name}: no \\lean identifiers")
+
+    # (f) placeholders
+    for pat in ("TODO", "FIXME", "XXX", "PLACEHOLDER"):
+        if pat in tex:
+            errors.append(f"{paper.name}: placeholder marker {pat} in main.tex")
+
+    # (g) module theorem counts
+    expected = EXPECTED.get(paper.name)
+    if expected:
+        for mod, want in expected.items():
+            got = thm_by_module.get(mod, 0)
+            if got != want:
+                errors.append(f"{paper.name}: module {mod} has {got} theorems, expected {want}")
+        errors.extend(check_claimed_counts(paper.name, tex, expected))
+
+    return errors, notes
+
+
+def check_claimed_counts(paper: str, tex: str, expected: dict[str, int]) -> list[str]:
+    """If the paper states 'N theorems' near 'M modules', verify N."""
+    errors: list[str] = []
+    total = sum(expected.values())
+    modules = len(expected)
+    claims = [int(n) for n in re.findall(r"(\d+)\s+theorems", tex)]
+    if total not in claims:
+        errors.append(
+            f"{paper}: no sentence claims '{total} theorems' (found claims: {sorted(set(claims))})"
+        )
+    if modules != 1:
+        modclaims = [int(n) for n in re.findall(r"(\d+)\s+modules", tex)]
+        if modules not in modclaims:
+            errors.append(
+                f"{paper}: no sentence claims '{modules} modules' (found claims: {sorted(set(modclaims))})"
+            )
+    return errors
+
+
+def main() -> int:
+    idx = json.loads(INDEX.read_text(encoding="utf-8"))
+    names = {e["name"] for e in idx["entries"]}
+    thm_by_module: dict[str, int] = {}
+    for e in idx["entries"]:
+        if e["kind"] == "theorem":
+            thm_by_module[e["module"]] = thm_by_module.get(e["module"], 0) + 1
+
+    base = Path(__file__).resolve().parent
+    if len(sys.argv) > 1:
+        papers = [base / a for a in sys.argv[1:]]
+    else:
+        papers = sorted(p for p in base.iterdir() if p.is_dir() and (p / "main.tex").exists())
+
+    all_errors: list[str] = []
+    for paper in papers:
+        errors, notes = check_paper(paper, names, thm_by_module)
+        all_errors.extend(errors)
+        print(f"== {paper.name}: {'FAIL' if errors else 'PASS'}")
+        for n in notes:
+            print(f"   note: {n}")
+        for e in errors:
+            print(f"   error: {e}")
+
+    if all_errors:
+        print(f"\nFAILED with {len(all_errors)} error(s).")
+        return 1
+    print("\nPASS: citations, references, environments, Lean names, and counts are consistent.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

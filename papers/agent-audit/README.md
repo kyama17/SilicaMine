@@ -1,0 +1,92 @@
+# papers/agent-audit
+
+Paper 4 of 4: the SilicaMine v2 agentic proof protocol, its adversarial audit,
+and its lemma memory.
+
+## Summary
+
+The paper argues that Lean kernel acceptance is necessary but not sufficient:
+a proof can be vacuous, and it can formalize a weaker claim than the
+natural-language requirement.  It describes the five-role / six-gate protocol,
+the durable-memory files (contract, blueprint, skeleton, lemma index, proof
+log, failure memory), and the G4 adversarial audit implemented by
+`scripts/audit_runner.py` (contract lint, vacuity witness, semantic mutants,
+plus the separate axiom purity gate).
+
+Reported results, all from `research/logs/proof_log.jsonl` and
+`research/memory/lemma_index.json`:
+
+- corpus: 509 declarations = 285 theorems + 190 defs + 31 structures
+  + 2 abbrevs + 1 inductive, in 21 Lean modules;
+- 23 registry targets, 22 with an artifact (registry-only:
+  `arith_multiplier`); clean `verify.sh` (exit 0), 0 sorry/admit, 0 custom
+  axioms;
+- G4: 5/5 vacuity witnesses compiled, 12/12 mutants killed across 5 tasks,
+  vacuity wall 1.97-5.76 s, each mutant check under 5 s, 37.0 s of mutant
+  checks in total.
+
+## Section-to-evidence map
+
+| Section | Claim | Grounding file(s) |
+| --- | --- | --- |
+| Abstract, I | corpus counts, module count, coverage, purity | `research/memory/lemma_index.json`, `mine_registry.json`, `scripts/verify.sh` |
+| I | kernel acceptance does not imply non-vacuity or faithfulness | `paper/main.tex` Sec. V, `docs/survey_research_agents.md` (F9, claimcheck) |
+| II | five roles and forbidden actions | `AGENTS.md` Sec. 1, `docs/HANDOFF.md` Sec. 1 |
+| III | gates G0-G5, artifacts, machine checks | `AGENTS.md` Sec. 2, `scripts/audit_runner.py`, `scripts/verify.sh`, `scripts/mine_map.py`, `scripts/check_axioms.lean` |
+| IV | durable memory schemas and sizes | `research/tasks/*/contract.json`, `research/tasks/*/blueprint.md`, `scripts/lemma_index.py`, `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl` |
+| V | exact lint patterns, vacuity/mutant algorithm, axiom check | `scripts/audit_runner.py` (lines 27-28, 53-68, 88-128), `scripts/verify.sh` (steps 2-4) |
+| VI | corpus table, audit table, mutant taxonomy, diagnostics | `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl` |
+| VII | `mxfp8-block-dot` contract, witness, mutant | `research/tasks/mxfp8-block-dot/contract.json`, `.../audit/vacuity.lean`, `.../audit/mutants/mutant_dropped_scale.lean`, `SilicaMine/Approx/MXFP8.lean` |
+| VIII | related work | `docs/survey_research_agents.md`, `papers/agent-audit/references.bib` |
+| IX | threats to validity | absence of faithfulness automation in `audit_runner.py`; path-only `definitions_frozen`; absent skeletons / failure log; single Miner model |
+| X | conclusion and next steps | synthesis of the above |
+
+## Check command
+
+From the repository root:
+
+```
+python3 papers/check_papers.py agent-audit
+```
+
+This verifies citations against `references.bib`, `\ref`/`\label` consistency,
+environment balance, ASCII-only source, absence of placeholders, and that every
+`\lean{...}` identifier exists in `research/memory/lemma_index.json`.  The
+paper has no per-module count expectation in the checker, so the counts in the
+text were transcribed from the two files listed above rather than checked
+automatically.
+
+## Build
+
+Requires a TeX distribution with IEEEtran (TeX Live full, MacTeX, or Overleaf's
+default image):
+
+```
+cd papers/agent-audit
+make          # latexmk: pdflatex + bibtex + reruns
+make quick    # one pdflatex pass
+```
+
+TeX Live is not installed in the development container used for this paper, so
+the PDF was not built there; the source passes the consistency checker above.
+
+## Scope and non-claims
+
+- The audit was run on five tasks with twelve mutants.  This is a smoke test,
+  not a statistically meaningful mutation score.
+- A killed mutant shows that the specification distinguishes that particular
+  bug.  It does not show that the specification matches the natural-language
+  requirement.
+- A vacuity witness shows one concrete non-trivial instance.  It does not show
+  universal non-triviality or tightness, except where the witness attains the
+  bound with equality (`sat-accum-sr`).
+- The faithfulness audit (reverse translation + judge, in the spirit of
+  claimcheck), generalization smoke tests, and the failure memory are specified
+  by the protocol but not automated/populated in this snapshot.
+- The axiom check lives in `verify.sh`, not in the audit log; the two results
+  are reported separately.
+- Only one Miner model was used (`opencode-go/deepseek-v4.1-flash`); this is
+  not a controlled study of LLM contribution.
+- `SilicaMineBench` is planned future work and is not evaluated here.
+- The RTL correspondence remains manual; the paper makes no mechanized
+  refinement claim.

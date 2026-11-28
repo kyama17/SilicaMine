@@ -1,0 +1,87 @@
+# SilicaMine papers (split into four focused manuscripts)
+
+The unified manuscript under [`../paper/`](../paper/) is kept as an archive of
+the pre-split draft.  The submission candidates live here, one directory per
+paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
+`README.md`.
+
+| # | Directory | Target venue | Core claim | Theorems |
+| :-: | --- | --- | --- | :-: |
+| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, systolic chain, saturating accumulator, stochastic rounding | 114 |
+| 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, plus the `bv_decide`/induction verification bridge for parameterized arithmetic | 80 |
+| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 91 |
+| 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
+
+The theorem counts partition the whole corpus: `114 + 80 + 91 = 285`, the
+number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
+(509 declarations over 21 Lean modules).  Paper 4 is the meta-paper and owns
+no module of its own; it reports on the same artifact.
+
+## Build
+
+Each paper is self-contained and uses only standard TeX Live packages
+(`IEEEtran`, `amsmath`, `booktabs`, `tikz`, `listings`).
+
+> **Page budget.** The sources are full drafts (roughly 7--10 pages in the
+> IEEE two-column layout, depending on the venue class).  Compress to the
+> target limit after choosing a venue: move proofs and long tables to an
+> appendix or artifact supplement, and keep the limitations section.
+
+
+```bash
+cd papers/mxfp8-accelerator
+make                      # latexmk: pdflatex + bibtex + reruns
+# or
+latexmk -pdf main.tex
+```
+
+`make quick` runs one `pdflatex` pass for a syntax check; `make clean`
+removes auxiliary files.  No shell escape is needed.
+
+## Consistency check
+
+Before committing a paper, run the shared checker from the repository root:
+
+```bash
+python3 papers/check_papers.py                 # all four papers
+python3 papers/check_papers.py protocol-library
+```
+
+It verifies, per paper:
+
+1. every `\cite` key exists in that paper's `references.bib`;
+2. every `\ref` / `\eqref` has a `\label`;
+3. `\begin` / `\end` environments are balanced;
+4. every `\lean{...}` identifier exists in `research/memory/lemma_index.json`;
+5. the source is ASCII-only (pdfLaTeX portability);
+6. no `TODO` / `FIXME` / `PLACEHOLDER` markers remain;
+7. for papers 1--3, the stated theorem count and module count match the
+   fixed partition listed above.
+
+Exit code `0` means no errors.  Notes about uncited bibliography entries or
+labels that are not referenced locally do not fail the check.
+
+## CI
+
+[`.github/workflows/paper.yml`](../.github/workflows/paper.yml) builds all
+four PDFs in a matrix on every push that touches `papers/`, runs the
+consistency checker first, and uploads four independent artifacts:
+`paper-mxfp8-accelerator`, `paper-approx-refinement`,
+`paper-protocol-library`, `paper-agent-audit`.  The archived unified draft is
+built in a separate, non-blocking job.
+
+## Ground rules for edits
+
+- **Names and numbers come from the artifact.**  Theorem identifiers are read
+  from `research/memory/lemma_index.json`; audit numbers from
+  `research/logs/proof_log.jsonl`; benchmark numbers from
+  `docs/benchmark_scaling.md`; target status from `mine_registry.json`.
+- **No invented citations.**  Each `references.bib` is a subset of the
+  verified project bibliography; new entries must be copied from
+  `paper/references.bib`, where every entry was checked against a live API.
+- **Honest scope.**  Every paper states that the RTL correspondence is a
+  manual table, that FP8 is a finite surrogate, and that the datapath is a
+  real-valued abstraction.  Do not delete those limitations.
+- **ASCII-only source and two-column math.**  Break displays with
+  `align*`/`aligned` at roughly 50 characters; no single-line display that
+  overflows a column.

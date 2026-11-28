@@ -1,0 +1,1194 @@
+% =====================================================================
+% SilicaMine paper 3/4 --- protocol library
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+% ---------------------------------------------------------------------
+% Theorem environments (shared counter)
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Bool}{\mathbb{B}}
+\newcommand{\app}{\mathbin{+\!+}}
+\newcommand{\full}{\ensuremath{\bullet}}
+\newcommand{\partl}{\ensuremath{\circ}}
+\newcommand{\none}{\ensuremath{-}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{Unbounded-Cycle Handshake and Bus Protocols in Lean~4:\\
+A Reusable Library of Parameterized Circuit Proofs}
+
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Handshakes and on-chip buses are where integration bugs are both frequent and
+expensive: a beat dropped under backpressure, a response that appears without a
+request, a requester that never wins arbitration, or a read that returns stale
+data.  Each of these is a safety or liveness property of a sequential circuit
+over an unbounded number of cycles, at a width that is a parameter rather than a
+constant.  We present a Lean~4 library that proves such properties uniformly.  Six
+modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
+synchronous FIFO, an $(N{+}1)$-way round-robin arbiter, a single-outstanding
+AXI4-Lite register-file slave, and a TileLink-UL register-file slave---contain
+91 theorems among 204 declarations, all stated for arbitrary payload types or
+bit widths and for all cycle indices.  Every block is an instance of one
+Moore-style transition-system model, and the proofs reuse a single temporal
+induction principle plus per-block conservation lemmas.  The whole artifact
+holds 285 theorems across 21 modules, builds with a clean verification script,
+and contains no \texttt{sorry}, no \texttt{admit}, and no hand-written axioms.
+An adversarial audit of the TileLink-UL task compiles a concrete vacuity
+witness and kills three semantic mutants.  The link to the reference
+SystemVerilog is a manual correspondence table, not a machine-checked
+refinement; we say so explicitly and scope every claim accordingly.
+\end{abstract}
+
+\begin{IEEEkeywords}
+formal verification, Lean~4, handshake protocols, valid/ready, AXI4-Lite,
+TileLink, round-robin arbitration, unbounded-time proofs, theorem libraries
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Almost every digital interface is a handshake.  A producer asserts
+\texttt{valid} with a payload, a consumer asserts \texttt{ready}, and a beat
+moves on the cycles where both are high.  AXI4-Lite, TileLink, and the internal
+interfaces of most accelerators all instantiate this pattern, with additional
+rules layered on top: responses must not appear spontaneously, a stalled
+response must be held stable, a write must be visible to a later read, and an
+arbiter must eventually serve every requester.  None of these properties is
+combinational.  They are statements about entire executions, and the executions
+are unbounded: a liveness bug may need more cycles to expose than any bound a
+simulation budget will cover.
+
+The standard toolbox answers a slightly different question.  Simulation
+explores a few traces.  SVA plus a formal engine, as in the AXI property suite
+of eXpect~\cite{zonta2024expect}, checks a property for a concrete RTL instance
+and a chosen engine bound.  Model checking explores a finite abstraction or a
+bounded unrolling.  Interactive developments can quantify over time and over
+parameters---Kami~\cite{choi2017kami} and K\^oika~\cite{bourgeat2020koika} do
+exactly that for processors and control logic in Coq---but they are
+specification and compilation platforms rather than a library of ready-made
+bus theorems.  On the Lean~4 side, translation flows such as
+Rtl2lean~\cite{lyu2026rtl2lean} and CircuitProver~\cite{yang2026circuitprover}
+generate models and lemmas from SystemVerilog and accumulate proof libraries,
+and \texttt{bv\_decide}~\cite{boving2025bvdecide} discharges fixed-width
+bit-vector goals, but none of them provides reusable unbounded-time protocol
+statements.  Section~\ref{sec:related} compares these approaches along the axes
+that matter here.
+
+This paper fills a small, well-defined part of that gap: an importable Lean~4
+theorem library for handshake and bus blocks.  We do \emph{not} claim new
+protocol mathematics.  Skid buffers, elastic FIFOs, round-robin arbiters, and
+register-file slaves are textbook.  What is new here is the packaging: six
+parameterized blocks, all instances of one circuit type, with statements that
+quantify over payload type or bit width and over every cycle, proved in a
+kernel-checked development that a design team can import and instantiate.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+\begin{enumerate}
+\item \textbf{A minimal, polymorphic circuit model with one temporal induction
+principle} (\S\ref{sec:model}).  We define \lean{SeqCircuit} as a
+Moore-style transition system (state, next-state function, state-to-output
+decoder), its trajectory \lean{run} and observation \lean{eval}, the
+handshake predicate \lean{fire}, and the two protocol contracts
+\lean{StableUnderBackpressure} and \lean{ResetInactive}.  Payloads are type
+parameters, so one proof serves every data type and every bit width.
+\item \textbf{Five protocol blocks with unbounded-time guarantees}
+(\S\ref{sec:vr}--\S\ref{sec:tl}).  A registered skid buffer (11 theorems), an
+arbitrary-depth synchronous FIFO (12), an $(N{+}1)$-way round-robin arbiter
+(21), an AXI4-Lite slave (22), and a TileLink-UL slave (24), together with the
+handshake primitives (1), for exactly 91 theorems over 6 modules.  The
+properties include no-loss/no-duplication trace equalities, bounded occupancy,
+backpressure stability, one-hot grants, work conservation, starvation freedom
+within $N{+}2$ cycles, absence of spurious responses, bounded response
+latency, and write-then-read functional consistency.
+\item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}).  The
+six blocks share one invariant principle and one stability predicate; the two
+deep blocks (AXI4-Lite and TileLink-UL) share the same proof pattern, so the
+second was developed after the first and reused its structure.  We report the
+declaration and theorem counts, the artifact-wide purity status, and the
+adversarial audit of the TileLink-UL task: a vacuity witness that instantiates
+the theorems at concrete widths, and three mutants that the specification
+kills.
+\item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}).
+Each datapath block has a reference SystemVerilog implementation, and the skid
+buffer and AXI4-Lite slave additionally have a manual
+signal/state/transition table in
+\file{docs/rtl\_correspondence.md}.  This correspondence is \emph{not}
+machine-checked, and we do not claim RTL equivalence anywhere.
+\end{enumerate}
+
+\subsection{Scope}
+\label{sec:scope}
+
+Four boundaries are load-bearing.  The AXI4-Lite model is a single-outstanding
+register-file slave without transaction IDs, bursts, or interleaving, and
+\texttt{strb} is a per-bit mask rather than byte strobes.  The TileLink model is
+the uncached lightweight subset with Channels~A and~D only, with no coherence
+and no denial.  The circuit model is Moore-style, so no output may depend
+combinationally on an input in the same cycle.  Finally, all protocol
+mathematics is textbook; the contribution is reusable, width- and time-generic
+packaging.  Section~\ref{sec:limits} expands each point.
+
+% =====================================================================
+\section{A Lean~4 Model of Cycled Hardware}
+\label{sec:model}
+
+The scope caveats of \S\ref{sec:scope} apply to every statement in this
+section.
+
+\subsection{Circuits, trajectories, and temporal induction}
+
+\begin{definition}[Sequential circuit]
+A \lean{SeqCircuit} over state type $S$, input type $I$, and output type $O$
+is a triple
+\[
+  c = \langle \mathit{init} : S,\;
+            \mathit{next} : S \to I \to S,\;
+            \mathit{out} : S \to O \rangle.
+\]
+\end{definition}
+
+The state type is where all registers live; the input type is the set of port
+values sampled at a clock edge; the output type is the combinational decode of
+the current state.  Because $S$, $I$, and $O$ are ordinary type parameters,
+payloads can be lists, options, functions, or bit vectors of any width.
+
+\begin{definition}[Trajectory and observation]
+For an input stream $\sigma : \Nat \to I$,
+\begin{align*}
+  \mathit{run}(c,\sigma,0) &= c.\mathit{init},\\
+  \mathit{run}(c,\sigma,t+1) &=
+    c.\mathit{next}\bigl(\mathit{run}(c,\sigma,t),\sigma(t)\bigr),
+\end{align*}
+and the observed output at cycle $t$ is
+$\mathit{eval}(c,\sigma,t) = c.\mathit{out}(\mathit{run}(c,\sigma,t))$.
+\end{definition}
+
+A stream is a total function $\Nat \to I$: there is no final cycle and no
+end-of-test marker, which is what makes every subsequent statement a statement
+about all time.  The two defining equations are proved by \texttt{rfl} and
+registered as simplification lemmas (\lean{run\_zero}, \lean{run\_succ}), so
+concrete cycles reduce definitionally.
+
+\begin{lemma}[Temporal induction]
+\label{lem:inv}
+For any $P : S \to \mathrm{Prop}$,
+\[
+  P(c.\mathit{init}) \;\wedge\;
+  \bigl(\forall s\,i,\ P(s) \to P(c.\mathit{next}\,s\,i)\bigr)
+  \;\Longrightarrow\;
+  \forall \sigma\,t,\ P(\mathit{run}(c,\sigma,t)).
+\]
+\end{lemma}
+
+The proof is induction on $t$; the lemma is \lean{invariant\_holds} and is the
+only temporal induction principle the library needs.  Every invariant theorem
+in \S\ref{sec:vr}--\S\ref{sec:tl} is an instance of it: the block supplies an
+initial-state proof and a one-step preservation proof, and the lemma does the
+rest.  The trace theorems use a second, block-local induction over the
+accumulated trace, because their conclusion relates output history to current
+state rather than asserting a state predicate.
+
+\subsection{Handshake primitives}
+
+\begin{definition}[Fire]
+$\mathit{fire}(v,r) = v \mathrel{\&\!\&} r$, with
+\lean{fire\_true\_iff}:
+$\mathit{fire}(v,r) = \mathbf{true} \iff v = \mathbf{true} \wedge
+r = \mathbf{true}$.
+\end{definition}
+
+\begin{definition}[Backpressure stability]
+For $\mathit{valid}, \mathit{ready} : \Nat \to \Bool$ and
+$\mathit{data} : \Nat \to \mathrm{Option}\ \alpha$,
+\[
+  \mathit{Stable}(v,r,d) \;\equiv\; \forall t,\;
+  v(t) = \mathbf{true} \to r(t) = \mathbf{false} \to
+  v(t{+}1) = \mathbf{true} \wedge d(t{+}1) = d(t).
+\]
+\end{definition}
+
+This is \lean{StableUnderBackpressure}.  It is deliberately phrased on the
+observable trajectories rather than on the state, so it can be applied to any
+block that exposes a valid/ready pair, and it carries the payload as an
+\texttt{Option} so that stability of ``no beat'' is also covered.
+
+\begin{definition}[Reset inactivity]
+$\mathit{ResetInactive}(v) \equiv v(0) = \mathbf{false}$, i.e.\
+\lean{ResetInactive}.
+\end{definition}
+
+These three definitions are the entire interface contract.  A block is
+well-behaved when it satisfies reset inactivity, stability under backpressure,
+and a conservation law saying that what leaves plus what remains equals what
+entered.  The blocks differ in state---two options in \S\ref{sec:vr}, a list in
+\S\ref{sec:fifo}, a pointer and a grant vector in \S\ref{sec:arb}, and a
+register file in \S\ref{sec:axi} and \S\ref{sec:tl}---and in the conservation
+law, not in the contract.
+
+\subsection{Proof pattern and trust base}
+
+Every block follows the same three-step shape.  (i) Define a structural
+invariant on the state and lift it with Lemma~\ref{lem:inv}.  (ii) Prove a
+one-cycle conservation equation by case analysis on the register contents.
+(iii) Induct over the trace to obtain no-loss, no-duplication, and ordering.
+Liveness is proved separately, by bounding the number of steps until a handshake
+occurs; for the arbiter this needs a small arithmetic development, discussed in
+\S\ref{sec:arb}.
+
+The six modules import only the project's own
+\file{SilicaMine/Core/Circuit.lean} and
+\file{SilicaMine/Protocol/ValidReady.lean}; proofs use case analysis,
+\texttt{simp}, \texttt{decide}, and \texttt{omega}, with no custom tactics and
+no axioms.  The artifact-wide axiom audit reports only \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}; none of the protocol proofs
+introduces a new axiom.
+
+% =====================================================================
+\section{Valid/Ready and the Skid Buffer}
+\label{sec:vr}
+
+\subsection{The skid buffer}
+
+A skid buffer is the smallest circuit that makes a valid/ready interface
+elastic without combinational feedthrough.  It holds two entries: \texttt{main}
+drives the downstream port, and \texttt{skid} absorbs one beat that arrives
+while the downstream is stalled.  The state is
+\[
+  \mathit{SkidState}\ \alpha =
+  \{\, \mathit{main} : \mathrm{Option}\ \alpha,\;
+        \mathit{skid} : \mathrm{Option}\ \alpha \,\},
+\]
+with the reset state \texttt{SkidState.init} clearing both.  Outputs are decoded
+from state
+alone: \texttt{outValid} is \texttt{main.isSome}, \texttt{outData} is
+\texttt{main}, and \texttt{inReady} is \texttt{skid.isNone}.  The queue view is
+the list $\mathit{queue}(s) = \mathit{main} \app \mathit{skid}$, oldest first.
+
+The transition function \lean{skidStep} is a case split on the two options.  In
+the empty state it loads \texttt{main} when \texttt{inValid} is high.  With only
+\texttt{main} occupied and \texttt{outReady} high it forwards the beat and
+refills from the input in the same edge; with \texttt{outReady} low it parks the
+incoming beat in \texttt{skid}, and if no beat arrives it simply holds.  With
+both entries occupied it promotes \texttt{skid} to \texttt{main} when the
+downstream accepts, and otherwise holds both.  The fourth pattern---\texttt{skid}
+occupied while \texttt{main} is empty---is unreachable by construction, but the
+transition function is total, so that branch drains \texttt{skid} into
+\texttt{main}.
+
+\begin{definition}[Structural invariant]
+$\mathit{inv}(s) \equiv \mathit{skid}(s) = \mathbf{some}\ k \to
+\mathit{main}(s) = \mathbf{some}\ m$.
+\end{definition}
+
+\begin{theorem}[\lean{skid\_inv\_holds}]
+For every $\alpha$, every input stream, and every $t$,
+$\mathit{inv}(\mathit{run}(\mathit{skidCircuit},\sigma,t))$.
+\end{theorem}
+
+The proof is \lean{skid\_inv\_init} and \lean{skid\_inv\_step} fed to
+Lemma~\ref{lem:inv}.  The step proof is a case analysis on the two options; the
+unreachable branch is closed by the invariant hypothesis, which is why the
+invariant is not merely decorative but is used to prune the transition system.
+
+\subsection{Data integrity and occupancy}
+
+Let $\mathit{inStep}(s,i)$ be the zero-or-one element list accepted on an edge,
+i.e.\ $[i.\mathit{inData}]$ when
+$\mathit{fire}(i.\mathit{inValid}, \mathit{inReady}(s))$, and $[]$ otherwise;
+let $\mathit{outStep}(s,i)$ be $[m]$ when $s.\mathit{main} = \mathbf{some}\ m$
+and $i.\mathit{outReady}$, and $[]$ otherwise.
+
+\begin{theorem}[One-cycle conservation, \lean{skid\_step\_queue\_eq}]
+For every state $s$ with $\mathit{inv}(s)$ and every input $i$,
+\[
+  \mathit{outStep}(s,i) \app \mathit{queue}(\mathit{skidStep}\ s\ i)
+  \;=\; \mathit{queue}(s) \app \mathit{inStep}(s,i).
+\]
+\end{theorem}
+
+The equation is a local account of every branch: whatever left the queue plus
+whatever remains equals the old queue plus whatever entered.  Inducting over $t$
+turns it into the end-to-end statement, where
+$\mathit{accepted}(t)$ and $\mathit{emitted}(t)$ are the cumulative accepted and
+emitted lists before cycle $t$:
+
+\begin{theorem}[Data integrity, \lean{skid\_data\_integrity}]
+For every input stream $\sigma$ and every $t$,
+\[
+  \mathit{emitted}(\sigma,t) \app
+  \mathit{queue}\bigl(\mathit{run}(\mathit{skidCircuit},\sigma,t)\bigr)
+  \;=\; \mathit{accepted}(\sigma,t).
+\]
+\end{theorem}
+
+This single equality implies no loss, no duplication, and exact FIFO ordering:
+the emitted prefix is a prefix of the accepted stream and the residual queue is
+the corresponding suffix.  It is stronger than the usual per-beat checks
+because it relates the two histories directly rather than through a ghost
+counter.
+
+\begin{theorem}[Bounded occupancy, \lean{skid\_bounded\_occupancy}]
+$\mathit{queue}(\mathit{run}(\mathit{skidCircuit},\sigma,t)).\mathit{length}
+\le 2$ for all $\sigma$ and $t$.
+\end{theorem}
+
+\begin{theorem}[Output stability, \lean{skid\_output\_stable}]
+$\mathit{Stable}(\mathit{outValid}, \mathit{outReady}, \mathit{outData})$ for
+every input stream, where \texttt{outData} is the option-valued main register.
+\end{theorem}
+
+The state-level form is \lean{skidStep\_output\_stable}: from
+$\mathit{outValid}(s) = \mathbf{true}$ and
+$i.\mathit{outReady} = \mathbf{false}$, one step preserves both the valid bit
+and the main register.  The trajectory form follows by unfolding
+\texttt{eval} at $t$ and $t+1$.
+
+\begin{theorem}[Zero-bubble streaming, \lean{skid\_zero\_bubble\_streaming}]
+If the downstream is ready in every cycle, then the upstream is ready in every
+cycle:
+\[
+  \bigl(\forall t,\ \sigma(t).\mathit{outReady} = \mathbf{true}\bigr)
+  \to \forall t,\
+  \mathit{inReady}\bigl(\mathit{eval}(\mathit{skidCircuit},\sigma,t)\bigr)
+  = \mathbf{true}.
+\]
+\end{theorem}
+
+The proof is an induction whose invariant is ``\texttt{skid} is empty''.  It is
+the formal counterpart of the design intent: with an always-ready consumer the
+buffer adds no bubbles and sustains one beat per cycle, even though every output
+is registered.  Reset safety (\lean{skid\_reset\_safe}) completes the contract:
+at cycle~0 the output is invalid and the input is ready.
+
+% =====================================================================
+\section{An Arbitrary-Depth Synchronous FIFO}
+\label{sec:fifo}
+
+The FIFO generalizes the skid buffer from two entries to a parameter.  The state
+is a list $\mathit{queue} : \mathrm{List}\ \alpha$ whose head is the oldest
+entry, and the depth is \lean{fifoDepth}~$N = N + 1$.  The offset keeps a
+one-entry buffer representable at $N = 0$, and every theorem below holds for
+every $N$.  The interface is again valid/ready:
+\begin{align*}
+  \mathit{inReady}(s) &= \mathit{decide}(|s| < N+1),\\
+  \mathit{outValid}(s) &= \mathit{decide}(0 < |s|),\\
+  \mathit{outData}(s) &= s.\mathit{head?}.
+\end{align*}
+
+A beat is pushed when $i.\mathit{inValid} \wedge \mathit{inReady}(s)$ and popped
+when $i.\mathit{outReady} \wedge \mathit{outValid}(s)$.  The next state is
+\[
+  \mathit{step}(N,s,i) =
+  (\mathbf{if}\ \mathit{pop}\ \mathbf{then}\ s.\mathit{tail}\ \mathbf{else}\ s)
+  \app
+  (\mathbf{if}\ \mathit{push}\ \mathbf{then}\ [i.\mathit{inData}]
+   \mathbf{else}\ []).
+\]
+Because the state is the queue itself, there are no read/write pointers and no
+wrap-around arithmetic in the model.  This is a modelling choice with a cost,
+discussed in \S\ref{sec:limits}: it makes the integrity proof short, but it also
+means the model does not by itself certify a particular circular-buffer RTL
+implementation.
+
+\begin{theorem}[Capacity invariant, \lean{fifo\_inv\_holds}]
+For every $N$, every stream, and every $t$,
+$|{\mathit{run}(\mathit{fifoCircuit}\ N\ \alpha,\sigma,t)}| \le N+1$.
+\end{theorem}
+
+The one-step version \lean{fifoStep\_length\_le} is proved by case analysis on
+the queue (empty or cons) and on the two handshake bits, with \texttt{omega}
+closing the length arithmetic; \lean{fifo\_inv\_step} packages it for
+Lemma~\ref{lem:inv}.  The corresponding trajectory bound is
+\lean{fifo\_bounded\_occupancy}.
+
+\begin{theorem}[One-cycle conservation, \lean{fifo\_step\_queue\_eq}]
+For every $N$, state $s$, and input $i$,
+\[
+  \mathit{outStep}(s,i) \app \mathit{step}(N,s,i)
+  \;=\; s \app \mathit{inStep}(N,s,i).
+\]
+\end{theorem}
+
+Unlike the skid-buffer version, this equation needs no invariant hypothesis:
+the list state is total, and the case split on an empty or non-empty queue
+covers every possibility.  This is a small but real benefit of the queue-as-list
+representation.
+
+\begin{theorem}[Data integrity, \lean{fifo\_data\_integrity}]
+For every $N$, stream $\sigma$, and cycle $t$,
+\[
+  \mathit{emitted}(N,\sigma,t) \app
+  \mathit{run}(\mathit{fifoCircuit}\ N\ \alpha,\sigma,t)
+  \;=\; \mathit{accepted}(N,\sigma,t).
+\]
+\end{theorem}
+
+The proof is induction on $t$ with the one-cycle equation as the rewrite; the
+only non-definitional step is associativity of append.  The statement is
+deliberately unweighted: it says the emitted sequence followed by the residual
+queue is exactly the accepted sequence, hence the FIFO neither loses,
+duplicates, nor reorders.
+
+\begin{theorem}[Output characterization, \lean{fifo\_outValid\_iff}]
+For every $N$ and every state $s$,
+$(\mathit{fifoOut}\ N\ s).\mathit{outValid} = \mathbf{true} \iff 0 < |s|$.
+\end{theorem}
+
+This state-level equivalence is the rewrite rule that keeps later proofs from
+unfolding the output decoder.  Backpressure stability
+(\lean{fifo\_output\_stable}) uses the state-level
+\lean{fifoStep\_output\_stable}: if the queue is non-empty and the consumer is
+not ready, the valid bit stays high and the head is unchanged.  Reset safety is
+\lean{fifo\_reset\_safe}: at cycle~0 the output is invalid and the input is
+ready.
+
+% =====================================================================
+\section{A Parameterized Round-Robin Arbiter}
+\label{sec:arb}
+
+The arbiter serves $N+1$ requesters.  Requests and grants are functions
+$\Nat \to \Bool$; indices at or above $N+1$ are ignored.  The state is a rotating
+pointer $\mathit{ptr}$ and a registered grant vector $\mathit{grant}$:
+\[
+  \mathit{ArbState} = \{\, \mathit{ptr} : \Nat,\;
+                          \mathit{grant} : \Nat \to \Bool \,\}.
+\]
+
+\subsection{Selection}
+
+The combinational core is a cyclic scan.  \lean{scanFrom}~$n\ p\ k$ visits
+positions $p, p+1, \ldots$ modulo $n$ for at most $k$ steps and returns the
+first index whose request is asserted; \lean{findGrant}~$n\ p\ r$ scans all $n$
+positions.  A grant vector is the one-hot image of an optional index:
+$\mathit{mkGrant}(\mathbf{some}\ j)$ is true exactly at $j$, and
+$\mathit{mkGrant}(\mathbf{none})$ is all false.
+
+The pointer update \lean{arbNextPtr} advances past the winner,
+\[
+  \mathit{arbNextPtr}(N,p,r) =
+  \begin{cases}
+    (j+1) \bmod (N{+}1), & \mathit{findGrant}(N{+}1,p,r) = \mathbf{some}\ j,\\
+    p, & \text{otherwise},
+  \end{cases}
+\]
+and the registered state stores both the new pointer and the grant computed
+from the \emph{old} pointer and the requests sampled on that edge.  The one-cycle
+lag is visible in the main evaluation lemma, \lean{arbEval\_succ\_grant}:
+\[
+  \mathit{eval}(c,\sigma,t+1).\mathit{grant}\ i
+  = \mathit{mkGrant}\bigl(
+      \mathit{findGrant}(N{+}1,\ \mathit{ptrRunFrom}\ N\ 0\ \sigma\ t,\
+      \sigma(t).\mathit{req})\bigr)\ i .
+\]
+\lean{arbRun\_ptr} identifies the circuit pointer with the pointer trajectory,
+and \lean{ptrRunFrom\_lt} keeps it below $N+1$.
+
+\subsection{Safety}
+
+\begin{theorem}[At most one grant, \lean{arbiter\_onehot0}]
+If $\mathit{eval}(c,\sigma,t).\mathit{grant}\ i = \mathbf{true}$ and
+$\mathit{eval}(c,\sigma,t).\mathit{grant}\ j = \mathbf{true}$, then $i = j$.
+\end{theorem}
+
+The proof uses the invariant \lean{GrantShape}: the grant vector is always
+$\mathit{mkGrant}(o)$ for some option $o$.  \lean{grantShape\_holds} lifts the
+one-step preservation to all cycles, after which a case split on $o$ finishes.
+
+\begin{theorem}[Grants follow requests, \lean{arbiter\_grant\_implies\_req}]
+If $\mathit{eval}(c,\sigma,t+1).\mathit{grant}\ i = \mathbf{true}$, then
+$\sigma(t).\mathit{req}\ i = \mathbf{true}$.
+\end{theorem}
+
+The index is $t+1$ because the grant is registered; the request it refers to is
+the one sampled at $t$.  The proof inverts the scan with
+\lean{scanFrom\_some\_spec}: any index returned by a scan of length $k$ lies at
+an offset $m<k$ from the start and satisfies the request predicate there.
+
+\subsection{Progress and fairness}
+
+\begin{theorem}[Work conservation, \lean{arbiter\_work\_conserving}]
+If some index $i < N+1$ has $\sigma(t).\mathit{req}\ i = \mathbf{true}$, then
+there is $j < N+1$ with
+$\mathit{eval}(c,\sigma,t+1).\mathit{grant}\ j = \mathbf{true}$.
+\end{theorem}
+
+The proof composes \lean{findGrant\_some\_of\_req}---a pending request in the
+window makes the scan return some index---with the evaluation lemma.  It is
+progress, not fairness: a request that is asserted for one cycle is served in
+the next, regardless of the pointer.
+
+Fairness is the harder direction, because the pointer may have to advance
+several times before a fixed requester is reached.
+
+\begin{theorem}[Starvation freedom, \lean{arbiter\_starvation\_free}]
+If $i < N+1$ and $\sigma(t).\mathit{req}\ i = \mathbf{true}$ for every $t$, then
+\[
+  \exists t \le N+2,\quad
+  \mathit{eval}(c,\sigma,t).\mathit{grant}\ i = \mathbf{true}.
+\]
+\end{theorem}
+
+The core is \lean{eventual\_grant\_from}: from a pointer $p$ at cyclic offset
+$D$ from requester $i$, the combinational selection returns $i$ within $D+1$
+steps.  Its proof is strong induction on $D$.  If the scan picks $i$ at offset
+$k$, the pointer moves to $(i+1) \bmod (N+1)$ and the remaining offset shrinks
+to $D-k-1$; the arithmetic identity
+\[
+  \bigl(\bigl(((p{+}k)\bmod n {+} 1)\bmod n\bigr) + (D{-}k{-}1)\bigr)
+  \bmod n
+  \;=\; (p{+}D)\bmod n
+\]
+is \lean{step\_mod\_eq}, derived from \lean{mod\_add\_mod\_left}.  After the
+selection, one more cycle is needed for the registered grant to appear, which is
+where $N+2$ comes from: $D \le N$, so $D+1 \le N+1$, plus the register delay.
+The induction hypothesis is applied to the shifted input stream, using
+\lean{ptrRunFrom\_succ\_shift}.
+
+This is the largest single proof in the paper.  It is also the clearest example
+of why an interactive library is useful: the fairness argument is three lines on
+paper (``the pointer passes the requester in one full rotation''), but the
+mechanized version needs an explicit offset invariant, a modular-arithmetic
+lemma, and a strong induction whose measure is the offset, not the cycle count.
+
+% =====================================================================
+\section{An AXI4-Lite Register-File Slave}
+\label{sec:axi}
+
+\subsection{Channels and state}
+
+The model has the five AXI4-Lite channels: write address (AW), write data (W),
+write response (B), read address (AR), and read data (R).  We write $A$ and $D$
+for the address and data widths \texttt{AddrW} and \texttt{DataW}.  AW and AR
+carry an address and a 3-bit protection field; W carries data and a strobe mask;
+B and R carry a response code.  The response type is an inductive with
+\texttt{OKAY}, \texttt{EXOKAY}, \texttt{SLVERR}, and \texttt{DECERR}, though
+this slave only ever emits \texttt{OKAY}.
+
+The state is a register file plus pending flags, captured write operands, and
+two response registers:
+\[
+  \{\, \mathit{mem} : \mathrm{BitVec}\ A \to \mathrm{BitVec}\ D,\;
+      \mathit{awpend}, \mathit{awaddr},\;
+      \mathit{wpend}, \mathit{wdata}, \mathit{wstrb},\;
+      \mathit{bvalid}, \mathit{bresp},\;
+      \mathit{rvalid}, \mathit{rdata}, \mathit{rresp} \,\}.
+\]
+Reset zeroes the memory and clears all valid and pending bits.  A write address
+is accepted when no address is pending and no B response is outstanding;
+likewise for write data.  A read address is accepted when no R response is
+outstanding.  Formally,
+\begin{align*}
+  \mathit{awready}(s) &= \neg s.\mathit{awpend} \wedge \neg s.\mathit{bvalid},\\
+  \mathit{wready}(s) &= \neg s.\mathit{wpend} \wedge \neg s.\mathit{bvalid},\\
+  \mathit{arready}(s) &= \neg s.\mathit{rvalid}.
+\end{align*}
+A write is \emph{available} when an address and data are each present, either
+latched or handshaking this cycle; it \emph{commits} when available and no B
+response is outstanding.  This is what allows AW and W to arrive in either
+order or simultaneously: the first arrival is latched, and the commit happens
+on the cycle the second becomes available.
+
+\subsection{The write path}
+
+The memory update is a per-bit masked write:
+\[
+  \mathit{writeMem}(m,a,d,\mathit{strb})\ x =
+  \begin{cases}
+    (m(x) \mathbin{\&} \neg\mathit{strb}) \mathbin{|} (d \mathbin{\&}
+    \mathit{strb}), & x = a,\\
+    m(x), & \text{otherwise}.
+  \end{cases}
+\]
+\lean{writeMem\_same} evaluates the update at the target address,
+\lean{writeMem\_other} shows that other addresses are untouched, and
+\lean{writeMem\_allOnes} shows that an all-ones mask stores the data verbatim.
+The last lemma is the bridge from the general masked write to the write-then-read
+test, which uses a full strobe.
+
+\subsection{Safety, stability, and no spurious responses}
+
+\begin{theorem}[Structural invariant, \lean{axi\_slave\_inv\_holds}]
+For every input stream and every cycle $t$, if the \texttt{bvalid} register of
+the run state at $t$ is high, then both \texttt{awpend} and \texttt{wpend} are
+low.
+\end{theorem}
+
+The invariant captures the single-outstanding discipline: while a response is
+owed, no half-transaction may remain latched.  The step lemma \lean{axiStep\_inv}
+splits on whether the cycle commits; in the non-committing case the invariant's
+own hypothesis supplies the cleared pending flags, and the ready signals then
+prevent new arrivals.  Reset safety (\lean{axi\_slave\_reset\_safe}) complements
+it: at cycle~0 both response-valid bits are low, so the slave cannot answer
+before it has been asked.
+
+\begin{theorem}[Response stability, \lean{axi\_slave\_b\_stable},
+\lean{axi\_slave\_r\_stable}]
+The B valid/resp pair and the R valid/data/resp triple are stable under
+backpressure, i.e.\ \lean{StableUnderBackpressure} holds for each channel with
+its own ready signal.
+\end{theorem}
+
+The state-level lemmas \lean{axiStep\_b\_stable} and \lean{axiStep\_r\_stable}
+are the workhorses.  For B, a commit cannot occur while \texttt{bvalid} is high,
+so the response register is preserved.  For R, a high \texttt{rvalid} forces
+\texttt{arready} low, so no read can be accepted and the data register is
+untouched.
+
+\begin{theorem}[No spurious response, \lean{axi\_slave\_no\_spurious\_b},
+\lean{axi\_slave\_no\_spurious\_r}]
+If a B beat is valid at $t+1$, then either B was already valid at $t$ or a write
+was available at $t$.  If an R beat is valid at $t+1$, then either R was already
+valid at $t$ or a read address was accepted at $t$.
+\end{theorem}
+
+The proofs invert the next-valid equations
+(\lean{bvalidNext\_eq\_true\_iff}, \lean{rvalidNext\_eq\_true\_iff}) and split
+the resulting disjunction.  This is the property that rules out the classic bug
+of raising a response from a stale register, and it is stated relative to the
+run state at $t$, not to an abstract history.
+
+\subsection{Bounded liveness and functional consistency}
+
+\begin{theorem}[Bounded response, \lean{axi\_slave\_b\_liveness},
+\lean{axi\_slave\_r\_liveness}]
+If a write is available at $t$, then B is valid at $t+1$.  If a read address is
+accepted at $t$, then R is valid at $t+1$.
+\end{theorem}
+
+For B, the proof uses the invariant to show that \texttt{bvalid} is false when a
+write is available (otherwise the invariant would rule out pending beats and the
+low ready signals would rule out new handshakes), so the write commits and
+raises B in one step.
+For R, acceptance itself sets \texttt{rvalidNext}.  Both statements are one-step
+liveness, which is the strongest latency claim this design can make: the slave
+never buffers more than one transaction per direction.
+
+\begin{theorem}[Write then read, \lean{axi\_slave\_write\_then\_read}]
+Let the stream write $d$ to $a$ with a full strobe and B ready at cycle~0, then
+issue reads of $a$ from cycle~1 on with R ready.  Then at cycle~2 the R channel
+is valid, carries $d$, and reports \texttt{OKAY}.
+\end{theorem}
+
+The proof chains three step lemmas.  \lean{axiStep\_writeReq} shows that the
+initial simultaneous AW/W write commits, stores $d$ through
+\lean{writeMem\_allOnes}, raises B, and leaves \texttt{rvalid} false.
+\lean{axiStep\_readReq} then shows that the read is accepted one cycle later and
+that R latches $\mathit{mem}(a)$ with response \texttt{OKAY}.  Unfolding
+\texttt{eval} at cycle~2 yields the claim.  Two details are worth stating: the
+read is accepted at cycle~1, so the observable R beat at cycle~2 is one cycle
+after acceptance; and the theorem is universally quantified over $A$ and $D$,
+so the same proof covers every address and data width.
+
+% =====================================================================
+\section{A TileLink-UL Register-File Slave}
+\label{sec:tl}
+
+\subsection{Messages and state}
+
+TileLink Uncached Lightweight (TL-UL) uses Channel~A for requests and Channel~D
+for responses.  We write $A$, $D$, and $S$ for \texttt{AddrW}, \texttt{DataW},
+and \texttt{SourceW}.  Channel~A carries an opcode, a size field, a source ID, an
+address, a bit mask, data, and a valid bit; Channel~D carries an opcode, size,
+source, data, a denied flag, and valid.  The three A opcodes used here are
+\texttt{PutFullData} ($0$), \texttt{PutPartialData} ($1$), and \texttt{Get}
+($4$); the D opcodes are \texttt{AccessAck} ($0$) and \texttt{AccessAckData}
+($1$).  Their distinctness is available as simplification lemmas, e.g.\
+\lean{tlPutFullData\_ne\_get}.
+
+The state is a register file plus the D response registers:
+\[
+  \{\, \mathit{mem} : \mathrm{BitVec}\ A \to \mathrm{BitVec}\ D,\;
+      \mathit{dvalid}, \mathit{dopcode}, \mathit{dsize},
+      \mathit{dsource}, \mathit{ddata}, \mathit{ddenied} \,\}.
+\]
+Channel~A is ready exactly when no D response is outstanding, and the D payload
+is driven from the response registers.  Single outstanding is thus structural:
+the slave cannot accept a second request until the first response has been
+taken.
+
+On an accepted request the slave computes a response immediately:
+\texttt{Get} selects \texttt{AccessAckData} and latches the addressed word;
+either put selects \texttt{AccessAck}.  Writes use the mask carried on
+Channel~A, except that \texttt{PutFullData} forces an all-ones mask:
+\[
+  \mathit{writeMask}(i) =
+  \begin{cases}
+    \mathbf{allOnes}, & i.\mathit{opcode} = \mathit{PutFullData},\\
+    i.\mathit{mask}, & \text{otherwise}.
+  \end{cases}
+\]
+The memory update is \lean{writeMemMasked}, the same per-bit masked write as the
+AXI slave but with TL's mask convention:
+\[
+  \mathit{writeMemMasked}(m,a,d,\mathit{mask})\ x =
+  (m(x) \mathbin{\&} \neg\mathit{mask}) \mathbin{|} (d \mathbin{\&}
+  \mathit{mask})
+\]
+at $x = a$, and $m(x)$ elsewhere.  \lean{writeMemMasked\_same},
+\lean{writeMemMasked\_other}, and \lean{writeMemMasked\_allOnes} are the
+corresponding rewrite lemmas; the first is the rewrite a user needs to reason
+about a partial write, and it is exactly the property the partial-write mutant
+violates, as discussed in \S\ref{sec:eval}.
+
+\subsection{Response discipline}
+
+\begin{theorem}[Structural invariant, \lean{tlul\_slave\_inv\_holds}]
+For every input stream and cycle $t$, if the \texttt{dvalid} register of the
+run state is high, then \texttt{dopcode} is \texttt{AccessAck} or
+\texttt{AccessAckData}, and \texttt{ddenied} is false.
+\end{theorem}
+
+The second conjunct records an explicit scope decision: this slave never denies
+a request, so any response it emits is a positive acknowledgement.  The
+invariant is preserved because an accepted request writes a response opcode and
+clears the denied flag, while a stalled response is held unchanged.  Reset
+safety (\lean{tlul\_slave\_reset\_safe}) adds that at cycle~0 Channel~D is idle
+and not denied while Channel~A is ready.
+
+\begin{theorem}[D stability, \lean{tlul\_slave\_d\_stable}]
+Channel~D's valid bit, opcode, size, source, data, and denied flag are all
+stable while \texttt{dvalid} is high and \texttt{dready} is low.
+\end{theorem}
+
+The state-level lemma \lean{tlulStep\_d\_stable} proves the six conjuncts
+simultaneously: a high \texttt{dvalid} forces \texttt{aready} low, so no request
+is accepted and every response register retains its value.  Stability of the
+whole \texttt{TLChannelD} record, rather than of a few fields, is what the
+protocol requires; stating it field-wise keeps the proof cheap and lets users
+project the part they need.
+
+\begin{theorem}[Opcode, source, and size matching,
+\lean{tlul\_slave\_opcode\_match}]
+If a request is accepted at $t$, then at $t+1$: D is valid; \texttt{source}
+equals the request's source; \texttt{size} equals the request's size; a
+\texttt{Get} yields \texttt{AccessAckData} carrying
+$\mathit{mem}(a)$ as read at $t$; and a put yields \texttt{AccessAck}.
+\end{theorem}
+
+The theorem is the protocol's central correctness statement, and its shape is
+worth noting.  It does not merely say ``a response appears''; it says that the
+response is the right \emph{kind} of response for the request, echoes the
+request's identity fields, and for reads returns the memory content observed at
+acceptance time.  The source echo is what lets a fabric route the response; the
+size echo preserves the request's width annotation.
+
+\begin{theorem}[No spurious D, \lean{tlul\_slave\_no\_spurious\_d}]
+If D is valid at $t+1$, then either D was valid at $t$ or a request was accepted
+at $t$.
+\end{theorem}
+
+The proof inverts \lean{dvalidNext\_eq\_true\_iff}, the exact characterization
+of the next D-valid bit.  Together with the opcode-match theorem this pins every
+response to a request: a beat can be new (accepted at $t$) or old (held from
+$t$), and nothing else.
+
+\begin{theorem}[Bounded D liveness, \lean{tlul\_slave\_d\_liveness}]
+If a request is accepted at $t$, then at $t+1$ D is valid and its source equals
+the request's source.
+\end{theorem}
+
+This is the TL analogue of the AXI response-liveness theorem, with the same
+one-cycle latency.  It is bounded, not eventual: the slave never defers a
+response, so no fairness assumption on the environment is needed beyond
+eventually asserting \texttt{dready} to retire it.
+
+\subsection{Write-then-read}
+
+\begin{theorem}[Put then get, \lean{tlul\_slave\_put\_then\_get}]
+Consider the stream that issues \texttt{PutFullData} of $d$ to $a$ with source
+$s$ at cycle~0, an idle cycle with \texttt{dready} high at cycle~1, and a
+\texttt{Get} of $a$ with source $s$ at cycle~2.  At cycle~3, D is valid, its
+opcode is \texttt{AccessAckData}, its data is $d$, and its source is $s$.
+\end{theorem}
+
+The proof uses \lean{tlulStep\_putFull\_mem} to store $d$ through the
+full-mask lemma, \lean{tlulStep\_idle} to retire the write response without
+disturbing memory, and the commit lemmas to answer the read.  The idle cycle is
+not an artifact of the proof: it models the protocol requirement that the write
+response be retired before the next request is accepted, since Channel~A is not
+ready while D is valid.  As with AXI, the theorem is parametric in the address,
+data, and source widths, and the address and data are arbitrary---there is no
+per-address case analysis.
+
+% =====================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Size and composition of the library}
+
+Table~\ref{tab:blocks} lists the six modules.  They contribute 204 declarations,
+of which 91 are theorems; the remainder are definitions and structures (state
+records, input/output port records, transition helpers).  The counts are read
+from \file{research/memory/lemma\_index.json}, the artifact's single source of
+truth for identifiers, and they sum exactly to the paper's claim.  The whole
+artifact contains 509 declarations---285 theorems over 21 modules---so this
+paper owns roughly one third of the theorem corpus and six of the 21 modules.
+Of the 23 registry targets, 22 have artifacts; the missing one,
+\texttt{arith\_multiplier}, is unrelated to this paper and is not counted as
+verified.
+
+\begin{table*}[t]
+\centering
+\caption{The six protocol modules.  ``Decl'' counts every indexed declaration
+(definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
+universally quantified in every theorem.  Headline names are the end-to-end
+statements; the per-step lemmas are cited in the text.}
+\label{tab:blocks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l l
+  >{\raggedright\arraybackslash}p{4.9cm} r r@{}}
+\toprule
+\textbf{Block} & \textbf{Module} & \textbf{Registered state} &
+\textbf{Parameters} & \textbf{Headline theorem} & \textbf{Thm} & \textbf{Decl} \\
+\midrule
+Valid/ready      & ValidReady        & (none)                 & --                   & \lean{fire\_true\_iff}             & 1  & 4  \\
+Skid buffer      & SkidBuffer        & \texttt{main}, \texttt{skid} & $\alpha$        & \lean{skid\_data\_integrity}       & 11 & 26 \\
+Sync FIFO        & SyncFifo          & queue : List $\alpha$  & $N$, $\alpha$        & \lean{fifo\_data\_integrity}       & 12 & 27 \\
+RR arbiter       & RoundRobinArbiter & ptr, grant             & $N$                  & \lean{arbiter\_starvation\_free}   & 21 & 33 \\
+AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$             & \lean{axi\_slave\_write\_then\_read} & 22 & 60 \\
+TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
+\midrule
+\textbf{Total}   & 6 modules         &                        &                      &                                    & \textbf{91} & \textbf{204} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Three observations follow from the table.  First, the proof weight is
+concentrated in the two bus slaves and the arbiter: 67 of the 91 theorems are
+there, because these blocks have the most state and the most interesting
+liveness.  Second, the declaration-to-theorem ratio is roughly 2.2 to 1, which
+reflects a deliberate style: every state record, port record, and next-state
+helper gets a name, so that proofs can rewrite with small lemmas instead of
+unfolding large definitions.  Third, the handshake module is tiny (one theorem,
+three definitions) yet it is imported by all five blocks; the contract is
+shared, not duplicated.
+
+\subsection{What was actually checked}
+
+The artifact's verification script runs the build, a \texttt{sorry}/\texttt{admit}
+scan, and an axiom audit.  At the time of writing it exits~0, and the scan finds
+no proof holes and no custom axioms.  This matters more than any single theorem:
+a library with hidden \texttt{sorry} would be worthless as an import, and the
+gate is what makes the counts meaningful.
+
+The G4 adversarial audit is available for one task, TileLink-UL.  It has three
+parts, summarized in Table~\ref{tab:audit}.  The vacuity witness is a Lean file
+that imports the module and instantiates the main theorems at
+$A = 8$, $D = 32$, $S = 4$: it writes \texttt{0xDEADBEEF} to address
+\texttt{0x10} with source \texttt{0x3}, reads it back, and checks that cycle~3
+returns the written word under \texttt{AccessAckData}.  It also checks a masked
+write by computation: writing \texttt{0xAB} with mask \texttt{0x0F} into a zero
+word yields \texttt{0x0B}, so the mask really preserves the high nibble.  The
+file compiles in 1.97\,s.  This is a witness, not a proof of non-vacuity for
+every theorem, but it rules out the failure mode where the hypotheses are
+unsatisfiable and every implication is vacuous.
+
+\begin{table}[t]
+\centering
+\caption{G4 audit for the TileLink-UL task.  A mutant is a semantically broken
+implementation paired with the original claim; it is \emph{killed} when Lean
+rejects the file.  Wall times are single runs on the artifact host.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Check} & \textbf{Result (wall time)} \\
+\midrule
+Vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.97\,s) \\
+\texttt{mutant\_drop\_backpressure}    & killed (1.79\,s) \\
+\texttt{mutant\_get\_returns\_ack}     & killed (1.82\,s) \\
+\texttt{mutant\_partial\_write\_mask}  & killed (1.88\,s) \\
+\midrule
+Mutants killed & 3/3 (100\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three mutants target the three properties a TL-UL slave most often gets
+wrong.  \texttt{mutant\_drop\_backpressure} recomputes \texttt{dvalid} from the
+request handshake alone, forgetting that an unaccepted response must be held;
+the stability claim is then false, and Lean reports unsolved goals.
+\texttt{mutant\_get\_returns\_ack} answers every request with \texttt{AccessAck},
+including reads; the opcode-match claim fails.  \texttt{mutant\_partial\_write\_mask}
+writes the full data word on \texttt{PutPartialData}; the concrete partial-write
+claim is refuted by \texttt{decide}.  A mutant that survived would indicate a
+specification too weak to distinguish the bug, which is exactly the failure mode
+that a proof-only report cannot expose.
+
+\subsection{RTL anchoring}
+
+Each of the five datapath blocks has a reference SystemVerilog implementation:
+\file{rtl/skid\_buffer.sv}, \file{rtl/sync\_fifo.sv}, \file{rtl/rr\_arbiter.sv},
+\file{rtl/axi4\_lite\_slave.sv}, and \file{rtl/tilelink\_ul\_slave.sv}.  The
+skid buffer and the AXI4-Lite slave have a manual correspondence table in
+\file{docs/rtl\_correspondence.md} that maps each RTL register to a Lean state
+field, each \texttt{always\_ff} branch to a branch of the next-state function,
+and each claimed property to a theorem name.  The other three blocks have a
+reference RTL file but no such table.
+
+We stress what this is and is not.  It is a reading guide that a reviewer can
+check by hand against two files.  It is not a refinement proof, not a
+co-simulation, and not machine-checked in any way.  No theorem in this paper
+says ``the SystemVerilog module implements this Lean model''.  Closing that gap
+requires a semantics for the RTL and a simulation relation, which we do not
+have; \S\ref{sec:limits} treats this as the main threat to validity.
+
+\subsection{Reuse and proof engineering}
+
+The library was not written as six independent developments.  The arbiter and
+the slaves all use Lemma~\ref{lem:inv}; the skid buffer and the FIFO share
+\lean{StableUnderBackpressure} and the trace-equality pattern; the AXI and TL
+slaves share a four-step template: define the invariant, characterize each
+next-valid bit, prove response stability by showing that a live response
+disables acceptance, and derive one-step liveness from the commit predicate.
+The TL development was written after the AXI one and follows the template
+closely, which is why its 24 theorems fit in a module of comparable size despite
+having a different channel structure.
+
+The proofs are deliberately low-tech.  There is no decision procedure over the
+protocol state space and no SMT oracle; the work is case analysis, rewriting,
+\texttt{omega} for length and modular arithmetic, and induction.  This keeps the
+trust base small and makes failures local: when a proof breaks, it breaks at a
+named step lemma, not inside an opaque solver call.  The cost is that each new
+block needs its own invariant and conservation lemma; we see no way to avoid
+that, since those are exactly the design-specific facts.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{ITP-based hardware verification}
+Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modular
+hardware with parametric types and unbounded time; K\^oika~\cite{bourgeat2020koika}
+distils rule-based hardware into a core language with a Coq semantics.  Both are
+closer to a design platform than to a theorem library: a user writes a module in
+their language and proves its properties, rather than importing a ready-made
+skid buffer or arbiter specification.
+
+\paragraph{Bus protocol verification}
+eXpect~\cite{zonta2024expect} publishes SystemVerilog assertions for AXI4 and
+AXI4-Lite and studies the security consequences of violations.  Its properties
+are checked by a commercial formal engine on a concrete design, with the usual
+engine bounds and abstraction choices.  The properties themselves---stability
+under backpressure, no response without a request, bounded response---overlap
+with ours, which is a useful sanity check on the specification; the difference
+is that our statements are quantified over all widths and all cycles and are
+checked by the Lean kernel.  TileLink coherence has been model-checked, but such
+work targets cache coherence rather than the uncached lightweight channels
+modelled here.
+
+\paragraph{Lean~4 hardware and RTL flows}
+Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog into executable Lean~4
+with hierarchical theorem generation and lemma reuse;
+CircuitProver~\cite{yang2026circuitprover} couples an agent to a reusable Lean~4
+circuit proof library; CktFormalizer~\cite{xiong2026cktformalizer} autoformalizes
+natural-language descriptions into circuit representations.  These systems
+automate the construction of models and proofs for a given design; our library is
+complementary, because it provides protocol-level statements that such a flow
+could target, and its statements are already parametric, so a translated design
+could instantiate them instead of re-deriving stability and liveness from
+scratch.
+\texttt{bv\_decide}~\cite{boving2025bvdecide} supplies verified bit-blasting for
+fixed-width leaves, and \texttt{lean-mlir}~\cite{bhat2024peephole} demonstrates
+mature Lean~4 semantics-and-rewrite proofs for compiler IRs; neither addresses
+protocol time.
+
+Table~\ref{tab:related} places the approaches along the axes that matter for
+this paper.  The assessments are based on public information surveyed in
+November~2026 and are not vendor capability claims.
+
+\begin{table*}[t]
+\centering
+\caption{Qualitative comparison.  \full{} = primary target; \partl{} = partial,
+indirect, or research-stage; \none{} = out of scope.  ``Bus library'' means
+reusable protocol theorems, not a verification engine or an HDL.}
+\label{tab:related}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Approach} & $\forall$ width & $\forall$ time &
+\textbf{Bus library} & \textbf{AXI/TL} & \textbf{Proof kernel} &
+\textbf{RTL link} \\
+\midrule
+eXpect (SVA)~\cite{zonta2024expect}          & \none  & \partl & \full  & \partl & \none  & \full \\
+Kami~\cite{choi2017kami}                     & \full  & \full  & \partl & \none  & Coq    & \partl \\
+K\^oika~\cite{bourgeat2020koika}             & \full  & \full  & \partl & \none  & Coq    & \partl \\
+Rtl2lean~\cite{lyu2026rtl2lean}              & \partl & \partl & \partl & \partl & Lean~4 & \full \\
+CircuitProver~\cite{yang2026circuitprover}   & \partl & \partl & \full  & \partl & Lean~4 & \full \\
+\texttt{bv\_decide}~\cite{boving2025bvdecide}& \none  & \none  & \none  & \none  & Lean~4 & \none \\
+\textbf{This work}                           & \full  & \full  & \full  & \partl & Lean~4 & \partl \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two honest qualifications belong here, in addition to the scope caveats stated
+in \S\ref{sec:intro}.  A ``proof kernel'' entry means the proof term is checked
+by that kernel, not that the model is correct;
+the model-to-RTL gap remains.  And our AXI/TL coverage is marked partial because
+we model a single-outstanding register-file slave without IDs, bursts, or
+coherence, not because the proofs are partial.
+
+% =====================================================================
+\section{Limitations and Threats to Validity}
+\label{sec:limits}
+
+\paragraph{No machine-checked RTL link}
+This is the largest gap.  Every theorem is about a Lean model.  The
+correspondence to the SystemVerilog is a manual table for two of the five blocks
+and only a reference RTL file for the rest.  A transcription error in the model would
+survive all 91 proofs.  The vacuity and mutation audits reduce the risk of a
+vacuous or too-weak specification, but they do not compare the model to RTL;
+closing that gap needs a semantics for the RTL and a simulation relation, which
+we do not have.
+
+\paragraph{Moore-style model}
+Because \texttt{out} is a function of state alone, the model cannot express a
+combinational path from an input to an output in the same cycle.  All five
+datapath blocks satisfy the restriction---their ready and valid signals are
+decoded from registers---but a design whose \texttt{ready} depends on
+\texttt{valid} would need to be re-encoded.  We do not claim coverage of such
+interfaces.
+
+\paragraph{AXI4-Lite scope}
+The slave is single-outstanding and has no transaction IDs, bursts, write-data
+interleaving, exclusive access, or address decoding.  It always responds
+\texttt{OKAY}; \texttt{EXOKAY}, \texttt{SLVERR}, and \texttt{DECERR} are
+represented in the response type but never produced.  \texttt{strb} is a
+per-bit mask, a generalization of AXI byte strobes, so a byte-granular
+implementation is a special case but the model does not enforce byte alignment.
+Reads and writes are independent single transactions, and there is no
+interconnect or ordering proof across masters.
+
+\paragraph{TileLink-UL scope}
+Only the uncached lightweight Channels~A and~D are modelled.  There is no
+coherence, no Channels B/C/E, no arithmetic or logical opcodes, and no denial:
+\texttt{ddenied} is provably always false.  The \texttt{size} field is echoed
+but not interpreted, so the model does not check that a request stays within
+its size window.  The slave is single-outstanding, and the mask is bit-granular.
+
+\paragraph{List-state FIFO and pointer model}
+The FIFO state is a list, not a circular buffer with pointers.  As a result the
+proof says nothing about index wrap, pointer aliasing, or the specific
+\texttt{rtl/sync\_fifo.sv} encoding.  Similarly, the arbiter's request and grant
+vectors are functions over all natural numbers with a validity side condition
+$i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
+choices trade implementation fidelity for proof economy.
+
+\paragraph{Audit and count scope}
+The adversarial audit covers one of the six modules (TileLink-UL) and three
+mutants.  The vacuity witness is a file of concrete instantiations, not a
+mechanized non-vacuity proof for every theorem.  The theorem counts are read
+from the index and the build/audit numbers from the artifact logs; we did not
+re-run the full build in the environment where this manuscript was prepared.
+Finally, the proofs reconstruct textbook protocols.  The contribution is the
+mechanized, reusable, width- and time-generic library and its audit trail, not
+new protocol theory, and there is no external adoption or user study.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented a Lean~4 library of six parameterized protocol blocks---a
+valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a round-robin
+arbiter, an AXI4-Lite slave, and a TileLink-UL slave---with 91 theorems among
+204 declarations, all quantified over payload type or bit width and over every
+cycle.  The contributions listed in \S\ref{sec:contrib} are deliberately
+modest: the blocks share one circuit model and one temporal induction principle;
+the two bus slaves share a proof template, and the arbiter contributes the one
+genuinely combinatorial argument, starvation freedom within $N+2$ cycles.  The
+artifact as a whole has 285 theorems over 21 modules, builds cleanly, and is
+free of proof holes and custom axioms, and its TileLink-UL task passes a vacuity
+check and kills all three semantic mutants.
+
+The limitations point to the next steps.  The most valuable is to replace the
+manual RTL table with a machine-checked one-step co-simulation obligation, so
+that ``verified'' can mean ``verified against the RTL'' and not merely ``verified
+against a faithful-looking model''.  The second is to extend the audit from one
+module to all six and to grow the mutant sets beyond the three smoke tests
+reported here.  The third is to compose the blocks: a fabric with several
+masters and slaves needs deadlock freedom and response ordering, which are
+properties of the composition rather than of any single block, and the present
+library deliberately stops at the block boundary.
+
+\section*{Artifact Availability}
+The Lean development, the reference SystemVerilog, the audit runner, the task
+contracts, and the proof logs are available at
+\url{https://github.com/kyama17/SilicaMine} under the MIT
+license~\cite{silicamine2026artifact}.  The per-module counts in Table~\ref{tab:blocks} are read from
+\file{research/memory/lemma\_index.json}, and the audit numbers in
+Table~\ref{tab:audit} from \file{research/logs/proof\_log.jsonl}; no count in
+\S\ref{sec:eval} is hand-entered from a different run.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

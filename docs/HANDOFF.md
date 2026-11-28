@@ -77,26 +77,43 @@
 
 ---
 
-## 4. 次セッションで最初にやること（合意済みタスク）
+## 4. 論文分割（2026-11-28 完了）
 
-ユーザーは **論文を 1 本にまとめず、テーマごとに独立した複数論文へ分割作成** することを希望している。
+ユーザーの希望どおり、論文を 1 本にまとめず、テーマごとに独立した 4 本へ分割した。
+`papers/<name>/` に `main.tex` / `references.bib` / `Makefile` / `README.md` を配置し、
+それぞれ IEEEtran 2 段組の独立原稿として完結している。旧統合稿 `paper/` はアーカイブとして残した。
 
-### 論文分割プラン（`papers/` 以下に独立ディレクトリで作成）
+| ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
+| --- | --- | --- | :---: |
+| `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, systolic, 飽和アキュムレータ, 確率的丸め） | 114 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証 | 80 |
+| `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, RR Arbiter, AXI4-Lite, TileLink-UL | 91 |
+| `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 
-| ディレクトリ | 想定投稿先 | 焦点（コア主張） | 主に参照するモジュール |
-| --- | --- | --- | --- |
-| `papers/mxfp8-accelerator/` | **DAC / ICCAD** | AI アクセラレータ向け低精度・近似演算の定量誤差保証（MXFP8 ブロックスケール結合・外れ値劣化・シストリックアレイ・飽和アキュムレータ＋確率的丸め） | `MXFP8`, `SystolicArray`, `MXFP8Systolic`, `SaturatingAccum`, `FP8`, `UniformQuant`, `ApproxMul` |
-| `papers/approx-refinement/` | **CPP / FMCAD / ITP** | 順序回路上の合成可能な誤差付き Refinement (`ApproxRefines`) 理論（直列 Lipschitz・並列 max/add・無界サイクル縮小フィードバック `ε/(1-α)`）＋ `bv_decide` ハイブリッド検証 | `Circuit`, `ApproxRefinement`, `BVDecideBridge`, `RippleCarryAdder`, `PrefixAdder` |
-| `papers/protocol-library/` | **FMCAD / CAV (Tool)** | Lean 4 による任意幅・無界サイクルのバス／制御プロトコル検証ライブラリ（`valid/ready`, Skid Buffer, 任意深さ FIFO, Round-Robin Arbiter, AXI4-Lite, TileLink-UL） | `ValidReady`, `SkidBuffer`, `SyncFifo`, `RoundRobinArbiter`, `Axi4Lite`, `TileLinkUL` |
-| `papers/agent-audit/` | **CAV / NeurIPS D&B** | SilicaMine v2: 敵対的監査（Vacuity + Mutation Adequacy）と補題メモリを備えた LLM×Lean 4 形式検証エージェント & 定量誤差仕様ベンチマーク | `AGENTS.md`, `audit_runner.py`, `lemma_index.py`, `research/tasks/*`, `research/logs/proof_log.jsonl` |
+- 定理数は全体 285 本を重複なく分割: `114 + 80 + 91 = 285`（4 本目はメタ論文でモジュールを持たない）。
+- 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
+  `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
+- 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
+- CI: [`.github/workflows/paper.yml`](../.github/workflows/paper.yml) を matrix 化し、
+  `paper-mxfp8-accelerator` / `paper-approx-refinement` / `paper-protocol-library` /
+  `paper-agent-audit` の 4 PDF を独立 Artifact としてビルド。旧統合稿は非ブロッキングの別ジョブ。
+- 注意: この環境には TeX Live が無いためローカル PDF ビルドは未実施。原稿はチェッカーと
+  目視レビューで検証し、PDF は CI または TeX 環境で生成する。
+- 各原稿の README に「節 ↔ モジュール対応表」「検査コマンド」「スコープ・非主張」を記載。
+  特に RTL 対応が手動表であること、FP8 が有限 surrogate であること、データパスが
+  実数値抽象であることは各論文の Limitations に明記している。
 
-### 分割時の実装ポイント
-1. OpenCode Go (`opencode-go/deepseek-v4.1-flash`) ワーカーを並列起動して各 `papers/<name>/{main.tex, references.bib, Makefile, README.md}` を作成させる（既存の `paper/main.tex` と `paper/references.bib`、および `docs/survey_*.md`・`research/memory/lemma_index.json` を一次ソースとして流用）。
-2. **IEEE 2段組の数式折り返し規約**: 単一行の `\[ ... \]` / `equation` に長い数式を入れず、最初から `align*` / `aligned` で 1 行 45〜50 文字以内に折り返すこと（前回右列への飛び出しが発生した教訓）。
-3. 各論文で `\cite` / `\ref` / `\begin`–`\end` / Lean 定理名実在の整合チェックを Python で自動実行する。
-4. `.github/workflows/paper.yml` を `strategy.matrix` 化し、4 本それぞれの PDF（`paper-mxfp8-accelerator.pdf`, `paper-approx-refinement.pdf`, `paper-protocol-library.pdf`, `paper-agent-audit.pdf`）を独立 Artifact として自動ビルドする。
+### 論文分割時に修正した既知の不正確さ
+- 旧稿の「225 theorems / 22 targets」→ 現行「285 theorems / 23 targets（22 に成果物）」。
+- `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
+  アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
+- 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
+  （1, 2, 2, 4, 3 = 12）。vacuity は 5/5、mutant は 12/12 kill。
 
 ### その他の残タスク（論文分割後または並行）
 - 未踏ターゲット残り 1 件: `arith_multiplier`（任意幅厳密乗算器）を埋めて 23/23 (100%) にする。
-- Rank 4 深化: `SilicaMineBench`（定量誤差仕様の自動形式化＋変異体 adequacy 評価ハーネス）を `papers/agent-audit/` の評価実験と合わせて整備する。
+- Rank 4 深化: `SilicaMineBench`（定量誤差仕様の自動形式化＋変異体 adequacy 評価ハーネス）を
+  `papers/agent-audit/` の評価実験と合わせて整備する。
 - RTL 接地強化: Verilator / Icarus Verilog 導入環境での小幅 co-simulation テスト追加。
+- 原稿のページ数調整: 各原稿は現在 6–10 ページ相当。投稿先の頁制限に合わせて圧縮する
+  （特に `papers/protocol-library/main.tex` は 1194 行と長い）。
