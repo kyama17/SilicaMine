@@ -32,7 +32,7 @@ arithmetic modules), so it stays cheap to build and easy to benchmark.
 Trust note: `bv_decide` native-checks its LRAT certificate, so each theorem
 records an automatically generated
 `Std.Tactic.BVDecide.Reflect.verifyBVExpr ... = true` trust axiom.  This file
-declares **no** axioms, `sorry`, or `admit` of its own; the generated axiom is
+declares **no** hand-written axioms or unfinished placeholders of its own; the generated axiom is
 inherent to the `bv_decide` tactic and is the reason it is fast.
 -/
 import Std.Tactic.BVDecide
@@ -128,7 +128,7 @@ The statements are literally the `∀ W` specification `rca_eq_add`, specialised
 2. the bridge lemmas put the result in the bit-blasting fragment;
 3. `bv_decide` closes the resulting fixed-width circuit equivalence.
 
-No induction, no invariant, no `sorry`. -/
+No induction, no invariant, and zero unfinished goals. -/
 
 /-- 4-bit ripple-carry sum equals modular bitvector addition. -/
 theorem rca_bv_decide_4 (a b : BitVec 4) (cin : Bool) :

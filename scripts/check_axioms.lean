@@ -79,3 +79,18 @@ import SilicaMine
 #print axioms SilicaMine.Core.approxRefines_accum_linear
 #print axioms SilicaMine.Core.approxRefines_feedback_contraction
 #print axioms SilicaMine.Core.truncMul_approxRefines
+
+-- Unified MXFP8 systolic array via ApproxRefines
+#print axioms SilicaMine.Approx.mxfp8_beat_dot_error
+#print axioms SilicaMine.Approx.mxfp8_systolic_stall_invariance
+#print axioms SilicaMine.Approx.mxfp8_systolic_step_error
+#print axioms SilicaMine.Approx.mxfp8_systolic_accum_error
+#print axioms SilicaMine.Approx.mxfp8_systolic_stage_approxRefines
+#print axioms SilicaMine.Approx.mxfp8_systolic_leaky_approxRefines
+#print axioms SilicaMine.Approx.mxfp8_systolic_outlier_impact
+
+-- Hybrid bv_decide fixed-width bridge
+#print axioms SilicaMine.Spec.rca_bv_decide_16
+#print axioms SilicaMine.Spec.prefixAdder_bv_decide_16
+#print axioms SilicaMine.Spec.rca_at_16_via_induction
+#print axioms SilicaMine.Spec.prefixAdder_eq_rca_at_16_via_induction

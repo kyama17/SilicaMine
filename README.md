@@ -52,7 +52,10 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - [MXFP8.lean](SilicaMine/Approx/MXFP8.lean): OCP Microscaling MXFP8 (E8M0 shared exponent + E4M3 elements) factored dot-product equivalence, block-coupled & multi-block dot error bounds, outlier scale coupling · RTL: [mxfp8_dot.sv](rtl/mxfp8_dot.sv)
 - [SystolicArray.lean](SilicaMine/Approx/SystolicArray.lean): weight-stationary systolic PE/chain over `SeqCircuit` with `valid/ready` stall invariance, end-to-end error decomposition, and tightness witness · RTL: [systolic_pe.sv](rtl/systolic_pe.sv)
 - [ApproxRefinement.lean](SilicaMine/Core/ApproxRefinement.lean): compositional `ApproxRefines ε impl spec` on `SeqCircuit` (serial Lipschitz, parallel max/add, unbounded-cycle contractive feedback `ε / (1 - α)`, truncated multiplier instance)
-- Literature & gap surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md)
+- [MXFP8Systolic.lean](SilicaMine/Approx/MXFP8Systolic.lean): unified end-to-end MXFP8 systolic array theorem via `ApproxRefines` (stall invariance, block-coupled + PE error decomposition, contractive `∀ t` uniform bound `stepErr / (1 - α)`, outlier propagation)
+- [BVDecideBridge.lean](SilicaMine/Spec/BVDecideBridge.lean) & [benchmark_scaling.md](docs/benchmark_scaling.md): hybrid `bv_decide` (CaDiCaL + LRAT) fixed-width leaf verification (`W = 4..32`) and scaling benchmark vs `∀ W` structural induction
+- v2 Research Agent Protocol & Adversarial Audit (Gate G4 vacuity + mutation testing): [AGENTS.md](AGENTS.md), [scripts/audit_runner.py](scripts/audit_runner.py), [scripts/lemma_index.py](scripts/lemma_index.py)
+- Literature & research-agent surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md), [survey_research_agents.md](docs/survey_research_agents.md)
 
 > Note: `rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry` anywhere. The first build fetches the prebuilt Mathlib cache (`lake exe cache get`).
 

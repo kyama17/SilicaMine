@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T15:55:54+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T16:43:39+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `18 / 20` 坑道
+- **Main 検証済み**: `20 / 22` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `2` 坑道
-- **観測された定理総数**: `186` 件
+- **観測された定理総数**: `225` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
@@ -18,8 +18,8 @@ flowchart LR
     Root --> V_Core["Core (4/4)"]
     Root --> V_Arithmetic["Arithmetic (3/4)"]
     Root --> V_Protocol["Protocol (5/6)"]
-    Root --> V_Approx["Approx (5/5)"]
-    Root --> V_Spec["Spec (1/1)"]
+    Root --> V_Approx["Approx (6/6)"]
+    Root --> V_Spec["Spec (2/2)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry"]
     class T_core_tactics verified
@@ -57,8 +57,12 @@ flowchart LR
     class T_approx_mxfp8 verified
     V_Approx --> T_approx_systolic["Approximate Systolic Array End-to-End Error Bounds<br/>[VERIFIED] 25 thm / 0 sorry"]
     class T_approx_systolic verified
+    V_Approx --> T_approx_mxfp8_systolic["Unified MXFP8 Systolic Array via ApproxRefines<br/>[VERIFIED] 19 thm / 0 sorry"]
+    class T_approx_mxfp8_systolic verified
     V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry"]
     class T_core_approx_refinement verified
+    V_Spec --> T_spec_bv_decide_bridge["Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark<br/>[VERIFIED] 20 thm / 0 sorry"]
+    class T_spec_bv_decide_bridge verified
     V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_spec_rtl_correspondence verified
 
@@ -75,8 +79,8 @@ flowchart LR
 | **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
 | **Arithmetic** | Theme 1 | 3 / 4 | 0 | 20 | 0 |
 | **Protocol** | Theme 2 & 4 | 5 / 6 | 0 | 67 | 0 |
-| **Approx** | Theme 3 | 5 / 5 | 0 | 59 | 0 |
-| **Spec** | Theme 2 | 1 / 1 | 0 | 0 | 0 |
+| **Approx** | Theme 3 | 6 / 6 | 0 | 78 | 0 |
+| **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
 
 ## 4. 稼働中マイナー & Worktree
 
@@ -104,7 +108,9 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
 | `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
 | `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
+| `VERIFIED` | Approx | Unified MXFP8 Systolic Array via ApproxRefines | [`SilicaMine/Approx/MXFP8Systolic.lean`](../SilicaMine/Approx/MXFP8Systolic.lean) | 19 | 0 | `main (SilicaMine/Approx/MXFP8Systolic.lean)` |
 | `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
+| `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 
 ### 確認済み定理一覧
@@ -285,6 +291,26 @@ _現在アクティブな worktree はありません。_
   - `systolic_chain_error_decomposition` (L481)
   - `systolic_chain_error_bound` (L590)
   - `systolic_array_error_tight` (L672)
+- **SilicaMine.Approx.MXFP8Systolic** (`VERIFIED` @ `main (SilicaMine/Approx/MXFP8Systolic.lean)`)
+  - `mxFire_mk` (L103)
+  - `peStepErr_nonneg` (L146)
+  - `stepErr_nonneg` (L162)
+  - `mxfp8_beat_dot_error` (L243)
+  - `mxfp8_pe_beat_error` (L263)
+  - `mxfp8_pe_beat_error_uniform` (L303)
+  - `mxfp8_systolic_stall_invariance` (L342)
+  - `mxfp8_systolic_step_error` (L359)
+  - `mxBeatError_abs_le` (L393)
+  - `mx_component_error_succ` (L420)
+  - `mx_component_error_eq_sum` (L437)
+  - `mxActiveCount_spec` (L451)
+  - `mxfp8_systolic_accum_error` (L465)
+  - `mx_stage_component_error_bound` (L526)
+  - `mxfp8_systolic_stage_error` (L555)
+  - `mxfp8_systolic_stage_approxRefines` (L588)
+  - `mxfp8_systolic_leaky_approxRefines` (L610)
+  - `mxfp8_systolic_outlier_impact` (L641)
+  - `mxfp8_systolic_outlier_impact_mono` (L661)
 - **SilicaMine.Core.ApproxRefinement** (`VERIFIED` @ `main (SilicaMine/Core/ApproxRefinement.lean)`)
   - `par_run` (L70)
   - `par_eval` (L81)
@@ -312,3 +338,24 @@ _現在アクティブな worktree はありません。_
   - `exactMulCircuit_eval_zero` (L476)
   - `exactMulCircuit_eval_succ` (L482)
   - `truncMul_approxRefines` (L491)
+- **SilicaMine.Spec.BVDecideBridge** (`VERIFIED` @ `main (SilicaMine/Spec/BVDecideBridge.lean)`)
+  - `tail_eq_extractLsb'` (L63)
+  - `snocLsb_eq_append` (L77)
+  - `bv_decide_add_comm_16` (L90)
+  - `bv_decide_add_assoc_16` (L94)
+  - `bv_decide_add_comm_32` (L99)
+  - `bv_decide_add_assoc_32` (L103)
+  - `bv_decide_mul_double_16` (L108)
+  - `bv_decide_mul_double_32` (L112)
+  - `bv_decide_trunc_mask_8` (L117)
+  - `rca_bv_decide_4` (L134)
+  - `rca_bv_decide_8` (L140)
+  - `rca_bv_decide_16` (L148)
+  - `rca_bv_decide_32` (L154)
+  - `prefixAdder_bv_decide_4` (L166)
+  - `prefixAdder_bv_decide_8` (L173)
+  - `prefixAdder_bv_decide_16` (L180)
+  - `prefixAdder_bv_decide_32` (L187)
+  - `rca_at_16_via_induction` (L204)
+  - `prefixAdder_eq_rca_at_16_via_induction` (L209)
+  - `prefixAdder_at_16_via_induction` (L214)

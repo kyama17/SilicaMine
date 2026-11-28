@@ -15,3 +15,5 @@ import SilicaMine.Approx.FP8
 import SilicaMine.Approx.ApproxMul
 import SilicaMine.Approx.MXFP8
 import SilicaMine.Approx.SystolicArray
+import SilicaMine.Approx.MXFP8Systolic
+import SilicaMine.Spec.BVDecideBridge

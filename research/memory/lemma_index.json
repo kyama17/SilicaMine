@@ -1,12 +1,13 @@
 {
-  "generated_at": "2026-11-28T16:07:07+09:00",
-  "total_entries": 344,
-  "theorem_count": 186,
-  "def_count": 158,
+  "generated_at": "2026-11-28T16:43:39+09:00",
+  "total_entries": 398,
+  "theorem_count": 225,
+  "def_count": 173,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
+    "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
     "SilicaMine/Arithmetic/FullAdder.lean": "b28d5a7ab08d653d",
@@ -20,7 +21,8 @@
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
     "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
-    "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209"
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
+    "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a"
   },
   "entries": [
     {
@@ -382,6 +384,278 @@
       "file": "SilicaMine/Approx/MXFP8.lean",
       "line": 325,
       "signature": "theorem mx_outlier_scale_coupling_exp (s_before s_after : BitVec 8) (e : Nat) : mxStep s_after e = (2 : ℝ) ^ ((s_after.toNat : ℤ) - (s_before.toNat : ℤ)) *"
+    },
+    {
+      "kind": "structure",
+      "name": "MXInput",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 67,
+      "signature": "structure MXInput (k : Nat) where /-- Upstream valid line. -/ valid : Bool"
+    },
+    {
+      "kind": "structure",
+      "name": "MXAdmissibleInput",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 80,
+      "signature": "structure MXAdmissibleInput (k : Nat) (Ma εa Sa : ℝ) where /-- Upstream valid line. -/ valid : Bool"
+    },
+    {
+      "kind": "def",
+      "name": "mxFire",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 99,
+      "signature": "def mxFire {k : Nat} {Ma εa Sa : ℝ} (i : MXAdmissibleInput k Ma εa Sa) : Bool := SilicaMine.Protocol.fire i.valid i.ready"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxFire_mk",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 103,
+      "signature": "theorem mxFire_mk {k : Nat} {Ma εa Sa : ℝ} (v r : Bool) (a : MXBlock k) (u : Fin k → ℝ) (hs : e8m0ToReal a.scale ≤ Sa) (hu : ∀ l : Fin k, |u l| ≤ e8m0ToReal a.scale * Ma)"
+    },
+    {
+      "kind": "structure",
+      "name": "MXWeights",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 111,
+      "signature": "structure MXWeights (N k : Nat) where /-- The stationary MXFP8 weight block of each PE. -/ block : Fin N → MXBlock k"
+    },
+    {
+      "kind": "structure",
+      "name": "MXWeightAdmissible",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 120,
+      "signature": "structure MXWeightAdmissible {N k : Nat} (W : MXWeights N k) (Mb εb Sb : ℝ) : Prop where /-- Uniform bound on every PE's shared E8M0 weight scale. -/ scale_le : ∀ j : Fin N, e8m0ToReal (W.block j).scale ≤ Sb"
+    },
+    {
+      "kind": "def",
+      "name": "peStepErr",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 134,
+      "signature": "def peStepErr (k : Nat) (Sa Sb Ma Mb εa εb εpe : ℝ) : ℝ := (k : ℝ) * (Sa * Sb) * (εa * Mb + Ma * εb + εa * εb) + εpe"
+    },
+    {
+      "kind": "def",
+      "name": "stepErr",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 138,
+      "signature": "def stepErr (N k : Nat) (Sa Sb Ma Mb εa εb εpe : ℝ) : ℝ := (N : ℝ) * peStepErr k Sa Sb Ma Mb εa εb εpe"
+    },
+    {
+      "kind": "def",
+      "name": "outlierScaleFactor",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 143,
+      "signature": "def outlierScaleFactor (s_before s_after : BitVec 8) : ℝ := e8m0ToReal s_after / e8m0ToReal s_before"
+    },
+    {
+      "kind": "theorem",
+      "name": "peStepErr_nonneg",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 146,
+      "signature": "theorem peStepErr_nonneg {k : Nat} {Sa Sb Ma Mb εa εb εpe : ℝ} (hSa : 0 ≤ Sa) (hSb : 0 ≤ Sb) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb) (hεa : 0 ≤ εa) (hεb : 0 ≤ εb) (hεpe : 0 ≤ εpe) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "stepErr_nonneg",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 162,
+      "signature": "theorem stepErr_nonneg {N k : Nat} {Sa Sb Ma Mb εa εb εpe : ℝ} (hSa : 0 ≤ Sa) (hSb : 0 ≤ Sb) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb) (hεa : 0 ≤ εa) (hεb : 0 ≤ εb) (hεpe : 0 ≤ εpe) :"
+    },
+    {
+      "kind": "abbrev",
+      "name": "MXChainState",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 173,
+      "signature": "abbrev MXChainState (N : Nat) := Fin N → ℝ"
+    },
+    {
+      "kind": "def",
+      "name": "exactSystolic",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 178,
+      "signature": "def exactSystolic (Ma εa Sa : ℝ) {N k : Nat} (W : MXWeights N k) : SeqCircuit (MXChainState N) (MXAdmissibleInput k Ma εa Sa) ℝ where init := fun _ => 0"
+    },
+    {
+      "kind": "def",
+      "name": "approxSystolic",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 192,
+      "signature": "def approxSystolic (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) : SeqCircuit (MXChainState N) (MXAdmissibleInput k Ma εa Sa) ℝ where"
+    },
+    {
+      "kind": "def",
+      "name": "exactMXStage",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 206,
+      "signature": "def exactMXStage (Ma εa Sa : ℝ) {N k : Nat} (W : MXWeights N k) : SeqCircuit (MXChainState N) (MXAdmissibleInput k Ma εa Sa) ℝ where init := fun _ => 0"
+    },
+    {
+      "kind": "def",
+      "name": "approxMXStage",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 218,
+      "signature": "def approxMXStage (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) : SeqCircuit (MXChainState N) (MXAdmissibleInput k Ma εa Sa) ℝ where"
+    },
+    {
+      "kind": "def",
+      "name": "mxActiveCount",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 230,
+      "signature": "def mxActiveCount {k : Nat} {Ma εa Sa : ℝ} (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat) : Nat :="
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_beat_dot_error",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 243,
+      "signature": "theorem mxfp8_beat_dot_error {k : Nat} (a b : MXBlock k) (u v : Fin k → ℝ) (Ma Mb εa εb : ℝ) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb) (hεa : 0 ≤ εa) (hεb : 0 ≤ εb)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_pe_beat_error",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 263,
+      "signature": "theorem mxfp8_pe_beat_error {k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (a b : MXBlock k) (u v : Fin k → ℝ) (acc : ℝ) (Ma Mb εa εb εpe : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_pe_beat_error_uniform",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 303,
+      "signature": "theorem mxfp8_pe_beat_error_uniform {k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (a b : MXBlock k) (u v : Fin k → ℝ) (acc : ℝ) (Ma Mb εa εb εpe Sa Sb : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_stall_invariance",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 342,
+      "signature": "theorem mxfp8_systolic_stall_invariance (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (s : MXChainState N) (i : MXAdmissibleInput k Ma εa Sa)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_step_error",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 359,
+      "signature": "theorem mxfp8_systolic_step_error (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (s : MXChainState N) (i : MXAdmissibleInput k Ma εa Sa)"
+    },
+    {
+      "kind": "def",
+      "name": "mxBeatError",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 382,
+      "signature": "def mxBeatError {N k : Nat} {Ma εa Sa : ℝ} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (s : MXChainState N) (i : MXAdmissibleInput k Ma εa Sa) : Fin N → ℝ :="
+    },
+    {
+      "kind": "theorem",
+      "name": "mxBeatError_abs_le",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 393,
+      "signature": "theorem mxBeatError_abs_le (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (s : MXChainState N) (i : MXAdmissibleInput k Ma εa Sa)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mx_component_error_succ",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 420,
+      "signature": "theorem mx_component_error_succ (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat) (j : Fin N) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "mx_component_error_eq_sum",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 437,
+      "signature": "theorem mx_component_error_eq_sum (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat) (j : Fin N) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxActiveCount_spec",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 451,
+      "signature": "theorem mxActiveCount_spec {k : Nat} {Ma εa Sa : ℝ} (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat) (c : ℝ) : (mxActiveCount inp t : ℝ) * c ="
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_accum_error",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 465,
+      "signature": "theorem mxfp8_systolic_accum_error (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mx_stage_component_error_bound",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 526,
+      "signature": "theorem mx_stage_component_error_bound (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (Mb εb εpe Sb : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_stage_error",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 555,
+      "signature": "theorem mxfp8_systolic_stage_error (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (inp : Nat → MXAdmissibleInput k Ma εa Sa) (t : Nat)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_stage_approxRefines",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 588,
+      "signature": "theorem mxfp8_systolic_stage_approxRefines (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (Mb εb εpe Sb : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_leaky_approxRefines",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 610,
+      "signature": "theorem mxfp8_systolic_leaky_approxRefines (Ma εa Sa : ℝ) {N k : Nat} (mac : ℝ → ℝ → ℝ → ℝ) (W : MXWeights N k) (Mb εb εpe Sb α : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_outlier_impact",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 641,
+      "signature": "theorem mxfp8_systolic_outlier_impact (N k : Nat) (Sa : ℝ) (s_before s_after : BitVec 8) (Ma Mb εa εb εpe : ℝ) (e : Nat) : stepErr N k Sa (e8m0ToReal s_after) Ma Mb εa εb εpe ="
+    },
+    {
+      "kind": "theorem",
+      "name": "mxfp8_systolic_outlier_impact_mono",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "file": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "line": 661,
+      "signature": "theorem mxfp8_systolic_outlier_impact_mono (N k : Nat) (Sa : ℝ) (s_before s_after : BitVec 8) (Ma Mb εa εb εpe : ℝ) (hSa : 0 ≤ Sa) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb)"
     },
     {
       "kind": "structure",
@@ -2774,6 +3048,166 @@
       "file": "SilicaMine/Protocol/ValidReady.lean",
       "line": 17,
       "signature": "theorem fire_true_iff (v r : Bool) : fire v r = true ↔ v = true ∧ r = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "tail_eq_extractLsb'",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 63,
+      "signature": "theorem tail_eq_extractLsb' {W : Nat} (x : BitVec (W + 1)) : tail x = BitVec.extractLsb' 1 W x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "snocLsb_eq_append",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 77,
+      "signature": "theorem snocLsb_eq_append {W : Nat} (b : Bool) (hi : BitVec W) : snocLsb b hi = hi ++ BitVec.ofBool b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_add_comm_16",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 90,
+      "signature": "theorem bv_decide_add_comm_16 (a b : BitVec 16) : a + b = b + a := by bv_decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_add_assoc_16",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 94,
+      "signature": "theorem bv_decide_add_assoc_16 (a b c : BitVec 16) : a + b + c = a + (b + c) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_add_comm_32",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 99,
+      "signature": "theorem bv_decide_add_comm_32 (a b : BitVec 32) : a + b = b + a := by bv_decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_add_assoc_32",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 103,
+      "signature": "theorem bv_decide_add_assoc_32 (a b c : BitVec 32) : a + b + c = a + (b + c) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_mul_double_16",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 108,
+      "signature": "theorem bv_decide_mul_double_16 (a : BitVec 16) : a * 2#16 = a + a := by bv_decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_mul_double_32",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 112,
+      "signature": "theorem bv_decide_mul_double_32 (a : BitVec 32) : a * 2#32 = a + a := by bv_decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "bv_decide_trunc_mask_8",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 117,
+      "signature": "theorem bv_decide_trunc_mask_8 (a : BitVec 8) : (a &&& 0x0F#8).setWidth 4 = a.setWidth 4 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rca_bv_decide_4",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 134,
+      "signature": "theorem rca_bv_decide_4 (a b : BitVec 4) (cin : Bool) : (rca 4 a b cin).1 = a + b + BitVec.ofNat 4 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rca_bv_decide_8",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 140,
+      "signature": "theorem rca_bv_decide_8 (a b : BitVec 8) (cin : Bool) : (rca 8 a b cin).1 = a + b + BitVec.ofNat 8 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rca_bv_decide_16",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 148,
+      "signature": "theorem rca_bv_decide_16 (a b : BitVec 16) (cin : Bool) : (rca 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rca_bv_decide_32",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 154,
+      "signature": "theorem rca_bv_decide_32 (a b : BitVec 32) (cin : Bool) : (rca 32 a b cin).1 = a + b + BitVec.ofNat 32 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_bv_decide_4",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 166,
+      "signature": "theorem prefixAdder_bv_decide_4 (a b : BitVec 4) (cin : Bool) : (prefixAdder 4 a b cin).1 = a + b + BitVec.ofNat 4 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_bv_decide_8",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 173,
+      "signature": "theorem prefixAdder_bv_decide_8 (a b : BitVec 8) (cin : Bool) : (prefixAdder 8 a b cin).1 = a + b + BitVec.ofNat 8 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_bv_decide_16",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 180,
+      "signature": "theorem prefixAdder_bv_decide_16 (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_bv_decide_32",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 187,
+      "signature": "theorem prefixAdder_bv_decide_32 (a b : BitVec 32) (cin : Bool) : (prefixAdder 32 a b cin).1 = a + b + BitVec.ofNat 32 cin.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rca_at_16_via_induction",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 204,
+      "signature": "theorem rca_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (rca 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_eq_rca_at_16_via_induction",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 209,
+      "signature": "theorem prefixAdder_eq_rca_at_16_via_induction (a b : BitVec 16) (cin : Bool) : prefixAdder 16 a b cin = rca 16 a b cin :="
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixAdder_at_16_via_induction",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "file": "SilicaMine/Spec/BVDecideBridge.lean",
+      "line": 214,
+      "signature": "theorem prefixAdder_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
     }
   ]
 }
