@@ -1,4 +1,4 @@
-# SilicaMine papers (four focused manuscripts + a DAC/ICCAD short)
+# SilicaMine papers (four focused manuscripts + two DAC/ICCAD shorts)
 
 The unified manuscript under [`../paper/`](../paper/) is kept as an archive of
 the pre-split draft.  The submission candidates live here, one directory per
@@ -12,11 +12,12 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 91 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
+| 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
 
-**Paper 5 is a companion short paper.** It reuses `Approx/MXScale.lean` and
-`Approx/MXScaleGap.lean`; the registry assigns those modules to paper 1, so the
-companion owns no separate target slice and its 10 theorems are already counted
-in paper 1's 124.
+**Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +
+`Approx/MXScaleGap.lean` and `Approx/SatTree.lean` respectively; the registry
+assigns those modules to paper 1, so the companions own no separate target
+slice and their 10 + 9 theorems are already counted in paper 1's 133.
 
 The theorem counts partition the whole corpus: `133 + 93 + 91 = 317`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)

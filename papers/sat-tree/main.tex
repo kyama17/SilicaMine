@@ -1,0 +1,817 @@
+% =====================================================================
+% SilicaMine --- papers/sat-tree
+%
+% Companion short paper: where to put the saturation clamp in a
+% reduction tree.  Hardware/CAD framing first; the Lean development is
+% the method.
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\sat}{\mathsf{satClamp}}
+\newcommand{\evsat}{\mathsf{evalSat}}
+\newcommand{\evex}{\mathsf{evalExact}}
+\newcommand{\pen}{\mathsf{penalty}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={inductive,def,theorem,lemma,namespace,end,where,by,
+    match,with,fun,let,in,if,then,else},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  mathescape=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{Saturate Once: Verified Optimality of a Single Final Clamp\\
+over Distributed Saturation in Reduction Trees}
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+\maketitle
+
+\begin{abstract}
+Narrow accumulators avoid wrap by saturating, and a reduction tree must decide
+where the saturation happens: at every internal adder, or once after the exact
+sum.  The engineering folklore answer is ``once, at the end'', but the choice
+has no formal statement behind it, and it is not a consequence of associativity
+because saturating addition is not associative.  We give a value-level model of
+a binary reduction tree of saturating additions and prove, in Lean~4, that a
+single final clamp is optimal among all clamp placements: for every non-leaf
+tree and every exact sum, the final-clamp error is no larger than the error of
+the saturating tree.  The distributed error is bounded by an additive penalty
+that sums one overflow term per clamped node, and an all-ones tree attains that
+bound with equality.  The optimality inequality is strict for an explicit
+three-leaf witness whose exact sum lies inside the bound, so distributed
+saturation is not equivalent to saturating once.  A companion evaluation of
+80{,}000 (block, bound) cases with 128 leaves compares a chain, a balanced
+binary tree, and a 4-ary wide adder at four accumulator sizes and four input
+distributions.  At half the reference partial-sum peak the pooled median ratio
+of distributed to final-clamp error is 1.26 for the chain against 1.01 for the
+balanced tree, and the 4-ary tree matches or improves on the balanced error with
+43 clamps instead of 127.  The results are kernel-checked and audited by
+vacuity witnesses and three semantic mutants.
+\end{abstract}
+
+\begin{IEEEkeywords}
+saturating arithmetic, reduction trees, accumulator sizing, approximate
+computing, computer arithmetic, Lean~4, formal verification
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Saturation is how a fixed-width datapath avoids wrap.  When the exact result of
+an addition leaves the representable interval $[-M,M]$, a saturating adder
+returns the nearest endpoint instead of the low bits of a two's-complement
+sum.  The choice trades a large, sign-flipping wrap for a bounded, one-sided
+loss, and it is standard in DSP accumulators, binary neural-network engines,
+and low-bit inference hardware~\cite{azamat2022squeezing}.  Low-precision
+number formats---FP8 elements and microscaling blocks---make the accumulator
+the dominant width constraint in exactly this setting
+\cite{micikevicius2022fp8,rouhani2023mx}.  The same primitive appears at every
+node of a reduction tree: a dot product, a pooling sum, or a partial-sum
+network is a tree of adders, and each adder may saturate.
+
+This raises a placement question that a chain does not.  A tree can clamp at
+every internal node, or it can keep the internal sums wide enough to be exact
+and clamp only the root.  The first option bounds the width of every register
+but injects an error at every node; the second needs a wider datapath but only
+one clamp.  Engineering practice has a clear answer---clamp once, at the
+end---and the answer is usually justified by the observation that an early
+clamp destroys information that a later adder cannot recover.  That argument is
+informal.  It is also not a consequence of associativity: saturating addition
+is commutative but not associative, so a tree of saturating adders is a
+different function from a saturating chain and from the exact sum.  The folklore
+principle therefore needs a statement and a proof, and it needs a quantitative
+companion, because a design that cannot afford the wide internal datapath still
+has to place clamps somewhere.
+
+This paper supplies both.  We model a finite binary reduction tree whose leaves
+are raw addends and whose internal nodes add their two subtree values, with a
+symmetric clamp at every internal node in the saturating evaluation and no
+clamp in the exact evaluation.  The model is deliberately value-level: it is
+the arithmetic a designer writes down before choosing an RTL schedule.  The
+formal development is a small Lean~4 module, \file{Approx/SatTree.lean}, with
+one inductive type, five definitions, and nine theorems.  The headline theorem
+says that the error of a single final clamp is at most the error of \emph{any}
+distributed saturation tree of the same shape.  A second theorem exhibits a
+tree for which the inequality is strict even though the exact sum is
+representable, so the two placements are genuinely different.  A third gives an
+additive decomposition of the distributed error into one overflow penalty per
+clamped node, and a fourth shows that the decomposition is attained by an
+all-ones tree, so it is not merely an upper bound.
+
+The empirical half is a reference evaluation of 80{,}000 (block, bound) cases
+over 128 leaves.  It compares three reduction shapes at four accumulator sizes
+and four input distributions, with every block checked against the two
+theorems.  The evaluation is not a claim about a fabricated design; it is a
+measurement of the gap that the theorems permit, and it shows that the gap is
+large enough to matter at a tight bound and that a wider, shallower tree buys
+accuracy at a lower clamp count.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{A value-level tree model} (\S\ref{sec:model}).  The type
+$\mathsf{SatTree}$ has leaves and binary nodes; $\evsat\ M$ clamps every
+internal sum, $\evex$ adds exactly, and $\pen\ M$ accumulates the local
+overflow terms.  The model separates \emph{shape} from \emph{placement} and
+makes the clamp bound $M$ an explicit parameter.
+\item \textbf{An additive penalty decomposition with a tightness family}
+(\S\ref{sec:model}).  The distributed error is at most the sum of the local
+penalties, and the all-ones tree at $M=1$ attains the bound with equality at
+every depth, so the decomposition cannot be improved by a constant factor.
+\item \textbf{A verified optimality theorem and a strict counterexample}
+(\S\ref{sec:model}).  For every non-leaf tree, one final clamp is no worse than
+distributed saturation.  An explicit three-leaf tree at $M=5$ makes the
+inequality strict, with the exact sum inside the bound.
+\item \textbf{An 80{,}000-case placement study} (\S\ref{sec:eval}).  We report
+median and p99 error for a chain, a balanced binary tree, and a 4-ary wide
+adder, with the clamp count and the fraction of blocks on which the
+distributed tree is strictly worse.  The study isolates placement (chain
+versus balanced, both 127 clamps) from clamp count (4-ary, 43 clamps).
+\end{enumerate}
+
+\subsection{Scope and non-claims}
+The model is real-valued.  It captures saturation and addition order, not gate
+delays, carry chains, or bit-level overflow flags.  Leaves are raw addends and
+may lie outside $[-M,M]$; only a non-leaf root is guaranteed to land in range.
+The optimality theorem compares against the exact real sum, not against an
+overflow flag or a wrapped result.  The evaluation is synthetic and
+stationary, and its bound is derived from a reference partial-sum peak rather
+than from a fabricated accumulator width.  Section~\ref{sec:limits} states the
+limitations in full.
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Saturating addition is not associative}
+Write $\sat\ M\ x=\max(-M,\min(M,x))$ for the symmetric clamp into $[-M,M]$
+and define the saturating addend
+\begin{equation}
+\label{eq:satadd}
+x\oplus_M y=\sat\ M\,(x+y).
+\end{equation}
+The operation is commutative and has a neutral element $0$, but it is not
+associative.  With $M=5$,
+\begin{equation}
+\label{eq:nonassoc}
+(3\oplus_5 3)\oplus_5(-3)=2,
+\qquad
+3\oplus_5(3\oplus_5(-3))=3,
+\end{equation}
+so the parenthesization alone changes the result.  The left grouping clamps
+$6$ down to $5$ and then subtracts $3$; the right grouping cancels inside the
+bound and never saturates.  A
+reduction tree fixes a parenthesization, and different shapes therefore define
+different functions on the same multiset of addends.  The exact sum is a third
+function, and the gap between a saturating tree and the exact sum is what a
+designer has to budget.
+
+\subsection{Reduction shapes and clamp counts}
+Three shapes cover the design space we study (Table~\ref{tab:shapes}).  A
+\emph{chain} is a left fold: one accumulator, one adder, one clamp after every
+add.  A \emph{balanced} tree halves the operands recursively: depth $\log_2 N$,
+one clamp per internal node.  A \emph{wide} tree groups four operands per node:
+the four-input sum is performed exactly and the node output is clamped once, so
+a 128-leaf block spends $32+8+2+1=43$ clamps instead of $127$.  The final-clamp
+baseline is the exact sum followed by a single clamp; the unclamped sum is the
+reference.
+
+The distinction between 127 and 43 is a register-width statement, not a
+numerical one.  A 4-ary node needs an adder wide enough for four aligned
+operands before the clamp, but it needs one clamp register instead of three
+pairwise ones.  At $N=128$ the balanced tree's levels are pairs, 4-groups,
+8-groups, and so on, so a 4-ary node that clamped its internal pair sums would
+reproduce the balanced tree bit for bit and the comparison would be vacuous.
+The wide shape is therefore defined with exact in-node sums.  The price is
+width; the benefit is that the node sums which actually overflow are fewer.
+
+\begin{table}[t]
+\centering
+\caption{Reduction shapes for a block of 128 leaves.  The clamp count is per
+block; \texttt{wide4} sums four inputs exactly and clamps the node output
+once.}
+\label{tab:shapes}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Shape} & \textbf{Structure} & \textbf{Clamps} \\
+\midrule
+\texttt{chain}     & left fold, clamp after every add      & 127 \\
+\texttt{balanced}  & recursive pairwise halving, clamp each node & 127 \\
+\texttt{wide4}     & 4-ary nodes, exact in-node sum, one clamp & 43 \\
+\texttt{final}     & exact sum, one clamp                  & 1 \\
+\texttt{unclamped} & exact sum, no clamp (reference)       & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bound sizing and why placement matters}
+The clamp bound $M$ is the accumulator range.  A design sizes it from a
+workload statistic: the maximum absolute partial sum seen in a reference
+reduction, a percentile of that peak, or a power of two above it.  In the
+evaluation we use $M=q\cdot\mathit{max\_partial}$, where $\mathit{max\_partial}$
+is the largest absolute internal node of the unclamped balanced reference tree
+and $q\in\{0.25,0.5,1.0,2.0\}$.  The same $M$ is used for every shape of a
+block, so shape comparisons are not confounded with bound sizing.
+
+Placement matters because a clamp is not free even when it is in range.  A
+clamp that fires erases the part of the partial sum outside $[-M,M]$, and no
+later addition can restore it.  A chain fires early and often, because a prefix
+sum can exceed the final total; a balanced tree fires at coarser partial sums;
+a wide tree fires less often because its exact in-node sums are not themselves
+clamped.  At $q\ge1$ the final clamp may never fire at all, and then the entire
+distributed error is pure placement loss.  The theorems of
+\S\ref{sec:model} make the comparison, and the evaluation of \S\ref{sec:eval}
+measures it.
+
+\subsection{Value-level trees versus prefix trees}
+Saturated accumulation has a hardware literature.  Papadantonakis et
+al.~\cite{papadantonakis2005sataccum} observe that saturated addition is not
+associative and reformulate a saturated \emph{chain} as a composition of
+functions, which a parallel-prefix tree can evaluate.  That prefix tree computes
+the same chain function faster; it is not a balanced tree of value-level
+saturating adds, and it states no error bound against the exact sum.  Our
+object is the value-level tree: each node applies $\oplus_M$ to the values of
+its children.  Both objects are meaningful, and they answer different
+questions.  The prefix construction asks how to schedule one chain; our
+question is which of several value-level schedules loses less accuracy.
+
+Formal error analysis of accumulation networks is also adjacent.
+Zhang and Aiken~\cite{zhang2025fpan} give automatic, computer-verified error
+bounds for floating-point accumulation networks, tight to the nearest bit, but
+their accumulator is a floating-point operation and has no saturation.  Sao et
+al.~\cite{sao2026reduction} derive a second-moment recurrence for floating-point
+reduction trees under unbiased rounding; that is a statistical theory of
+rounding noise, not a worst-case saturation placement result.  The present
+paper is closest to the engineering literature on saturating accumulators
+\cite{azamat2022squeezing,papadantonakis2005sataccum} in its object and to the
+verified-error literature \cite{zhang2025fpan} in its method.
+
+\section{Formal Model and Results}
+\label{sec:model}
+
+\subsection{Syntax and evaluations}
+A reduction tree is a finite binary tree with real leaves.  The Lean
+declaration is the obvious one:
+\begin{lstlisting}[caption={The tree type and its three evaluations (binder
+types abbreviated; \texttt{Real} is written $\R$).},label={lst:model}]
+inductive SatTree where
+  | leaf : $\R$ -> SatTree
+  | node : SatTree -> SatTree -> SatTree
+
+def evalSat (M : $\R$) : SatTree -> $\R$
+  | leaf x => x
+  | node l r =>
+      satClamp M (evalSat M l + evalSat M r)
+
+def evalExact : SatTree -> $\R$
+  | leaf x => x
+  | node l r => evalExact l + evalExact r
+
+def penalty (M : $\R$) : SatTree -> $\R$
+  | leaf _ => 0
+  | node l r =>
+      max 0 (|evalSat M l + evalSat M r| - M)
+        + penalty M l + penalty M r
+
+def fullTree : Nat -> SatTree
+  | 0 => leaf 1
+  | d + 1 => node (fullTree d) (fullTree d)
+\end{lstlisting}
+The predicate $\mathsf{IsNode}$ holds exactly for internal nodes.  It is the
+hypothesis that guarantees an in-range result, because leaves are raw addends
+and may lie outside $[-M,M]$.  The saturating evaluation is
+\begin{equation}
+\label{eq:evalsat}
+\begin{aligned}
+\evsat\ M\ (\mathsf{leaf}\ x)&=x,\\
+\evsat\ M\ (\mathsf{node}\ l\ r)
+&=\sat\ M\,(\evsat\ M\ l+\evsat\ M\ r),
+\end{aligned}
+\end{equation}
+the exact evaluation is the same tree with unclamped addition, and the penalty
+is
+\begin{equation}
+\label{eq:penalty}
+\begin{aligned}
+\pen\ M\ (\mathsf{node}\ l\ r)
+&=\max\bigl(0,\,|\evsat\ M\ l+\evsat\ M\ r|-M\bigr)\\
+&\qquad+\pen\ M\ l+\pen\ M\ r .
+\end{aligned}
+\end{equation}
+The additive term is exactly the distance the clamp moves the node sum, which
+is the elementary identity $|\sat\ M\ x-x|=\max(0,|x|-M)$ proved for the
+saturating accumulator as \lean{satClamp\_overflow\_penalty}.
+
+\subsection{Two elementary lemmas}
+The optimality theorem is a projection fact, and the formal development isolates
+the two ingredients.  First, a non-leaf saturating evaluation is in range:
+\begin{lemma}[Range]
+\label{lem:mem}
+For $0\le M$ and a non-leaf tree $t$,
+\[
+-M\le\evsat\ M\ t\le M .
+\]
+\end{lemma}
+\noindent\lean{evalSat\_mem}.  Reading: only leaves can be out of range; every
+internal node clamps its sum, so a non-leaf result is bounded.  The proof is a
+case split on the tree; the node case is \lean{satClamp\_bounded}.
+
+Second, the clamp is the closest point of the interval to any value:
+\begin{lemma}[Projection]
+\label{lem:proj}
+For $M,s,y\in\R$ with $-M\le y\le M$,
+\begin{equation}
+\label{eq:proj}
+\bigl|\sat\ M\ s-s\bigr|\le|y-s| .
+\end{equation}
+\end{lemma}
+\noindent\lean{abs\_clamp\_le\_abs\_of\_mem}.  Reading: if $y$ is already in
+the interval, clamping $s$ moves it no further than $y$ is from $s$.  The proof
+splits on whether $s$ is below, inside, or above $[-M,M]$; in the inside case
+both sides are handled by \lean{satClamp\_eq\_self}, and in the two outside
+cases the bound is the corresponding endpoint.
+
+\subsection{The additive error decomposition}
+\begin{theorem}[Penalty decomposition]
+\label{thm:decomp}
+For $0\le M$ and every tree $t$,
+\begin{equation}
+\label{eq:decomp}
+\begin{aligned}
+&\bigl|\evsat\ M\ t-\evex\ t\bigr|\\
+&\qquad\le\pen\ M\ t .
+\end{aligned}
+\end{equation}
+\end{theorem}
+\noindent\lean{satTree\_error\_le\_penalty}.  Reading: the distance between the
+saturating tree and the exact tree is at most the sum of the local overflow
+terms.  The proof is an induction over the tree.  At a node, split the error
+through the unclamped sum of the two saturating subtrees, apply the triangle
+inequality twice, and use the exact penalty identity at the current node
+together with the two induction hypotheses.  The result is an accounting
+statement, not a new inequality: it says that the only error a distributed tree
+can introduce is the error its clamps actually charge.
+
+The decomposition is sharp.  Let $\mathsf{fullTree}\ d$ be the complete tree of
+depth $d$ all of whose leaves are $1$.  Its exact value is $2^d$, its saturating
+value at $M=1$ is $1$, and its penalty is one unit per internal node:
+\begin{equation}
+\label{eq:fulltree}
+\evex\ (\mathsf{fullTree}\ d)=2^d,\qquad
+\evsat\ 1\ (\mathsf{fullTree}\ d)=1,
+\end{equation}
+\begin{equation}
+\label{eq:fullpen}
+\pen\ 1\ (\mathsf{fullTree}\ d)=2^d-1 .
+\end{equation}
+These are \lean{evalExact\_fullTree}, \lean{evalSat\_fullTree\_one}, and
+\lean{penalty\_fullTree\_one}.
+\begin{theorem}[Tightness]
+\label{thm:tight}
+For every depth $d$,
+\begin{equation}
+\label{eq:tight}
+\begin{aligned}
+&\bigl|\evsat\ 1\ (\mathsf{fullTree}\ d)\\
+&\qquad-\evex\ (\mathsf{fullTree}\ d)\bigr|
+=2^d-1 .
+\end{aligned}
+\end{equation}
+\end{theorem}
+\noindent\lean{penalty\_tight\_fullTree}.  Reading: the all-ones tree attains
+\eqref{eq:decomp} with equality, so the additive bound is exactly the cost of
+the clamps and cannot be tightened by a shape-independent constant.
+
+\subsection{One final clamp is optimal}
+\begin{theorem}[Final-clamp optimality]
+\label{thm:opt}
+For $0\le M$ and a non-leaf tree $t$, with $s=\evex\ t$,
+\begin{equation}
+\label{eq:opt}
+\bigl|\sat\ M\ s-s\bigr|
+\le\bigl|\evsat\ M\ t-s\bigr| .
+\end{equation}
+\end{theorem}
+\noindent\lean{final\_clamp\_optimal}.  Reading: whatever a distributed
+saturation tree does, clamping the exact sum once at the end is at least as
+accurate.  The proof is two lines from the lemmas: $\evsat\ M\ t$ is in
+$[-M,M]$ by Lemma~\ref{lem:mem}, and Lemma~\ref{lem:proj} with $y=\evsat\ M\ t$
+gives the inequality.  The theorem is the contract theorem of the task, and it
+is quantified over every tree shape and every exact sum, not over an average.
+
+The inequality can be strict, and the witness is small enough to check by hand.
+Take $M=5$ and
+\begin{equation}
+\label{eq:witness}
+t=\mathsf{node}\,(\mathsf{node}\,(\mathsf{leaf}\ 10)\,
+(\mathsf{leaf}\ (-20)))\,(\mathsf{leaf}\ 10).
+\end{equation}
+The inner node computes $10-20=-10$ and clamps to $-5$; the root computes
+$-5+10=5$ and clamps to $5$.  The exact sum is $10-20+10=0$, and the final
+clamp leaves it at $0$.  The distributed error is $5$, the final-clamp error is
+$0$, and the penalty is the single inner clamp, also $5$.
+\begin{theorem}[Strict separation]
+\label{thm:strict}
+There are $M\in\R$ and a non-leaf tree $t$ with $0<M$ and
+\begin{equation}
+\label{eq:strict}
+\bigl|\sat\ M\ (\evex\ t)-\evex\ t\bigr|
+<\bigl|\evsat\ M\ t-\evex\ t\bigr| .
+\end{equation}
+\end{theorem}
+\noindent\lean{distributed\_strictly\_worse}.  Reading: the witness above
+satisfies the claim, so distributed saturation is not equivalent to saturating
+once even when the exact sum is representable.  This is the formal content
+behind the folklore: an early clamp loses information that no later node can
+recover, and the loss is not an artifact of an out-of-range final value.
+
+\subsection{What is and is not new}
+The optimality inequality is elementary once the projection is named: a
+saturating tree always lands in $[-M,M]$, and the closest point of that
+interval to the exact sum is its clamp.  We do not claim a new inequality.  The
+contribution is the machine-checked model, the tree-level accounting with its
+tight family, the explicit strict witness, and the placement study that turns
+the qualitative statement into a cost.  This framing matters for a CAD
+audience: the theorem is only useful if it is stated about the object a
+designer builds, and the value of the formalization is that the object, the
+bound rule, and the audit trail are fixed and reproducible.
+
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Setup}
+The reference model is a standard-library Python evaluator
+(\file{eval/sat\_tree/run.py}).  Each block has 128 leaves.  The arithmetic is
+\texttt{decimal.Decimal} at precision 80, and leaves are the shortest
+round-tripping decimal of a float, so 128 summands add without rounding: the
+only deviation from the exact sum comes from the clamps.  A sample of 384
+(block, bound, shape) tuples is recomputed in exact
+\texttt{fractions.Fraction} arithmetic and must agree on value, penalty, and
+clamp count, so the 80-digit results are exact rather than merely precise.
+
+The sweep has 5{,}000 blocks per (distribution, $q$) cell, four distributions,
+and four $q$ values, for 80{,}000 (block, $q$) evaluations at seed 0.  The
+distributions are Gaussian $N(0,1)$ with mixed signs; positive $N(2,0.5)$,
+representing positive-shifted accumulator data; heavy-tailed, a ratio of two
+standard normals (Cauchy); and products of two standard normals, as in a dot
+product.  The bound is $M=q\cdot\mathit{max\_partial}$ with
+$\mathit{max\_partial}$ the peak absolute internal node of the unclamped
+balanced reference tree.  The same $M$ is used for all shapes of a block.
+
+\subsection{Checks performed on every case}
+The run asserts the theorem on every block, every $q$, and every shape:
+\begin{enumerate}
+\item the distributed error is at least the final-clamp error, which is
+Theorem~\ref{thm:opt};
+\item the distributed error is at most the accumulated penalty, with the
+penalty computed as \eqref{eq:penalty}, which is
+Theorem~\ref{thm:decomp};
+\item the ratio of distributed to final error is at least one whenever the
+final error is nonzero; the ratio is skipped, not divided by zero, when the
+final error vanishes.
+\end{enumerate}
+Three targeted checks are also asserted.  The strict witness
+$[10,-20,10]$ at $M=5$ gives $5$ for the chain and the balanced tree and $0$
+for the final clamp.  The all-ones tree at depths 2, 4, and 8 with $M=1$ has
+distributed value $1$, exact value $2^d$, and error equal to the accumulated
+penalty $2^d-1$ for all three shapes.  At $q=1$ the balanced and 4-ary trees are
+error-free on every block.  The 4-ary node is not literally an instance of the
+binary Lean tree, so the run checks the inequality directly on those blocks
+rather than assuming that the binary theorem transfers.
+
+\subsection{Results}
+Table~\ref{tab:gauss} gives median and p99 distributed error for Gaussian
+blocks, the cell where placement has the clearest effect.  At $q=0.25$ the
+chain's median is $7.330$ against $5.113$ for the final clamp; the balanced and
+4-ary medians are $6.398$ and $6.308$.  At $q=0.5$ the chain is $6.395$,
+balanced $4.837$, 4-ary $4.630$, final $2.794$.  At $q=1$ the chain is still
+$1.450$ while every other shape, including the final clamp, is exactly zero.
+The p99 columns show the same ordering with a much larger spread: the chain's
+p99 is $17.90$ at $q=0.5$ against $14.89$ for the balanced tree and $14.74$ for
+the final clamp.
+
+\begin{table}[t]
+\centering
+\caption{Distributed error $|\mathit{tree}-\mathit{exact}|$ on Gaussian blocks,
+median and p99 over 5{,}000 blocks.  \texttt{final} is the one-clamp baseline
+for the same $M$.}
+\label{tab:gauss}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{$q=0.25$} & \multicolumn{2}{c}{$q=0.5$}
+& \multicolumn{2}{c}{$q=1.0$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Shape} & \textbf{med} & \textbf{p99} & \textbf{med} & \textbf{p99}
+& \textbf{med} & \textbf{p99} \\
+\midrule
+\texttt{chain}    & 7.330 & 24.77 & 6.395 & 17.90 & 1.450 & 8.530 \\
+\texttt{balanced} & 6.398 & 22.33 & 4.837 & 14.89 & 0 & 0 \\
+\texttt{wide4}    & 6.308 & 22.33 & 4.630 & 14.89 & 0 & 0 \\
+\texttt{final}    & 5.113 & 22.12 & 2.794 & 14.74 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:qhalf} widens the view to all four distributions at $q=0.5$.
+On Gaussian and product blocks the 4-ary tree is slightly better than the
+balanced tree and both are well below the chain.  On heavy-tailed blocks the
+same ordering holds ($83.03$, $81.24$, $79.21$, $52.51$ for chain, balanced,
+4-ary, final).  On positive-shifted data every shape and the final clamp give
+the same median, $127.9$: once the root saturates to $M$, placement stops
+mattering and the error is the total minus the bound.
+
+\begin{table}[t]
+\centering
+\caption{Median distributed error at $q=0.5$ by distribution and shape, over
+5{,}000 blocks per cell.  The final column is the one-clamp baseline.}
+\label{tab:qhalf}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Distribution} & \texttt{chain} & \texttt{balanced} & \texttt{wide4}
+& \texttt{final} \\
+\midrule
+Gaussian    & 6.395  & 4.837 & 4.630 & 2.794 \\
+positive    & 127.9  & 127.9 & 127.9 & 127.9 \\
+heavy-tailed& 83.03  & 81.24 & 79.21 & 52.51 \\
+products    & 6.243  & 4.991 & 4.670 & 2.777 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The aggregate ratios make the placement effect concrete.  At $q=0.5$ the
+median ratio of distributed to final error is $1.26$ for the chain and $1.01$
+for the balanced tree, with the 4-ary tree at $1.001$.  The gap is strictly
+positive on $68.0\%$ of chain blocks, $46.4\%$ of balanced blocks, and $44.2\%$
+of 4-ary blocks.  At $q=1$ the chain is strictly worse on $51.7\%$ of all
+blocks while the balanced and 4-ary trees are error-free; the chain still has a
+nonzero gap on $0.28\%$ of blocks at $q=2$, where the other shapes are clean.
+The chain can be worse at $q=1$ because a prefix sum need not be a balanced
+node: the peak of the chosen tree, not of the reference tree, is what has to
+fit.  That is the practical content of the placement question, and it is not
+visible from the clamp count alone, since the chain and the balanced tree both
+spend 127 clamps.
+
+Table~\ref{tab:targeted} repeats the two targeted checks.  The strict witness is
+the smallest instance of the mechanism: exact sum $0$, distributed result $5$,
+final clamp $0$, error $5$ equal to the single penalty.  The all-ones family
+shows the other extreme, where every internal node pays exactly one unit and
+the decomposition is attained at every depth.
+
+\begin{table}[t]
+\centering
+\caption{Targeted checks asserted by the evaluation.  Top: the strict witness
+at $M=5$.  Bottom: the all-ones tree at $M=1$; error equals penalty at every
+depth.}
+\label{tab:targeted}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Case} & $M$ & \textbf{exact} & \textbf{distributed} & \textbf{error}
+& \textbf{penalty} \\
+\midrule
+chain, $[10,-20,10]$    & 5 & 0 & 5 & 5 & 5 \\
+balanced, $[10,-20,10]$ & 5 & 0 & 5 & 5 & 5 \\
+final, $[10,-20,10]$    & 5 & 0 & 0 & 0 & -- \\
+\midrule
+all-ones, $d=2$ & 1 & 4   & 1 & 3   & 3 \\
+all-ones, $d=4$ & 1 & 16  & 1 & 15  & 15 \\
+all-ones, $d=8$ & 1 & 256 & 1 & 255 & 255 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reading the sweep}
+Four observations summarize the evaluation.  First, the theorem predicts the
+sign of the gap exactly but not its size.  Every block satisfies distributed
+$\ge$ final, yet at $q=0.5$ the pooled median ratio is $1.26$ for the chain and
+$1.01$ for the balanced tree; on Gaussian blocks the chain's p99 ratio reaches
+$43.68$, and the heavy-tailed cell reaches a p99 of $23.26$ for the chain and a
+worst block of $705.9$.  A cost model needs the reduction shape and the
+workload tail, not only a clamp count.
+
+Second, clamp placement and clamp count are different variables.  The chain
+and the balanced tree both spend 127 clamps and differ by $1.26$ versus $1.01$
+in the median ratio, so the placement alone is worth about a factor of $1.25$.
+The 4-ary tree spends 43 clamps and is the same or better than the balanced
+tree at every $q$ in Table~\ref{tab:gauss}; width buys headroom because the
+4-input sums it performs exactly are never the nodes that overflow.
+
+Third, the bound rule matters more than the shape when the bound is very
+tight.  On positive data at $q=0.25$ the median error is $191.9$ for all three
+shapes and for the final clamp: every tree saturates its root to $M$ and the
+error is the total minus $M$, independent of placement.  Shape only matters
+once some node can still be represented exactly.  At $q=2$ the medians are zero
+for every shape, and only the chain retains a small tail ($0.28\%$ of blocks,
+$0.58\%$ on Gaussian data).
+
+Fourth, the all-ones family is not a pathological shape that a designer would
+never build.  It is the uniform positive block, and it is exactly where a
+narrow accumulator pays the full penalty at every node.  The tightness theorem
+is therefore a warning about the worst case, not a curiosity.
+
+\section{Design Implications}
+\label{sec:design}
+
+\paragraph{If the accumulator can hold the full range, clamp once}
+Theorem~\ref{thm:opt} is unconditional over tree shapes and exact sums: when
+the internal datapath is wide enough to carry the exact reduction, a single
+final clamp is optimal, and Theorem~\ref{thm:strict} shows that any distributed
+alternative can be strictly worse.  The engineering folklore is correct in
+this regime, and the theorem tells a designer that there is nothing to gain
+from spreading clamps over a tree that does not need them.
+
+\paragraph{If intermediate widths force clamps, the theorem does not apply}
+The optimality statement compares placements under one bound $M$.  A real
+design that clamps at an internal node because its register is narrower uses a
+different bound at that node, so the hypothesis of a single global $M$ fails.
+In that regime the useful formal object is the penalty decomposition
+\eqref{eq:decomp}: the distributed error is at most the sum of the local
+overflow terms, and each term is the amount by which that node's partial sum
+exceeds its own bound.  A designer can therefore budget a tree by summing the
+penalties of the nodes that actually fire, rather than by treating the clamp as
+free.
+
+\paragraph{Keep saturation flags even when deferring value clamps}
+A final clamp reports one bit: the exact sum was out of range.  A distributed
+tree can report a flag per node, and the flag pattern identifies which partial
+sum overflowed.  If the value clamp is deferred, the flags are still cheap and
+still informative: they tell a scheduler or a calibration loop that the chosen
+bound was too tight at a particular level.  The theorem says the deferred
+value path is no worse; it does not say the diagnostic information is
+worthless.
+
+\paragraph{Report the bound rule and the clamp count}
+The evaluation shows that a shape can be error-free at one bound and carry most
+of the gap at another, and that two shapes with the same clamp count can differ
+by a quarter of the median error.  A result that reports only the shape, or only
+the clamp count, is under-specified.  The minimum disclosure is the bound rule
+(how $M$ is chosen from the workload), the clamp count per block, and the
+placement (which nodes clamp).
+
+\paragraph{A 4-ary wide adder is a cheap way to cut clamps}
+At $N=128$ the 4-ary tree spends 43 clamps instead of 127 and is the same or
+better than the balanced tree in every Gaussian cell of
+Table~\ref{tab:gauss}.  The reason is structural rather than statistical: the
+wide node performs its four-input sum exactly, so the only clamp is at the node
+output, and the nodes that overflow are fewer.  The cost is a wider adder and a
+wider pre-clamp register.  In this model that is a favorable trade at
+$q\le0.5$; the evaluation cannot price the width, so the trade has to be closed
+with an area model.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Saturating accumulation}
+Papadantonakis et al.~\cite{papadantonakis2005sataccum} is the closest hardware
+antecedent.  They establish non-associativity, represent a saturated
+accumulation as a composition of functions, and use a parallel-prefix tree to
+evaluate the chain.  That construction changes the schedule of one chain; it
+does not compare value-level tree shapes or bound their error against the exact
+sum.  Azamat et al.~\cite{azamat2022squeezing} evaluate a saturating
+accumulator for binary neural networks as an area and robustness trade-off.
+Their study is empirical and does not state a placement theorem.  The present
+paper is a formal complement to both: the object is the value-level tree, and
+the result is a worst-case comparison of placements with a measured gap.
+
+\paragraph{Verified error analysis}
+Zhang and Aiken~\cite{zhang2025fpan} verify floating-point accumulation
+networks automatically, with error bounds tight to the nearest bit.  Their
+accumulator is floating point and does not saturate, so the placement question
+does not arise.  Sao et al.~\cite{sao2026reduction} give a second-moment theory
+for floating-point reduction trees under unbiased rounding; it is a statistical
+model of rounding noise, not a worst-case clamp analysis.  The Lean~4
+ecosystem supplies verified bit-blasting~\cite{boving2025bvdecide}, which the
+artifact uses for its bit-level fragments but not for the real-valued tree
+theorems here.  None of these works states an optimality or separation theorem
+for saturation placement.
+
+\paragraph{Low-bit accumulators}
+Low-bit inference hardware routinely uses an accumulator narrower than the
+worst-case dot product and relies on saturation or on a saturating cast at the
+output.  The empirical literature reports overflow, underflow, and swamping
+events and tunes the accumulator width against accuracy.  Those studies
+motivate the question but do not formalize it; the value of the present model
+is that the bound rule, the placement, and the error are separated and can be
+checked case by case.
+
+\section{Limitations and Conclusion}
+\label{sec:limits}
+
+\paragraph{Limitations}
+The model uses one bound $M$ at every node.  A design with per-level widths
+needs a per-level penalty sum, and the optimality theorem does not apply
+unchanged.  The arithmetic is real-valued: there is no carry chain, no
+rounding, no overflow flag, and no timing or area model.  Leaves may lie
+outside $[-M,M]$, which is realistic for raw addends but means that a leaf-only
+tree is not covered by the range lemma.  Optimality is with respect to the
+exact sum, not with respect to a wrapped result or an overflow flag, and the
+strict witness is an existence statement at one bound, not a distributional
+claim.  The evaluation is synthetic and stationary, with a bound derived from a
+reference partial-sum peak rather than from a fabricated accumulator width; it
+measures the comparative gap for the same inputs and the same bound, not an
+absolute error budget for silicon.  The 4-ary shape is checked directly on
+every block rather than derived from the binary theorem.  Finally, the Gate~G4
+audit is a smoke test: three semantic mutants on one small module are evidence
+that the statements are not vacuous, not a statistical mutation score.
+
+\paragraph{Conclusion}
+The placement question has a clean answer when the datapath can afford it:
+saturate once, at the end.  We proved in Lean~4 that a final clamp is optimal
+over every distributed saturation tree, that the distributed error is bounded
+by the accumulated clamp penalty, that the bound is attained by an all-ones
+tree, and that the optimality inequality is strict for an explicit three-leaf
+witness.  The evaluation shows what the theorem is worth in practice: at half
+the reference partial-sum peak the pooled median ratio of distributed to
+final-clamp error is $1.26$ for the chain against $1.01$ for the balanced tree,
+and a 4-ary wide adder reaches the same or better accuracy with 43 clamps
+instead of 127.  If the accumulator can hold
+the full range, clamp once; if it cannot, account for every clamp, report the
+bound rule and the placement, and prefer a wide, shallow tree when the width is
+available.
+
+\section*{Artifact Availability}
+\label{sec:artifact}
+The Lean development, contract, blueprint, audit witnesses, mutants, and the
+evaluation script are available at
+\url{https://github.com/kyama17/SilicaMine} under the MIT
+license~\cite{silicamine2026artifact}.  The whole artifact contains 317
+theorems among 558 declarations over 26 modules and 27 registry targets; this
+paper relies on the nine theorems of \file{Approx/SatTree.lean} and on the
+evaluation in \file{eval/sat\_tree/}.  The module passes Gate~G4: its vacuity
+witness compiles in 3.08~s and all three semantic mutants are killed (2.91,
+2.86, and 3.13~s), as recorded in \file{research/logs/proof\_log.jsonl} and
+summarized in Table~\ref{tab:audit}.  The artifact counts are reported for
+reproducibility, not as a measure of the contribution.
+
+\begin{table}[t]
+\centering
+\caption{Gate~G4 for the \texttt{sat-tree} task.  Every mutant was rejected by
+the Lean kernel; a killed mutant shows that the specification distinguishes
+that bug, not that it matches every hardware reading.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} &
+\textbf{Mutant wall (s)}\\
+\midrule
+\texttt{sat-tree} & 3.08 & 3/3 & 2.91, 2.86, 3.13\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

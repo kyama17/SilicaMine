@@ -94,6 +94,8 @@
 | `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 93 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, RR Arbiter, AXI4-Lite, TileLink-UL | 91 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
+| `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
+| `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
 
 - 定理数は全体 317 本を重複なく分割: `133 + 93 + 91 = 317`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
@@ -101,7 +103,7 @@
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
 - CI: [`.github/workflows/paper.yml`](../.github/workflows/paper.yml) を matrix 化し、
   `paper-mxfp8-accelerator` / `paper-approx-refinement` / `paper-protocol-library` /
-  `paper-agent-audit` の 4 PDF を独立 Artifact としてビルド。旧統合稿は非ブロッキングの別ジョブ。
+  `paper-agent-audit` / `paper-mx-scale-gap` / `paper-sat-tree` の 6 PDF を独立 Artifact としてビルド。旧統合稿は非ブロッキングの別ジョブ。
   `main` への push 時は最後に **rolling GitHub Release** `papers-latest` へ 4 PDF を自動添付する:
   <https://github.com/kyama17/SilicaMine/releases/tag/papers-latest>（tag は固定、asset は毎回更新）。
   PR からの実行は release 作成をスキップし artifact のみ。
