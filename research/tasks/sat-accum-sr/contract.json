@@ -1,0 +1,28 @@
+{
+  "task_id": "sat-accum-sr",
+  "title": "Saturating Accumulator Unbounded-Cycle Error Bounds & Stochastic Rounding Unbiasedness",
+  "novelty_status": "NEW",
+  "nl_spec": "Model a synchronous saturating accumulator on SeqCircuit with valid/ready stall control, per-step rounding error bounded by eps_r, and symmetric saturation clamp [-M, M]. Prove stall invariance, 1-Lipschitz stability of saturation, a sufficient no-overflow condition under which saturation never triggers, an arbitrary-cycle error bound decomposing rounding error and overflow penalty, a tightness witness, and exact zero-bias + variance <= 1/4 for stochastic rounding over arbitrary vector length N.",
+  "formal": {
+    "module": "SilicaMine.Approx.SaturatingAccum",
+    "theorem": "satAcc_error_bound",
+    "statement": "theorem satAcc_error_bound : |satAccRun - exactAccRun| <= activeFires * eps_r + overflowPenalty"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean",
+    "SilicaMine/Approx/UniformQuant.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 2
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 45
+  }
+}

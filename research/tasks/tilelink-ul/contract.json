@@ -1,0 +1,27 @@
+{
+  "task_id": "tilelink-ul",
+  "title": "TileLink-UL (Uncached Lightweight) Bus Protocol & Verified Register-File Slave",
+  "novelty_status": "NEW_LEAN4_LIBRARY",
+  "nl_spec": "Formalize the TileLink Uncached Lightweight (TL-UL) Channel A (Get, PutFullData, PutPartialData) and Channel D (AccessAck, AccessAckData) protocol over arbitrary address, data, and source ID widths (AddrW, DataW, SourceW) on SeqCircuit. Implement a parameterized register-file slave and prove state invariant, reset safety, Channel D backpressure stability, request-response opcode/source/size matching, no spurious D responses, PutFullData-then-Get functional consistency, and bounded-cycle D liveness.",
+  "formal": {
+    "module": "SilicaMine.Protocol.TileLinkUL",
+    "theorem": "tlul_slave_d_stable",
+    "statement": "theorem tlul_slave_d_stable : StableUnderBackpressure dValid dReady dPayload"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 2
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 45
+  }
+}

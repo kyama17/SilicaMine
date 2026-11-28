@@ -156,12 +156,12 @@
     {
       "id": "proto_tilelink_ul",
       "vein": "Protocol",
-      "name": "TileLink-UL Bus Protocol",
+      "name": "TileLink-UL Bus Protocol & Slave",
       "module": "SilicaMine.Protocol.TileLinkUL",
       "lean_path": "SilicaMine/Protocol/TileLinkUL.lean",
-      "rtl_path": null,
-      "keywords": ["tilelink", "tilelink-ul", "tl-ul", "bus protocol"],
-      "expected_theorems": []
+      "rtl_path": "rtl/tilelink_ul_slave.sv",
+      "keywords": ["tilelink", "tilelink-ul", "tl-ul", "bus protocol", "channel a", "channel d"],
+      "expected_theorems": ["tlul_slave_inv_holds", "tlul_slave_reset_safe", "tlul_slave_d_stable", "tlul_slave_opcode_match", "tlul_slave_no_spurious_d", "tlul_slave_put_then_get", "tlul_slave_d_liveness"]
     },
     {
       "id": "approx_uniform_quant",
@@ -222,6 +222,16 @@
       "rtl_path": "rtl/mxfp8_dot.sv",
       "keywords": ["mxfp8 systolic", "end-to-end", "unified approxrefines", "leaky systolic", "outlier propagation"],
       "expected_theorems": ["mxfp8_systolic_stall_invariance", "mxfp8_systolic_step_error", "mxfp8_systolic_accum_error", "mxfp8_systolic_leaky_approxRefines", "mxfp8_systolic_outlier_impact"]
+    },
+    {
+      "id": "approx_sat_accum",
+      "vein": "Approx",
+      "name": "Saturating Accumulator & Stochastic Rounding",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "lean_path": "SilicaMine/Approx/SaturatingAccum.lean",
+      "rtl_path": "rtl/sat_accum.sv",
+      "keywords": ["saturating accumulator", "saturation", "stochastic rounding", "unbiased", "overflow penalty"],
+      "expected_theorems": ["satClamp_lipschitz", "satAcc_stall_invariance", "satAcc_no_overflow", "satAcc_error_bound", "satAcc_error_tight", "stochastic_round_unbiased", "stochastic_round_variance_bound", "stochastic_round_sum_unbiased"]
     },
     {
       "id": "core_approx_refinement",
