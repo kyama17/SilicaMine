@@ -14,6 +14,10 @@ on:
       - '.github/workflows/paper.yml'
   workflow_dispatch:
 
+# Needed to create/update the rolling `papers-latest` release.
+permissions:
+  contents: write
+
 jobs:
   build_papers:
     name: Build ${{ matrix.paper }}
@@ -44,12 +48,60 @@ jobs:
           root_file: main.tex
           args: -pdf -interaction=nonstopmode -file-line-error
 
+      # Give the PDF a descriptive file name before it is uploaded.  Without
+      # this every artifact would contain a file called `main.pdf`, and a
+      # merged download would keep only one of them.
+      - name: Rename PDF for release assets
+        run: cp papers/${{ matrix.paper }}/main.pdf ${{ matrix.artifact }}.pdf
+
       - name: Upload compiled PDF
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: papers/${{ matrix.paper }}/main.pdf
+          path: ${{ matrix.artifact }}.pdf
           if-no-files-found: error
+
+  publish_release:
+    name: Publish PDFs to the rolling GitHub Release
+    needs: build_papers
+    # Pull requests from forks cannot write releases; they only build.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all paper artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: pdfs
+          merge-multiple: true
+
+      - name: Show downloaded PDFs
+        run: ls -lh pdfs
+
+      - name: Create or update the rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: papers-latest
+          name: SilicaMine paper PDFs (latest)
+          body: |
+            Automatically built PDFs of the four focused papers under
+            [`papers/`](https://github.com/${{ github.repository }}/tree/main/papers)
+            from `main` at commit `${{ github.sha }}`.
+
+            | Paper | Asset |
+            | --- | --- |
+            | MXFP8 accelerator error theory (DAC/ICCAD) | `paper-mxfp8-accelerator.pdf` |
+            | Approximate-refinement calculus (CPP/FMCAD/ITP) | `paper-approx-refinement.pdf` |
+            | Protocol library (FMCAD/CAV tool) | `paper-protocol-library.pdf` |
+            | Agentic proof audit (CAV/NeurIPS D&B) | `paper-agent-audit.pdf` |
+
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            The `papers-latest` tag is a rolling pointer: the assets are replaced
+            on every build of `main`.  These are CI builds of the sources, not
+            peer-reviewed versions.
+          files: pdfs/*.pdf
+          fail_on_unmatched_files: true
+          overwrite_files: true
 
   # The unified draft under paper/ is kept as an archive of the pre-split
   # manuscript.  It is built separately so that a breakage in the archive

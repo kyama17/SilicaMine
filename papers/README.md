@@ -70,6 +70,16 @@ consistency checker first, and uploads four independent artifacts:
 `paper-protocol-library`, `paper-agent-audit`.  The archived unified draft is
 built in a separate, non-blocking job.
 
+On pushes to `main` (and manual runs), a final job collects the four PDFs and
+publishes them as assets of a **rolling GitHub Release**:
+
+> **Latest PDFs:** <https://github.com/kyama17/SilicaMine/releases/tag/papers-latest>
+
+The tag `papers-latest` is a stable pointer; each build replaces the four
+assets with the PDFs from the current commit.  Pull-request runs still build
+and upload artifacts, but skip the release step because fork tokens cannot
+write releases.
+
 ## Dashboard coverage
 
 The GitHub Pages dashboard ([`../docs/index.html`](../docs/index.html)) shows

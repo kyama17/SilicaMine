@@ -1140,6 +1140,7 @@ def render_html(snap: dict[str, Any]) -> str:
       </div>
       <div class="nav-links">
         <a class="pill" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill" href="{GITHUB_REPO_URL}/releases/tag/papers-latest" target="_blank" rel="noopener">Paper PDFs</a>
         <a class="pill" href="{GITHUB_REPO_URL}/blob/main/docs/mine_map.md" target="_blank" rel="noopener">Mermaid Map</a>
         <a class="pill" href="{GITHUB_REPO_URL}/actions" target="_blank" rel="noopener">CI / Pages</a>
       </div>

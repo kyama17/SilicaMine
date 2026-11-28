@@ -100,6 +100,9 @@
 - CI: [`.github/workflows/paper.yml`](../.github/workflows/paper.yml) を matrix 化し、
   `paper-mxfp8-accelerator` / `paper-approx-refinement` / `paper-protocol-library` /
   `paper-agent-audit` の 4 PDF を独立 Artifact としてビルド。旧統合稿は非ブロッキングの別ジョブ。
+  `main` への push 時は最後に **rolling GitHub Release** `papers-latest` へ 4 PDF を自動添付する:
+  <https://github.com/kyama17/SilicaMine/releases/tag/papers-latest>（tag は固定、asset は毎回更新）。
+  PR からの実行は release 作成をスキップし artifact のみ。
 - 留意: この環境には TeX Live が無いためローカル PDF ビルドは未実施。原稿はチェッカーと
   目視レビューで検証し、PDF は CI または TeX 環境で生成する。
 - **ダッシュボードの論文カバレッジ**: `mine_registry.json` の top-level `papers` と
