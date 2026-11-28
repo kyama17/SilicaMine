@@ -194,6 +194,36 @@
       "expected_theorems": ["approxMul_error_bound"]
     },
     {
+      "id": "approx_mxfp8",
+      "vein": "Approx",
+      "name": "MXFP8 Block-Scale Error Theory (E8M0 + E4M3)",
+      "module": "SilicaMine.Approx.MXFP8",
+      "lean_path": "SilicaMine/Approx/MXFP8.lean",
+      "rtl_path": "rtl/mxfp8_dot.sv",
+      "keywords": ["mxfp8", "microscaling", "e8m0", "block scale", "mx dot product", "outlier coupling"],
+      "expected_theorems": ["e8m0ToReal_pos", "e8m0ToReal_mul", "mxBlockDot_eq_factored", "mx_block_quant_error_bound", "mx_block_dot_error_bound", "mx_multi_block_dot_error_bound"]
+    },
+    {
+      "id": "approx_systolic",
+      "vein": "Approx",
+      "name": "Approximate Systolic Array End-to-End Error Bounds",
+      "module": "SilicaMine.Approx.SystolicArray",
+      "lean_path": "SilicaMine/Approx/SystolicArray.lean",
+      "rtl_path": "rtl/systolic_pe.sv",
+      "keywords": ["systolic array", "systolic", "mac", "pe", "stall invariance", "tightness"],
+      "expected_theorems": ["systolic_stall_invariance", "systolic_chain_error_bound", "systolic_array_error_tight"]
+    },
+    {
+      "id": "core_approx_refinement",
+      "vein": "Core",
+      "name": "Compositional Approximate Refinement (ApproxRefines)",
+      "module": "SilicaMine.Core.ApproxRefinement",
+      "lean_path": "SilicaMine/Core/ApproxRefinement.lean",
+      "rtl_path": null,
+      "keywords": ["approx refinement", "ApproxRefines", "lipschitz", "feedback contraction", "compositional error"],
+      "expected_theorems": ["approxRefines_trans", "approxRefines_par_max", "approxRefines_seq_lipschitz", "approxRefines_feedback_contraction", "truncMul_approxRefines"]
+    },
+    {
       "id": "spec_rtl_correspondence",
       "vein": "Spec",
       "name": "SystemVerilog RTL Correspondence Map",
