@@ -19,5 +19,10 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" show
 
+      - name: Fetch prebuilt Mathlib cache
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+
       - name: Build and verify proofs
         run: bash scripts/verify.sh

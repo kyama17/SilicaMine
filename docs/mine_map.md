@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T14:21:31+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T14:36:21+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `7 / 17` 坑道
-- **Worktree 採掘完了（未マージ）**: `2` 坑道
-- **現在採掘中**: `2` 坑道
-- **未踏（未着手）**: `6` 坑道
-- **観測された定理総数**: `80` 件
+- **Main 検証済み**: `15 / 17` 坑道
+- **Worktree 採掘完了（未マージ）**: `0` 坑道
+- **現在採掘中**: `0` 坑道
+- **未踏（未着手）**: `2` 坑道
+- **観測された定理総数**: `125` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
@@ -16,10 +16,10 @@
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (3/3)"]
-    Root --> V_Arithmetic["Arithmetic (2/4)"]
-    Root --> V_Protocol["Protocol (2/6)"]
-    Root --> V_Approx["Approx (0/3)"]
-    Root --> V_Spec["Spec (0/1)"]
+    Root --> V_Arithmetic["Arithmetic (3/4)"]
+    Root --> V_Protocol["Protocol (5/6)"]
+    Root --> V_Approx["Approx (3/3)"]
+    Root --> V_Spec["Spec (1/1)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry"]
     class T_core_tactics verified
@@ -31,30 +31,30 @@ flowchart LR
     class T_arith_full_adder verified
     V_Arithmetic --> T_arith_rca["Arbitrary-Width Ripple-Carry Adder<br/>[VERIFIED] 5 thm / 0 sorry"]
     class T_arith_rca verified
-    V_Arithmetic --> T_arith_prefix_adder["Parallel-Prefix Adder (Kogge-Stone / Brent-Kung)<br/>[MINING] 11 thm / 0 sorry"]
-    class T_arith_prefix_adder mining
+    V_Arithmetic --> T_arith_prefix_adder["Parallel-Prefix Adder (Kogge-Stone / Brent-Kung)<br/>[VERIFIED] 11 thm / 0 sorry"]
+    class T_arith_prefix_adder verified
     V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[TODO] 0 thm / 0 sorry"]
     class T_arith_multiplier todo
     V_Protocol --> T_proto_valid_ready["Valid/Ready Handshake Specification<br/>[VERIFIED] 1 thm / 0 sorry"]
     class T_proto_valid_ready verified
     V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry"]
     class T_proto_skid_buffer verified
-    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[MINING] 12 thm / 0 sorry"]
-    class T_proto_sync_fifo mining
-    V_Protocol --> T_proto_rr_arbiter["N-Port Round-Robin Arbiter<br/>[TODO] 0 thm / 0 sorry"]
-    class T_proto_rr_arbiter todo
-    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[READY] 22 thm / 0 sorry"]
-    class T_proto_axi4_lite ready
+    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[VERIFIED] 12 thm / 0 sorry"]
+    class T_proto_sync_fifo verified
+    V_Protocol --> T_proto_rr_arbiter["N-Port Round-Robin Arbiter<br/>[VERIFIED] 21 thm / 0 sorry"]
+    class T_proto_rr_arbiter verified
+    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[VERIFIED] 22 thm / 0 sorry"]
+    class T_proto_axi4_lite verified
     V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol<br/>[TODO] 0 thm / 0 sorry"]
     class T_proto_tilelink_ul todo
-    V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[TODO] 0 thm / 0 sorry"]
-    class T_approx_uniform_quant todo
-    V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[TODO] 0 thm / 0 sorry"]
-    class T_approx_fp8 todo
-    V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[TODO] 0 thm / 0 sorry"]
-    class T_approx_mul todo
-    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[READY] 0 thm / 0 sorry"]
-    class T_spec_rtl_correspondence ready
+    V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry"]
+    class T_approx_uniform_quant verified
+    V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry"]
+    class T_approx_fp8 verified
+    V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[VERIFIED] 5 thm / 0 sorry"]
+    class T_approx_mul verified
+    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_spec_rtl_correspondence verified
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -67,18 +67,14 @@ flowchart LR
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 3 / 3 | 0 | 14 | 0 |
-| **Arithmetic** | Theme 1 | 2 / 4 | 1 | 20 | 0 |
-| **Protocol** | Theme 2 & 4 | 2 / 6 | 2 | 46 | 0 |
-| **Approx** | Theme 3 | 0 / 3 | 0 | 0 | 0 |
-| **Spec** | Theme 2 | 0 / 1 | 1 | 0 | 0 |
+| **Arithmetic** | Theme 1 | 3 / 4 | 0 | 20 | 0 |
+| **Protocol** | Theme 2 & 4 | 5 / 6 | 0 | 67 | 0 |
+| **Approx** | Theme 3 | 3 / 3 | 0 | 24 | 0 |
+| **Spec** | Theme 2 | 1 / 1 | 0 | 0 | 0 |
 
 ## 4. 稼働中マイナー & Worktree
 
-| Branch | Worktree | Worker | Status | Lean Files |
-| --- | --- | --- | --- | --- |
-| `feat/approx-quant` | `SilicaMine-wt-approx` | `sm-approx` (opencode) | working | 3 changed |
-| `feat/axi4-lite` | `SilicaMine-wt-axi` | `sm-axi` (opencode) | idle | `Axi4Lite.lean` (22 thm, 0 sorry) |
-| `feat/datapath-ips` | `SilicaMine-wt-datapath` | `sm-datapath` (opencode) | working | `PrefixAdder.lean` (11 thm, 0 sorry), `SyncFifo.lean` (12 thm, 0 sorry) |
+_現在アクティブな worktree はありません。_
 
 ## 5. 坑道・定理インデックス（既掘チェック用）
 
@@ -89,18 +85,18 @@ flowchart LR
 | `VERIFIED` | Core | Synchronous Sequential Circuit Model | [`SilicaMine/Core/Circuit.lean`](../SilicaMine/Core/Circuit.lean) | 3 | 0 | `main (SilicaMine/Core/Circuit.lean)` |
 | `VERIFIED` | Arithmetic | 1-bit Half & Full Adder | [`SilicaMine/Arithmetic/FullAdder.lean`](../SilicaMine/Arithmetic/FullAdder.lean) | 4 | 0 | `main (SilicaMine/Arithmetic/FullAdder.lean)` |
 | `VERIFIED` | Arithmetic | Arbitrary-Width Ripple-Carry Adder | [`SilicaMine/Arithmetic/RippleCarryAdder.lean`](../SilicaMine/Arithmetic/RippleCarryAdder.lean) | 5 | 0 | `main (SilicaMine/Arithmetic/RippleCarryAdder.lean)` |
-| `MINING` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | `SilicaMine/Arithmetic/PrefixAdder.lean` | 11 | 0 | `feat/datapath-ips (SilicaMine-wt-datapath)` |
+| `VERIFIED` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | [`SilicaMine/Arithmetic/PrefixAdder.lean`](../SilicaMine/Arithmetic/PrefixAdder.lean) | 11 | 0 | `main (SilicaMine/Arithmetic/PrefixAdder.lean)` |
 | `UNEXPLORED` | Arithmetic | Parameterized Exact Multiplier | `SilicaMine/Arithmetic/Multiplier.lean` | 0 | 0 | `-` |
 | `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
 | `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
-| `MINING` | Protocol | Arbitrary-Depth Synchronous FIFO | `SilicaMine/Protocol/SyncFifo.lean` | 12 | 0 | `feat/datapath-ips (SilicaMine-wt-datapath)` |
-| `UNEXPLORED` | Protocol | N-Port Round-Robin Arbiter | `SilicaMine/Protocol/RoundRobinArbiter.lean` | 0 | 0 | `-` |
-| `UNMERGED_DONE` | Protocol | AXI4-Lite 5-Channel Slave | `SilicaMine/Protocol/Axi4Lite.lean` | 22 | 0 | `feat/axi4-lite (SilicaMine-wt-axi)` |
+| `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
+| `VERIFIED` | Protocol | N-Port Round-Robin Arbiter | [`SilicaMine/Protocol/RoundRobinArbiter.lean`](../SilicaMine/Protocol/RoundRobinArbiter.lean) | 21 | 0 | `main (SilicaMine/Protocol/RoundRobinArbiter.lean)` |
+| `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
 | `UNEXPLORED` | Protocol | TileLink-UL Bus Protocol | `SilicaMine/Protocol/TileLinkUL.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | `SilicaMine/Approx/UniformQuant.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Approx | FP8 E4M3 Representation & Rounding Bound | `SilicaMine/Approx/FP8.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Approx | Truncated Approximate Multiplier | `SilicaMine/Approx/ApproxMul.lean` | 0 | 0 | `-` |
-| `UNMERGED_DONE` | Spec | SystemVerilog RTL Correspondence Map | `docs/rtl_correspondence.md` | 0 | 0 | `feat/axi4-lite (SilicaMine-wt-axi)` |
+| `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
+| `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
+| `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
+| `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 
 ### 確認済み定理一覧
 
@@ -132,7 +128,7 @@ flowchart LR
   - `rca_eq_add` (L50)
   - `rca_cout_iff` (L63)
   - `rca_comm` (L70)
-- **SilicaMine.Arithmetic.PrefixAdder** (`MINING` @ `feat/datapath-ips (SilicaMine-wt-datapath)`)
+- **SilicaMine.Arithmetic.PrefixAdder** (`VERIFIED` @ `main (SilicaMine/Arithmetic/PrefixAdder.lean)`)
   - `prefixOp_assoc` (L38)
   - `prefixOp_id_left` (L46)
   - `prefixOp_id_right` (L50)
@@ -158,7 +154,7 @@ flowchart LR
   - `skid_bounded_occupancy` (L206)
   - `skidStep_skid_none` (L212)
   - `skid_zero_bubble_streaming` (L225)
-- **SilicaMine.Protocol.SyncFifo** (`MINING` @ `feat/datapath-ips (SilicaMine-wt-datapath)`)
+- **SilicaMine.Protocol.SyncFifo** (`VERIFIED` @ `main (SilicaMine/Protocol/SyncFifo.lean)`)
   - `fifoCircuit_next` (L83)
   - `fifoStep_length_le` (L92)
   - `fifo_inv_init` (L126)
@@ -171,7 +167,29 @@ flowchart LR
   - `fifo_data_integrity` (L217)
   - `fifo_bounded_occupancy` (L228)
   - `fifo_outValid_iff` (L233)
-- **SilicaMine.Protocol.Axi4Lite** (`UNMERGED_DONE` @ `feat/axi4-lite (SilicaMine-wt-axi)`)
+- **SilicaMine.Protocol.RoundRobinArbiter** (`VERIFIED` @ `main (SilicaMine/Protocol/RoundRobinArbiter.lean)`)
+  - `scanFrom_some_spec` (L54)
+  - `scanFrom_first_le` (L73)
+  - `scanFrom_eq_none` (L105)
+  - `findGrant_some_of_req` (L141)
+  - `findGrant_some_at` (L166)
+  - `arbiterCircuit_next` (L208)
+  - `arbiterCircuit_out` (L211)
+  - `arbRun_ptr` (L214)
+  - `ptrRunFrom_lt` (L221)
+  - `ptrRunFrom_succ_shift` (L236)
+  - `arbEval_succ_grant` (L249)
+  - `grantShape_init` (L260)
+  - `grantShape_step` (L263)
+  - `grantShape_holds` (L268)
+  - `arbiter_onehot0` (L273)
+  - `arbiter_grant_implies_req` (L295)
+  - `arbiter_work_conserving` (L310)
+  - `mod_add_mod_left` (L326)
+  - `step_mod_eq` (L331)
+  - `eventual_grant_from` (L344)
+  - `arbiter_starvation_free` (L389)
+- **SilicaMine.Protocol.Axi4Lite** (`VERIFIED` @ `main (SilicaMine/Protocol/Axi4Lite.lean)`)
   - `writeMem_same` (L276)
   - `writeMem_other` (L282)
   - `writeMem_allOnes` (L288)
@@ -194,3 +212,30 @@ flowchart LR
   - `axiStep_writeReq` (L542)
   - `axiStep_readReq` (L568)
   - `axi_slave_write_then_read` (L586)
+- **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
+  - `roundToInt_error` (L32)
+  - `roundToInt_mem` (L43)
+  - `uniform_quant_error_bound` (L63)
+  - `clampCode_eq_self` (L104)
+  - `clampCode_roundToInt_eq_self` (L110)
+  - `dequantize_quantizeCode` (L131)
+  - `quantizeSigned_error_bound` (L154)
+  - `int4_quant_error_bound` (L162)
+  - `int8_quant_error_bound` (L172)
+  - `quant_dot_product_error_bound` (L191)
+- **SilicaMine.Approx.FP8** (`VERIFIED` @ `main (SilicaMine/Approx/FP8.lean)`)
+  - `fp8Neg_toNat` (L63)
+  - `fp8Neg_mod128` (L71)
+  - `fp8Exp_neg` (L87)
+  - `fp8Mant_neg` (L91)
+  - `fp8Mag_neg` (L99)
+  - `fp8Sign_neg` (L103)
+  - `fp8_neg_real` (L123)
+  - `fp8ToReal_ofExpMant` (L130)
+  - `fp8_e4m3_round_error_bound` (L166)
+- **SilicaMine.Approx.ApproxMul** (`VERIFIED` @ `main (SilicaMine/Approx/ApproxMul.lean)`)
+  - `approxMulNat_error` (L39)
+  - `approxMulNat_le` (L113)
+  - `exactMul_toNat` (L126)
+  - `approxMul_toNat` (L138)
+  - `approxMul_error_bound` (L158)

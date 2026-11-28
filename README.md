@@ -37,6 +37,21 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 | `skid_bounded_occupancy` | Buffered beat count never exceeds `2` |
 | `skid_zero_bubble_streaming` | If downstream is always ready, upstream never sees backpressure (`inReady = true`) |
 
+### 3. Datapath IPs (`∀ W`, `∀ N`)
+- [PrefixAdder.lean](SilicaMine/Arithmetic/PrefixAdder.lean) (`prefixOp_assoc`, `prefixAdder_eq_rca`, `prefixAdder_eq_add`, `prefixAdder_cout_iff`) · RTL: [prefix_adder.sv](rtl/prefix_adder.sv)
+- [SyncFifo.lean](SilicaMine/Protocol/SyncFifo.lean) (depth `N+1`: `fifo_data_integrity`, `fifo_output_stable`, `fifo_bounded_occupancy`, …) · RTL: [sync_fifo.sv](rtl/sync_fifo.sv)
+- [RoundRobinArbiter.lean](SilicaMine/Protocol/RoundRobinArbiter.lean) (`arbiter_onehot0`, `arbiter_work_conserving`, `arbiter_starvation_free`) · RTL: [rr_arbiter.sv](rtl/rr_arbiter.sv)
+
+### 4. AXI4-Lite Slave (arbitrary `AddrW`, `DataW`)
+- [Axi4Lite.lean](SilicaMine/Protocol/Axi4Lite.lean): B/R stability under backpressure, no spurious responses, write-then-read, bounded liveness · RTL: [axi4_lite_slave.sv](rtl/axi4_lite_slave.sv) · Mapping: [rtl_correspondence.md](docs/rtl_correspondence.md)
+
+### 5. Approximate Arithmetic Error Bounds (Mathlib)
+- [UniformQuant.lean](SilicaMine/Approx/UniformQuant.lean): uniform / INT4 / INT8 quantization error ≤ scale/2, dot-product bound for arbitrary length
+- [FP8.lean](SilicaMine/Approx/FP8.lean): FP8 E4M3 bit-level model with sign symmetry and rounding error bound
+- [ApproxMul.lean](SilicaMine/Approx/ApproxMul.lean): truncated multiplier worst-case error bound for arbitrary `W`, `K` · RTL: [approx_mul.sv](rtl/approx_mul.sv)
+
+> Note: `rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry` anywhere. The first build fetches the prebuilt Mathlib cache (`lake exe cache get`).
+
 ## Mining Dashboard & Already-Mined Checker
 
 - **Live Dashboard (GitHub Pages)**: https://kyama17.github.io/SilicaMine/

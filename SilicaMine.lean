@@ -3,5 +3,12 @@ import SilicaMine.Core.BitVecExt
 import SilicaMine.Core.Circuit
 import SilicaMine.Arithmetic.FullAdder
 import SilicaMine.Arithmetic.RippleCarryAdder
+import SilicaMine.Arithmetic.PrefixAdder
 import SilicaMine.Protocol.ValidReady
 import SilicaMine.Protocol.SkidBuffer
+import SilicaMine.Protocol.SyncFifo
+import SilicaMine.Protocol.RoundRobinArbiter
+import SilicaMine.Protocol.Axi4Lite
+import SilicaMine.Approx.UniformQuant
+import SilicaMine.Approx.FP8
+import SilicaMine.Approx.ApproxMul
