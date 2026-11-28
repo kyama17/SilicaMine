@@ -68,10 +68,11 @@
 | **Approx** | 10/10 (100%) | `UniformQuant` (10), `FP8` (9), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`), `MXScale` (6), `MXScaleGap` (4), `SatTree` (9) |
 | **Spec** | 2/2 (100%) | `docs/rtl_correspondence.md`, `BVDecideBridge` (20) + `docs/benchmark_scaling.md` |
 
-### 実API裏取り済みサーベイ（計 140 文献・リポジトリ）
+### 実API裏取り済みサーベイ（計 173 文献・リポジトリ）
 - [`docs/survey_itp_hardware.md`](survey_itp_hardware.md)（39 件: Lean 4 / Coq / Isabelle / ACL2）
 - [`docs/survey_llm_fv_and_approx.md`](survey_llm_fv_and_approx.md)（71 件: 2022–2026 LLM×HW FV & 低精度/近似演算）
 - [`docs/survey_research_agents.md`](survey_research_agents.md)（30 件: 自律研究エージェント & 形式証明エージェント）
+- [`docs/survey_timing_verification.md`](survey_timing_verification.md)（33 件: WCET 検証・DRAM/NAND コントローラの形式タイミング・LID/HDL フレームワーク。2026-11-29 追加）
 
 ### 実測ベンチマーク（`docs/benchmark_scaling.md`）
 - `bv_decide` 固定幅スイート純粋証明時間: `W = 4` (`0.2790s`) → `W = 64` (`2.226s`)（**7.98× 増加**）
