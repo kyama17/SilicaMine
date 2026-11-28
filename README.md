@@ -54,6 +54,7 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - [ApproxRefinement.lean](SilicaMine/Core/ApproxRefinement.lean): compositional `ApproxRefines ε impl spec` on `SeqCircuit` (serial Lipschitz, parallel max/add, unbounded-cycle contractive feedback `ε / (1 - α)`, truncated multiplier instance)
 - [MXFP8Systolic.lean](SilicaMine/Approx/MXFP8Systolic.lean): unified end-to-end MXFP8 systolic array theorem via `ApproxRefines` (stall invariance, block-coupled + PE error decomposition, contractive `∀ t` uniform bound `stepErr / (1 - α)`, outlier propagation)
 - [BVDecideBridge.lean](SilicaMine/Spec/BVDecideBridge.lean) & [benchmark_scaling.md](docs/benchmark_scaling.md): hybrid `bv_decide` (CaDiCaL + LRAT) fixed-width leaf verification (`W = 4..32`) and scaling benchmark vs `∀ W` structural induction
+- **Paper Draft (IEEE 2-column LaTeX / Overleaf-ready)**: [paper/main.tex](paper/main.tex), [paper/references.bib](paper/references.bib), [paper/README.md](paper/README.md)
 - v2 Research Agent Protocol & Adversarial Audit (Gate G4 vacuity + mutation testing): [AGENTS.md](AGENTS.md), [scripts/audit_runner.py](scripts/audit_runner.py), [scripts/lemma_index.py](scripts/lemma_index.py)
 - Literature & research-agent surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md), [survey_research_agents.md](docs/survey_research_agents.md)
 

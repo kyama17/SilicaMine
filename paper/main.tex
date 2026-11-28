@@ -1,0 +1,1073 @@
+% =====================================================================
+% SilicaMine --- IEEEtran conference paper
+%
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+%         (or: make)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+% ---------------------------------------------------------------------
+% Theorem environments (shared counter, so they read 1, 2, 3, ...)
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\seq}{\mathbin{\mathsf{seq}}}
+\newcommand{\full}{\ensuremath{\bullet}}
+\newcommand{\partl}{\ensuremath{\circ}}
+\newcommand{\none}{\ensuremath{-}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{SilicaMine: Compositional Approximate Refinement and Block-Scale Error
+Verification for Parameterized AI-Accelerator Hardware in Lean~4}
+
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+AI accelerators routinely trade numerical accuracy for energy: truncated
+multipliers, INT4/INT8 quantized datapaths, FP8 elements under a shared
+E8M0 block exponent, and approximate multiply--accumulate arrays.  Existing
+formal guarantees for such hardware are either fixed-width and
+bounded-cycle (SAT, BDD, combinational equivalence checking) or concern
+functional equality rather than a quantitative error.  We present
+SilicaMine, a Lean~4 framework that proves \emph{width-generic}
+($\forall W$) and \emph{unbounded-cycle} ($\forall t$) quantitative
+statements about parameterized hardware by structural and temporal
+induction.  Its technical core is an error-indexed refinement relation on
+sequential circuits, with compositional rules for parallel (max and sum),
+serial (Lipschitz gain), accumulator (linear in $t$), and contractive
+feedback ($\eps/(1-\alpha)$) composition; a block-scale MXFP8 error theory
+in which the shared E8M0 exponent factors exactly out of the inner product
+and couples one outlier to every element of its block; and a cycle-accurate
+weight-stationary systolic array whose end-to-end error decomposes into
+input-quantization, weight-quantization, and per-PE arithmetic terms, with a
+tightness witness.  The artifact contains 225 kernel-checked theorems across
+19 Lean modules, covering 20 of 22 registry targets, is free of
+\texttt{sorry}, \texttt{admit}, and hand-written axioms, and is produced under an
+agentic protocol whose adversarial gate kills all 5 semantic mutants on the
+3 audited tasks while passing all 3 vacuity witnesses.  A reproducible
+benchmark shows the price of fixed-width automation: isolated
+\texttt{bv\_decide} proof cost grows $7.98\times$ from $W{=}4$ to $W{=}64$,
+whereas one inductive proof covers every width.
+\end{abstract}
+
+\begin{IEEEkeywords}
+formal verification, Lean~4, approximate computing, MXFP8, systolic arrays,
+refinement, interactive theorem proving, LLM agents
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Quantization is now a first-class design decision in machine-learning
+hardware.  An accelerator may compute with truncated multipliers, with
+INT4 or INT8 operands, with FP8 E4M3 words whose exponent is shared across a
+32-element block, or with an approximate multiply--accumulate (MAC) tree
+whose datapath is deliberately wrong in the low bits.  In each case the
+engineering question is not ``does the circuit equal its specification?''
+but ``how far can the output drift, for \emph{every} operand width, and
+after \emph{any} number of cycles?''.
+
+The verification toolbox answers a different question.  Bit-blasting into
+SAT or BDDs, as in combinational equivalence checking for approximate
+circuits~\cite{jha2024cecapprox,jha2024cav} and in verified libraries of
+approximate arithmetic~\cite{ahmadipour2025fvlidac}, establishes a property
+at one concrete width.  Symbolic model checking establishes it up to a
+bound or over a finite abstraction.  Interactive developments such as
+Kami~\cite{choi2017kami} and K\^oika~\cite{bourgeat2020koika} do support
+parametric hardware and unbounded time, but they are Coq developments aimed
+at functional correctness of processors and control, and they do not carry a
+numeric error index.  On the floating-point side, Flocq~\cite{boldo2011flocq},
+Gappa~\cite{daumas2010gappa}, FPTaylor~\cite{solovyev2018fptaylor}, and the
+ACL2/Russinoff line~\cite{russinoff2000athlon,russinoff2000multiplier,
+russinoff2020verilog,russinoff2022book} give deep guarantees about rounding,
+but for straight-line numerical programs or for a fixed RTL block, not for
+an unboundedly cycled array with handshakes.
+
+This paper reports SilicaMine, a Lean~4 library and workflow that closes part
+of that gap.  The organizing idea is to replace equality refinement by an
+\emph{error-indexed} relation: a circuit $I$ approximately refines a circuit
+$S$ with budget $\eps$ when their real-valued observations differ by at most
+$\eps$ at every cycle and on every input stream.  This single definition
+supports a small calculus, and the calculus is strong enough to derive an
+end-to-end theorem for a block-scaled FP8 systolic accelerator by composing
+three independently developed theories.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+We make four concrete contributions.  Each is stated together with what it
+does \emph{not} claim.
+
+\begin{enumerate}
+\item \textbf{A compositional approximate-refinement calculus on sequential
+circuits} (\S\ref{sec:refinement}).  We define
+$\mathsf{ApproxRefines}$ over the generic synchronous circuit type
+\lean{SeqCircuit} and prove reflexivity, symmetry, transitivity with additive
+budgets, monotonicity, a parallel rule for pointwise maximum
+($\max\{\eps_1,\eps_2\}$) and for sums ($\eps_1+\eps_2$), a serial rule with
+a Lipschitz gain ($L\eps_1+\eps_2$), an accumulator rule linear in the cycle
+count ($t\eps$), and a contractive-feedback rule giving the uniform,
+unbounded-horizon bound $\eps/(1-\alpha)$ for $0\le\alpha<1$.  The truncated
+multiplier of \file{ApproxMul.lean} is packaged as a circuit instance.  We do
+\emph{not} claim new mathematics: the underlying inequalities are standard;
+the contribution is their mechanized composition over time.
+\item \textbf{An MXFP8 block-scale error theory} (\S\ref{sec:mxfp8}).  For a
+block of $k$ FP8 E4M3 elements sharing one E8M0 exponent, we prove that the
+real-valued block dot product equals the factored form
+$2^{s_a-127}\,2^{s_b-127}\sum_i \mathrm{fp8}(x_i)\mathrm{fp8}(y_i)$ exactly, a
+per-element bound of $x/16$ under a binade hypothesis, a block-coupled dot
+error $k S_a S_b(\eps_a M_b + M_a \eps_b + \eps_a\eps_b)$, its multi-block
+(tiled) analogue, and an outlier-coupling law: raising the shared exponent
+multiplies \emph{every} element's quantization step by
+$2^{s_{\text{after}}-s_{\text{before}}}$.  The FP8 interpretation is a total
+finite surrogate, not IEEE~754; no NaN or exception semantics is claimed.
+\item \textbf{A unified systolic-array error theory with tightness}
+(\S\ref{sec:mxfp8}).  We model a weight-stationary PE chain over
+\lean{SeqCircuit} with \texttt{valid}/\texttt{ready} stalls, prove that stalls are
+numerically invisible, decompose the end-to-end error into three nonnegative
+contributions, bound it by
+$\mathit{fires}\cdot N\cdot(\tfrac{s_x}{2}M_w+M_x\tfrac{s_w}{2}+\eps)$, and
+exhibit an input that attains the bound.  Composing this stage with the
+contractive-feedback rule yields the MXFP8 systolic theorem with uniform
+budget $\mathit{stepErr}/(1-\alpha)$, plus an outlier-propagation corollary.
+The model is a real-valued abstraction of the datapath; it is not a
+gate-level netlist semantics.
+\item \textbf{An audited agentic proof workflow} (\S\ref{sec:workflow}).
+We describe SilicaMine~v2: five separated roles (Geologist, Foreman, Miner,
+Auditor, Scribe), six mandatory gates G0--G5, a reusable lemma index, and an
+adversarial audit combining vacuity witnesses with semantic mutation.  On the
+three tasks that have been audited so far, all 5 mutants are killed and all
+3 vacuity witnesses compile.  The workflow is a protocol with executable
+checks, not a claim that an LLM discovers new mathematics autonomously.
+\end{enumerate}
+
+\subsection{Scope}
+\label{sec:scope}
+
+SilicaMine is deliberately honest about its boundary.  The adders, FIFOs,
+round-robin arbiter, AXI4-Lite slave, and uniform quantizer are textbook
+constructions; their Lean proofs are useful engineering, not new theorems.
+The RTL correspondence in \file{docs/rtl\_correspondence.md} is a manual
+signal/state/transition table, not a machine-checked refinement, and the
+two targets \texttt{arith\_multiplier} and \texttt{proto\_tilelink\_ul} are
+registry entries without source.  Fixed-width leaf checks delegate to
+\texttt{bv\_decide}~\cite{boving2025bvdecide}, which emits a native LRAT trust
+axiom.  Section~\ref{sec:limits} discusses each of these threats to validity.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+Table~\ref{tab:related} summarizes the comparison along the axes that
+matter for quantitative hardware verification.
+
+\paragraph{ITP-based hardware verification}
+Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies
+modules modularly; K\^oika~\cite{bourgeat2020koika} distils the essence of
+rule-based hardware into a core language with a Coq semantics.  Both support
+parametric designs and unbounded time, and both are aimed at functional
+correctness.  Russinoff's ACL2 line---the AMD Athlon floating-point
+adder~\cite{russinoff2000athlon}, an RTL multiplier~\cite{russinoff2000multiplier},
+a Verilog-to-C++-to-ACL2 flow~\cite{russinoff2020verilog}, and the
+monograph~\cite{russinoff2022book}---demonstrates industrial-scale bit-level
+arithmetic verification, but at fixed formats and widths.  Flocq
+\cite{boldo2011flocq} provides a unified Coq library for IEEE rounding;
+Gappa~\cite{daumas2010gappa} certifies bounds on rounded expressions; and
+FPTaylor~\cite{solovyev2018fptaylor} estimates round-off error by symbolic
+Taylor expansion.  These are the right tools for rounding \emph{per se};
+they do not model a handshaked, cycled array.
+
+\paragraph{Lean~4 verification}
+Lean~4 now has a verified bit-blasting tactic, \texttt{bv\_decide}, which
+bit-blasts to AIG, calls CaDiCaL, and checks the resulting LRAT proof inside
+Lean~\cite{boving2025bvdecide}.  It is the natural backend for fixed-width
+leaves, and \S\ref{sec:eval} measures its scaling.  \texttt{lean-mlir} verifies
+peephole rewrites in SSA compiler IRs~\cite{bhat2024peephole}, a mature
+example of Lean~4 semantics-and-rewrite proofs.  For floating point,
+FloatLib~\cite{george2026floatlib} provides verified arbitrary-precision
+arithmetic with rounding theory, and FLoPS~\cite{chang2026flops} formalizes
+the P3109 low-precision formats.  SilicaMine does not re-prove IEEE rounding;
+it targets the \emph{block-scale} and \emph{sequential} structure that sits
+above the element format.
+
+\paragraph{Approximate hardware verification}
+FV-LIDAC~\cite{ahmadipour2025fvlidac} is a formally verified library of
+input-data-aware approximate arithmetic circuits; cecApprox
+\cite{jha2024cecapprox} performs combinational equivalence checking for
+approximate circuits; and the BDD-based method of~\cite{jha2024cav} verifies
+approximate adders with correct carry bits.  All three reason about a
+single combinational block at a fixed width.  Our block-dot and systolic
+theorems are parametric in $k$, $N$, and $t$, and they bound a numeric error
+rather than decide equivalence.
+
+\paragraph{LLM-driven formalization and research agents}
+CircuitProver~\cite{yang2026circuitprover} translates parametric hardware and
+natural-language specifications into Lean~4 models and accumulates a reusable
+circuit proof library; Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog
+into executable Lean~4 with a four-layer theorem framework and reports lemma
+reuse; CktFormalizer~\cite{xiong2026cktformalizer} autoformalizes natural
+language into circuit representations.  All target functional correctness over
+finite benchmarks.  On the prover side, DeepSeek-Prover-V2
+\cite{ren2025deepseekprov2} decomposes goals recursively into subgoals, and
+Goedel-Prover-V2~\cite{lin2025goedelprov2} adds verifier-guided
+self-correction.  On the agent side, AI Scientist-v2
+\cite{yamada2025aiscientistv2} uses progressive agentic tree search with an
+experiment manager, Co-Scientist~\cite{gottweis2026coscientist} ranks
+hypotheses by Elo tournaments, AlphaEvolve~\cite{novikov2025alphaevolve}
+couples an LLM to an automatic evaluator over a program database, and
+PaperBench~\cite{starace2025paperbench} scores replication with a hierarchical
+rubric.  claimcheck~\cite{amster2026claimcheck} is the closest methodological
+warning: a proof only means what its specification says, so faithfulness must
+be measured separately.  SilicaMine~v2 borrows the separation of generation
+and evaluation from these systems and instantiates it with Lean-kernel
+acceptance, vacuity witnesses, and mutation adequacy.
+
+\paragraph{Bus protocols}
+eXpect~\cite{zonta2024expect} publishes SVA properties for AXI4 and AXI4-Lite
+and studies the security impact of violations.  Such properties are widely
+checked by commercial formal flows; what is scarce in Lean~4 is a reusable
+theorem library for unbounded-time valid/ready protocols.  SilicaMine's
+skid buffer, FIFO, arbiter, and AXI4-Lite slave are a first step in that
+direction, at the level of a single-outstanding slave.
+
+\begin{table*}[t]
+\centering
+\caption{Structured comparison.  \full{} = the axis is a primary target;
+\partl{} = partial, indirect, or research-stage support; \none{} = out of
+scope.  Assessments follow the verified surveys accompanying the artifact
+and refer to public information as of November~2026; they are not vendor
+capability claims.}
+\label{tab:related}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Approach} & $\forall W$ & $\forall t$ & \textbf{Quantitative} $\eps$ &
+\textbf{Lean~4} & \textbf{RTL link} & \textbf{Adversarial audit} \\
+\midrule
+\texttt{bv\_decide}~\cite{boving2025bvdecide}            & \none  & \none  & \partl & \full  & \none  & \none \\
+\texttt{lean-mlir}~\cite{bhat2024peephole}              & \partl & \none  & \none  & \full  & \partl & \none \\
+Kami~\cite{choi2017kami}                              & \full  & \full  & \none  & \none  & \partl & \none \\
+K\^oika~\cite{bourgeat2020koika}                      & \full  & \full  & \none  & \none  & \partl & \none \\
+Flocq / Gappa~\cite{boldo2011flocq,daumas2010gappa}   & \partl & \none  & \full  & \none  & \none  & \none \\
+ACL2 / Russinoff~\cite{russinoff2022book}             & \partl & \partl & \full  & \none  & \full  & \none \\
+FV-LIDAC~\cite{ahmadipour2025fvlidac}                 & \none  & \none  & \full  & \none  & \partl & \none \\
+cecApprox~\cite{jha2024cecapprox}                     & \none  & \none  & \partl & \none  & \full  & \none \\
+CircuitProver~\cite{yang2026circuitprover}            & \partl & \partl & \none  & \full  & \full  & \none \\
+Rtl2lean~\cite{lyu2026rtl2lean}                       & \partl & \partl & \none  & \full  & \full  & \none \\
+\textbf{SilicaMine (this work)}                       & \full  & \full  & \full  & \full  & \partl & \full \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================
+\section{Compositional Approximate Refinement}
+\label{sec:refinement}
+
+\subsection{Circuits and the refinement relation}
+
+A synchronous circuit is a Moore machine with state type $S$, input type $I$,
+and output type $O$: an initial state, a transition $\delta:S\times I\to S$,
+and an observation $\omega:S\to O$.  Running it on an input stream
+$\mathit{inp}:\Nat\to I$ for $t$ cycles is the usual fold, and
+$\mathit{eval}\ \mathit{inp}\ t=\omega(\mathit{run}\ \mathit{inp}\ t)$ is the
+output at cycle $t$; \lean{SeqCircuit} is this record, and \lean{run\_succ} and
+\lean{invariant\_holds} are the temporal-induction workhorses.
+
+\begin{definition}[Approximate refinement]
+\label{def:approxrefines}
+For observation maps $\mathit{obs}_C:O_1\to\R$ and
+$\mathit{obs}_D:O_2\to\R$ and a budget $\eps\in\R$,
+\[
+\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ \eps\ C\ D
+\;\triangleq\;
+\forall\,\mathit{inp}\ t,\;
+\bigl|\mathit{obs}_C(C.\mathit{eval}\ \mathit{inp}\ t)
+     -\mathit{obs}_D(D.\mathit{eval}\ \mathit{inp}\ t)\bigr|\le\eps .
+\]
+\end{definition}
+
+\begin{lstlisting}[caption={The relation, with \texttt{Real} for $\R$ and
+\texttt{eps} for $\eps$ (ASCII transliteration; the artifact uses Unicode).},
+label={lst:approxrefines}]
+def ApproxRefines {S1 O1 S2 O2 I : Type}
+    (obsImpl : O1 -> Real) (obsSpec : O2 -> Real) (eps : Real)
+    (impl : SeqCircuit S1 I O1) (spec : SeqCircuit S2 I O2) : Prop :=
+  forall (inp : Nat -> I) (t : Nat),
+    |obsImpl (impl.eval inp t) - obsSpec (spec.eval inp t)| <= eps
+\end{lstlisting}
+
+The relation is \emph{pointwise in time} (a uniform $L_\infty$ bound over the
+stream), which is what makes the composition rules below additive.  It is
+reflexive for $\eps\ge0$, symmetric, monotone in $\eps$, and transitive with
+$\eps_1+\eps_2$ (\lean{approxRefines\_refl},
+\lean{approxRefines\_symm}, \lean{approxRefines\_mono},
+\lean{approxRefines\_trans}).  Transitivity is the triangle inequality applied
+pointwise; the Lean proof is a short triangle-inequality calculation, and it is
+the rule that lets a chain of independently verified IP blocks be collapsed
+into one statement.
+
+\subsection{Parallel composition}
+
+Two circuits composed in parallel receive the same input and pair their
+outputs.  If each is $\eps_i$-close to its own specification, then a
+pointwise \emph{maximum} observer is $\max\{\eps_1,\eps_2\}$-close
+(\lean{approxRefines\_par\_max}), using
+$|\max a_1 a_2-\max b_1 b_2|\le\max\{|a_1-b_1|,|a_2-b_2|\}$, while a
+\emph{sum} observer is $(\eps_1+\eps_2)$-close
+(\lean{approxRefines\_par\_add}).  The two rules are not interchangeable:
+using the sum rule where a max is intended inflates the budget by a factor
+of two per level of a reduction tree, so the library keeps both.
+
+\subsection{Serial composition and Lipschitz gain}
+
+For serial composition, the output stream of the first stage drives the
+second.  An upstream error can only be amplified by the downstream stage, so
+the rule is parameterized by a gain:
+\begin{equation}
+\label{eq:lipschitz}
+\mathsf{LipschitzMap}\ S\ \mathit{obs}_M\ \mathit{obs}_O\ L
+\;\triangleq\;
+0\le L \;\wedge\; \forall u\,v\,t,\;
+\bigl|\mathit{obs}_O(S.\mathit{eval}\ u\ t)-\mathit{obs}_O(S.\mathit{eval}\ v\ t)\bigr|
+\le L\,\bigl|\mathit{obs}_M(u\,t)-\mathit{obs}_M(v\,t)\bigr| .
+\end{equation}
+\begin{theorem}[Serial composition]
+\label{thm:seq}
+Let $C_1,C_2$ be $\eps_1$- and $\eps_2$-close to $S_1,S_2$ on their
+respective interfaces, and suppose the downstream specification $S_2$ is
+$L$-Lipschitz in the sense of \eqref{eq:lipschitz}.  Then
+\[
+\mathsf{ApproxRefines}\ \mathit{obs}_C\ \mathit{obs}_D\ (L\eps_1+\eps_2)\
+(C_1\!\seq C_2)\ (S_1\!\seq S_2).
+\]
+\end{theorem}
+The proof (mechanized as \lean{approxRefines\_seq\_lipschitz}) inserts the
+specification's intermediate output between the two observed values and
+applies the triangle inequality once.  The gain is attached to the
+\emph{specification} stage, not the implementation: we need the specification
+to be stable, because the implementation is the object whose error we are
+bounding.  This asymmetry is the sequential analogue of a simulation
+relation, and it is what makes the rule usable when the implementation is a
+deliberately inexact datapath.
+
+\subsection{Accumulation and contractive feedback}
+
+Two temporal patterns cover most accelerators.  The first is an accumulator
+$s_{t+1}=s_t+x_t$.  If the per-cycle input difference is at most $\eps$, then
+after $t$ cycles the outputs differ by at most $t\eps$
+(\lean{approxRefines\_accum\_linear}); the proof is
+$|\sum_{k<t}(a_k-b_k)|\le\sum_{k<t}|a_k-b_k|$ plus a cardinality count.  The
+bound is linear, hence not uniform in $t$: an accumulator with a persistent
+input error genuinely drifts.
+
+The second pattern is the leaky feedback loop
+$s_{t+1}=\alpha s_t+x_t$ with $0\le\alpha<1$.  Here the error contracts:
+\begin{equation}
+\label{eq:geometric}
+\bigl|s^{a}_{t}-s^{b}_{t}\bigr|
+\;\le\;\eps\,\frac{1-\alpha^{t}}{1-\alpha},
+\qquad\text{hence}\qquad
+\sup_{t}\bigl|s^{a}_{t}-s^{b}_{t}\bigr|\;\le\;\frac{\eps}{1-\alpha}.
+\end{equation}
+The geometric form is \lean{leakyFeedback\_run\_geometric}, proved by
+induction on $t$ with the algebraic identity
+$1+\alpha(1-\alpha^{t})/(1-\alpha)=(1-\alpha^{t+1})/(1-\alpha)$; the uniform
+form is \lean{leakyFeedback\_run\_uniform}.  Lifting this to circuits gives
+\lean{approxRefines\_feedback\_contraction}: if a stage is $\eps$-close and
+the loop gain satisfies $0\le\alpha<1$, the composed system is
+$\eps/(1-\alpha)$-close at \emph{every} cycle.  This is the only rule in the
+calculus that produces a bound independent of the horizon, and it is the
+reason the systolic theorem of \S\ref{sec:mxfp8} can be stated for
+$\forall t$ rather than for a bounded unrolling.
+
+\begin{example}[Truncated multiplier]
+\label{ex:truncmul}
+The bit-level truncated multiplier \lean{approxMul} of
+\file{ApproxMul.lean} drops the low $K$ columns of a $W$-bit product.  Its
+pointwise error obeys
+$|(a\,b)_{\text{trunc}}-ab|\le(a+b)2^{K}+2^{2K}$
+(\lean{approxMul\_error\_bound}); bounding $a,b<2^{W}$ yields the uniform real
+budget
+$\mathit{truncMulErrorBound}\ W\ K=(2^{W+1}2^{K}+2^{2K})$ and, by
+\lean{truncMul\_approxRefines}, the registered circuit refines exact
+multiplication with that budget at every cycle.
+\end{example}
+
+% =====================================================================
+\section{MXFP8 Block Scales and the Unified Systolic Array}
+\label{sec:mxfp8}
+
+\subsection{E8M0 scales and exact factoring}
+
+An MXFP8 block of length $k$ pairs one shared 8-bit E8M0 exponent with $k$
+FP8 E4M3 payloads~\cite{micikevicius2022fp8,rouhani2023mx}.  We interpret
+the exponent field $s$ as
+\begin{equation}
+\label{eq:e8m0}
+\mathsf{e8m0ToReal}\ s \;=\; 2^{\,(s.\mathit{toNat}:\mathbb{Z})-127},
+\end{equation}
+which is strictly positive (\lean{e8m0ToReal\_pos}) and satisfies the exponent
+laws $\mathsf{e8m0ToReal}\ s\cdot\mathsf{e8m0ToReal}\ t
+=2^{(s-127)+(t-127)}$ (\lean{e8m0ToReal\_mul}) and
+$\mathsf{e8m0ToReal}\ s/\mathsf{e8m0ToReal}\ t=2^{s-t}$
+(\lean{e8m0ToReal\_div}).  Note that the field is \emph{not} added as a
+bit-vector: $s+t$ would wrap modulo 256, so the library never uses it.
+
+Writing $S_a=\mathsf{e8m0ToReal}\ a.\mathit{scale}$, the real value of element
+$i$ is $S_a\cdot\mathsf{fp8ToReal}(a.\mathit{elems}\ i)$, and the block dot
+product against a second block $b$ is
+$\sum_i \mathsf{mxElemToReal}\ a\ i\cdot\mathsf{mxElemToReal}\ b\ i$.
+The first theorem is that the shared scales factor out \emph{exactly}:
+\begin{theorem}[Exact block factoring]
+\label{thm:factored}
+For all $k$ and all $a,b:\mathsf{MXBlock}\ k$,
+\[
+\mathsf{mxBlockDot}\ a\ b
+= S_a\,S_b\sum_{i<k}\mathsf{fp8ToReal}(a_i)\,\mathsf{fp8ToReal}(b_i)
+= \mathsf{mxFactoredDot}\ a\ b .
+\]
+\end{theorem}
+The proof is \lean{mxBlockDot\_eq\_factored}: unfold, rewrite
+$\sum_i (S_a x_i)(S_b y_i)=S_aS_b\sum_i x_iy_i$ with
+\texttt{Finset.mul\_sum}, and close each summand by \texttt{ring}.  The
+mathematical content is small; the engineering value is that every later
+bound can be stated in the factored form, where the scale dependence is
+explicit and the remaining error is purely the FP8 rounding of the mantissas.
+
+\subsection{Per-element and block-coupled error}
+
+Inside one binade, E4M3 has a 3-bit mantissa, so the half-ULP is $2^{-4}=1/16$
+of the binade's leading value.  Under a shared scale the binade hypothesis is
+homogeneous, and the scale cancels:
+\begin{theorem}[Per-element MXFP8 rounding]
+\label{thm:elem}
+Let $1\le e\le14$, $x\in\R$, and suppose
+$S\,\mathsf{fp8Scale}\ e\le x\le S\,(2\,\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e)$.
+With $m=\mathsf{roundToInt}\bigl((x/S-\mathsf{fp8Scale}\ e)/\mathsf{fp8ULP}\ e\bigr)$,
+\[
+\bigl|S\cdot\mathsf{fp8ToReal}(\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat}))-x\bigr|\le x/16 .
+\]
+\end{theorem}
+This is \lean{mx\_block\_quant\_error\_bound}, derived from the unscaled
+\lean{fp8\_e4m3\_round\_error\_bound} by dividing by $S$ and multiplying back;
+the point is that the relative error does not depend on the block scale, only
+the binade index does.
+
+Summing over a block turns per-element errors into a dot-product bound with
+the familiar three-term expansion (including the cross term):
+\begin{theorem}[Block-coupled dot error]
+\label{thm:blockdot}
+Let $u,v$ be the true vectors, with $|u_i|\le S_aM_a$, $|v_i|\le S_bM_b$,
+$|\mathsf{mxElemToReal}\ a\ i-u_i|\le S_a\eps_a$, and
+$|\mathsf{mxElemToReal}\ b\ i-v_i|\le S_b\eps_b$ for all $i<k$, and suppose
+the four products $S_aM_a$, $S_bM_b$, $S_a\eps_a$, $S_b\eps_b$ are
+nonnegative (as they are in every admissible block).  Then
+\[
+\Bigl|\mathsf{mxBlockDot}\ a\ b-\sum_{i<k}u_iv_i\Bigr|
+\le k\,S_aS_b\,(\eps_aM_b+M_a\eps_b+\eps_a\eps_b).
+\]
+\end{theorem}
+Theorem~\ref{thm:blockdot} is \lean{mx\_block\_dot\_error\_bound}.  The
+tiled version \lean{mx\_multi\_block\_dot\_error\_bound} sums the same
+expression over $B$ independent blocks, which is the shape a real kernel
+needs when the reduction spans several MX blocks.
+
+\subsection{Outlier coupling}
+
+A single shared exponent is also the format's weakness, and the library makes
+the mechanism a theorem rather than a remark.  Define the quantization step at
+exponent field $e$ under scale $s$ as
+$\mathsf{mxStep}\ s\ e=S\,\mathsf{fp8ULP}\ e$.  Then
+\begin{theorem}[Outlier scale coupling]
+\label{thm:outlier}
+For all $s_{\text{before}},s_{\text{after}}:\mathsf{BitVec}\ 8$ and $e$,
+\[
+\mathsf{mxStep}\ s_{\text{after}}\ e
+=\frac{\mathsf{e8m0ToReal}\ s_{\text{after}}}
+       {\mathsf{e8m0ToReal}\ s_{\text{before}}}\,
+ \mathsf{mxStep}\ s_{\text{before}}\ e
+=2^{\,s_{\text{after}}-s_{\text{before}}}\,\mathsf{mxStep}\ s_{\text{before}}\ e .
+\]
+\end{theorem}
+This is \lean{mx\_outlier\_scale\_coupling} together with its exponent form
+\lean{mx\_outlier\_scale\_coupling\_exp}.  Operationally: if one outlier
+raises the block exponent, the quantization step of \emph{every} element in
+the block is multiplied by the same power of two.  A per-element error
+analysis that ignores the shared exponent therefore underestimates the error
+of the small elements by exactly this factor.
+
+\subsection{Systolic datapath: stalls, decomposition, tightness}
+
+The array model is a weight-stationary chain of $N$ processing elements.  A
+beat carries \texttt{valid}, \texttt{ready}, and an activation; it fires when
+$v\wedge r$, and a PE updates its accumulator only on firing beats.  The exact
+PE adds $x\cdot w$; the approximate PE applies an arbitrary local operator
+\texttt{mac} whose deviation from $x\cdot w$ is \lean{peLocalError} and is
+bounded by $\eps$.  Two facts are immediate but essential:
+\lean{pe\_stall\_invariance} (a stalled beat leaves both datapaths unchanged)
+and \lean{approx\_pe\_run\_error\_bound} (after $t$ cycles a single PE drifts
+by at most $t\eps$).
+
+For the chain, the exact reference uses raw activations and weights, a
+quantized reference rounds both with steps $s_x,s_w$, and the approximate
+chain additionally applies \texttt{mac}.  The end-to-end error is not merely
+bounded but \emph{decomposed}:
+\begin{theorem}[Three-term decomposition]
+\label{thm:decomp}
+Write $\mathit{err}$ for
+$(\mathit{approxChain}).\mathit{eval}-(\mathit{exactChain}).\mathit{eval}$.
+For every $N$, $t$, and input stream,
+\[
+\mathit{err}
+=\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+  (q_{s_x}(x_k)-x_k)\,q_{s_w}(w_j)}_{\text{input quantization}}
++\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+  x_k\,(q_{s_w}(w_j)-w_j)}_{\text{weight quantization}}
++\underbrace{\sum_{k<t}\mathbf{1}_{\text{fire}}\sum_{j<N}
+  \mathsf{peLocalError}(\dots)}_{\text{PE arithmetic}} .
+\]
+\end{theorem}
+This is \lean{systolic\_chain\_error\_decomposition}.  Applying the uniform
+quantization bound $|q_s(x)-x|\le s/2$ to each term, and counting only firing
+beats, gives the headline bound:
+\begin{theorem}[Arbitrary-cycle systolic bound]
+\label{thm:systolic-bound}
+If $0<s_x$, $0<s_w$, $0\le\eps$, $0\le M_x$, $0\le M_w$, $|x_k|\le M_x$,
+$|q_{s_w}(w_j)|\le M_w$, and the local MAC error is at most $\eps$, then for
+every $N$ and every $t$,
+\[
+\bigl|\mathit{approxChain}(t)-\mathit{exactChain}(t)\bigr|
+\le \mathit{fires}(t)\cdot N\cdot
+\Bigl(\frac{s_x}{2}M_w+M_x\frac{s_w}{2}+\eps\Bigr).
+\]
+\end{theorem}
+Theorem~\ref{thm:systolic-bound} is \lean{systolic\_chain\_error\_bound}.
+Because the right-hand side counts \emph{firing} beats rather than cycles,
+backpressure is free: a stall cannot increase the error, which is exactly
+\lean{systolic\_stall\_invariance}.
+
+The bound is not loose by construction.  \lean{systolic\_array\_error\_tight}
+exhibits a witness---one PE, one active beat, $s_x=s_w=\eps=1$, $M_x=1/2$,
+$M_w=1$, and a MAC whose local error is exactly $1$---for which the observed
+error equals $\mathit{fires}\cdot N\cdot(s_xM_w/2+M_xs_w/2+\eps)=7/4$.
+Tightness matters for a verifier: a bound that no input can approach is
+usually a sign that the specification has been weakened.
+
+\subsection{Unified MXFP8 array}
+
+The three developments are then composed.  An MXFP8 beat carries an
+admissible activation block (shared exponent bounded by $S_a$, true entries by
+$S_aM_a$, quantization error by $S_a\eps_a$); each PE owns an admissible
+weight block with its own $S_b,M_b,\eps_b$.  Define
+\[
+\mathsf{peStepErr}=k\,S_aS_b(\eps_aM_b+M_a\eps_b+\eps_a\eps_b)+\eps_{pe},
+\qquad
+\mathsf{stepErr}=N\cdot\mathsf{peStepErr}.
+\]
+The chain-level theorem is:
+\begin{theorem}[Unbounded-cycle MXFP8 systolic refinement]
+\label{thm:mxfp8-leaky}
+For admissible activation and weight blocks, a local MAC error bounded by
+$\eps_{pe}$, and $0\le\alpha<1$, the approximate MXFP8 stage wired into the
+leaky loop satisfies
+\[
+\mathsf{ApproxRefines}\ \mathrm{id}\ \mathrm{id}\
+\Bigl(\frac{\mathsf{stepErr}}{1-\alpha}\Bigr)
+\bigl(\mathit{approxMXStage}\seq\mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr)
+\bigl(\mathit{exactMXStage}\seq\mathsf{leakyFeedbackCircuit}\ \alpha\ 0\bigr).
+\]
+\end{theorem}
+The proof of \lean{mxfp8\_systolic\_leaky\_approxRefines} is short precisely
+because the layering is right: \lean{mxfp8\_beat\_dot\_error} is
+Theorem~\ref{thm:blockdot} in factored form; the per-beat stage error is that
+plus $\eps_{pe}$; \lean{mxfp8\_systolic\_stage\_error} makes it uniform in $t$
+because a stage latches rather than accumulates; and
+\lean{approxRefines\_feedback\_contraction} converts the uniform per-cycle
+budget into $\mathsf{stepErr}/(1-\alpha)$.  An accompanying
+\lean{mxfp8\_systolic\_accum\_error} gives the non-contractive
+arbitrary-cycle bound $\mathit{activeCount}\cdot\mathsf{stepErr}$ for the
+accumulating variant, and \lean{mxfp8\_systolic\_outlier\_impact} lifts
+Theorem~\ref{thm:outlier} to the whole array: an outlier that moves the shared
+weight exponent rescales the accumulated bound by the same
+$\mathsf{outlierScaleFactor}$.
+
+\begin{lstlisting}[caption={Top-level composition (conclusion only; binders and
+the admissibility hypotheses are elided, $\alpha$ is written
+\texttt{alpha}).},label={lst:leaky}]
+theorem mxfp8_systolic_leaky_approxRefines ... :
+    ApproxRefines id id
+      (stepErr N k Sa Sb Ma Mb epsa epsb epspe / (1 - alpha))
+      ((approxMXStage Ma epsa Sa mac W).seq (leakyFeedbackCircuit alpha 0))
+      ((exactMXStage Ma epsa Sa W).seq (leakyFeedbackCircuit alpha 0))
+\end{lstlisting}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >={Latex[length=1.3mm]},
+  ph/.style={draw,rounded corners=1pt,fill=black!5,align=center,
+             inner sep=2.2pt,minimum width=4.25cm,minimum height=5.4mm},
+  gt/.style={draw,fill=white,align=center,inner sep=1.4pt,
+             minimum width=6.2mm,font=\scriptsize\bfseries},
+  ar/.style={->,semithick}]
+\node[ph] (p0) {\textbf{P0}~Intake \& novelty};
+\node[ph,below=2.1mm of p0] (p1) {\textbf{P1}~Contract \& blueprint};
+\node[ph,below=2.1mm of p1] (p2) {\textbf{P2}~Skeleton \& typecheck};
+\node[ph,below=2.1mm of p2] (p3) {\textbf{P3}~Leaf-first proof mining};
+\node[ph,below=2.1mm of p3] (p4) {\textbf{P4}~Adversarial audit};
+\node[ph,below=2.1mm of p4] (p5) {\textbf{P5}~Integration \& purity};
+\node[gt,right=1.3mm of p0] (g0) {G0};
+\node[gt,right=1.3mm of p1] (g1) {G1};
+\node[gt,right=1.3mm of p2] (g2) {G2};
+\node[gt,right=1.3mm of p3] (g3) {G3};
+\node[gt,right=1.3mm of p4] (g4) {G4};
+\node[gt,right=1.3mm of p5] (g5) {G5};
+\foreach \a/\b in {p0/p1,p1/p2,p2/p3,p3/p4,p4/p5} \draw[ar] (\a)--(\b);
+\draw[ar,dashed] (p5.west) -- ++(-0.45,0) |- (p1.west)
+  node[midway,left,align=center,font=\tiny] {split\\lemma};
+\node[below=1.4mm of p5,font=\tiny,align=center,text width=4.3cm]
+  {durable memory: \texttt{contract.json}, \texttt{blueprint.md},
+   \texttt{lemma\_index.json}, \texttt{proof\_log.jsonl},
+   \texttt{audit/}};
+\end{tikzpicture}
+\caption{SilicaMine~v2 pipeline.  Every phase has a machine-checkable exit
+gate; the dashed edge is the budgeted escalation from a failed audit back to
+contract revision (a new contract version re-runs G1).  The Auditor is
+independent of the Miner by construction and never writes the proofs it
+judges.}
+\label{fig:pipeline}
+\end{figure}
+
+% =====================================================================
+\section{SilicaMine v2: Agentic Proof and Adversarial Audit}
+\label{sec:workflow}
+
+\subsection{Roles}
+
+Five roles separate concerns that are usually conflated (Fig.~\ref{fig:pipeline}):
+the \emph{Geologist} selects the problem, runs the novelty gate, writes the
+natural-language specification, and owns the error decomposition; the
+\emph{Foreman} freezes the contract, writes the lemma DAG, allocates budget,
+and integrates; the \emph{Miner} proves leaves bottom-up, compiles, and reports
+blockages; the \emph{Auditor} independently runs vacuity, mutation, axiom, and (when
+available) faithfulness checks; and the \emph{Scribe} maintains the registry, lemma index,
+dashboard, and logs.  The Miner is forbidden to weaken a theorem statement,
+edit a frozen definition, introduce \texttt{sorry}/\texttt{admit}, or add a custom
+axiom.  The Auditor is forbidden to write the proofs it audits.  This is the
+generation/evaluation separation argued for by the research-agent
+literature~\cite{yamada2025aiscientistv2,gottweis2026coscientist},
+instantiated with a kernel as the judge.
+
+\subsection{Six gates}
+
+\begin{itemize}
+\item \textbf{G0 (novelty).} A local registry check plus live prior-art
+queries classify the task as \textsc{new}, \textsc{reformalization}, or
+\textsc{duplicate}.  A duplicate aborts; a reformalization must be scoped as a
+library/benchmark contribution rather than a mathematical one.  Most of
+SilicaMine's arithmetic is explicitly in this category.
+\item \textbf{G1 (contract).} \file{contract.json} fixes the natural-language
+specification, the exact Lean statement, the frozen definition files, the
+acceptance criteria (vacuity witness, mutant count, axiom whitelist), and the
+budget.  The protocol asks for a SHA-256 hash per frozen definition so that a
+silent redefinition is detectable; the three current contracts record the file
+list.  Lint rejects \texttt{True}, \texttt{False}, \texttt{sorry},
+\texttt{admit}, and \texttt{by trivial} in the target statement.
+\item \textbf{G2 (skeleton).} The statement is type-checked in
+\file{sketches/Skeleton.lean} outside the production tree, so placeholders
+never pollute the build.
+\item \textbf{G3 (proof).} All leaves of the blueprint close; \texttt{lake build}
+succeeds; the purity gate finds no \texttt{sorry}, \texttt{admit}, or hand-written
+axiom.  A Miner with three consecutive failed compiles on one lemma must
+escalate rather than guess.
+\item \textbf{G4 (adversarial audit).} Vacuity witnesses must compile; every
+semantic mutant must \emph{fail}; axioms must lie in
+$\{\mathsf{propext},\mathsf{Classical.choice},\mathsf{Quot.sound}\}$ (plus the
+\texttt{bv\_decide} trust axiom where fixed-width leaves are used); generalization
+smoke tests at small $W,t,k$ must pass.
+\item \textbf{G5 (integration).} Merge, wire imports, run the full verifier,
+refresh the lemma index and dashboard, and record commit and audit results.
+\end{itemize}
+
+\subsection{Memory and re-use}
+
+Before each attempt the Miner is given the top-$k$ lemmas returned by the
+lemma index, which stores 398 declarations (225 theorems, 173
+definitions/structures/abbreviations) with module, line, and signature.  The
+index is the only durable memory implemented so far; the protocol additionally
+specifies failure and tactic logs, which are not yet populated in the artifact.
+This is the \texttt{proof-accumulation} idea of
+CircuitProver~\cite{yang2026circuitprover} and the kernel-accepted lemma pool
+of Rtl2lean~\cite{lyu2026rtl2lean} in a much smaller form: a JSON file rebuilt
+by \file{scripts/lemma\_index.py}, not a learned retrieval model.
+
+\subsection{Why vacuity and mutation}
+
+A kernel-checked proof of a vacuous statement is worthless.  Two cheap checks
+catch most failures.  A \emph{vacuity witness} instantiates every hypothesis
+with concrete values and checks that the conclusion is a non-trivial fact; for
+the MXFP8 systolic task the witness uses a unit block (E8M0 field 127, E4M3
+word for $1.0$), a MAC that adds $1/4$, and $\alpha=1/2$, so the bounds become
+$1/4$ and $1/2$ and the outlier factor becomes $2$---all strictly positive
+quantities that a vacuous statement could not produce.  A \emph{mutant} is a
+semantically broken variant (drop the scale, ignore the carry-in, ignore the
+stall, truncate with the wrong mask) together with the original claim; the
+mutant is \emph{killed} when Lean rejects it.  A surviving mutant means the
+specification is too weak to distinguish the bug, which is precisely the
+failure mode claimcheck~\cite{amster2026claimcheck} measures from the natural
+language side.
+
+% =====================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Artifact}
+
+Table~\ref{tab:artifact} summarizes the 22 registry targets.  Twenty have
+corresponding artifacts---19 Lean modules plus one manual RTL correspondence
+document---and two (\texttt{arith\_multiplier},
+\texttt{proto\_tilelink\_ul}) are registry-only; they are marked accordingly
+rather than counted as verified.  The index contains 225 theorems; the
+per-target counts in Table~\ref{tab:artifact} sum to exactly that number.  The
+nine RTL files under \file{rtl/} are parameterized SystemVerilog counterparts,
+not mechanized refinements.
+
+\begin{table*}[t]
+\centering
+\caption{Artifact summary by registry target.  Counts are theorems in
+\file{research/memory/lemma\_index.json}; \full{} = artifact present,
+\none{} = registry entry without source.  The 22 rows sum to 225 theorems.}
+\label{tab:artifact}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l l r c@{}}
+\toprule
+\textbf{Target} & \textbf{Module} & \textbf{\#Thm} & \textbf{St.} \\
+\midrule
+\texttt{core\_tactics}        & Core/Tactics        & 3   & \full \\
+\texttt{core\_bitvec\_ext}    & Core/BitVecExt      & 8   & \full \\
+\texttt{core\_circuit}        & Core/Circuit        & 3   & \full \\
+\texttt{arith\_full\_adder}   & Arithmetic/FullAdder& 4   & \full \\
+\texttt{arith\_rca}           & Arithmetic/RCA      & 5   & \full \\
+\texttt{arith\_prefix\_adder}& Arithmetic/Prefix   & 11  & \full \\
+\texttt{arith\_multiplier}    & ---                 & 0   & \none \\
+\texttt{proto\_valid\_ready}  & Protocol/ValidReady & 1   & \full \\
+\texttt{proto\_skid\_buffer}  & Protocol/SkidBuffer & 11  & \full \\
+\texttt{proto\_sync\_fifo}    & Protocol/SyncFifo   & 12  & \full \\
+\texttt{proto\_rr\_arbiter}   & Protocol/RRArbiter  & 21  & \full \\
+\texttt{proto\_axi4\_lite}    & Protocol/Axi4Lite   & 22  & \full \\
+\texttt{proto\_tilelink\_ul}  & ---                 & 0   & \none \\
+\texttt{approx\_uniform\_quant}& Approx/UniformQuant& 10  & \full \\
+\texttt{approx\_fp8}          & Approx/FP8          & 9   & \full \\
+\texttt{approx\_mul}          & Approx/ApproxMul    & 5   & \full \\
+\texttt{approx\_mxfp8}        & Approx/MXFP8        & 10  & \full \\
+\texttt{approx\_systolic}     & Approx/SystolicArray& 25  & \full \\
+\texttt{approx\_mxfp8\_systolic}& Approx/MXFP8Systolic& 19 & \full \\
+\texttt{core\_approx\_refinement}& Core/ApproxRefinement& 26& \full \\
+\texttt{spec\_bv\_decide\_bridge}& Spec/BVDecideBridge& 20 & \full \\
+\texttt{spec\_rtl\_correspondence}& docs (manual)    & 0   & \full \\
+\midrule
+\textbf{Total} & 19 Lean modules & \textbf{225} & 20/22 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Fixed-width automation versus width-generic induction}
+
+Table~\ref{tab:bench} reproduces the measured scaling of
+\texttt{bv\_decide}~\cite{boving2025bvdecide} against the inductive library.  Each
+row is a fresh \texttt{lake env lean} process on a file outside the production
+tree, importing \texttt{Std.Tactic.BVDecide} plus the Mathlib-free
+\texttt{RippleCarryAdder} and \texttt{PrefixAdder} modules; five obligations
+(\texttt{add\_comm}, \texttt{add\_assoc}, \texttt{mul\_double}, \texttt{rca\_sum},
+\texttt{prefix\_sum}) are measured together, three repeats are taken, and the
+minimum is reported.  A baseline file with the same imports but no theorem is
+subtracted, removing the $\approx2.5$\,s process start-up and olean loading.
+
+\begin{table}[t]
+\centering
+\caption{Measured \texttt{bv\_decide} scaling (seconds).  ``Suite proof'' is
+$\max(\text{total}-\text{baseline},0)$, i.e.\ the isolated cost of the five
+proofs plus their LRAT certificate checks.  Lean 4.36.0, 4 logical CPUs,
+3 repeats, 300\,s timeout, artifact commit \texttt{d88c93f}.}
+\label{tab:bench}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$W$ & baseline & suite total & suite proof \\
+\midrule
+4  & 2.390 & 2.669 & 0.2790 \\
+8  & 2.336 & 2.705 & 0.3690 \\
+16 & 2.332 & 2.818 & 0.4864 \\
+32 & 2.327 & 3.362 & 1.035  \\
+64 & 2.377 & 4.603 & 2.226  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The isolated proof cost grows $7.98\times$ from $W{=}4$ to $W{=}64$, while the
+suite total grows only $1.72\times$ because the shared baseline dominates.  The
+per-property measurements show the same split: \texttt{add\_comm} and
+\texttt{mul\_double} stay at the noise floor ($0.98\times$ and $0.90\times$),
+whereas the adder-family obligations that bit-blast a carry chain grow
+$1.53\times$ and $1.46\times$ in total wall time.  By contrast, the
+width-generic proofs are single elaborations whose cost does not depend on
+$W$: \file{RippleCarryAdder.lean} takes 2.511\,s and
+\file{PrefixAdder.lean} 2.559\,s (Table~\ref{tab:inductive}), each covering
+every width at once.
+
+\begin{table}[t]
+\centering
+\caption{Width-independent inductive modules (containing \lean{rca\_eq\_add}
+and \lean{prefixAdder\_eq\_rca}) and the aggregate comparison.  The last two
+rows are deliberately not a like-for-like price: the
+\texttt{bv\_decide} figure stops at the largest measured width and needs one new
+proof per width, whereas one inductive proof covers all widths.}
+\label{tab:inductive}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}rr@{}}
+\toprule
+\textbf{Approach} & \textbf{Wall (s)} & \textbf{Covers} \\
+\midrule
+\file{RippleCarryAdder} & 2.511 & all $W$ \\
+\file{PrefixAdder} & 2.559 & all $W$ \\
+\midrule
+\texttt{bv\_decide} suite ($W{=}4\ldots64$) & 4.396 & per width \\
+inductive pair above & 5.070 & all $W$, once \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The honest reading is not ``induction is faster''.  It is that the two methods
+answer different questions: \texttt{bv\_decide} is an independent,
+proof-producing cross-check of a concrete instance, and it is cheap at small
+widths; the inductive theorem is the specification of record, and its cost is
+paid once for all widths.  The library keeps both, and
+\file{BVDecideBridge.lean} contains 20 such fixed-width theorems together with
+one-line corollaries that instantiate the generic theorems at the same width,
+so a regression in either direction is visible.
+
+\subsection{Gate G4 audit results}
+
+Table~\ref{tab:audit} reports every audit recorded in
+\file{research/logs/proof\_log.jsonl}.  Three tasks have completed G4.  In all
+three the contract lint passed, the vacuity witness compiled (2.83--4.06\,s),
+and every mutant was killed: 5 of 5.  The mutants are semantic, not
+typographical: \texttt{mutant\_dropped\_scale} drops one shared E8M0 scale
+from the factored dot product; \texttt{mutant\_drop\_stall} makes the PE
+accumulate on stalled beats; \texttt{mutant\_dropped\_pe\_error} omits
+$\eps_{pe}$ from the per-beat bound;
+\texttt{mutant\_rca\_ignores\_carry\_in} ignores the carry input; and
+\texttt{mutant\_wrong\_trunc\_mask} truncates with the wrong mask.  The failure
+messages are Lean's ordinary diagnostics---\texttt{unsolved goals},
+\texttt{linarith failed to find a contradiction},
+\texttt{The prover found a counterexample}, and a \texttt{Try this:}
+suggestion---so the kills are not artifacts of a broken import.
+
+\begin{table}[t]
+\centering
+\caption{Gate G4 results as logged.  Every listed mutant failed to compile
+(killed).  ``Vacuity'' is the wall time of \texttt{lake env lean}
+on \texttt{audit/vacuity.lean}.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} & \textbf{Total} &
+\textbf{Mutant wall (s)} \\
+\midrule
+\texttt{mxfp8-block-dot}    & 3.88 & 1 & 1 & 3.50 \\
+\texttt{mxfp8-systolic-e2e} & 4.06 & 2 & 2 & 3.87, 3.66 \\
+\texttt{bv-decide-bridge}   & 2.83 & 2 & 2 & 2.72, 2.67 \\
+\midrule
+\textbf{Total}              & --- & \textbf{5} & \textbf{5} & 2.67--3.87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two caveats are important.  First, 5 mutants over 3 tasks is a smoke test, not
+a mutation score with statistical content; the protocol asks for at least
+three mutants per task, and the audited tasks currently have one and two.
+Second, the audit runner implements contract lint, vacuity, and mutation; the
+faithfulness audit (reverse translation plus an independent judge, in the
+spirit of claimcheck) and the generalization smoke tests are specified by the
+protocol but are not yet automated, and the axiom check lives in the separate
+purity gate rather than in the audit log.
+
+% =====================================================================
+\section{Limitations and Threats to Validity}
+\label{sec:limits}
+
+\paragraph{RTL correspondence is manual}
+The nine SystemVerilog files under \file{rtl/} are parameterized counterparts
+of the Lean models, and \file{docs/rtl\_correspondence.md} maps signals,
+state, and transitions by hand.  It is not a refinement proof.  A genuine
+connection needs at least a one-step co-simulation theorem between the RTL
+transition relation and the Lean \texttt{next} function, plus an initial-state
+correspondence; the fixed-width half can then be discharged by
+\texttt{bv\_decide} and the width-generic half by induction, as
+\file{BVDecideBridge.lean} does for adders.  Until then, ``verified'' in this
+paper always means ``verified against the Lean model'', never ``verified
+against the silicon''.  Rtl2lean~\cite{lyu2026rtl2lean} and
+CircuitProver~\cite{yang2026circuitprover} are the closest automation, and
+neither is used here.
+
+\paragraph{FP8 is a finite surrogate}
+\lean{fp8ToReal} assigns a total real value to all 256 bit patterns; the
+E4M3 NaN pattern therefore receives a finite surrogate.  NaN propagation,
+infinities, subnormals, and IEEE exception flags are not modeled, and the
+rounding theorem assumes a normal binade with $1\le e\le14$ and a
+one-sided positive interval.  The results are statements about the surrogate,
+not about IEEE~754 conformance; connecting them to a standard semantics would
+require a library such as FloatLib~\cite{george2026floatlib} or
+FLoPS~\cite{chang2026flops}.  Similarly, MX block-scale error is derived for
+the E8M0 interpretation $2^{s-127}$ fixed in \eqref{eq:e8m0}; a different
+vendor interpretation of the shared exponent would change the constants but
+not the composition structure.
+
+\paragraph{The \texttt{bv\_decide} trust axiom}
+Fixed-width leaves produce an automatically generated
+\texttt{Std.Tactic.BVDecide.Reflect.verifyBVExpr}\ldots trust axiom, and the
+bridge task's whitelist correspondingly includes \texttt{Lean.ofReduceBool} and
+\texttt{Lean.trustCompiler}.  This is inherent to native LRAT checking and is
+the reason the tactic is fast.  It means the 20 bridge theorems are not
+axiom-free in the same sense as the inductive theorems: they trust the
+bit-blaster, the certificate checker's native evaluation, and the compiler.
+For the width-generic theorems, including all results in
+\S\ref{sec:refinement}--\S\ref{sec:mxfp8}, the project's purity gate reports
+no axiom outside the three standard ones (with \texttt{Classical.choice}
+entering through Mathlib); that gate, not a per-theorem proof audit by the
+authors, is the evidence for the claim.
+
+\paragraph{Reformalization, not new mathematics}
+The adder, FIFO, arbiter, AXI4-Lite, and uniform-quantization proofs
+reconstruct known results.  Our claims are about (i) the composition
+calculus, (ii) the block-scale error algebra, (iii) the unified systolic
+statement with tightness, and (iv) the audited workflow.  Two registry targets
+have no source, the AXI4-Lite model is a single-outstanding slave rather than
+full AXI4 with IDs and interleaving, and \texttt{strb} is generalized to a
+per-bit mask rather than byte strobes.  There is no external adoption and no
+user study; the artifact is a research prototype.
+
+\paragraph{Benchmark and audit scope}
+Timings come from one host (4 logical CPUs, Lean 4.36.0), use the minimum of
+three repeats, and report process-level wall time with a subtracted baseline;
+per-property differences below roughly 0.05\,s are at the noise floor, which is
+why the aggregated suite is the primary signal.  The comparison is not a
+price-per-proof: five widths are compared against a proof that covers all
+widths.  The audit covers three tasks and five mutants and says nothing about
+the false-negative rate of the vacuity witnesses.  Counts, timings, and audit
+verdicts are read from the artifact's index and logs; the full build was not
+re-run in the environment in which this manuscript was prepared.  Finally, the
+agentic
+protocol was exercised with a single Miner model; we report what the gates
+accepted, not a controlled study of LLM contribution, and model-specific
+results will age.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+SilicaMine shows that a small, carefully layered theory in Lean~4 can carry a
+quantitative correctness argument from a bit-level approximate multiplier to a
+block-scaled FP8 systolic array, uniformly in width and in cycle count.  The
+enabling device is an error-indexed refinement relation with a composition
+calculus: parallel max and sum, serial Lipschitz gain, linear accumulation,
+and contractive feedback.  On top of it, the MXFP8 development makes the
+shared-exponent algebra explicit---exact factoring, a $k$-scaled block bound,
+and an outlier-coupling law---and the systolic development turns stalls into a
+provable no-op and the end-to-end error into a tight three-term sum.  The
+artifact's 225 theorems, 20 of 22 targets, 5 of 5 killed mutants, and measured
+$7.98\times$ fixed-width scaling curve are offered as a reproducible baseline,
+not as a finished product.
+
+The next steps are dictated by the limitations.  The most valuable is to
+replace the manual RTL table with a machine-checked one-step co-simulation
+obligation, using fixed-width SAT leaves and width-generic induction, so that
+``verified'' can mean ``verified against the RTL''.  The second is to run the
+faithfulness audit at scale and to grow the mutant sets beyond smoke tests.
+The third is to connect the FP8 surrogate to a standard low-precision
+semantics, so that block-scale bounds compose with existing IEEE reasoning
+rather than living beside it.
+
+\section*{Artifact Availability}
+The Lean development, RTL, benchmark script, audit runner, contracts, and logs
+are available at \url{https://github.com/kyama17/SilicaMine} under the MIT
+license.  The paper's tables are generated from
+\file{research/memory/lemma\_index.json}, \file{docs/benchmark\_scaling.md},
+and \file{research/logs/proof\_log.jsonl}; no number in
+\S\ref{sec:eval} is hand-entered from a different run.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

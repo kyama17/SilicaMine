@@ -1,0 +1,320 @@
+% =====================================================================
+% SilicaMine --- references.bib
+%
+% Every entry below was verified against the project's live-API surveys
+% (docs/survey_itp_hardware.md, docs/survey_llm_fv_and_approx.md,
+% docs/survey_research_agents.md; accessed 2026-11-28).  DOIs and arXiv
+% identifiers are reproduced exactly as recorded there.  Entries whose
+% authoritative metadata could not be verified are deliberately absent
+% (see survey_itp_hardware.md, Section 9).
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Lean 4 verification ecosystem
+% ---------------------------------------------------------------------
+
+@article{boving2025bvdecide,
+  author  = {B{\"o}ving, Henrik and Bhat, Siddharth and Cicolini, Luisa and
+             Keizer, Alex C. and Frenot, L{\'e}on and Mohamed, Abdalrhman and
+             Stefanesco, L{\'e}o and Khan, Harun and Clune, Joshua and
+             Barrett, Clark and Grosser, Tobias},
+  title   = {Interactive Bitvector Reasoning using Verified Bit-Blasting},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {9},
+  number  = {OOPSLA2},
+  pages   = {3259--3285},
+  year    = {2025},
+  doi     = {10.1145/3763167}
+}
+
+@inproceedings{bhat2024peephole,
+  author    = {Bhat, Siddharth and Keizer, Alex and Hughes, Chris and
+               Goens, Andr{\'e}s and Grosser, Tobias},
+  title     = {Verifying Peephole Rewriting In {SSA} Compiler {IRs}},
+  booktitle = {15th International Conference on Interactive Theorem Proving (ITP 2024)},
+  series    = {LIPIcs},
+  volume    = {309},
+  pages     = {9:1--9:20},
+  year      = {2024},
+  doi       = {10.4230/LIPIcs.ITP.2024.9},
+  eprint    = {2407.03685},
+  archivePrefix = {arXiv}
+}
+
+@article{george2026floatlib,
+  author  = {George, Robert Joseph and Adkisson, Will and Anandkumar, Anima},
+  title   = {{FloatLib}: Verified Floating-Point Arithmetic in {Lean}},
+  journal = {arXiv preprint arXiv:2609.19352},
+  year    = {2026}
+}
+
+@article{chang2026flops,
+  author  = {Chang, Tung-Che and Park, Sehyeok and Lim, Jay P. and
+             Nagarakatte, Santosh},
+  title   = {{FLoPS}: Semantics, Operations, and Properties of {P3109}
+             Floating-Point Representations in {Lean}},
+  journal = {arXiv preprint arXiv:2602.15965},
+  year    = {2026}
+}
+
+% ---------------------------------------------------------------------
+% Coq / ACL2 / floating-point verification
+% ---------------------------------------------------------------------
+
+@article{choi2017kami,
+  author  = {Choi, Joonwon and Vijayaraghavan, Muralidaran and
+             Sherman, Benjamin and Chlipala, Adam J. and {Arvind}},
+  title   = {Kami: a platform for high-level parametric hardware specification
+             and its modular verification},
+  journal = {Proceedings of the ACM on Programming Languages},
+  volume  = {1},
+  number  = {ICFP},
+  year    = {2017},
+  doi     = {10.1145/3110268}
+}
+
+@inproceedings{bourgeat2020koika,
+  author    = {Bourgeat, Thomas and Pit-Claudel, Cl{\'e}ment and
+               Chlipala, Adam J. and {Arvind}},
+  title     = {The essence of {Bluespec}: a core language for rule-based
+               hardware design},
+  booktitle = {Proceedings of the 41st ACM SIGPLAN Conference on Programming
+               Language Design and Implementation (PLDI)},
+  year      = {2020},
+  doi       = {10.1145/3385412.3385965}
+}
+
+@inproceedings{boldo2011flocq,
+  author    = {Boldo, Sylvie and Melquiond, Guillaume},
+  title     = {Flocq: A Unified Library for Proving Floating-Point Algorithms
+               in {Coq}},
+  booktitle = {2011 IEEE Symposium on Computer Arithmetic (ARITH)},
+  year      = {2011},
+  doi       = {10.1109/ARITH.2011.40}
+}
+
+@incollection{russinoff2000athlon,
+  author    = {Russinoff, David M.},
+  title     = {A Case Study in Formal Verification of Register-Transfer Logic
+               with {ACL2}: The Floating Point Adder of the {AMD} {Athlon}
+               Processor},
+  booktitle = {Lecture Notes in Computer Science},
+  year      = {2000},
+  doi       = {10.1007/3-540-40922-x_3}
+}
+
+@incollection{russinoff2000multiplier,
+  author    = {Russinoff, David M. and Flatau, Arthur David},
+  title     = {{RTL} Verification: A Floating-Point Multiplier},
+  publisher = {Springer},
+  year      = {2000},
+  doi       = {10.1007/978-1-4757-3188-0_13}
+}
+
+@article{russinoff2020verilog,
+  author  = {Russinoff, David M.},
+  title   = {Formal Verification of Arithmetic {RTL}: Translating {Verilog}
+             to {C++} to {ACL2}},
+  journal = {Electronic Proceedings in Theoretical Computer Science},
+  volume  = {327},
+  year    = {2020},
+  doi     = {10.4204/EPTCS.327.1}
+}
+
+@book{russinoff2022book,
+  author    = {Russinoff, David M.},
+  title     = {Formal Verification of Floating-Point Hardware Design:
+               A Mathematical Approach},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-030-87181-9}
+}
+
+@article{daumas2010gappa,
+  author  = {Daumas, Marc and Melquiond, Guillaume},
+  title   = {Certification of bounds on expressions involving rounded operators},
+  journal = {ACM Transactions on Mathematical Software},
+  year    = {2010},
+  doi     = {10.1145/1644001.1644003}
+}
+
+@article{solovyev2018fptaylor,
+  author  = {Solovyev, Alexey and Baranowski, Marek S. and Briggs, Ian and
+             Jacobsen, Charles and Rakamari{\'c}, Zvonimir and others},
+  title   = {Rigorous Estimation of Floating-Point Round-Off Errors with
+             Symbolic {Taylor} Expansions},
+  journal = {ACM Transactions on Programming Languages and Systems},
+  year    = {2018},
+  doi     = {10.1145/3230733}
+}
+
+% ---------------------------------------------------------------------
+% Low-precision formats and approximate-hardware verification
+% ---------------------------------------------------------------------
+
+@article{micikevicius2022fp8,
+  author  = {Micikevicius, Paulius and Stosic, Dusan and Burgess, Neil and
+             Cornea, Marius and Dubey, Pradeep and Grisenthwaite, Richard and
+             others},
+  title   = {{FP8} Formats for Deep Learning},
+  journal = {arXiv preprint arXiv:2209.05433},
+  year    = {2022}
+}
+
+@article{rouhani2023mx,
+  author  = {Darvish Rouhani, Bita and Zhao, Ritchie and More, Ankit and
+             Hall, Mathew and Khodamoradi, Alireza and Deng, Summer and
+             others},
+  title   = {Microscaling Data Formats for Deep Learning},
+  journal = {arXiv preprint arXiv:2310.10537},
+  year    = {2023}
+}
+
+@article{ahmadipour2025fvlidac,
+  author  = {Ahmadi-Pour, Sallar and Parvin, Sajjad and Jha, Chandan Kumar and
+             Drechsler, Rolf},
+  title   = {{FV-LIDAC}: Formally Verified Library of Input Data Aware
+             Approximate Arithmetic Circuits},
+  journal = {ACM Transactions on Design Automation of Electronic Systems},
+  year    = {2025},
+  doi     = {10.1145/3744710}
+}
+
+@article{jha2024cecapprox,
+  author  = {Jha, Chandan Kumar and Hassan, Muhammad and Drechsler, Rolf},
+  title   = {{cecApprox}: Enabling Automated Combinational Equivalence Checking
+             for Approximate Circuits},
+  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
+  year    = {2024},
+  doi     = {10.1109/TCSI.2024.3388256}
+}
+
+@article{jha2024cav,
+  author  = {Jha, Chandan Kumar and Qayyum, Khushboo and Hassan, Muhammad and
+             Drechsler, Rolf},
+  title   = {Correct and Verify---{CAV}: Exploiting Binary Decision Diagrams to
+             Enable Formal Verification of Approximate Adders With Correct
+             Carry Bits},
+  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
+  year    = {2024},
+  doi     = {10.1109/TCSI.2024.3509013}
+}
+
+% ---------------------------------------------------------------------
+% LLM-driven hardware formalization
+% ---------------------------------------------------------------------
+
+@article{yang2026circuitprover,
+  author  = {Yang, Ziyi and Fang, Wenji and Chen, Chen and Xie, Zhiyao and
+             Zhang, Hongce},
+  title   = {{CircuitProver}: Agentic {Lean} 4 Theorem Proving with Reusable
+             Circuit Proof Library for Hardware Verification},
+  journal = {arXiv preprint arXiv:2607.27259},
+  year    = {2026}
+}
+
+@article{lyu2026rtl2lean,
+  author  = {Lyu, Hongqin and Dong, Junxing and Wang, Yonghao and Chao, Zhiteng
+             and Wang, Tiancheng and Li, Huawei},
+  title   = {{Rtl2lean}: Automated {RTL}-to-{Lean} Translation with
+             Hierarchical Theorem Generation and Lemma Reuse},
+  journal = {arXiv preprint arXiv:2607.16855},
+  year    = {2026}
+}
+
+@article{xiong2026cktformalizer,
+  author  = {Xiong, Jing and Han, Qi and Ding, Chenchen and Xiao, He and
+             Su, Zunhai and Tao, Chaofan and others},
+  title   = {{CktFormalizer}: Autoformalization of Natural Language into
+             Circuit Representations},
+  journal = {arXiv preprint arXiv:2605.07782},
+  year    = {2026}
+}
+
+@article{amster2026claimcheck,
+  author  = {Amster, Martin and An, One and Baker, Holly and Graciolli, Fernanda
+             and Henniger, Simon and Amin, Nada},
+  title   = {claimcheck: Measuring and Improving Specification Faithfulness},
+  journal = {arXiv preprint arXiv:2610.17358},
+  year    = {2026}
+}
+
+% ---------------------------------------------------------------------
+% Formal theorem-proving agents
+% ---------------------------------------------------------------------
+
+@article{ren2025deepseekprov2,
+  author  = {Ren, Z. Z. and Shao, Zhihong and Song, Junxiao and Xin, Huajian
+             and Wang, Haocheng and Zhao, Wanjia and others},
+  title   = {{DeepSeek-Prover-V2}: Advancing Formal Mathematical Reasoning via
+             Reinforcement Learning for Subgoal Decomposition},
+  journal = {arXiv preprint arXiv:2504.21801},
+  year    = {2025}
+}
+
+@article{lin2025goedelprov2,
+  author  = {Lin, Yong and Tang, Shange and Lyu, Bohan and Yang, Ziran and
+             Chung, Jui-Hui and Zhao, Haoyu and others},
+  title   = {{Goedel-Prover-V2}: Scaling Formal Theorem Proving with Scaffolded
+             Data Synthesis and Self-Correction},
+  journal = {arXiv preprint arXiv:2508.03613},
+  year    = {2025}
+}
+
+% ---------------------------------------------------------------------
+% Autonomous research agents
+% ---------------------------------------------------------------------
+
+@article{yamada2025aiscientistv2,
+  author  = {Yamada, Yutaro and Lange, Robert Tjarko and Lu, Cong and Hu, Shengran
+             and Lu, Chris and Foerster, Jakob and others},
+  title   = {The {AI} {Scientist}-v2: Workshop-Level Automated Scientific
+             Discovery via Agentic Tree Search},
+  journal = {arXiv preprint arXiv:2504.08066},
+  year    = {2025}
+}
+
+@article{gottweis2026coscientist,
+  author  = {Gottweis, Juraj and Weng, Wei-Hung and Daryin, Alexander and Tu, Tao
+             and Sirkovic, Petar and Myaskovsky, Artiom and others},
+  title   = {Accelerating scientific discovery with {Co-Scientist}},
+  journal = {Nature},
+  volume  = {655},
+  pages   = {487--496},
+  year    = {2026},
+  doi     = {10.1038/s41586-026-10644-y}
+}
+
+@article{novikov2025alphaevolve,
+  author  = {Novikov, Alexander and V{\~u}, Ng{\^a}n and Eisenberger, Marvin and
+             Dupont, Emilien and Huang, Po-Sen and Wagner, Adam Zsolt and
+             others},
+  title   = {{AlphaEvolve}: A coding agent for scientific and algorithmic
+             discovery},
+  journal = {arXiv preprint arXiv:2506.13131},
+  year    = {2025}
+}
+
+@article{starace2025paperbench,
+  author  = {Starace, Giulio and Jaffe, Oliver and Sherburn, Dane and Aung, James
+             and Chan, Jun Shern and Maksin, Leon and others},
+  title   = {{PaperBench}: Evaluating {AI}'s Ability to Replicate {AI} Research},
+  journal = {arXiv preprint arXiv:2504.01848},
+  year    = {2025}
+}
+
+% ---------------------------------------------------------------------
+% Bus protocols and their formal specifications
+% ---------------------------------------------------------------------
+
+@inproceedings{zonta2024expect,
+  author    = {Zonta-Roudes, Melisande and Meza, Andres and Hinderling, Nora and
+               Deutschmann, Lucas and Restuccia, Francesco and Kastner, Ryan and
+               Shinde, Shweta},
+  title     = {{eXpect}: On the Security Implications of Violations in {AXI}
+               Implementations},
+  booktitle = {Proceedings of the IEEE/ACM International Conference on
+               Computer-Aided Design (ICCAD)},
+  year      = {2024},
+  doi       = {10.1145/3676536.3676844}
+}
