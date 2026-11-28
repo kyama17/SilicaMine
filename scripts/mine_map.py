@@ -956,11 +956,11 @@ def render_html(snap: dict[str, Any]) -> str:
     generated = html.escape(snap["generated_at"])
 
     return f"""<!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SilicaMine 採掘ダッシュボード</title>
+  <title>SilicaMine — Formal Hardware Verification Dashboard</title>
   <style>
     :root {{
       --bg: #0b1020;
@@ -1048,7 +1048,7 @@ def render_html(snap: dict[str, Any]) -> str:
   <div class="container">
     <header>
       <div>
-        <h1>SilicaMine（真理鉱山）採掘ダッシュボード</h1>
+        <h1>SilicaMine — Formal Verification Dashboard</h1>
         <div class="meta">Generated: {generated}</div>
       </div>
       <div class="nav-links">
@@ -1061,25 +1061,25 @@ def render_html(snap: dict[str, Any]) -> str:
     <div class="grid" id="summary-cards"></div>
 
     <div class="section">
-      <h2>鉱山マップ (Mine Map) — クリックで下のチェッカーに絞り込み</h2>
+      <h2>Mine Map — Click any target to filter below</h2>
       <div class="mine-map" id="mine-map"></div>
     </div>
 
     <div class="section">
-      <h2>鉱脈別進捗 (Veins)</h2>
+      <h2>Progress by Vein</h2>
       <div id="veins"></div>
     </div>
 
     <div class="section">
-      <h2>稼働中マイナー & Worktrees</h2>
+      <h2>Active Miners &amp; Worktrees</h2>
       <div id="miners"></div>
     </div>
 
     <div class="section">
-      <h2>既掘チェッカー & 坑道一覧</h2>
+      <h2>Already-Mined Checker &amp; Target Index</h2>
       <div class="filter-bar" id="vein-filters"></div>
-      <input type="search" id="search" placeholder="検索（例: ripple carry, Axi4Lite, rca_toNat, FP8, Booth...）" />
-      <div class="verdict-box" id="check-verdict">キーワードを入力すると「既に掘られているか（ALREADY_MINED / IN_PROGRESS / CLEAR_TO_MINE）」を即座に判定します。</div>
+      <input type="search" id="search" placeholder="Search targets, modules, or theorems (e.g. ripple carry, Axi4Lite, rca_toNat, FP8, Booth...)" />
+      <div class="verdict-box" id="check-verdict">Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.</div>
       <table>
         <thead>
           <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Theorems &amp; RTL</th><th>Location</th></tr>
@@ -1107,10 +1107,10 @@ def render_html(snap: dict[str, Any]) -> str:
     const thmTotal = targets.reduce((a, t) => a + t.stats.theorem_count, 0);
 
     document.getElementById("summary-cards").innerHTML = `
-      <div class="card"><div class="label">Main 検証済み</div><div class="value" style="color:var(--green)">${{verified}} / ${{targets.length}}</div></div>
-      <div class="card"><div class="label">Worktree 採掘中/完了</div><div class="value" style="color:var(--amber)">${{active}}</div></div>
-      <div class="card"><div class="label">未踏ターゲット</div><div class="value" style="color:var(--gray)">${{unexplored}}</div></div>
-      <div class="card"><div class="label">観測定理数</div><div class="value" style="color:var(--blue)">${{thmTotal}}</div></div>
+      <div class="card"><div class="label">Verified on Main</div><div class="value" style="color:var(--green)">${{verified}} / ${{targets.length}}</div></div>
+      <div class="card"><div class="label">Active / Unmerged</div><div class="value" style="color:var(--amber)">${{active}}</div></div>
+      <div class="card"><div class="label">Unexplored Targets</div><div class="value" style="color:var(--gray)">${{unexplored}}</div></div>
+      <div class="card"><div class="label">Verified Theorems</div><div class="value" style="color:var(--blue)">${{thmTotal}}</div></div>
     `;
 
     document.getElementById("mine-map").innerHTML = DATA.vein_summary.map(v => {{
@@ -1157,7 +1157,7 @@ def render_html(snap: dict[str, Any]) -> str:
 
     const featWts = DATA.worktrees.filter(w => !w.is_main);
     document.getElementById("miners").innerHTML = featWts.length === 0
-      ? '<div class="meta">ローカルのアクティブな worktree はありません（GitHub Actions ビルド時は main の確定スナップショットを表示）。</div>'
+      ? '<div class="meta">No active local worktrees (GitHub Pages builds reflect the committed <code>main</code> snapshot).</div>'
       : `<table><thead><tr><th>Branch</th><th>Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
         featWts.map(w => {{
           const mstr = w.miners.map(m => `<code>${{esc(m.name)}}</code> (${{esc(m.agent)}})`).join(", ") || "-";
@@ -1198,15 +1198,15 @@ def render_html(snap: dict[str, Any]) -> str:
 
       const verdictBox = document.getElementById("check-verdict");
       if (!ql) {{
-        verdictBox.textContent = "キーワードを入力すると「既に掘られているか（ALREADY_MINED / IN_PROGRESS / CLEAR_TO_MINE）」を即座に判定します。";
+        verdictBox.textContent = "Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.";
       }} else if (filtered.some(t => t.status === "VERIFIED")) {{
-        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: 「<code>${{esc(ql)}}</code>」に一致する検証済み項目が main に存在します（重複採掘不要）。`;
+        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: Matching verified target/theorem already exists on <code>main</code> for "<code>${{esc(ql)}}</code>".`;
       }} else if (filtered.some(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status))) {{
-        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: 「<code>${{esc(ql)}}</code>」は現在別 worktree / マイナーが採掘中です。`;
+        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: "<code>${{esc(ql)}}</code>" is currently being mined in another worktree/branch.`;
       }} else if (filtered.length > 0) {{
-        verdictBox.innerHTML = `<strong style="color:var(--blue)">UNEXPLORED TARGET</strong>: 登録済みターゲットが未着手状態です。`;
+        verdictBox.innerHTML = `<strong style="color:var(--blue)">UNEXPLORED TARGET</strong>: Registered target exists but has not been started yet.`;
       }} else {{
-        verdictBox.innerHTML = `<strong style="color:#86efac">CLEAR_TO_MINE</strong>: 既存の検証済み定理・採掘中ターゲットとの重複はありません。`;
+        verdictBox.innerHTML = `<strong style="color:#86efac">CLEAR_TO_MINE</strong>: No duplicate verified theorems or active worktree conflicts found.`;
       }}
 
       document.getElementById("targets-body").innerHTML = filtered.map(t => {{
