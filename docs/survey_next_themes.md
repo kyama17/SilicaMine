@@ -62,7 +62,7 @@ new Lean: S = 〜1 週、M = 2〜4 週、L = 1〜2 か月以上。novelty は §
 | C09 | attention/softmax の近似誤差 | logit の sup 誤差 `δ` に対し softmax 出力の `ℓ1` 誤差 ≤ `2δ`（有界域仮定つき）、MXFP8 内積誤差と合成 | `Approx.MXFP8`, `Approx.SystolicArray`, `Approx.UniformQuant` | M–L | 高（未確認） | DAC / ICCAD | なし |
 | C10 | structured pruning / 2:4 sparsity | 大きさ上位 2 個を残す mask の誤差が、群内 3〜4 番目の `|w|` で抑えられ、かつ 2:4 mask の中で最適 | `Approx.UniformQuant`, `Approx.MXFP8`, `Approx.ApproxMul` | S | 中（未確認） | DAC / ICCAD | なし |
 | C11 | Verilog subset の機械検証意味論 | 合成可能 subset の deep embedding と、RTL step と Lean step の one-step co-simulation | `Core.Circuit`, `Spec.BVDecideBridge`, `rtl/*.sv` | L | 高（工学） | FMCAD / CAV | パーサ / Verilator（任意） |
-| C12 | レイテンシ／スループット付き refinement | `(ε, latency, period)` の合成則（直列: 誤差加算・レイテンシ加算・period max/min）と段パイプラインの instance | `Core.ApproxRefinement`, `Core.Circuit`, `Protocol.ValidReady`, `Approx.MXFP8Systolic` | M | 中（未確認） | CPP / FMCAD / ITP | なし |
+| C12 | レイテンシ付き定量 refinement | `LatencyRefines ε l C F` の合成則（誤差加算・レイテンシ加算）と k 段パイプラインの instance。throughput は protocol library に委譲 | `Core.ApproxRefinement`, `Core.Circuit`, `Protocol.ValidReady`, `Approx.MXFP8Systolic` | M | 中（未確認） | CPP / FMCAD / ITP | なし |
 | C13 | proof-carrying benchmark harness | 各タスクが contract + vacuity + ≥3 killed mutants を同梱し、機械採点できる leaderboard | `research/tasks`, `scripts/audit_runner.py`, `mine_registry.json` | S（Lean 外） | 低（工学） | CAV artifact / NeurIPS D&B | CI のみ |
 | C14 | LLM-agent ablation（記憶 vs 無記憶） | lemma-memory の有無と mutant 著者の独立性が、proof round 数・再利用 rate・mutant survival に与える効果 | `research/logs/proof_log.jsonl`, `research/memory/lemma_index.json` | なし（実験） | 低（工学） | CAV / NeurIPS D&B | モデル API（従量） |
 
@@ -214,6 +214,13 @@ subset から `generate` を外すと自前の RTL が対象外になる。パ�
 **kill criterion**: schedule の追加が `SeqCircuit.run` のシグネチャ変更を強制し、
 既存定理の半分超を再証明する必要が出たら、コストが価値を上回るので中止（または `docs/` の設計メモに留める）。
 
+**G0 結果（2026-11-28）**: `research/tasks/latency-refinement/G0_novelty.md`。
+LID（Carloni et al.）は機能的等価のまま遅延を吸収するが ε を持たず、retiming も関数保存のみ。
+一方 `SeqCircuit` は Moore 型なので latency 0 の組み合わせ仕様を持てず、`F` をストリーム仕様とする
+`LatencyRefines ε l C F` に再スコープする。throughput は `SeqCircuit` が毎サイクル入力を受ける
+モデルでは独立添字にできず、stall/backpressure は protocol library の担当とする。
+内容は standalone 短編ではなく **`papers/approx-refinement/` の1節**として統合する。
+
 ### C13 proof-carrying benchmark harness
 **新規性**: 低（工学）。`[AGT:G6]` PaperBench の rubric、`[AGT:F7]` CircuitProver の 63 タスク、
 `[LLM:P12]` FVEval が近接。SilicaMine の差分は「contract + vacuity + mutant を同梱した
@@ -283,7 +290,7 @@ faithfulness score を比較する（Lean 定理ではなく統計）。
 | C09 | `prior-art-unchecked` | arXiv に "Efficiently Approximating Attention Is Hard" があり理論側の近接は確認。softmax 誤差の**形式検証**は未確認（429 のため）。 |
 | C10 | `prior-art-unchecked` | 量子化 NN の形式検証 `[LLM:P49][LLM:P50]` はあるが、2:4 mask 最適性の定理は未確認。 |
 | C11 | `engineering` | `[LLM:P1][LLM:P2][ITP:P3][ITP:P4][ITP:R12]` が同層の先行。自動化では後発。 |
-| C12 | `prior-art-unchecked` | arXiv "latency-insensitive refinement circuit" は 0 件、Crossref は無関係な HW-aware NAS のみ。ただし latency-insensitive design の古典はサーベイ文献に無く、**引用できない**ため未確認扱い。 |
+| C12 | `reformalization`（全体）/ `verified-novel-candidate`（ε付き遅延合成） | G0 で LID（機能的等価）・retiming・stall invariant 検証を確認。ε を伴う遅延付き refinement の合成則は形式化が見つからない。throughput の第三者添字化は C12' として切り離す。 |
 | C13 | `engineering` | `[AGT:G6]` PaperBench、`[AGT:F7]` CircuitProver、`[LLM:P12]` FVEval が近接。 |
 | C14 | `engineering` | `[AGT:F7]` が proof-accumulation の ablation を報告済み。`[LLM:P26]` claimcheck が忠実性測定を提供済み。 |
 
