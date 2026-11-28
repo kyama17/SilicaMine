@@ -1,0 +1,86 @@
+# SilicaMine (真理鉱山)
+
+**Width-Independent & Unbounded-Cycle Formal Hardware Verification in Lean 4**
+
+SilicaMine is an open formal hardware verification framework built on **Lean 4**. Instead of checking fixed bit-widths or bounded cycle depths via SAT/SMT model checking, SilicaMine proves **universally quantified correctness theorems** (`∀ W : Nat`, `∀ t : Nat`, `∀ α : Type`) using structural and temporal induction—eliminating state-space explosion by construction.
+
+## Architecture
+
+- **Verification Engine (`SilicaMine/`)**: Strictly type-checked Lean 4 definitions and machine-checked proofs with zero `sorry`, zero `admit`, and zero custom axioms.
+- **Reference RTL (`rtl/`)**: Parameterized SystemVerilog RTL corresponding to the verified Lean 4 hardware models.
+- **Purity Gate (`scripts/verify.sh`)**: Automated CI/local verification script enforcing `lake build`, `sorry`/`admit` absence, and `#print axioms` audit.
+
+## Proven Targets
+
+### 1. Arbitrary-Width Ripple-Carry Adder (`∀ W : Nat`)
+- Lean model & proofs: [RippleCarryAdder.lean](SilicaMine/Arithmetic/RippleCarryAdder.lean), [FullAdder.lean](SilicaMine/Arithmetic/FullAdder.lean), [BitVecExt.lean](SilicaMine/Core/BitVecExt.lean)
+- Reference RTL: [rca.sv](rtl/rca.sv)
+
+| Theorem | Statement (Informal) |
+| --- | --- |
+| `rca_toNat` | `(rca W a b cin).1.toNat + cout.toNat * 2^W = a.toNat + b.toNat + cin.toNat` for all `W` |
+| `rca_eq_add` | `(rca W a b cin).1 = a + b + BitVec.ofNat W cin.toNat` for all `W` |
+| `rca_cout_iff` | Carry-out is `true` iff `2^W ≤ a.toNat + b.toNat + cin.toNat` |
+| `rca_comm` | `rca W a b cin = rca W b a cin` for all `W` |
+| `fullAdder_eq_fromHA` | Structural equivalence between direct full adder and two-half-adder composition |
+
+### 2. Registered `valid/ready` Skid Buffer (`∀ t : Nat, ∀ α : Type`)
+- Lean model & proofs: [SkidBuffer.lean](SilicaMine/Protocol/SkidBuffer.lean), [ValidReady.lean](SilicaMine/Protocol/ValidReady.lean), [Circuit.lean](SilicaMine/Core/Circuit.lean)
+- Reference RTL: [skid_buffer.sv](rtl/skid_buffer.sv)
+
+| Theorem | Statement (Informal) |
+| --- | --- |
+| `skid_inv_holds` | Structural invariant (`skid.isSome → main.isSome`) holds at every cycle `t` |
+| `skid_reset_safe` | At cycle `0`, `outValid = false` and `inReady = true` |
+| `skid_output_stable` | `StableUnderBackpressure`: when `outValid && !outReady`, `outValid` and `outData` remain unchanged |
+| `skid_data_integrity` | `emittedTrace inp t ++ state.queue = acceptedTrace inp t` (zero loss, zero duplication, exact FIFO order) |
+| `skid_bounded_occupancy` | Buffered beat count never exceeds `2` |
+| `skid_zero_bubble_streaming` | If downstream is always ready, upstream never sees backpressure (`inReady = true`) |
+
+## Quick Start
+
+### Prerequisites
+- [elan](https://github.com/leanprover/elan) (Lean 4 toolchain manager; reads [`lean-toolchain`](lean-toolchain) automatically)
+
+### Build & Verify
+```bash
+bash scripts/verify.sh
+```
+
+Or run Lake directly:
+```bash
+lake build
+lake env lean scripts/check_axioms.lean
+```
+
+## Directory Structure
+
+```text
+SilicaMine/
+├── lean-toolchain                  # Pinned Lean 4 release
+├── lakefile.toml                   # Lake build configuration
+├── SilicaMine.lean                 # Root module
+├── SilicaMine/
+│   ├── Core/
+│   │   ├── BitVecExt.lean          # Arbitrary-width BitVec LSB/tail decomposition
+│   │   ├── Circuit.lean            # Generic synchronous sequential circuit & temporal induction
+│   │   └── Tactics.lean            # Hardware simp attribute and Bool/Nat helpers
+│   ├── Arithmetic/
+│   │   ├── FullAdder.lean          # 1-bit HA/FA definitions and equivalence proofs
+│   │   └── RippleCarryAdder.lean   # Arbitrary-width RCA and generalized proofs
+│   └── Protocol/
+│       ├── ValidReady.lean         # valid/ready handshake specification predicates
+│       └── SkidBuffer.lean         # 2-entry registered skid buffer & trace integrity proofs
+├── rtl/
+│   ├── rca.sv                      # Parameterized SystemVerilog RCA
+│   └── skid_buffer.sv              # Parameterized SystemVerilog Skid Buffer
+├── scripts/
+│   ├── check_axioms.lean           # Axiom audit via #print axioms
+│   └── verify.sh                   # Build + sorry/axiom gate
+└── docs/
+    └── roadmap.md                  # Future verification targets
+```
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

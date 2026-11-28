@@ -1,0 +1,6 @@
+name = "SilicaMine"
+version = "0.1.0"
+defaultTargets = ["SilicaMine"]
+
+[[lean_lib]]
+name = "SilicaMine"
