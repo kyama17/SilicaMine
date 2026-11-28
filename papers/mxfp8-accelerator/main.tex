@@ -74,7 +74,7 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative---how far can the output
 drift, for every block length, array size, and cycle count---rather than whether
 the circuit is functionally equal to a reference.  We present a machine-checked
-error theory for this datapath class in Lean~4, spanning 120 theorems over 8
+error theory for this datapath class in Lean~4, spanning 124 theorems over 9
 modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, and
 a bit-level truncated-operand multiplier bound; (ii) a total finite surrogate
 for FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
@@ -719,14 +719,14 @@ independence hypothesis is explicit in the joint-expectation construction.
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 8 modules of this paper.  Counts are read from
-\file{research/memory/lemma\_index.json}: 120 theorems among 212 declarations.
-The whole artifact has 304 theorems over 24 modules, so this paper covers 39\%
-of the theorem corpus.  Across all 24 modules the index contains 539
-declarations: 304 theorems, 201 definitions, 31 structures, 2 abbreviations, and
+Table~\ref{tab:modules} lists the 9 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 124 theorems among 216 declarations.
+The whole artifact has 308 theorems over 25 modules, so this paper covers 40\%
+of the theorem corpus.  Across all 25 modules the index contains 543
+declarations: 308 theorems, 201 definitions, 31 structures, 2 abbreviations, and
 1 inductive type.  \file{scripts/verify.sh} exits $0$ with zero
 \texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
-registry lists 25 targets, all with an artifact.
+registry lists 26 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -747,8 +747,9 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \texttt{Approx/MXFP8Systolic}  & 19 & 34 \\
 \texttt{Approx/SaturatingAccum} & 36 & 57 \\
 \texttt{Approx/MXScale}         &  6 & 13 \\
+\texttt{Approx/MXScaleGap}      &  4 &  4 \\
 \midrule
-\textbf{Total}                 & \textbf{120} & \textbf{212} \\
+\textbf{Total}                 & \textbf{124} & \textbf{216} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -781,7 +782,7 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the four accelerator tasks, as logged in
+\caption{Gate G4 results for the five accelerator tasks, as logged in
 \file{research/logs/proof\_log.jsonl}.  Every listed mutant was killed.}
 \label{tab:audit}
 \scriptsize
@@ -795,13 +796,14 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 \texttt{mxfp8-systolic-e2e} & 4.06 & 2 & 2 & 3.87, 3.66 \\
 \texttt{sat-accum-sr}       & 5.76 & 4 & 4 & 4.11, 3.34, 3.50, 4.15 \\
 \texttt{mx-scale-policy}    & 4.68 & 3 & 3 & 4.26, 4.32, 4.09 \\
+\texttt{mx-scale-gap}       & 5.57 & 3 & 3 & 5.39, 4.91, 5.60 \\
 \midrule
-\textbf{Total}              & --- & \textbf{10} & \textbf{10} & 3.34--4.32 \\
+\textbf{Total}              & --- & \textbf{13} & \textbf{13} & 3.34--5.60 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two caveats.  Ten mutants over four tasks is a smoke test, not a mutation
+Two caveats.  Thirteen mutants over five tasks is a smoke test, not a mutation
 score with statistical content.  And the audit runner implements contract lint,
 vacuity, and mutation; the faithfulness audit (reverse translation plus an
 independent judge) is specified by the protocol but not automated, and the axiom
@@ -894,7 +896,7 @@ The paper gives a machine-checked, layer-by-layer error theory for a
 low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
 bounds, and a saturating accumulator with exact overflow accounting and unbiased
-stochastic rounding.  The 120 theorems are reusable: each layer exposes a budget
+stochastic rounding.  The 124 theorems are reusable: each layer exposes a budget
 and the nonnegativity facts the composition rules need, so a new datapath variant
 can be composed from existing pieces.  The next steps are a machine-checked RTL
 co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction

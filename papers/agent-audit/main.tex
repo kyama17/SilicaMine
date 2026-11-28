@@ -49,12 +49,12 @@ than the natural-language requirement.  We describe SilicaMine~v2, a protocol
 that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
 a contract lint, a vacuity witness that must compile, and semantic mutants that
-must \emph{fail} to compile.  We report the audit on eight hardware tasks: all
-eight contracts lint clean, all eight vacuity witnesses compile, and all
-twenty-one mutants are killed, with vacuity checks taking 1.97--5.76\,s and each
-mutant check finishing in at most 5.19\,s.  The artifact contains 539 declarations
-(304 kernel-checked theorems, 201 definitions, 31 structures, two abbreviations,
-one inductive) in 24 Lean modules, covering all 25 registry targets, with no
+must \emph{fail} to compile.  We report the audit on nine hardware tasks: all
+nine contracts lint clean, all nine vacuity witnesses compile, and all
+twenty-four mutants are killed, with vacuity checks taking 1.97--5.76\,s and each
+mutant check finishing in at most 5.60\,s.  The artifact contains 543 declarations
+(308 kernel-checked theorems, 201 definitions, 31 structures, two abbreviations,
+one inductive) in 25 Lean modules, covering all 26 registry targets, with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -99,9 +99,9 @@ SilicaMine is a Lean~4 library of width-generic ($\forall W$) and
 unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
-saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 539
-declarations, 304 of them theorems, over 24 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 23 targets, all resolving
+saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 543
+declarations, 308 of them theorems, over 25 modules and five ``veins'' (Core,
+Arithmetic, Protocol, Approx, Spec).  The registry has 26 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -125,12 +125,12 @@ with the Lean kernel as judge.
 compiles a vacuity witness, and requires every semantic mutant to fail.  It
 appends one record per run to \file{research/logs/proof\_log.jsonl}.
 \item \textbf{Audit results on eight tasks} (Section~\ref{sec:results}).
-Twenty-one of twenty-one mutants killed, eight of eight vacuity witnesses
+Twenty-four of twenty-four mutants killed, nine of nine vacuity witnesses
 compiled, with wall times and failure diagnostics recorded; the mutants are
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 539 declarations, an append-only audit log, and a
+tree, a searchable index of 543 declarations, an append-only audit log, and a
 failure memory.  The index and log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
@@ -352,8 +352,8 @@ The snapshot retains four blueprints and the audit files, but not the skeletons.
 \texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
 declaration it stores kind, fully qualified name, module, file, line, up to three
 signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
-has 539 entries: 304 theorems, 201 definitions, 31 structures, two abbreviations,
-one inductive, over 24 modules.
+has 543 entries: 308 theorems, 201 definitions, 31 structures, two abbreviations,
+one inductive, over 25 modules.
 
 Search is lexical, not learned: a query scores an exact substring match in the
 name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
@@ -475,15 +475,15 @@ the 5.76\,s vacuity witness of \texttt{sat-accum-sr}.
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 304 theorems down by vein.  Approx and Protocol
-account for 205 theorems, or 67\%, and contain five of the eight audited tasks;
-the fixed-width bridge is in Spec, and the multiplier and refinement tasks are in
-Arithmetic.  Per-vein module counts sum to 24.
+Table~\ref{tab:corpus} breaks the 308 theorems down by vein.  Approx and Protocol
+account for 215 theorems, or 70\%, and contain six of the nine audited tasks; the
+fixed-width bridge is in Spec, and the multiplier and refinement tasks are in
+Arithmetic.  Per-vein module counts sum to 25.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-304 theorems are the \texttt{theorem} entries; the 235 non-theorem declarations
+308 theorems are the \texttt{theorem} entries; the 235 non-theorem declarations
 (201 definitions, 31 structures, two abbreviations, one inductive) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
@@ -496,21 +496,21 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 Core       & 4 &  40 & 13\% \\
 Arithmetic & 4 &  33 & 11\% \\
 Protocol   & 6 &  91 & 30\% \\
-Approx     & 8 & 120 & 39\% \\
-Spec       & 1 &  20 &  7\% \\
+Approx     & 8 & 124 & 40\% \\
+Spec       & 1 &  20 &  6\% \\
 \midrule
-\textbf{Total} & \textbf{24} & \textbf{304} & 100\% \\
+\textbf{Total} & \textbf{25} & \textbf{308} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Gate G4}
 
-Table~\ref{tab:audit} reproduces the eight log records: every lint passed with
+Table~\ref{tab:audit} reproduces the nine log records: every lint passed with
 an empty error list, every witness compiled, every mutant was killed.  Vacuity
 times range from 1.97\,s (\texttt{tilelink-ul}) to 5.76\,s
-(\texttt{sat-accum-sr}), totaling 30.00\,s; the twenty-one mutant checks total
-70.7\,s, each at most 5.19\,s.  They are \texttt{lake env lean} on one file with
+(\texttt{sat-accum-sr}), totaling 35.57\,s; the twenty-four mutant checks total
+86.6\,s, each at most 5.60\,s.  They are \texttt{lake env lean} on one file with
 Mathlib cached.
 
 \begin{table*}[t]
@@ -535,20 +535,21 @@ lists the per-mutant wall times in file-name order.}
 \texttt{arith-multiplier}   & 2.81 & 3 & 3 & 3 & 2.60, 2.59, 2.68 \\
 \texttt{arith-mul-refinement} & 4.01 & 3 & 3 & 3 & 3.86, 4.06, 5.19 \\
 \texttt{mx-scale-policy}    & 4.68 & 3 & 3 & 3 & 4.26, 4.32, 4.09 \\
+\texttt{mx-scale-gap}       & 5.57 & 3 & 3 & 3 & 5.39, 4.91, 5.60 \\
 \midrule
-\textbf{Total}              & \textbf{30.00} & \textbf{21} & \textbf{17} &
-\textbf{21} & --- \\
+\textbf{Total}              & \textbf{35.57} & \textbf{24} & \textbf{20} &
+\textbf{24} & --- \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-The contract minimums sum to 17, but the artifact has 21 mutants: three tasks
+The contract minimums sum to 20, but the artifact has 24 mutants: three tasks
 (the bridge, the saturating accumulator, and TileLink) exceed their minimum, and
 executing what is present is what makes them count.
 
 \subsection{Mutant taxonomy and diagnostics}
 
-The twenty-one mutants are named after the semantic bug they encode, for
+The twenty-four mutants are named after the semantic bug they encode, for
 example \texttt{dropped\_scale}, \texttt{drop\_stall},
 \texttt{dropped\_pe\_error}, \texttt{rca\_ignores\_carry\_in},
 \texttt{wrong\_trunc\_mask}, \texttt{biased\_rounding},
@@ -558,12 +559,15 @@ example \texttt{dropped\_scale}, \texttt{drop\_stall},
 \texttt{mutant\_ignores\_lsb}, \texttt{mutant\_no\_double},
 \texttt{mutant\_drops\_msb}, \texttt{mutant\_zero\_budget},
 \texttt{mutant\_wrong\_direction}, \texttt{mutant\_underbudget},
-\texttt{mutant\_factor\_one}, \texttt{mutant\_no\_lower\_rail}, and
-\texttt{mutant\_separation\_reverse}.  They fall into six groups:
+\texttt{mutant\_factor\_one}, \texttt{mutant\_no\_lower\_rail},
+\texttt{mutant\_separation\_reverse}, \texttt{mutant\_ratio\_le\_two},
+\texttt{mutant\_aligned\_exact}, and \texttt{mutant\_reverse\_separation}.
+They fall into six groups:
 \begin{itemize}
-\item \emph{numeric semantics} (7): drop a shared E8M0 factor, mask with the
+\item \emph{numeric semantics} (9): drop a shared E8M0 factor, mask with the
 wrong width, round always up, clamp on one rail only, ignore the byte mask on
-a partial write, claim a factor-one scale step, or drop the lower scale rail;
+a partial write, claim a factor-one scale step, drop the lower scale rail, claim
+a ratio-two error bound, or claim the aligned grid is exact;
 \item \emph{bound accounting} (4): omit the per-PE error term, omit the
 rounding term from the accumulator bound, claim a zero conversion budget, or
 use a budget below the realised error;
@@ -573,12 +577,13 @@ on \texttt{valid} without \texttt{ready}, drop Channel D backpressure;
 acknowledgement;
 \item \emph{arithmetic} (4): ignore the carry input, ignore the LSB gating,
 drop the doubling step, or drop the multiplicand MSB;
-\item \emph{refinement and policy ordering} (2): reverse the refinement
-direction, or reverse the scale-policy separation.
+\item \emph{refinement and policy ordering} (3): reverse the refinement
+direction, reverse the scale-policy separation, or reverse the step-vs-error
+separation.
 \end{itemize}
 
 The failure diagnostics are ordinary Lean errors, evidence that the kills are not
-import failures: ten ``unsolved goals'', three \texttt{linarith} failures, two
+import failures: thirteen ``unsolved goals'', three \texttt{linarith} failures, two
 ``Try this:'' suggestions, two counterexamples from \texttt{bv\_decide}, and four
 \texttt{decide} rejections.
 A high kill rate is easy with weak mutants.  Ours model bugs engineers actually
@@ -716,9 +721,9 @@ mutants could use the runner.
 \label{sec:threats}
 
 \paragraph{The audit is small.}
-Eight tasks and twenty-one mutants are a smoke test, not a mutation score with
+Nine tasks and twenty-four mutants are a smoke test, not a mutation score with
 statistical content.  The contracts ask for one to three mutants per task; three
-tasks exceed the minimum and five meet it exactly.  A 21/21 kill rate mostly says
+tasks exceed the minimum and six meet it exactly.  A 24/24 kill rate mostly says
 that the mutants we wrote are caught by the specifications we wrote.  It does not
 estimate the probability that an unanticipated bug survives.
 
@@ -732,7 +737,7 @@ in the interaction between handshake control and numeric bounds.
 \paragraph{The runner does not classify failures.}
 Killed is defined as a nonzero exit code.  A broken import, a syntax error, or a
 missing Mathlib cache entry would also be ``killed''.  The log stores the first
-diagnostic line, and we checked that all twenty-one lines are ordinary proof failures
+diagnostic line, and we checked that all twenty-four lines are ordinary proof failures
 (unsolved goals, \texttt{linarith} failure, a counterexample, a \texttt{decide}
 rejection, or a tactic suggestion).  This is a manual verification of a machine
 record, not a machine-checked classification.  A future runner should require the
@@ -771,9 +776,9 @@ the proof throughput to the protocol, the model, or the lemma index.  The audit
 results are about the artifact, not the model's capability.
 
 \paragraph{The corpus is not a benchmark sample.}
-The eight audited tasks were chosen because they exercise different veins
+The nine audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 25/25 artifact coverage and the 304 theorems describe
+sampled at random.  The 26/26 artifact coverage and the 308 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================
@@ -784,7 +789,7 @@ vacuous, and it can formalize a weaker claim than the one asked for.
 SilicaMine~v2 responds with a written protocol: five roles, six gates, a frozen
 contract, a leaf-first blueprint, a durable lemma index and audit log, and a G4
 audit that compiles a vacuity witness and requires every mutant to fail.  On five
-tasks it passes 8/8 witnesses and kills 21/21 mutants, with Lean's diagnostics as
+tasks it passes 9/9 witnesses and kills 24/24 mutants, with Lean's diagnostics as
 evidence that the kills are real.
 The honest summary is narrower: the audit shows each specification distinguishes
 the specific bugs we encoded; it does not show that the specifications match the

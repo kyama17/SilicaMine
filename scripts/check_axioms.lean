@@ -68,6 +68,10 @@ import SilicaMine
 #print axioms SilicaMine.Approx.scale_policy_separation
 #print axioms SilicaMine.Approx.ceilScale_dot_budget_lt_two
 
+-- MX E8M0 step-versus-error gap
+#print axioms SilicaMine.Approx.error_ratio_unbounded
+#print axioms SilicaMine.Approx.error_ratio_exceeds_two
+
 -- MXFP8 block-scale error theory
 #print axioms SilicaMine.Approx.e8m0ToReal_pos
 #print axioms SilicaMine.Approx.e8m0ToReal_mul

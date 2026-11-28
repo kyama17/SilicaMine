@@ -304,6 +304,18 @@
       "keywords": ["MX scale", "E8M0", "block scale selection", "format conversion", "scale policy"],
       "expected_theorems": ["ceilScale_step_lt_two", "scale_policy_separation"]
     },
+
+    {
+      "id": "approx_mx_scale_gap",
+      "paper": "mxfp8-accelerator",
+      "vein": "Approx",
+      "name": "E8M0 Step-vs-Error Gap",
+      "module": "SilicaMine.Approx.MXScaleGap",
+      "lean_path": "SilicaMine/Approx/MXScaleGap.lean",
+      "rtl_path": null,
+      "keywords": ["MX scale", "E8M0", "step bound", "error bound", "underflow", "scale selection"],
+      "expected_theorems": ["error_ratio_unbounded", "error_ratio_exceeds_two"]
+    },
     {
       "id": "core_approx_refinement",
       "paper": "approx-refinement",

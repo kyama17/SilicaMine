@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-28T21:13:33+09:00",
-  "total_entries": 539,
-  "theorem_count": 304,
+  "generated_at": "2026-11-28T21:51:05+09:00",
+  "total_entries": 543,
+  "theorem_count": 308,
   "def_count": 235,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -9,6 +9,7 @@
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
     "SilicaMine/Approx/MXScale.lean": "e75ef5d526d5323a",
+    "SilicaMine/Approx/MXScaleGap.lean": "72e119e658ec6787",
     "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
@@ -765,6 +766,38 @@
       "file": "SilicaMine/Approx/MXScale.lean",
       "line": 207,
       "signature": "theorem ceilScale_dot_budget_lt_two {amax Sa Sb Ma Mb ea eb : ℝ} {k : Nat} (hS : CeilScale amax Sa) (hk : 0 < k) (hSb : 0 < Sb) (hfac : 0 < ea * Mb + Ma * eb + ea * eb) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "roundToInt_eq_zero_of_mem",
+      "module": "SilicaMine.Approx.MXScaleGap",
+      "file": "SilicaMine/Approx/MXScaleGap.lean",
+      "line": 35,
+      "signature": "theorem roundToInt_eq_zero_of_mem {y : ℝ} (h0 : 0 ≤ y) (h1 : y < 1 / 2) : roundToInt y = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "roundToInt_eq_one_of_mem",
+      "module": "SilicaMine.Approx.MXScaleGap",
+      "file": "SilicaMine/Approx/MXScaleGap.lean",
+      "line": 43,
+      "signature": "theorem roundToInt_eq_one_of_mem {y : ℝ} (h0 : 1 / 2 ≤ y) (h1 : y < 1) : roundToInt y = 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "error_ratio_unbounded",
+      "module": "SilicaMine.Approx.MXScaleGap",
+      "file": "SilicaMine/Approx/MXScaleGap.lean",
+      "line": 66,
+      "signature": "theorem error_ratio_unbounded (n : ℕ) : ∃ (amax S x : ℝ), 0 < amax ∧ CeilScale amax S ∧ 0 < x ∧ x ≤ 7 * alignedScale amax / 512 ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "error_ratio_exceeds_two",
+      "module": "SilicaMine.Approx.MXScaleGap",
+      "file": "SilicaMine/Approx/MXScaleGap.lean",
+      "line": 179,
+      "signature": "theorem error_ratio_exceeds_two : ∃ (amax S x : ℝ), 0 < amax ∧ CeilScale amax S ∧ 0 < x ∧ x ≤ 7 * alignedScale amax / 512 ∧"
     },
     {
       "kind": "def",
