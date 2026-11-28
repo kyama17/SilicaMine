@@ -316,6 +316,18 @@
       "keywords": ["MX scale", "E8M0", "step bound", "error bound", "underflow", "scale selection"],
       "expected_theorems": ["error_ratio_unbounded", "error_ratio_exceeds_two"]
     },
+
+    {
+      "id": "approx_sat_tree",
+      "paper": "mxfp8-accelerator",
+      "vein": "Approx",
+      "name": "Saturated Reduction Tree Optimality",
+      "module": "SilicaMine.Approx.SatTree",
+      "lean_path": "SilicaMine/Approx/SatTree.lean",
+      "rtl_path": null,
+      "keywords": ["saturating addition", "reduction tree", "distributive saturation", "final clamp"],
+      "expected_theorems": ["final_clamp_optimal", "distributed_strictly_worse"]
+    },
     {
       "id": "core_approx_refinement",
       "paper": "approx-refinement",

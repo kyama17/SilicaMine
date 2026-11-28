@@ -20,6 +20,7 @@ import SilicaMine.Approx.MXFP8
 import SilicaMine.Approx.SystolicArray
 import SilicaMine.Approx.MXFP8Systolic
 import SilicaMine.Approx.SaturatingAccum
+import SilicaMine.Approx.SatTree
 import SilicaMine.Approx.MXScale
 import SilicaMine.Approx.MXScaleGap
 import SilicaMine.Spec.BVDecideBridge

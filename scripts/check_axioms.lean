@@ -122,6 +122,11 @@ import SilicaMine
 #print axioms SilicaMine.Approx.stochastic_round_variance_bound
 #print axioms SilicaMine.Approx.stochastic_round_sum_unbiased
 
+-- Saturating reduction trees
+#print axioms SilicaMine.Approx.SatTree.final_clamp_optimal
+#print axioms SilicaMine.Approx.SatTree.distributed_strictly_worse
+#print axioms SilicaMine.Approx.SatTree.penalty_tight_fullTree
+
 -- TileLink-UL protocol & slave
 #print axioms SilicaMine.Protocol.tlul_slave_inv_holds
 #print axioms SilicaMine.Protocol.tlul_slave_reset_safe

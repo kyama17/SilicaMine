@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:53:20+09:00",
+  "generated_at": "2026-11-28T22:42:43+09:00",
   "root": "/home/yamamoto/SilicaMine",
   "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
   "timeout_s": 600.0,
@@ -25,7 +25,7 @@
         {
           "file": "bench/results/arith-multiplier/vacuity_artifact_witness.lean",
           "exit_code": 0,
-          "wall_s": 3.02,
+          "wall_s": 2.81,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/vacuity_artifact_witness.lean",
           "output_tail": "",
@@ -38,7 +38,7 @@
         {
           "file": "bench/results/arith-multiplier/mutant_drops_msb.lean",
           "exit_code": 1,
-          "wall_s": 2.97,
+          "wall_s": 2.58,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_drops_msb.lean",
           "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_drops_msb.lean:22:2: error: Tactic `decide` proved that the proposition\n  mul 4 3#4 5#4 = buggyMul 4 3#4 5#4\nis false",
@@ -51,7 +51,7 @@
         {
           "file": "bench/results/arith-multiplier/mutant_ignores_lsb.lean",
           "exit_code": 1,
-          "wall_s": 3.0,
+          "wall_s": 2.62,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_ignores_lsb.lean",
           "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_ignores_lsb.lean:28:2: error: Tactic `decide` proved that the proposition\n  mul 4 2#4 5#4 = buggyMul 4 2#4 5#4\nis false",
@@ -64,7 +64,7 @@
         {
           "file": "bench/results/arith-multiplier/mutant_no_double.lean",
           "exit_code": 1,
-          "wall_s": 3.2,
+          "wall_s": 2.65,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_no_double.lean",
           "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_no_double.lean:28:2: error: Tactic `decide` proved that the proposition\n  mul 4 3#4 5#4 = buggyMul 4 3#4 5#4\nis false",
@@ -79,7 +79,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "mutants_ok": true,
-      "wall_s": 12.19,
+      "wall_s": 10.66,
       "pass": true,
       "lint_errors": []
     },
@@ -116,7 +116,7 @@
         {
           "file": "bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean",
           "exit_code": 1,
-          "wall_s": 3.04,
+          "wall_s": 2.66,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean",
           "output_tail": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean:21:2: error: The prover found a counterexample, consider the following assignment:\nb = 15#4\na = 15#4",
@@ -129,7 +129,7 @@
         {
           "file": "bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean",
           "exit_code": 1,
-          "wall_s": 3.11,
+          "wall_s": 2.63,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean",
           "output_tail": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean:17:2: error: The prover found a counterexample, consider the following assignment:\na = 248#8",
@@ -144,7 +144,7 @@
       "mutants_killed": 2,
       "mutants_total": 2,
       "mutants_ok": true,
-      "wall_s": 9.09,
+      "wall_s": 8.23,
       "pass": true,
       "lint_errors": []
     },
@@ -168,7 +168,7 @@
         {
           "file": "bench/results/mxfp8-block-dot/vacuity_artifact_witness.lean",
           "exit_code": 0,
-          "wall_s": 4.29,
+          "wall_s": 3.63,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/vacuity_artifact_witness.lean",
           "output_tail": "",
@@ -179,7 +179,7 @@
         {
           "file": "bench/results/mxfp8-block-dot/vacuity_inline_scale_positivity.lean",
           "exit_code": 0,
-          "wall_s": 4.06,
+          "wall_s": 3.38,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/vacuity_inline_scale_positivity.lean",
           "output_tail": "",
@@ -192,7 +192,7 @@
         {
           "file": "bench/results/mxfp8-block-dot/mutant_dropped_scale.lean",
           "exit_code": 1,
-          "wall_s": 3.99,
+          "wall_s": 3.39,
           "timed_out": false,
           "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/mutant_dropped_scale.lean",
           "output_tail": "Try this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\n/home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/mutant_dropped_scale.lean:15:45: error: unsolved goals\nk : ℕ\na b : MXBlock k\n⊢ e8m0ToReal a.scale * e8m0ToReal b.scale * fp8Dot a.elems b.elems = e8m0ToReal a.scale * fp8Dot a.elems b.elems",
@@ -207,7 +207,7 @@
       "mutants_killed": 1,
       "mutants_total": 1,
       "mutants_ok": true,
-      "wall_s": 12.34,
+      "wall_s": 10.4,
       "pass": true,
       "lint_errors": []
     }

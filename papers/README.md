@@ -7,7 +7,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 
 | # | Directory | Target venue | Core claim | Theorems |
 | :-: | --- | --- | --- | :-: |
-| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, stochastic rounding | 124 |
+| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 133 |
 | 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, plus the `bv_decide`/induction verification bridge for parameterized arithmetic | 93 |
 | 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 91 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
@@ -18,9 +18,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 companion owns no separate target slice and its 10 theorems are already counted
 in paper 1's 124.
 
-The theorem counts partition the whole corpus: `124 + 93 + 91 = 308`, the
+The theorem counts partition the whole corpus: `133 + 93 + 91 = 317`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(543 declarations over 25 Lean modules).  Paper 4 is the meta-paper and owns
+(558 declarations over 26 Lean modules).  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 ## Build

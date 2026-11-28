@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T21:51:05+09:00",
-  "total_entries": 543,
-  "theorem_count": 308,
-  "def_count": 235,
+  "generated_at": "2026-11-28T22:40:56+09:00",
+  "total_entries": 558,
+  "theorem_count": 317,
+  "def_count": 241,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -10,6 +10,7 @@
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
     "SilicaMine/Approx/MXScale.lean": "e75ef5d526d5323a",
     "SilicaMine/Approx/MXScaleGap.lean": "72e119e658ec6787",
+    "SilicaMine/Approx/SatTree.lean": "fea0a4ea820b5e6f",
     "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
@@ -798,6 +799,126 @@
       "file": "SilicaMine/Approx/MXScaleGap.lean",
       "line": 179,
       "signature": "theorem error_ratio_exceeds_two : ∃ (amax S x : ℝ), 0 < amax ∧ CeilScale amax S ∧ 0 < x ∧ x ≤ 7 * alignedScale amax / 512 ∧"
+    },
+    {
+      "kind": "inductive",
+      "name": "SatTree",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 38,
+      "signature": "inductive SatTree where /-- A leaf holding a single addend. -/ | leaf : ℝ → SatTree"
+    },
+    {
+      "kind": "def",
+      "name": "IsNode",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 48,
+      "signature": "def IsNode : SatTree → Prop | leaf _ => False | node _ _ => True"
+    },
+    {
+      "kind": "def",
+      "name": "evalSat",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 54,
+      "signature": "def evalSat (M : ℝ) : SatTree → ℝ | leaf x => x | node l r => satClamp M (evalSat M l + evalSat M r)"
+    },
+    {
+      "kind": "def",
+      "name": "evalExact",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 60,
+      "signature": "def evalExact : SatTree → ℝ | leaf x => x | node l r => evalExact l + evalExact r"
+    },
+    {
+      "kind": "def",
+      "name": "penalty",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 67,
+      "signature": "def penalty (M : ℝ) : SatTree → ℝ | leaf _ => 0 | node l r =>"
+    },
+    {
+      "kind": "def",
+      "name": "fullTree",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 73,
+      "signature": "def fullTree : Nat → SatTree | 0 => leaf 1 | d + 1 => node (fullTree d) (fullTree d)"
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_clamp_le_abs_of_mem",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 81,
+      "signature": "theorem abs_clamp_le_abs_of_mem {M s y : ℝ} (hy : -M ≤ y ∧ y ≤ M) : |satClamp M s - s| ≤ |y - s| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "evalSat_mem",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 117,
+      "signature": "theorem evalSat_mem {M : ℝ} (hM : 0 ≤ M) {t : SatTree} (ht : t.IsNode) : -M ≤ evalSat M t ∧ evalSat M t ≤ M := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satTree_error_le_penalty",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 125,
+      "signature": "theorem satTree_error_le_penalty {M : ℝ} (hM : 0 ≤ M) (t : SatTree) : |evalSat M t - evalExact t| ≤ penalty M t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "final_clamp_optimal",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 152,
+      "signature": "theorem final_clamp_optimal {M : ℝ} (hM : 0 ≤ M) {t : SatTree} (ht : t.IsNode) : |satClamp M (evalExact t) - evalExact t| ≤ |evalSat M t - evalExact t| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "distributed_strictly_worse",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 159,
+      "signature": "theorem distributed_strictly_worse : ∃ (M : ℝ) (t : SatTree), 0 < M ∧ t.IsNode ∧ |satClamp M (evalExact t) - evalExact t| < |evalSat M t - evalExact t| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "evalExact_fullTree",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 166,
+      "signature": "theorem evalExact_fullTree (d : Nat) : evalExact (fullTree d) = (2 : ℝ) ^ d := by induction d with | zero => simp [fullTree, evalExact]"
+    },
+    {
+      "kind": "theorem",
+      "name": "evalSat_fullTree_one",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 175,
+      "signature": "theorem evalSat_fullTree_one (d : Nat) : evalSat 1 (fullTree d) = 1 := by induction d with | zero => simp [fullTree, evalSat]"
+    },
+    {
+      "kind": "theorem",
+      "name": "penalty_fullTree_one",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 184,
+      "signature": "theorem penalty_fullTree_one (d : Nat) : penalty 1 (fullTree d) = (2 : ℝ) ^ d - 1 := by induction d with | zero => simp [fullTree, penalty]"
+    },
+    {
+      "kind": "theorem",
+      "name": "penalty_tight_fullTree",
+      "module": "SilicaMine.Approx.SatTree",
+      "file": "SilicaMine/Approx/SatTree.lean",
+      "line": 194,
+      "signature": "theorem penalty_tight_fullTree (d : Nat) : |evalSat 1 (fullTree d) - evalExact (fullTree d)| = penalty 1 (fullTree d) := by"
     },
     {
       "kind": "def",

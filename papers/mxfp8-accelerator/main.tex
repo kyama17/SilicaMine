@@ -74,7 +74,7 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative---how far can the output
 drift, for every block length, array size, and cycle count---rather than whether
 the circuit is functionally equal to a reference.  We present a machine-checked
-error theory for this datapath class in Lean~4, spanning 124 theorems over 9
+error theory for this datapath class in Lean~4, spanning 133 theorems over 10
 modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, and
 a bit-level truncated-operand multiplier bound; (ii) a total finite surrogate
 for FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
@@ -685,6 +685,25 @@ input; stalled cycles add zero to both terms.  The bound is attained:
 \lean{satAcc\_error\_tight} constructs a single firing beat at $t=1$ with addend
 $0$ and perturbation $1/2$, $M=1$, and obtains equality.
 
+\subsection{Saturated reduction trees}
+\label{sec:sattree}
+
+Accelerators do not always accumulate in a chain; a reduction tree applies the
+clamp at every internal node.  \file{Approx/SatTree.lean} models an arbitrary
+finite binary tree of saturating additions and compares it with the same-shaped
+tree of exact additions.  The error is bounded by the sum of the local clamp
+penalties (\lean{satTree\_error\_le\_penalty}), and the all-ones tree attains
+the bound (\lean{penalty\_tight\_fullTree}).  More importantly, a single final
+clamp is optimal among all saturation placements: for every non-leaf tree,
+$\bigl|\mathsf{satClamp}\ M\ s-s\bigr|
+\le\bigl|\mathit{satTree}-s\bigr|$ with $s$ the exact sum
+(\lean{final\_clamp\_optimal}).  The inequality is strict for an explicit
+three-leaf tree whose exact sum lies in $[-M,M]$
+(\lean{distributed\_strictly\_worse}), so distributed saturation is not
+equivalent to saturating once at the end.  Saturated addition is not
+associative; the formal statement is about value-level trees, not about the
+function-composition prefix tree of the hardware literature.
+
 \subsection{Stochastic rounding}
 
 Rounding to nearest is biased in long accumulations.  Stochastic rounding uses a
@@ -719,14 +738,14 @@ independence hypothesis is explicit in the joint-expectation construction.
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 9 modules of this paper.  Counts are read from
-\file{research/memory/lemma\_index.json}: 124 theorems among 216 declarations.
-The whole artifact has 308 theorems over 25 modules, so this paper covers 40\%
-of the theorem corpus.  Across all 25 modules the index contains 543
-declarations: 308 theorems, 201 definitions, 31 structures, 2 abbreviations, and
-1 inductive type.  \file{scripts/verify.sh} exits $0$ with zero
+Table~\ref{tab:modules} lists the 10 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 133 theorems among 231 declarations.
+The whole artifact has 317 theorems over 26 modules, so this paper covers 42\%
+of the theorem corpus.  Across all 26 modules the index contains 558
+declarations: 317 theorems, 201 definitions, 31 structures, 2 abbreviations, and
+2 inductive types.  \file{scripts/verify.sh} exits $0$ with zero
 \texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
-registry lists 26 targets, all with an artifact.
+registry lists 27 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -748,8 +767,9 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \texttt{Approx/SaturatingAccum} & 36 & 57 \\
 \texttt{Approx/MXScale}         &  6 & 13 \\
 \texttt{Approx/MXScaleGap}      &  4 &  4 \\
+\texttt{Approx/SatTree}         &  9 & 15 \\
 \midrule
-\textbf{Total}                 & \textbf{124} & \textbf{216} \\
+\textbf{Total}                 & \textbf{133} & \textbf{231} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -782,7 +802,7 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the five accelerator tasks, as logged in
+\caption{Gate G4 results for the six accelerator tasks, as logged in
 \file{research/logs/proof\_log.jsonl}.  Every listed mutant was killed.}
 \label{tab:audit}
 \scriptsize
@@ -797,13 +817,14 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 \texttt{sat-accum-sr}       & 5.76 & 4 & 4 & 4.11, 3.34, 3.50, 4.15 \\
 \texttt{mx-scale-policy}    & 4.68 & 3 & 3 & 4.26, 4.32, 4.09 \\
 \texttt{mx-scale-gap}       & 5.57 & 3 & 3 & 5.39, 4.91, 5.60 \\
+\texttt{sat-tree}           & 3.08 & 3 & 3 & 2.91, 2.86, 3.13 \\
 \midrule
-\textbf{Total}              & --- & \textbf{13} & \textbf{13} & 3.34--5.60 \\
+\textbf{Total}              & --- & \textbf{16} & \textbf{16} & 2.86--5.60 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two caveats.  Thirteen mutants over five tasks is a smoke test, not a mutation
+Two caveats.  Sixteen mutants over six tasks is a smoke test, not a mutation
 score with statistical content.  And the audit runner implements contract lint,
 vacuity, and mutation; the faithfulness audit (reverse translation plus an
 independent judge) is specified by the protocol but not automated, and the axiom
@@ -896,7 +917,7 @@ The paper gives a machine-checked, layer-by-layer error theory for a
 low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
 bounds, and a saturating accumulator with exact overflow accounting and unbiased
-stochastic rounding.  The 124 theorems are reusable: each layer exposes a budget
+stochastic rounding.  The 133 theorems are reusable: each layer exposes a budget
 and the nonnegativity facts the composition rules need, so a new datapath variant
 can be composed from existing pieces.  The next steps are a machine-checked RTL
 co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction

@@ -35,8 +35,8 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
 Counts: this paper owns **10 modules** with **93 theorems among 123 indexed
-declarations**.  The whole artifact has 543 declarations (308 theorems,
-25 modules) over 26 registry targets, all of which have artifacts.  `verify.sh`
+declarations**.  The whole artifact has 558 declarations (317 theorems,
+26 modules) over 27 registry targets, all of which have artifacts.  `verify.sh`
 exits 0; the sources contain no `sorry`, no `admit`, and no hand-written axiom.
 
 The G4 audit for the bridge task (`bv-decide-bridge`) compiles a vacuity
