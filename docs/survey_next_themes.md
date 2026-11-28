@@ -145,6 +145,9 @@ P39（ARCH HDL）が Lean 4 モデル付きで検証済み。したがって「�
 framing は撤回し、**max-abs 共有指数選択を含む変換パイプラインの誤差**と
 **block-dot 誤差との合成**に再スコープする。wide 方向（MXFP8→BF16/FP16）は
 有意桁が増えるため丸めではなく **範囲依存の exactness/overflow** として扱う。
+Web 検索の追補で `mx-conformance` が **OCP MX の block scale selection は未規定**と文書化し、
+16要素 E2M1 ブロックで `MAX_ALIGNED` 0.0000 対 `MAX_POW2` 0.1892 の経験差を報告していることを確認。
+形式化の的は「ポリシーごとの誤差界 + 2ポリシーの分離定理 + block-dot 合成」に絞る。
 
 ### C08 確率的丸めの集中不等式
 **新規性**: 中。解析側の近接は存在（`stochastic rounding` の誤差解析、§5）。Lean 4 で

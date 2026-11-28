@@ -42,6 +42,31 @@ The G0 is **not** a claim of exhaustive prior art.  Items marked
 `prior-art-unchecked` below need a second pass before any novelty sentence is
 written.
 
+### 2a. Web-search addendum (same day, after the API pass)
+
+The harness `websearch` tool was unavailable during the first pass (it
+returned `type: unknown, message: Web search cancelled`), but a later retry
+succeeded.  It surfaced two items that sharpen the scope:
+
+- **`mx-conformance` (MXC)**, <https://github.com/chinmaymahananda/mx-conformance>:
+  a bit-exact conformance suite for OCP MX arithmetic in RTL.  Its README
+  documents **Gap C: block scale selection is not specified by OCP MX**.  On a
+  16-element block whose values are all representable in E2M1, it reports
+  `MAX_ALIGNED` relative error 0.0000 and `MAX_POW2` relative error 0.1892;
+  both are conformant.  The README says no existing conformance suite tests
+  this choice, and that its scale-selection policies are a reconstruction of
+  plausible vendor behaviour, not vendor-documented fact.
+- **An Empirical Study of Microscaling Formats for Low-Precision LLM Training**,
+  ARITH 2025, DOI `10.1109/ARITH64983.2025.00011`: empirical MX training
+  study; reports the emulation workflow and accuracy/stability trade-offs, not
+  a formal error theorem.
+
+The MXC finding changes the emphasis: the **spec ambiguity** and its empirical
+cost are already documented, so the contribution cannot be "discovering" the
+scale-selection problem.  What remains absent is a *machine-checked* error
+theory that (a) proves a bound for each policy, (b) proves a separation between
+policies, and (c) composes the result with the block-dot bound.
+
 ## 3. Why the local verdict is not a duplicate
 
 `approx_mxfp8` is the block **dot-product** error theory: exact scale
@@ -64,6 +89,8 @@ not `DUPLICATE`.
 | Hardware for converting floating-point to the MX format | arXiv 2411.03149 (verified abstract) | FPGA converters for FP32 -> MX (E5M2/E4M3/E3M2/E2M3/E2M1/INT8): max-abs over 32 inputs, shared scale, 32 outputs | Hardware/experimental; no formal error bound, no proof of the scale-selection interaction |
 | Golden Ruler | arXiv 2606.09686 | 109-format catalog and bit-exact conformance vectors incl. BF16, FP8 E4M3/E5M2, E8M0 | Testing/reference data, not a proof |
 | VisionMX | arXiv 2601.09555 / 2506.08027 | Empirical analysis of MX post-training quantization error sources | Empirical; no machine-checked bounds |
+| mx-conformance (MXC) | GitHub `chinmaymahananda/mx-conformance` (README fetched) | Bit-exact MX conformance suite; documents **unspecified block-scale selection** and measures MAX_ALIGNED vs MAX_POW2 divergence (0.0000 vs 0.1892 relative error on a 16-element E2M1 block) | Testing/golden model, not a proof; policies are a reconstruction; no error theorem or composition |
+| Empirical Study of MX Formats (ARITH 2025) | DOI 10.1109/ARITH64983.2025.00011 | Empirical MX training study and emulation workflow | No formal bounds |
 
 **Consequence.** Any sentence of the form "double rounding for format
 conversion is new" is false and must not appear.  The Lean 4 double-rounding
@@ -88,22 +115,31 @@ symmetric:
 **Re-scoped claim (for G1).**
 
 > For a block of `k` BF16 (or FP16) values, the verified MXFP8 conversion
-> pipeline — max-abs exponent selection, E8M0 shared scale, round-to-nearest
-> E4M3 elements — satisfies a block-uniform error bound in terms of the block
-> scale and the element binade, and that bound composes with the existing
-> block-dot error.  In the widening direction, MXFP8 -> BF16/FP16 is exact
-> within the target's normal range, with an explicit overflow/subnormal
-> characterization and witnesses outside it.
+> pipeline — a declared scale-selection policy, the E8M0 shared scale, and
+> round-to-nearest E4M3 elements — satisfies a block-uniform error bound in
+> terms of the block scale and the element binade.  For two concrete policies
+> (`MAX_ALIGNED` and `MAX_POW2`, the two behaviours documented by MXC), the
+> development proves their bounds and a **separation**: a block on which the
+> `MAX_POW2` policy has strictly larger error.  The conversion bound composes
+> with the existing block-dot error.  In the widening direction,
+> MXFP8 -> BF16/FP16 is exact within the target's normal range, with an
+> explicit overflow/subnormal characterization and witnesses outside it.
+
+The exact pipeline to formalize is the one used by training recipes: with
+`S = cast_e8m0(amax / 448)` (round the exponent up, clamp to the E8M0 range)
+and `Q_i = cast_e4m3(V_i / S)` (round-to-nearest-even, saturating), for a
+block size `k` (32 in OCP MX, but the proofs should be parametric in `k`).
 
 This is a **reformalization** of a known hardware pipeline with a new
-machine-checked error/composition theorem; it is not a new double-rounding
-theory.
+machine-checked error/separation/composition theorem; it is not a new
+double-rounding theory, and the spec ambiguity itself is already documented.
 
 ## 6. Residual gap (what is actually missing)
 
-1. A machine-checked error theory for the **max-abs scale-selection**
-   pipeline, including the interaction between the selected scale and the
-   per-element E4M3 rounding.  No formal prior art found.
+1. A machine-checked error theory for **block-scale selection policies**,
+   including the interaction between the selected scale and the per-element
+   E4M3 rounding.  MXC documents the empirical divergence, but no formal
+   bound or separation theorem was found.
 2. A **composition** theorem: conversion error + `mx_block_dot_error_bound`
    (and, if cheap, the systolic stage), so a kernel-level budget can be
    derived from a conversion budget.
@@ -155,6 +191,7 @@ theory.
 | --- | --- |
 | Double rounding across formats | `reformalization` (pre-empted by arXiv 2610.09005, Lean 4) |
 | BF16 element conversion correctness | `reformalization` (P39, arXiv 2607.23715) |
-| Max-abs MX scale-selection error bound | `verified-novel-candidate` (no formal prior art found; needs a second API pass at G1) |
+| MX scale-selection error bound per policy | `verified-novel-candidate` (empirical divergence is documented by MXC; no formal bound found; needs a second API pass at G1) |
+| Separation theorem between MAX_ALIGNED and MAX_POW2 | `verified-novel-candidate` (first machine-checked separation, if confirmed) |
 | Conversion + block-dot composition | `verified-novel-candidate` |
 | MX -> BF16/FP16 range-aware exactness | `verified-novel-candidate` |

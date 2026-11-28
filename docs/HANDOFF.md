@@ -53,7 +53,7 @@
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位は C01（飽和分散リダクションツリー）、C07（MXFP8↔BF16/FP16 変換誤差）、C12（レイテンシ／スループット付き定量 refinement）。
-- **C07 G0（2026-11-28）**: 二重丸めの一般定理は Lean 4 で形式化済み（arXiv 2610.09005）と判明。C07 は「max-abs 共有指数選択を含む変換誤差＋block-dot 合成」に再スコープ。レポート: `research/tasks/mx-format-convert/G0_novelty.md`。
+- **C07 G0（2026-11-28）**: 二重丸めの一般定理は Lean 4 で形式化済み（arXiv 2610.09005）と判明。C07 は「スケール選択ポリシーごとの誤差界＋MAX_ALIGNED/MAX_POW2 の分離定理＋block-dot 合成」に再スコープ。Web 追補で `mx-conformance` の Gap C（scale selection 未規定、0.0000 vs 0.1892）を確認。レポート: `research/tasks/mx-format-convert/G0_novelty.md`。
 
 ### 鉱脈別の検証済みモジュール一覧
 
