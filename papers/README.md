@@ -9,7 +9,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | :-: | --- | --- | --- | :-: |
 | 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 133 |
 | 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, a latency-indexed extension for registered pipelines, plus the `bv_decide`/induction verification bridge for parameterized arithmetic | 101 |
-| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 91 |
+| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, two-clock CDC FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 130 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
@@ -19,9 +19,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 133.
 
-The theorem counts partition the whole corpus: `133 + 101 + 91 = 325`, the
+The theorem counts partition the whole corpus: `133 + 101 + 130 = 364`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(572 declarations over 27 Lean modules).  Paper 4 is the meta-paper and owns
+(622 declarations over 28 Lean modules).  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 ## Build

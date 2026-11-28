@@ -133,6 +133,17 @@ import SilicaMine
 #print axioms SilicaMine.Approx.SatTree.distributed_strictly_worse
 #print axioms SilicaMine.Approx.SatTree.penalty_tight_fullTree
 
+-- Two-clock FIFO (CDC) with Gray-coded pointers
+#print axioms SilicaMine.Protocol.gray_inj_on
+#print axioms SilicaMine.Protocol.gray_step_oneBit
+#print axioms SilicaMine.Protocol.grayDecode_sample
+#print axioms SilicaMine.Protocol.sampled_pointer_conservative
+#print axioms SilicaMine.Protocol.time_split
+#print axioms SilicaMine.Protocol.no_overflow
+#print axioms SilicaMine.Protocol.no_underflow
+#print axioms SilicaMine.Protocol.pops_prefix
+#print axioms SilicaMine.Protocol.kth_pop
+
 -- TileLink-UL protocol & slave
 #print axioms SilicaMine.Protocol.tlul_slave_inv_holds
 #print axioms SilicaMine.Protocol.tlul_slave_reset_safe

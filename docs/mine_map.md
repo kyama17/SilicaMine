@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T23:53:24+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-29T08:25:54+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `28 / 28` 坑道
+- **Main 検証済み**: `29 / 29` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `325` 件
+- **観測された定理総数**: `364` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -18,7 +18,7 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 10 / 10 | 133 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 11 / 11 | 101 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 7 / 7 | 91 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 8 / 8 | 130 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 
 ## 3. 鉱脈マップ (Mermaid)
@@ -28,7 +28,7 @@ flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (5/5)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
-    Root --> V_Protocol["Protocol (6/6)"]
+    Root --> V_Protocol["Protocol (7/7)"]
     Root --> V_Approx["Approx (10/10)"]
     Root --> V_Spec["Spec (2/2)"]
 
@@ -60,6 +60,8 @@ flowchart LR
     class T_proto_axi4_lite verified
     V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol & Slave<br/>[VERIFIED] 24 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_tilelink_ul verified
+    V_Protocol --> T_proto_cdc_fifo["Two-Clock FIFO with Gray-Coded Pointers<br/>[VERIFIED] 39 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_cdc_fifo verified
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
@@ -101,7 +103,7 @@ flowchart LR
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 5 / 5 | 0 | 48 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
-| **Protocol** | Theme 2 & 4 | 6 / 6 | 0 | 91 | 0 |
+| **Protocol** | Theme 2 & 4 | 7 / 7 | 0 | 130 | 0 |
 | **Approx** | Theme 3 | 10 / 10 | 0 | 133 | 0 |
 | **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
 
@@ -127,6 +129,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Protocol | N-Port Round-Robin Arbiter | [`SilicaMine/Protocol/RoundRobinArbiter.lean`](../SilicaMine/Protocol/RoundRobinArbiter.lean) | [`protocol-library`](../papers/protocol-library/) | 21 | 0 | `main (SilicaMine/Protocol/RoundRobinArbiter.lean)` |
 | `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
 | `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | [`protocol-library`](../papers/protocol-library/) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
+| `VERIFIED` | Protocol | Two-Clock FIFO with Gray-Coded Pointers | [`SilicaMine/Protocol/CdcFifo.lean`](../SilicaMine/Protocol/CdcFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 39 | 0 | `main (SilicaMine/Protocol/CdcFifo.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
@@ -296,6 +299,46 @@ _現在アクティブな worktree はありません。_
   - `tlulStep_putFull_mem` (L541)
   - `tlulStep_idle` (L552)
   - `tlul_slave_put_then_get` (L563)
+- **SilicaMine.Protocol.CdcFifo** (`VERIFIED` @ `main (SilicaMine/Protocol/CdcFifo.lean)`)
+  - `testBit_gray` (L53)
+  - `testBit_two_mul` (L58)
+  - `testBit_two_mul_zero` (L64)
+  - `testBit_one_succ` (L69)
+  - `two_mul_xor` (L72)
+  - `two_mul_add_one_eq_xor` (L83)
+  - `shiftRight_two_mul` (L97)
+  - `shiftRight_two_mul_add_one` (L101)
+  - `even_step` (L106)
+  - `odd_step` (L112)
+  - `xor_cancel_right` (L123)
+  - `gray_even` (L129)
+  - `xor_succ_eq_mask` (L135)
+  - `xor_swap` (L151)
+  - `testBit_two_pow_sub_one` (L159)
+  - `mask_xor_mask_succ` (L185)
+  - `gray_odd` (L205)
+  - `gray_step_oneBit` (L220)
+  - `sample_bit_agree` (L233)
+  - `gray_inj_on` (L243)
+  - `eq_zero_or_two_pow_of_testBit` (L271)
+  - `sample_old_or_new` (L291)
+  - `grayDecode_gray` (L310)
+  - `grayDecode_sample` (L320)
+  - `sampled_pointer_conservative` (L332)
+  - `time_split` (L358)
+  - `getElem` (L415)
+  - `pushed_ok_step` (L435)
+  - `pops_ok_step` (L451)
+  - `bounded_step` (L478)
+  - `pushed_ok_run` (L501)
+  - `pops_ok_run` (L508)
+  - `bounded_run` (L517)
+  - `no_underflow` (L529)
+  - `no_overflow` (L536)
+  - `pops_prefix` (L544)
+  - `kth_pop` (L559)
+  - `stale_pointer_no_overflow` (L576)
+  - `stale_pointer_nonempty` (L582)
 - **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
   - `roundToInt_error` (L32)
   - `roundToInt_mem` (L43)

@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T23:50:19+09:00",
-  "total_entries": 572,
-  "theorem_count": 325,
-  "def_count": 247,
+  "generated_at": "2026-11-29T08:24:37+09:00",
+  "total_entries": 622,
+  "theorem_count": 364,
+  "def_count": 258,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -25,6 +25,7 @@
     "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204",
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
+    "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
     "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
@@ -3296,6 +3297,406 @@
       "file": "SilicaMine/Protocol/Axi4Lite.lean",
       "line": 586,
       "signature": "theorem axi_slave_write_then_read (AddrW DataW : Nat) (a : BitVec AddrW) (d : BitVec DataW) : ((axi4LiteSlaveCircuit AddrW DataW).eval (writeThenReadStream a d) 2).r.valid = true ∧"
+    },
+    {
+      "kind": "def",
+      "name": "gray",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 50,
+      "signature": "def gray (n : Nat) : Nat := n ^^^ (n >>> 1)"
+    },
+    {
+      "kind": "theorem",
+      "name": "testBit_gray",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 53,
+      "signature": "theorem testBit_gray (n i : Nat) : (gray n).testBit i = (n.testBit i ^^ n.testBit (i + 1)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "testBit_two_mul",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 58,
+      "signature": "theorem testBit_two_mul (a i : Nat) : (2 * a).testBit (i + 1) = a.testBit i := by have h : 2 * a = a <<< 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "testBit_two_mul_zero",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 64,
+      "signature": "theorem testBit_two_mul_zero (a : Nat) : (2 * a).testBit 0 = false := by rw [Nat.testBit_zero] have : 2 * a % 2 = 0 := by omega"
+    },
+    {
+      "kind": "theorem",
+      "name": "testBit_one_succ",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 69,
+      "signature": "theorem testBit_one_succ (i : Nat) : (1 : Nat).testBit (i + 1) = false := Nat.testBit_lt_two_pow (Nat.one_lt_two_pow (by omega))"
+    },
+    {
+      "kind": "theorem",
+      "name": "two_mul_xor",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 72,
+      "signature": "theorem two_mul_xor (a b : Nat) : (2 * a) ^^^ (2 * b) = 2 * (a ^^^ b) := by apply Nat.eq_of_testBit_eq intro i"
+    },
+    {
+      "kind": "theorem",
+      "name": "two_mul_add_one_eq_xor",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 83,
+      "signature": "theorem two_mul_add_one_eq_xor (m : Nat) : 2 * m + 1 = (2 * m) ^^^ 1 := by apply Nat.eq_of_testBit_eq intro i"
+    },
+    {
+      "kind": "theorem",
+      "name": "shiftRight_two_mul",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 97,
+      "signature": "theorem shiftRight_two_mul (m : Nat) : (2 * m) >>> 1 = m := by rw [Nat.shiftRight_eq_div_pow] norm_num"
+    },
+    {
+      "kind": "theorem",
+      "name": "shiftRight_two_mul_add_one",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 101,
+      "signature": "theorem shiftRight_two_mul_add_one (m : Nat) : (2 * m + 1) >>> 1 = m := by rw [Nat.shiftRight_eq_div_pow] norm_num"
+    },
+    {
+      "kind": "theorem",
+      "name": "even_step",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 106,
+      "signature": "theorem even_step (m : Nat) : (2 * m) ^^^ (2 * m + 1) = 1 := by calc (2 * m) ^^^ (2 * m + 1) = (2 * m) ^^^ ((2 * m) ^^^ 1) := by rw [two_mul_add_one_eq_xor]"
+    },
+    {
+      "kind": "theorem",
+      "name": "odd_step",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 112,
+      "signature": "theorem odd_step (m : Nat) : (2 * m + 1) ^^^ (2 * (m + 1)) = (m ^^^ (m + 1)) + (m ^^^ (m + 1)) + 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xor_cancel_right",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 123,
+      "signature": "theorem xor_cancel_right (a b m : Nat) : (a ^^^ m) ^^^ (b ^^^ m) = a ^^^ b := by apply Nat.eq_of_testBit_eq intro i"
+    },
+    {
+      "kind": "theorem",
+      "name": "gray_even",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 129,
+      "signature": "theorem gray_even (m : Nat) : gray (2 * m + 1) ^^^ gray (2 * m) = 1 := by unfold gray rw [shiftRight_two_mul, shiftRight_two_mul_add_one]"
+    },
+    {
+      "kind": "theorem",
+      "name": "xor_succ_eq_mask",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 135,
+      "signature": "theorem xor_succ_eq_mask (n : Nat) : ∃ k, n ^^^ (n + 1) = 2 ^ k - 1 := by induction n using Nat.strongRecOn with | _ n ih =>"
+    },
+    {
+      "kind": "theorem",
+      "name": "xor_swap",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 151,
+      "signature": "theorem xor_swap (a b c d : Nat) : (a ^^^ c) ^^^ (b ^^^ d) = (a ^^^ b) ^^^ (c ^^^ d) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "testBit_two_pow_sub_one",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 159,
+      "signature": "theorem testBit_two_pow_sub_one (k i : Nat) : (2 ^ k - 1).testBit i = decide (i < k) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mask_xor_mask_succ",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 185,
+      "signature": "theorem mask_xor_mask_succ (b : Nat) : (2 ^ (b + 1) - 1) ^^^ (2 ^ b - 1) = 2 ^ b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "gray_odd",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 205,
+      "signature": "theorem gray_odd (m b : Nat) (hb : m ^^^ (m + 1) = 2 ^ b - 1) : gray (2 * (m + 1)) ^^^ gray (2 * m + 1) = 2 ^ b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "gray_step_oneBit",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 220,
+      "signature": "theorem gray_step_oneBit (n : Nat) : ∃ k, gray (n + 1) ^^^ gray n = 2 ^ k := by rcases Nat.even_or_odd n with ⟨m, hm⟩ | ⟨m, hm⟩ · subst hm"
+    },
+    {
+      "kind": "theorem",
+      "name": "sample_bit_agree",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 233,
+      "signature": "theorem sample_bit_agree {n k : Nat} (hk : gray (n + 1) ^^^ gray n = 2 ^ k) : ∀ i, i ≠ k → (gray (n + 1)).testBit i = (gray n).testBit i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "gray_inj_on",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 243,
+      "signature": "theorem gray_inj_on {W n m : Nat} (hn : n < 2 ^ W) (hm : m < 2 ^ W) (h : gray n = gray m) : n = m := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "eq_zero_or_two_pow_of_testBit",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 271,
+      "signature": "theorem eq_zero_or_two_pow_of_testBit {x k : Nat} (h : ∀ i, i ≠ k → x.testBit i = false) : x = 0 ∨ x = 2 ^ k := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sample_old_or_new",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 291,
+      "signature": "theorem sample_old_or_new {n k s : Nat} (hk : gray (n + 1) ^^^ gray n = 2 ^ k) (hs : ∀ i, i ≠ k → s.testBit i = (gray n).testBit i) :"
+    },
+    {
+      "kind": "def",
+      "name": "grayDecode",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 307,
+      "signature": "noncomputable def grayDecode (W g : Nat) : Nat := if h : ∃ n, n < 2 ^ W ∧ gray n = g then Classical.choose h else 0"
+    },
+    {
+      "kind": "theorem",
+      "name": "grayDecode_gray",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 310,
+      "signature": "theorem grayDecode_gray {W n : Nat} (hn : n < 2 ^ W) : grayDecode W (gray n) = n := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "grayDecode_sample",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 320,
+      "signature": "theorem grayDecode_sample {W n k s : Nat} (hn : n + 1 < 2 ^ W) (hk : gray (n + 1) ^^^ gray n = 2 ^ k) (hs : ∀ i, i ≠ k → s.testBit i = (gray n).testBit i) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "sampled_pointer_conservative",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 332,
+      "signature": "theorem sampled_pointer_conservative {W n r k s : Nat} (hn : n + 1 < 2 ^ W) (hk : gray (n + 1) ^^^ gray n = 2 ^ k) (hs : ∀ i, i ≠ k → s.testBit i = (gray n).testBit i)"
+    },
+    {
+      "kind": "inductive",
+      "name": "Clock",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 341,
+      "signature": "inductive Clock where | writer | reader"
+    },
+    {
+      "kind": "def",
+      "name": "wTime",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 347,
+      "signature": "def wTime (sched : Nat → Clock) : Nat → Nat | 0 => 0 | t + 1 => if sched t = Clock.writer then wTime sched t + 1 else wTime sched t"
+    },
+    {
+      "kind": "def",
+      "name": "rTime",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 352,
+      "signature": "def rTime (sched : Nat → Clock) : Nat → Nat | 0 => 0 | t + 1 => if sched t = Clock.reader then rTime sched t + 1 else rTime sched t"
+    },
+    {
+      "kind": "theorem",
+      "name": "time_split",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 358,
+      "signature": "theorem time_split (sched : Nat → Clock) (t : Nat) : wTime sched t + rTime sched t = t := by"
+    },
+    {
+      "kind": "structure",
+      "name": "CdcState",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 379,
+      "signature": "structure CdcState (α : Type) where pushed : List α pops : List α"
+    },
+    {
+      "kind": "def",
+      "name": "cdcStep",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 385,
+      "signature": "def cdcStep (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) (s : CdcState α) : CdcState α :="
+    },
+    {
+      "kind": "def",
+      "name": "cdcRun",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 398,
+      "signature": "def cdcRun (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) : Nat → CdcState α | 0 => ⟨[], []⟩"
+    },
+    {
+      "kind": "def",
+      "name": "PushedOk",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 404,
+      "signature": "def PushedOk (inp : Nat → α) (s : CdcState α) : Prop := s.pushed = (List.range s.pushed.length).map inp"
+    },
+    {
+      "kind": "def",
+      "name": "PopsOk",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 408,
+      "signature": "def PopsOk (inp : Nat → α) (s : CdcState α) : Prop := s.pops = (List.range s.pops.length).map inp"
+    },
+    {
+      "kind": "def",
+      "name": "Bounded",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 412,
+      "signature": "def Bounded (depth : Nat) (s : CdcState α) : Prop := s.pops.length ≤ s.pushed.length ∧ s.pushed.length - s.pops.length ≤ depth"
+    },
+    {
+      "kind": "theorem",
+      "name": "getElem",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 415,
+      "signature": "theorem getElem?_range_map (inp : Nat → α) (n k : Nat) : ((List.range n).map inp)[k]? = if k < n then some (inp k) else none := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pushed_ok_step",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 435,
+      "signature": "theorem pushed_ok_step (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) {s : CdcState α} (h : PushedOk inp s) : PushedOk inp (cdcStep depth sched inp t s) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_ok_step",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 451,
+      "signature": "theorem pops_ok_step (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) {s : CdcState α} (hp : PushedOk inp s) (hr : PopsOk inp s) : PopsOk inp (cdcStep depth sched inp t s) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bounded_step",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 478,
+      "signature": "theorem bounded_step (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) {s : CdcState α} (h : Bounded depth s) : Bounded depth (cdcStep depth sched inp t s) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pushed_ok_run",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 501,
+      "signature": "theorem pushed_ok_run (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) : ∀ t, PushedOk inp (cdcRun depth sched inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_ok_run",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 508,
+      "signature": "theorem pops_ok_run (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) : ∀ t, PopsOk inp (cdcRun depth sched inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bounded_run",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 517,
+      "signature": "theorem bounded_run (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) : ∀ t, Bounded depth (cdcRun depth sched inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "no_underflow",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 529,
+      "signature": "theorem no_underflow (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pops.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "no_overflow",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 536,
+      "signature": "theorem no_overflow (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pushed.length -"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_prefix",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 544,
+      "signature": "theorem pops_prefix (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pops ="
+    },
+    {
+      "kind": "theorem",
+      "name": "kth_pop",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 559,
+      "signature": "theorem kth_pop (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k : Nat) (hk : k < (cdcRun depth sched inp t).pops.length) : (cdcRun depth sched inp t).pops[k] = inp k := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "stale_pointer_no_overflow",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 576,
+      "signature": "theorem stale_pointer_no_overflow {depth w r p : Nat} (hp : p ≤ r) (h : w - p < depth) : w - r < depth := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "stale_pointer_nonempty",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "file": "SilicaMine/Protocol/CdcFifo.lean",
+      "line": 582,
+      "signature": "theorem stale_pointer_nonempty {w r q : Nat} (hq : q ≤ w) (h : r < q) : r < w := by"
     },
     {
       "kind": "structure",

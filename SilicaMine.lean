@@ -14,6 +14,7 @@ import SilicaMine.Protocol.SyncFifo
 import SilicaMine.Protocol.RoundRobinArbiter
 import SilicaMine.Protocol.Axi4Lite
 import SilicaMine.Protocol.TileLinkUL
+import SilicaMine.Protocol.CdcFifo
 import SilicaMine.Approx.UniformQuant
 import SilicaMine.Approx.FP8
 import SilicaMine.Approx.ApproxMul

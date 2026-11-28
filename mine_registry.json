@@ -381,6 +381,39 @@
       ]
     },
     {
+      "id": "proto_cdc_fifo",
+      "paper": "protocol-library",
+      "vein": "Protocol",
+      "name": "Two-Clock FIFO with Gray-Coded Pointers",
+      "module": "SilicaMine.Protocol.CdcFifo",
+      "lean_path": "SilicaMine/Protocol/CdcFifo.lean",
+      "rtl_path": "rtl/cdc_fifo.sv",
+      "keywords": [
+        "cdc",
+        "clock domain crossing",
+        "asynchronous fifo",
+        "async fifo",
+        "gray code",
+        "gray pointer",
+        "two clock",
+        "metastability"
+      ],
+      "expected_theorems": [
+        "gray_inj_on",
+        "gray_step_oneBit",
+        "sample_old_or_new",
+        "grayDecode_sample",
+        "sampled_pointer_conservative",
+        "time_split",
+        "no_overflow",
+        "no_underflow",
+        "pops_prefix",
+        "kth_pop",
+        "stale_pointer_no_overflow",
+        "stale_pointer_nonempty"
+      ]
+    },
+    {
       "id": "approx_uniform_quant",
       "paper": "mxfp8-accelerator",
       "vein": "Approx",

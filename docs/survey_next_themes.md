@@ -120,6 +120,9 @@ backpressure しない）を明示しないと定理が空虚になる。`AGENTS
 その仮定が実装で成立しないなら、deadlock freedom の主張を撤回し ordering のみに縮退させる。
 
 ### C05 CDC / 非同期 FIFO（Gray code）
+（2026-11-29 G0–G5 完了: `SilicaMine/Protocol/CdcFifo.lean`（39 定理、`cdc-fifo`）、
+G4 は vacuity 6.22s・mutant 3/3。kill criterion は未発動＝任意 interleaving を模型化。
+レポート: `research/tasks/cdc-fifo/G0_novelty.md`。）
 **新規性**: 低（工学）。CDC FIFO は教科書的。価値は「Lean 4 で 2 クロックモデルを提供する」点のみ。
 **証明する内容**: `gray : Nat → Nat` の単射性と 1 bit 変化、ポインタ比較の wrap-around 安全性、
 任意の相対クロック速度（stutter 列）での occupancy 不変条件、data integrity、同期段数 ≤ 2 の遅延界。

@@ -83,17 +83,18 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: six
+present a Lean~4 library that proves such properties uniformly: seven
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
-synchronous FIFO, an $(N{+}1)$-way round-robin arbiter, a single-outstanding
-AXI4-Lite register-file slave, and a TileLink-UL register-file slave---contain
-91 theorems among 204 declarations, all stated for arbitrary payload types or
-bit widths and for all cycles.  Every block instantiates one Moore-style
+synchronous FIFO, a two-clock FIFO with Gray-coded pointers, an
+$(N{+}1)$-way round-robin arbiter, a single-outstanding AXI4-Lite register-file
+slave, and a TileLink-UL register-file slave---contain 130 theorems among 254
+declarations, all stated for arbitrary payload types or bit widths and for all
+cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 325 theorems across 27 modules, builds
+conservation lemmas.  The artifact holds 364 theorems across 28 modules, builds
 with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
-and no hand-written axioms; an adversarial audit of the TileLink-UL task
-compiles a concrete vacuity witness and kills three mutants.  The link to the
+and no hand-written axioms; an adversarial audit of the TileLink-UL and
+two-clock-FIFO tasks compiles concrete vacuity witnesses and kills six mutants.  The link to the
 reference SystemVerilog is a manual correspondence table, not a machine-checked
 refinement, and we scope every claim accordingly.
 \end{abstract}
@@ -140,21 +141,22 @@ system with trajectory \lean{run}, observation \lean{eval}, handshake predicate
 \lean{fire}, and contracts \lean{StableUnderBackpressure} and
 \lean{ResetInactive}.  Payloads are type parameters, so one proof serves every
 data type and bit width.
-\item \textbf{Five protocol blocks with unbounded-time guarantees}
-(\S\ref{sec:vr}--\S\ref{sec:tl}): a registered skid buffer (11 theorems), an
-arbitrary-depth FIFO (12), an $(N{+}1)$-way round-robin arbiter (21), an
-AXI4-Lite slave (22), and a TileLink-UL slave (24), plus handshake primitives
-(1), for exactly 91 theorems over 6 modules.  Properties include
+\item \textbf{Six protocol blocks with unbounded-time guarantees}
+(\S\ref{sec:vr}--\S\ref{sec:cdc}): a registered skid buffer (11 theorems), an
+arbitrary-depth FIFO (12), a two-clock Gray-pointer FIFO (39), an
+$(N{+}1)$-way round-robin arbiter (21), an AXI4-Lite slave (22), and a
+TileLink-UL slave (24), plus handshake primitives (1), for exactly 130 theorems
+over 7 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
 consistency.
-\item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the six
-blocks share one invariant principle and one stability predicate, and the two
+\item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
+seven modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL audit: a vacuity witness at concrete widths and
-three mutants the specification kills.
+purity, and the TileLink-UL and CDC audits: vacuity witnesses at concrete
+widths and six mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation, the skid buffer and
 AXI4-Lite slave additionally a manual signal/state/transition table in
@@ -744,22 +746,82 @@ The proof uses \lean{tlulStep\_putFull\_mem} to store $d$,
 answer the read; the idle cycle models the protocol rule that a write response
 is retired before the next request.
 
+
+% =====================================================================
+\section{A Two-Clock FIFO with Gray-Coded Pointers}
+\label{sec:cdc}
+
+The FIFO of \S\ref{sec:fifo} assumes a single clock.  A clock-domain-crossing
+(CDC) FIFO removes that assumption: the writer and the reader run on unrelated
+clocks, and the only values that cross the boundary are the Gray-coded
+pointers.  Gray coding is what makes the crossing safe---consecutive codes
+differ in exactly one bit---and a sample taken while that bit changes resolves
+to either the old or the new pointer.  We model the schedule
+deterministically: it assigns every global step to exactly one of the two
+domains, with no bound on the number of consecutive ticks of either domain, so
+every relative speed and every stutter is admitted.
+
+\paragraph{Gray code}
+\lean{gray} is defined by \texttt{gray n = n xor (n >>> 1)}.  Bit $i$ of the code is the xor of
+bits $i$ and $i+1$ of $n$ (\lean{testBit\_gray}); \lean{gray\_inj\_on} turns
+that into injectivity on $[0,2^W)$ by a descending bit induction, and
+\lean{gray\_step\_oneBit} proves that consecutive codes differ in exactly one
+bit.  Writing $n$ as $2m$ or $2m+1$ splits the proof: the shared low part
+cancels in the first case, while the second reduces to the carry mask
+$m \oplus (m+1) = 2^k-1$ (\lean{xor\_succ\_eq\_mask}) and the mask identity
+$(2^{k+1}-1)\oplus(2^k-1)=2^k$ (\lean{mask\_xor\_mask\_succ}).
+
+\paragraph{Sampling and the conservative pointer}
+Metastability is not modelled probabilistically.  The synchronizer hypothesis
+is that a sample can differ from the old code only in the bit that changes
+(\lean{sample\_bit\_agree}); \lean{sample\_old\_or\_new} then yields the old or
+the new code, and \lean{grayDecode\_sample} decodes the sample to the old or
+the new binary pointer using the inverse that injectivity provides.  The
+consequence the FIFO relies on is \lean{sampled\_pointer\_conservative}: once
+the true pointer has advanced past $n+1$, the decoded sample is at most it, so
+comparing against a sampled pointer is conservative
+(\lean{stale\_pointer\_no\_overflow}, \lean{stale\_pointer\_nonempty}).
+
+\paragraph{Data path}
+The FIFO is a ghost queue of accepted writes and emitted reads.  A writer tick
+pushes the next input if the occupancy is below the depth; a reader tick emits
+the oldest pending value if there is one.  Inputs are indexed by the acceptance
+count, so a stalled writer delays data rather than dropping or reordering it.
+The proof is an invariant over the schedule: \lean{pushed\_ok\_step} and
+\lean{pops\_ok\_step} keep both lists equal to the input mapped over
+\texttt{range}~$n$, \lean{bounded\_step} keeps the occupancy in
+$[0,\texttt{depth}]$, and \lean{time\_split} records that the two local times
+partition global time.  The corollaries are \lean{no\_overflow},
+\lean{no\_underflow}, \lean{pops\_prefix} (emitted values are a prefix of the
+accepted writes) and the contract theorem \lean{kth\_pop}: the $k$-th emitted
+value is the $k$-th input, for every interleaving.
+
+\paragraph{Scope}
+Pointers are natural numbers, so wrap-around is not modelled, although
+\lean{gray\_inj\_on} is already stated on the $[0,2^W)$ range of a $W$-bit
+pointer.  The two-flop synchronizer is represented by the single-bit
+corruption hypothesis rather than a stateful metastability circuit, and the
+memory is a ghost list rather than a dual-port RAM with modular indexing.  The
+reference \file{rtl/cdc\_fifo.sv} is a Cummings-style implementation with
+two-flop synchronizers; it is not co-simulated, because the harness drives a
+single clock.
+
 % =====================================================================
 \section{Evaluation}
 \label{sec:eval}
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the six modules: 204 declarations, of which 91 are
-theorems.  The counts are read from
+Table~\ref{tab:blocks} lists the seven modules: 254 declarations, of which 130
+are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 572 declarations---325 theorems over 27 modules---so this paper
-owns roughly one quarter of the corpus and six of the 27 modules; all 28 registry
+artifact has 622 declarations---364 theorems over 28 modules---so this paper
+owns roughly one third of the corpus and seven of the 28 modules; all 29 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The six protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The seven protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -778,22 +840,25 @@ Sync FIFO        & SyncFifo          & queue : List $\alpha$  & $N$, $\alpha$   
 RR arbiter       & RoundRobinArbiter & ptr, grant             & $N$                  & \lean{arbiter\_starvation\_free}   & 21 & 33 \\
 AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$             & \lean{axi\_slave\_write\_then\_read} & 22 & 60 \\
 TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
+CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
 \midrule
-\textbf{Total}   & 6 modules         &                        &                      &                                    & \textbf{91} & \textbf{204} \\
+\textbf{Total}   & 7 modules         &                        &                      &                                    & \textbf{130} & \textbf{254} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 91 theorems are in the two bus
-slaves and the arbiter.  Second, the declaration-to-theorem ratio is roughly 2.2
-to 1, because every record and helper gets a name.  Third, the handshake module
-is tiny (one theorem, three definitions) yet imported by all five blocks.
+Three observations follow.  First, 67 of the 130 theorems are in the two bus
+slaves and the arbiter, and the CDC FIFO alone contributes 39.  Second, the
+declaration-to-theorem ratio is roughly 2 to 1, because every record and helper
+gets a name.  Third, the handshake module is tiny (one theorem, three
+definitions) yet imported by all six blocks.
 
 \subsection{What was actually checked}
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers one task, TileLink-UL (Table~\ref{tab:audit}).  The vacuity
+The G4 audit covers two tasks, TileLink-UL and the CDC FIFO
+(Table~\ref{tab:audit}).  The vacuity
 witness instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
 back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
@@ -804,7 +869,7 @@ every theorem.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the TileLink-UL task.  A mutant is a semantically broken
+\caption{G4 audit for the TileLink-UL and CDC-FIFO tasks.  A mutant is a semantically broken
 implementation paired with the original claim; it is \emph{killed} when Lean
 rejects the file.  Wall times are single runs on the artifact host.}
 \label{tab:audit}
@@ -819,7 +884,12 @@ Vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.97\,s) \\
 \texttt{mutant\_get\_returns\_ack}     & killed (1.82\,s) \\
 \texttt{mutant\_partial\_write\_mask}  & killed (1.88\,s) \\
 \midrule
-Mutants killed & 3/3 (100\%) \\
+CDC vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (6.22\,s) \\
+\texttt{mutant\_gray\_step\_flips\_bit\_zero} & killed (6.36\,s) \\
+\texttt{mutant\_no\_depth\_guard}      & killed (6.26\,s) \\
+\texttt{mutant\_sample\_is\_old}       & killed (6.12\,s) \\
+\midrule
+Mutants killed & 6/6 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -829,7 +899,12 @@ The three mutants target what a TL-UL slave most often gets wrong.
 held, so the stability claim fails; \texttt{mutant\_get\_returns\_ack} answers
 reads with \texttt{AccessAck}; \texttt{mutant\_partial\_write\_mask} writes the
 full word on \texttt{PutPartialData}, refuted by \texttt{decide}.  A surviving
-mutant would indicate a specification too weak to distinguish the bug.
+mutant would indicate a specification too weak to distinguish the bug.  The CDC
+witness drives concrete interleavings (write, write, read, write) and checks
+that the emitted word is the first input, that a full writer stalls, and that a
+depth-zero FIFO stores nothing; the mutants claim that every Gray step flips
+bit~0, that the writer needs no depth guard, and that the synchronizer always
+delivers the old pointer.
 
 \subsection{RTL anchoring}
 
@@ -925,9 +1000,9 @@ are partial.
 
 \paragraph{No machine-checked RTL link}
 This is the largest gap.  Every theorem is about a Lean model.  The
-correspondence to the SystemVerilog is a manual table for two of the five blocks
-and only a reference RTL file for the rest.  A transcription error in the model would
-survive all 91 proofs.  The vacuity and mutation audits reduce the risk of a
+correspondence to the SystemVerilog is a manual table for two of the six datapath
+blocks and only a reference RTL file for the rest.  A transcription error in the
+model would survive all 130 proofs.  The vacuity and mutation audits reduce the risk of a
 vacuous or too-weak specification, but they do not compare the model to RTL;
 closing that gap needs a semantics for the RTL and a simulation relation, which
 we do not have.
@@ -966,8 +1041,8 @@ $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers one of the six modules (TileLink-UL) and three
-mutants.  The vacuity witness is a file of concrete instantiations, not a
+The adversarial audit covers two of the seven modules (TileLink-UL and the CDC
+FIFO) and six mutants.  The vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
 re-run the full build in the environment where this manuscript was prepared.
@@ -979,20 +1054,20 @@ new protocol theory, and there is no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of six parameterized protocol blocks---a
-valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a round-robin
-arbiter, an AXI4-Lite slave, and a TileLink-UL slave---with 91 theorems among
-204 declarations, all quantified over payload type or bit width and over every
+We have presented a Lean~4 library of seven parameterized protocol blocks---a
+valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
+Gray-pointer FIFO, a round-robin arbiter, an AXI4-Lite slave, and a
+TileLink-UL slave---with 130 theorems among 254 declarations, all quantified over payload type or bit width and over every
 cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 325 theorems over 27 modules, builds cleanly, is free of proof holes and
-custom axioms, and its TileLink-UL task passes a vacuity check and kills all
-three mutants.
+has 364 theorems over 28 modules, builds cleanly, is free of proof holes and
+custom axioms, and its TileLink-UL and CDC-FIFO tasks pass vacuity checks and
+kill all six mutants.
 
 The limitations point to the next steps: replace the manual RTL table with a
 machine-checked one-step co-simulation obligation, so that ``verified'' can mean
-``verified against the RTL''; extend the audit to all six modules with larger
+``verified against the RTL''; extend the audit to all seven modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 

@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents six Lean 4 modules that together own **91 theorems among 204
-declarations**:
+The paper presents seven Lean 4 modules that together own **130 theorems among
+254 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -15,6 +15,9 @@ declarations**:
   bounded occupancy, and output stability;
 - an arbitrary-depth synchronous FIFO with a queue-as-list state and an exact
   trace equality;
+- a two-clock FIFO with Gray-coded pointers: injective Gray code, one-bit
+  pointer steps, conservative metastable sampling, arbitrary-interleaving
+  occupancy bounds, and schedule-independent data integrity;
 - an `(N+1)`-way round-robin arbiter with one-hot grants, work conservation, and
   starvation freedom within `N+2` cycles;
 - a single-outstanding AXI4-Lite register-file slave with safety, stability,
@@ -24,13 +27,16 @@ declarations**:
   D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 572 declarations (325 theorems, 27 modules); this
-paper owns six modules. `verify.sh` exits 0 and the sources contain no `sorry`,
+cycle. The whole artifact has 622 declarations (364 theorems, 28 modules); this
+paper owns seven modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
 kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
-`mutant_get_returns_ack` (1.82 s), `mutant_partial_write_mask` (1.88 s).
+`mutant_get_returns_ack` (1.82 s), `mutant_partial_write_mask` (1.88 s).  The
+CDC-FIFO task compiles its witness (6.22 s) and kills
+`mutant_gray_step_flips_bit_zero` (6.36 s), `mutant_no_depth_guard` (6.26 s),
+and `mutant_sample_is_old` (6.12 s).
 
 ## Section-to-module table
 
@@ -43,10 +49,11 @@ kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
 | V (arbiter) | `Protocol/RoundRobinArbiter.lean` | 21 | 33 |
 | VI (AXI4-Lite) | `Protocol/Axi4Lite.lean` | 22 | 60 |
 | VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
-| **Total** | **6 modules** | **91** | **204** |
+| VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
+| **Total** | **7 modules** | **130** | **254** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
-`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`.  The correspondence is
+`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The correspondence is
 manual, not machine-checked.  `docs/rtl_correspondence.md` contains
 signal/state/transition tables for the skid buffer and the AXI4-Lite slave (and
 an unrelated adder); the other blocks have a reference RTL file but no
@@ -63,8 +70,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (91 theorems,
-6 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (130 theorems,
+7 modules) match the index.
 
 ## Build
 

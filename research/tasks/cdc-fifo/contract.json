@@ -1,0 +1,26 @@
+{
+  "task_id": "cdc-fifo",
+  "title": "Two-Clock FIFO with Gray-Coded Pointers: Arbitrary-Interleaving Safety and Data Integrity",
+  "novelty_status": "ENGINEERING",
+  "nl_spec": "A two-clock FIFO connects a writer domain and a reader domain whose clocks are unrelated. A schedule assigns every global step to exactly one domain, with no bound on consecutive ticks of either domain, so every relative speed and stutter is admitted. Each domain advances a binary pointer; the pointer crossing the domain boundary is its Gray code, which differs from the next code in exactly one bit, so a sample taken while that bit changes is either the old or the new code and decodes to the old or new pointer (never ahead of the true pointer). For every schedule, the FIFO occupancy never exceeds the depth, no pop occurs on an empty FIFO, the emitted values are a prefix of the accepted writes, and the k-th emitted value is the k-th input, independent of the interleaving.",
+  "formal": {
+    "module": "SilicaMine.Protocol.CdcFifo",
+    "theorem": "kth_pop",
+    "statement": "theorem kth_pop (depth : Nat) (sched : Nat -> Clock) (inp : Nat -> alpha) (t k : Nat) (hk : k < (cdcRun depth sched inp t).pops.length) : (cdcRun depth sched inp t).pops[k] = inp k"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Protocol/CdcFifo.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 60
+  }
+}
