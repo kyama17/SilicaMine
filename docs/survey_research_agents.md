@@ -1,0 +1,964 @@
+# SilicaMine 研究サーベイ
+## 自律研究エージェント／形式定理証明・ハードウェア検証エージェント（2024–2026）
+
+- 調査日: **2026-11-28**
+- 対象: SilicaMine（Lean 4 による幅非依存 `∀ W`・非有界サイクル `∀ t` の形式ハードウェア検証）
+- 目的: 既存の AI Research Agent と Formal Theorem-Proving / Hardware-Verification Agent の**具体的機構**を抽出し、SilicaMine の Geologist / Foreman / Miner ワークフローを v2 に更新する
+- 検証済み件数: **30 件（論文 17 件 + GitHub リポジトリ 13 件）**
+- 表記: `[G#]` は一般自律研究エージェント、`[F#]` は形式定理証明・HW 検証エージェント、`[R#]` はリポジトリ。本文中のリンクはすべて 2026-11-28 にライブ照合済み。
+
+> **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
+
+---
+
+## 0. エグゼクティブサマリ
+
+1. **自律研究エージェントの共通骨格は「生成 → 実験 → 評価 → 反省 → 再生成」である。** 差は「候補をどう探索するか」（逐次 / 木探索 / 進化 / トーナメント）と「誰が批評するか」（自動レビュアー / 複数 ReviewingAgents / Elo ランキング / evaluator）にある。SilicaMine の現行ループはこの骨格のうち「生成」と「証明」だけを持ち、**探索・批評・記憶・計測**が欠けている。
+2. **AI Scientist-v2 [G2] の progressive agentic tree search + experiment manager は、そのまま Lean の補題木探索に移植できる。** 「実験マネージャ」は SilicaMine では「Foreman + 予算管理 + 補題 DAG のスケジューラ」に相当する。
+3. **Co-Scientist [G3] の generate–debate–evolve と Elo トーナメントは、候補補題・候補定義・候補仕様のランキングに使える。** 特に「自己批判（reflection）→ トーナメント → 進化」の順序は、Miner の単発プロンプトより安定する。
+4. **AlphaEvolve [G7] / FunSearch [G8] の「LLM + 自動評価器 + プログラムデータベース」は、証明探索と相性がよい。** 評価器が機械的に強い（Lean が通る/通らない、残ゴール数、axiom purity）ため、進化ループの報酬を捏造しにくい。
+5. **形式証明エージェントの現在地は「サブゴール分解 + コンパイラフィードバック + 補題ライブラリ」である。** DeepSeek-Prover-V2 [F2] は再帰的サブゴール分解、Goedel-Prover-V2 [F3] は Lean コンパイラによる自己修正、Kimina-Prover [F4] は formal reasoning pattern、CircuitProver [F7] / Rtl2lean [F8] は証明ライブラリと補題再利用を前面に出す。
+6. **SilicaMine に最も近い先行研究は CircuitProver [F7] と Rtl2lean [F8] である。** 両者は「パラメトリック HW → Lean」「Lean フィードバックによる反復証明」「カーネル検証済み補題の再利用」を実装している。SilicaMine が差別化できるのは、`∀ W` / `∀ t` の普遍量化、定量誤差仕様、近似演算、そして**仕様忠実性の監査**である。
+7. **claimcheck [F9] は SilicaMine の最大の盲点を突いている。** Lean が通っても「要求より弱い仕様」なら意味がない。現行 `verify.sh` は `sorry` / `admit` / 独自 axiom を見るが、**vacuous（空虚）な定理・仕様の弱化・バグ RTL に対する無反応**は検出できない。
+8. **現行 SilicaMine ワークフローの弱点は 6 つに整理できる。** (W1) vacuity / faithfulness / mutation の自動監査がない、(W2) blueprint / skeleton-first の契約がない、(W3) 失敗・戦術・補題の永続記憶がない、(W4) 形式的新規性・先行研究ゲートがない、(W5) 証明試行・コスト・補題再利用の定量ログがない、(W6) 独立 critic / ポートフォリオ探索 / 予算付きエスカレーションがない。
+9. **v2 プロトコルの最小差分は「契約 → 骨格 → 探索 → 敵対監査 → 統合 → 記憶」の 6 フェーズ + 6 ゲートである。** すぐ導入できる artifact は `contract.yaml`、`blueprint.md`、`sketches/Skeleton.lean`、`logs/proof_log.jsonl`、`audit/vacuity.lean`、`audit/mutants/`、`memory/lemma_index.json`、`novelty_report.json` の 8 つ。
+10. **最初の 2 週間でやるべきは、証明を増やすことではなく「証明の主張を監査可能にすること」である。** 既存の `rca_toNat`、`skid_data_integrity`、`approxMul_error_bound`、`fp8_e4m3_round_error_bound`、`mx_block_dot_error_bound` の 5 つに契約と監査を付けるだけで、SilicaMineBench の原型になる。
+
+---
+
+## 1. 一般自律研究エージェント（General Autonomous Research Agents）
+
+### 1.1 機構の比較表
+
+| ID | システム | 会場・年 | 仮説生成 | 探索・ランキング | 批判・レビュー | 記憶・反省 | SilicaMine への借用 |
+|---|---|---|---|---|---|---|---|
+| G1 | The AI Scientist | arXiv 2024 | 文献と新規性チェックからアイデア生成 | 逐次（v1） | 自動レビュアー（near-human） | 実験→論文→レビューの反復 | 評価器とレビュアーの分離 |
+| G2 | The AI Scientist-v2 | arXiv 2025 | 仮説→実験→分析→執筆 | **progressive agentic tree search** + experiment manager | 自動レビュー + **VLM フィードバック** | 実験ツリーと失敗枝 | 補題木探索 + 実験管理 |
+| G3 | Co-Scientist | Nature 2026 | Generation agent | **Elo トーナメント** + self-play debate | Reflection / Meta-review agents | Evolution agent、非同期実行 | 候補補題のトーナメント |
+| G4 | Agent Laboratory | Findings of EMNLP 2025 | 人間が研究アイデアを提供 | 3 段階パイプライン | 人間フィードバック | 文献レビュー→実験→執筆 | ステージゲートと人間介入 |
+| G5 | ResearchAgent | NAACL 2025 | core paper から新規問題を生成 | academic graph + knowledge store | 複数 LLM ReviewingAgents | 反復リビジョン | 検索拡張 + レビューア集合 |
+| G6 | PaperBench | arXiv 2025 | （ベンチマーク） | 20 論文の複製タスク | **rubric + LLM judge** | 階層的サブタスク | 受け入れ基準の rubric 化 |
+| G7 | AlphaEvolve | arXiv 2025 | プログラム差分の生成 | **進化ループ + program database** | 複数 evaluator | prompt sampler、過去プログラム | 評価器付き進化探索 |
+| G8 | FunSearch | Nature 2024 | プログラム生成 | **進化ループ + program database** | systematic evaluator | 過去プログラムの再利用 | 評価器付き進化探索 |
+
+### 1.2 各システムの具体的機構
+
+#### [G1] The AI Scientist（arXiv 2024）
+
+- **機構.** アイデア生成、コード実行、実験、結果の可視化、論文執筆、自動レビューまでを一気通貫で行う。3 つの ML 分野で、1 論文あたり 15 ドル未満で生成したと報告している。自動レビュアーは人間に近い性能で論文スコアを付けると主張する。
+- **示唆.** SilicaMine では「Miner が証明を書く」だけでなく、**Geologist が書いた仕様を独立レビュアーが採点する**構造が必要。証明の成否だけでなく「仕様が要求を満たすか」を別モデルに判定させる。
+
+#### [G2] The AI Scientist-v2（arXiv 2025）
+
+- **機構.** v1 の人間製コードテンプレート依存を排除し、**progressive agentic tree search** を導入。専任の **experiment manager agent** が探索を管理する。VLM フィードバックループで図表の内容と見た目を反復改善する。3 本の完全自律原稿を ICLR workshop に投稿し、1 本が平均採択閾値を超えたと報告する。
+- **示唆.** Lean の証明探索に置き換えると、(a) 補題をノード、(b) 証明試行を枝、(c) Foreman を experiment manager、(d) Lean のエラーを VLM ではなくテキストフィードバック、として同じ構造が使える。**「どの枝を伸ばすか」を Miner に任せず、Foreman が管理する**のが要点。
+
+#### [G3] Co-Scientist（Nature 2026）
+
+- **機構.** **generate, debate, evolve** を中核に、Generation / Reflection / Ranking / Proximity / Evolution / Meta-review の各エージェントを非同期タスク実行で動かす。仮説は **Elo レーティング付きのトーナメント**で比較・ランキングされ、**self-play の科学討論**で新規仮説を生成する。test-time compute のスケーリングで仮説品質が向上する。生物医学の 3 領域で実験的検証まで行う。
+- **示唆.** SilicaMine では「候補補題」「候補定義（例: `mxScale` の floor/round 解釈）」「候補仕様（誤差界の形）」をトーナメントで比較できる。Elo の代わりに「Lean が通る」「残ゴール数」「axiom purity」「証明長」をスコアにすればよい。**自己批判を生成の前段に置く**のが重要。
+
+#### [G4] Agent Laboratory（Findings of EMNLP 2025）
+
+- **機構.** 人間が与えた研究アイデアを入力に、**literature review → experimentation → report writing** の 3 段階を実行し、コードリポジトリと研究レポートを出力する。各段階で人間のフィードバックを受け付ける。o1-preview が最も良い結果を出し、人間の介入が品質を改善し、コストを 84% 削減したと報告する。
+- **示唆.** SilicaMine の Phase 0–5 を「文献・新規性」「契約・設計」「実験・証明」「執筆・統合」のステージゲートにし、**各ゲートで人間または Auditor が承認**する運用が有効。
+
+#### [G5] ResearchAgent（NAACL 2025）
+
+- **機構.** 起点論文から、academic graph 上の関連文献と、複数論文から mining した概念の knowledge store を使って、新しい問題・手法・実験を生成する。複数の **LLM ReviewingAgents** がレビューとフィードバックを返し、反復的にリビジョンする。レビュー基準は人間の判断から引き出した選好に合わせる。
+- **示唆.** SilicaMine の `mine_map.py check` はローカル registry と `.lake/packages` の**名前**しか見ない。ResearchAgent のように、**外部文献と概念ストアを横断する検索**を novelty gate に組み込む必要がある。
+
+#### [G6] PaperBench（arXiv 2025）
+
+- **機構.** 20 本の ICML 2024 Spotlight / Oral 論文の複製をエージェントに課すベンチマーク。各論文を**階層的に分解した 8,316 個の採点可能タスク**と、著者協力で作った rubric を持つ。LLM judge で自動採点し、judge 自体のベンチマークも作る。最高性能の Claude 3.5 Sonnet + open-source scaffolding でも平均複製スコアは 21.0% で、ML PhD の人間ベースラインを超えない。
+- **示唆.** SilicaMineBench も「定理を 1 個通す」ではなく、**仕様読解・定義・補題分割・証明・監査・RTL 対応**の階層 rubric で採点すべき。LLM judge だけに依存せず、Lean の機械的判定と併用する。
+
+#### [G7] AlphaEvolve（arXiv 2025）
+
+- **機構.** LLM 群を編成し、コードを直接変更しながらアルゴリズムを改善する**進化的 coding agent**。Prompt sampler が Program database から過去プログラムを選び、LLM が差分を生成し、Evaluator がスコアを付け、有望なプログラムをデータベースに戻す。4×4 複素行列積を 48 回のスカラー乗算で行う手続きを発見し、データセンターのスケジューリング改善やハードウェア回路の機能的等価簡約にも適用した。
+- **示唆.** Lean の証明探索では「プログラム」を「タクティク列・補題候補・定義候補」に置き換えられる。**評価器は Lean カーネル**であり、報酬の捏造が難しい。SilicaMine の Miner を単発生成ではなく、**候補プール付きの進化ループ**にするとよい。
+
+#### [G8] FunSearch（Nature 2024）
+
+- **機構.** 事前学習済み LLM と**系統的 evaluator** を組み合わせた進化的手続き。解そのものではなく「問題を解くプログラム」を探索する。cap set 問題で既知の最良構築を超え、online bin packing で新しいヒューリスティクスを発見した。発見されたプログラムは生の解より解釈しやすい。
+- **示唆.** SilicaMine でも「証明そのもの」より「証明を生成するタクティク・補題・補助定義」を探索する方が再利用性が高い。**補題をプログラムとしてデータベースに蓄積**し、次タスクの prompt に挿入する。
+
+### 1.3 横断的な教訓
+
+1. **評価器の分離.** 生成役と評価役を分ける（G1, G3, G6, G7, G8）。SilicaMine では Geologist / Foreman / Miner に対して Auditor を独立させる。
+2. **探索の明示.** 逐次生成ではなく、木探索（G2）、トーナメント（G3）、進化（G7, G8）のいずれかを導入する。
+3. **記憶の永続化.** 実験ツリー（G2）、program database（G7, G8）、knowledge store（G5）のように、過去の試行を次の試行に使う。
+4. ** rubric による受け入れ.** 「通った/落ちた」だけでなく、仕様読解・定義・補題・証明・監査の階層 rubric を持つ（G6）。
+5. **人間または独立監査者のゲート.** Agent Laboratory [G4] のステージゲートは、SilicaMine の「Miner が勝手に仕様を変える」事故を防ぐ。
+
+---
+
+## 2. 形式定理証明・ハードウェア検証エージェント
+
+### 2.1 機構の比較表
+
+| ID | システム | 会場・年 | 中核機構 | 報告されている指標 | SilicaMine への借用 |
+|---|---|---|---|---|---|
+| F1 | DeepSeek-Prover-V1.5 | ICLR 2025 | RLPAF + **RMaxTS**（intrinsic reward MCTS） | miniF2F 63.5%、ProofNet 25.3% | 証明探索の多様性確保 |
+| F2 | DeepSeek-Prover-V2 | arXiv 2025 | **再帰的サブゴール分解** + cold start + RL | MiniF2F 88.9%、PutnamBench 49/658 | 補題 DAG の自動生成 |
+| F3 | Goedel-Prover-V2 | arXiv 2025 | scaffolded data synthesis + **verifier-guided self-correction** + model averaging | 8B 84.6% pass@32、32B 90.4%（self-correction） | Lean エラーによる自己修正 |
+| F4 | Kimina-Prover | arXiv 2025 | **formal reasoning pattern** + RL | miniF2F 80.7% pass@8192 | 推論トレースの形式化 |
+| F5 | LeanDojo-v2 | NeurIPS 2026 Math-AI Workshop | データ抽出・fine-tuning・proof search・autocomplete の統合 | Lean4Code IDE | 証明ログと検索の基盤 |
+| F6 | mini-Lean-agent | NeurIPS 2026 Workshop | **bash だけ**をツールにする最小エージェント + trusted evaluator | Putnam 2025 で 12/12（Astra、平均 $1.28/問） | 最小ハーネスのベースライン |
+| F7 | CircuitProver | arXiv 2026 | パラメトリック HW → Lean + **proof-accumulation** + 再利用ライブラリ | 63 タスク全証明、vanilla 92.1%、証明長 -16.3%、検証時間 -23.2% | 証明ライブラリと反復ループ |
+| F8 | Rtl2lean | arXiv 2026 | RTL → Lean + **4 層定理フレームワーク** + kernel 検証済み補題プール | 6 設計、403 定理、補題再利用率 80.2% | 階層定理生成と補題再利用 |
+| F9 | claimcheck | arXiv 2026 | **逆翻訳 + judge** による仕様忠実性監査 | 3,234 行、4 言語、macro recall +8.2〜9.8 | 仕様の vacuity / faithfulness 監査 |
+
+### 2.2 各システムの具体的機構
+
+#### [F1] DeepSeek-Prover-V1.5（ICLR 2025）
+
+- **機構.** DeepSeekMath-Base を起点に、形式定理証明データで SFT し、**proof assistant feedback からの強化学習（RLPAF）** を行う。単発の whole-proof 生成に加えて、**RMaxTS** を提案する。これは intrinsic reward で探索を促す Monte-Carlo tree search の変種で、多様な証明パスを生成する。
+- **示唆.** SilicaMine の Miner が同じタクティク列に固執する問題に対して、**複数の証明パスを意図的に探索**する仕組みが必要。RMaxTS の完全実装は不要だが、「未訪問の補題・タクティクにボーナスを与える」程度の探索多様性はすぐ導入できる。
+
+#### [F2] DeepSeek-Prover-V2（arXiv 2025）
+
+- **機構.** DeepSeek-V3 を使って複雑な問題を**再帰的にサブゴールへ分解**し、解決済みサブゴールの証明を chain-of-thought に合成して cold start データを作る。その後 RL で統合モデルを訓練する。671B モデルで MiniF2F 88.9%、PutnamBench 49/658 を解く。325 問の ProverBench も導入。
+- **示唆.** SilicaMine の Foreman は、定理を**補題 DAG に分解する工程を明示的な artifact** として持つべき。Miner に丸投げするのではなく、サブゴールごとに契約（前提・結論・依存補題）を切る。
+
+#### [F3] Goedel-Prover-V2（arXiv 2025）
+
+- **機構.** expert iteration / RL パイプラインに、(1) **scaffolded data synthesis**（難易度を段階的に上げる合成タスク）、(2) **verifier-guided self-correction**（Lean コンパイラのフィードバックで証明を反復修正）、(3) **model averaging**（チェックポイント統合で出力多様性の低下を緩和）を組み込む。8B が MiniF2F 84.6% pass@32、32B が self-correction モードで 90.4%。
+- **示唆.** SilicaMine の Miner には「失敗したら Lean のエラーを読んで修正する」ループが事実上あるが、**修正履歴を構造化して保存していない**。エラー分類（unknown identifier / unsolved goals / type mismatch / timeout）と修正パターンをログ化すれば、自己修正の再現性が上がる。
+
+#### [F4] Kimina-Prover（arXiv 2025）
+
+- **機構.** Qwen2.5-72B から大規模 RL で訓練し、**formal reasoning pattern** と呼ぶ構造化された推論パターンで Lean の証明ステップを反復生成・改善する。miniF2F で 80.7% pass@8192。1.5B / 7B の distilled 版も公開。
+- **示唆.** 「証明を書く前に、自然言語で証明戦略を列挙し、それを Lean のステップに落とす」という reasoning pattern は、SilicaMine の Geologist → Foreman の分業と相性がよい。**自然言語の証明スケッチを artifact として残す**と、失敗時の再利用が効く。
+
+#### [F5] LeanDojo-v2（NeurIPS 2026 Math-AI Workshop）
+
+- **機構.** repository のデータ抽出、LLM の fine-tuning、proof search、AI autocompletion、LLM-assisted theorem proving を 1 つのライブラリに統合する。数学者向けの軽量 IDE **Lean4Code** も提供する。
+- **示唆.** SilicaMine が独自に全部作る必要はない。**LeanDojo-v2 のデータ抽出・検索・補完を背面に置き、SilicaMine は「契約・監査・HW 固有の補題」に集中**するのが現実的。
+
+#### [F6] mini-Lean-agent（NeurIPS 2026 Workshop）
+
+- **機構.** モデルに見せるツールを **bash だけ**にした最小エージェント。モデルは bash でリポジトリを調査・編集し、Lean を呼び、中間作業を管理する。最終成果物は別の trusted evaluator が検証する。Putnam 2025 で、Gemini 3.8 Flash は $2/問の予算で 7/12、Astra は平均 $1.28/問で 12/12 を解いた。
+- **示唆.** 特別な Lean 専用ツールを作り込まなくても、**bash + Lean + 信頼できる評価器**で強いベースラインになる。SilicaMine の Miner も、独自 API を増やすより「ファイル編集 + `lake env lean` + `#check`」に寄せる方が保守しやすい。
+
+#### [F7] CircuitProver（arXiv 2026）
+
+- **機構.** パラメトリックなハードウェア設計と自然言語仕様を Lean 4 の実行可能モデルに自動変換し、Lean のフィードバックを受けながら**反復的に機械検証済み証明**を構築する。証明トレースと検証済み定理を**再利用可能なライブラリ**に蒸留し、証明戦略を将来のエージェント推論に、検証済み補題を関連タスクの証明再利用に使う。63 タスクのベンチマークを導入し、全タスクを証明。vanilla agent は 92.1% で、平均 2 倍の証明ラウンドを要した。アブレーションでは、蓄積された証明知識が証明長を 16.3%、検証時間を 23.2% 削減した。
+- **示唆.** SilicaMine の直接の競合。CircuitProver との差分は、SilicaMine が `∀ W` / `∀ t` の**普遍量化**と**定量誤差仕様**を持つこと。ただし「proof-accumulation」「再利用ライブラリ」「ベンチマーク」は SilicaMine に欠けている。**v2 の中核はこの 3 つを模倣すること**。
+
+#### [F8] Rtl2lean（arXiv 2026）
+
+- **機構.** SystemVerilog の RTL を、純粋な状態遷移関数として実行可能な Lean 4 モデルに変換する。**4 層の定理フレームワーク**（組み合わせ意味論、順序更新、単一サイクル挙動、到達可能性・不変条件）を構築する。高レベル性質が既存の定理ベースで解けない場合、LLM の証明ループが現在の証明コンテキストから中間補題を提案し、**Lean カーネルが受け入れた補題だけ**を再利用プールに追加する。6 設計で 403 定理を生成し、358 の基礎補題のうち 287 が自動再利用可能（再利用率 80.2%）。
+- **示唆.** SilicaMine の `∀ t` の証明を、Rtl2lean の 4 層に写像できる。特に「単一サイクル挙動」と「到達可能性・不変条件」を分離すると、SkidBuffer / FIFO / AXI4-Lite の証明が再利用しやすくなる。**カーネルが受け入れた補題だけをプールに入れる**という原則は、LLM の幻覚補題を防ぐのに必須。
+
+#### [F9] claimcheck（arXiv 2026）
+
+- **機構.** 自然言語要求と形式 artifact の意味のずれを測る。Dafny contracts、Lean 4、Isabelle、Rocq の 4 言語にまたがる 3,234 行のベンチマークを構築。各行は自然言語要求・形式 artifact・実行/証明/既存ベンチマークで確立したラベルを持つ。**形式 artifact を、要求を見ていないモデルに英語へ逆翻訳させ、別の judge モデルが要求と一致するか判定する**。4 言語すべてで、要求と artifact を同時に見る単一呼び出しより macro recall が 8.2〜9.8 ポイント高い。
+- **示唆.** SilicaMine の `verify.sh` は「証明が通った」ことしか見ない。claimcheck の逆翻訳 + judge を**仕様忠実性ゲート**として追加すれば、「要求より弱い定理」を検出できる。特に定量誤差仕様（`≤ ε` の `ε` が緩すぎる、`∀ W` が `W ≥ 1` に弱められている）に有効。
+
+### 2.3 形式証明エージェントの共通スタック
+
+現時点の強い形式証明エージェントは、次の 6 層に分解できる。
+
+1. **モデル**: 汎用 LLM または Lean 特化モデル（F1–F4）。
+2. **サブゴール分解**: 定理を補題 DAG に分ける（F2, F7, F8）。
+3. **コンパイラフィードバック**: Lean のエラーで反復修正する（F3, F6）。
+4. **探索**: MCTS / best-of-N / 進化 / トーナメント（F1, G3, G7）。
+5. **記憶**: 検証済み補題プール、失敗パターン、タクティク集（F7, F8）。
+6. **評価**: Lean カーネル + axiom audit + 仕様忠実性（F9, G6）。
+
+SilicaMine は 1・3 の一部を持っているが、2・4・5・6 が弱い。v2 はこの 4 層を埋める作業である。
+
+---
+
+## 3. SilicaMine 現行ワークフローの批判的診断
+
+### 3.1 現状の正確な把握
+
+| 構成要素 | 実体 | 現状の役割 |
+|---|---|---|
+| `README.md` | プロジェクト概要 | 証明資産と検証ゲートの説明 |
+| `scripts/verify.sh` | 4 段階の純度ゲート | `lake build`、`sorry`/`admit` 不在、独自 axiom 不在、`#print axioms` |
+| `scripts/check_axioms.lean` | ハードコードされた定理リスト | 主要定理の axiom 監査（62 個の `#print axioms`） |
+| `scripts/mine_map.py` | 鉱山マップ & 既採掘チェッカー | registry のキーワード照合、`.lake/packages` の**名前**検索、worktree / `hc` ワーカー表示 |
+| `mine_registry.json` | 20 targets の registry | `expected_theorems`、keywords、vein、status |
+| Geologist / Foreman / Miner | 運用上の役割 | 仕様読解 → Lean 定理文 → タクティク探索 |
+
+`verify.sh` の実装は次の 4 点である（2026-11-28 時点）。
+
+```bash
+# [1/4] lake build
+# [2/4] grep -rnE '\b(sorry|admit)\b' SilicaMine/ SilicaMine.lean
+# [3/4] grep -rnE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom\b' SilicaMine/ SilicaMine.lean
+# [4/4] lake env lean scripts/check_axioms.lean
+#        sorryAx と error: を検査
+```
+
+これは**証明の純度（purity）**を見るゲートとしては良い。しかし**研究品質（research quality）**を見るゲートではない。
+
+### 3.2 6 つの具体的弱点
+
+#### W1. vacuity / faithfulness / mutation の自動監査がない（P0）
+
+**症状.** `theorem foo : True := trivial`、`theorem foo (h : 1 = 2) : P := by omega`、`theorem foo (x : Fin 0) : P x := by omega` のような**空虚な定理**でも、`verify.sh` は通る。`#print axioms` は「axiom を使っていない」ことしか示さず、定理が意味のある内容を持っているかは示さない。
+
+**現状の証拠.**
+
+- `scripts/verify.sh` は `sorry` / `admit` / 独自 `axiom` / `sorryAx` のみを検査する。
+- `scripts/check_axioms.lean` は定理名のリストに対して `#print axioms` を呼ぶだけで、`#check` による型表示や、仮定の satisfiability 検査を行わない。
+- 仕様の忠実性（自然言語要求と Lean 定理文の一致）を測る artifact が存在しない。
+- RTL や Lean モデルを意図的に壊した mutant に対して、定理が反例を持つかを検査していない。
+
+**失敗モード.** 証明が通ったので「検証完了」と主張するが、実際には「要求より弱い性質」を証明している。特に誤差仕様では、`ε` を大きくすれば定理は簡単に通り、`∀ W` を `W ≥ 1` に弱めても通る。Lean はこれを止めない。
+
+**先例.** claimcheck [F9] は逆翻訳 + judge で仕様忠実性を測る。PaperBench [G6] は rubric で階層的に採点する。CircuitProver [F7] はベンチマークで「証明成功」以外の指標を持つ。
+
+**v2 の処方.** Phase 4 の Auditor が (a) 仮定の witness を示す `audit/vacuity.lean`、(b) 最低 3 個の mutant を kill する `audit/mutants/`、(c) 逆翻訳 + judge の `audit/faithfulness.json` を提出する。G4 で落とす。
+
+#### W2. blueprint / skeleton-first の契約がない（P0）
+
+**症状.** Geologist が自然言語仕様を書き、Foreman が Lean の定理文を書き、Miner が証明を埋める。しかし**「どの定義を凍結するか」「どの補題に分割するか」「何を合格とするか」が機械可読な契約になっていない**。Miner が証明しやすいように定理文や定義を書き換えても、それを検出する仕組みがない。
+
+**現状の証拠.**
+
+- `mine_registry.json` の `expected_theorems` は**名前のリスト**であり、定理文・仮定・結論・定義のハッシュを持たない。
+- `research/tasks/<id>/contract.yaml` のような契約ファイルが存在しない。
+- `Skeleton.lean`（型だけ先に固定し、証明は後で埋めるファイル）の慣習がない。
+- Geologist / Foreman / Miner の間の受け渡しが、会話とコミットに依存している。
+
+**失敗モード.** 定義の意味が途中で変わる（例: `mxScale` の floor を round に変える、`skid` の queue 順序を変える）。定理文が要求より弱くなる。Miner が「通る定理」に合わせて仕様を曲げる。後から差分を追えない。
+
+**先例.** AI Scientist-v2 [G2] の experiment manager は探索の状態を管理する。Agent Laboratory [G4] はステージゲートで人間の承認を挟む。Rtl2lean [F8] は 4 層の定理フレームワークを明示する。
+
+**v2 の処方.** Phase 1 で `contract.yaml` と `blueprint.md` を作り、定義の SHA-256 を固定する。Phase 2 で `sketches/Skeleton.lean` に定理文だけを書き、`#check` で型を確認する。G1 / G2 で承認されるまで Miner を起動しない。
+
+#### W3. 失敗・戦術・補題の永続記憶がない（P1）
+
+**症状.** Miner の各実行はほぼコールドスタートである。失敗したタクティク、Lean のエラー、成功した補題の依存関係が、次の実行に引き継がれない。同じ補題を何度も作り直す。`check_axioms.lean` は手で追記するハードコードリストであり、新しい定理の依存関係を自動で把握しない。
+
+**現状の証拠.**
+
+- `research/memory/` に相当するディレクトリがない。
+- `proof_log.jsonl` のような試行ログがない。
+- `lemma_index.json` のような補題検索インデックスがない。
+- `mine_map.py` はファイルをパースして定理名を出すが、**定理文・依存関係・失敗履歴**は保存しない。
+
+**失敗モード.** 同じタスクで同じ失敗を繰り返す。補題の再利用率が測れない。Miner のトークンと時間が浪費される。SilicaMine の「証明資産」が、実際には再利用可能な形で蓄積されない。
+
+**先例.** CircuitProver [F7] は proof-accumulation で証明長を 16.3%、検証時間を 23.2% 削減した。Rtl2lean [F8] はカーネル検証済み補題プールで 80.2% の再利用率を達成した。LeanDojo-v2 [F5] は検索と補完を統合する。DeepSeek-Prover-V2 [F2] はサブゴール分解を明示する。
+
+**v2 の処方.** `logs/proof_log.jsonl`（試行）、`logs/failures.jsonl`（失敗シグネチャ）、`memory/tactics.jsonl`（成功パターン）、`memory/lemma_index.json`（補題の型・依存・ハッシュ）を導入する。Miner の prompt に「類似タスクの成功補題 top-k」と「同じエラーの過去修正」を挿入する。
+
+#### W4. 形式的新規性・先行研究ゲートがない（P2）
+
+**症状.** `mine_map.py check` は registry のキーワードと、ローカルの `.lake/packages` にある定理**名**の部分一致・トークン一致で判定する。定理文の意味比較はしない。arXiv / OpenAlex / Crossref / GitHub を検索しない。したがって「既に Mathlib にある」「別の名前で既に論文がある」「SilicaMine 内の別モジュールと同値」を見逃す。
+
+**現状の証拠.**
+
+- `scripts/mine_map.py` の `scan_external_packages` は `.lake/packages` の `.lean` ファイルを走査し、`DECL_RE` で theorem / lemma 名を抽出して、クエリ文字列との部分一致・トークン包含で hit とする（名前ベース）。
+- `cmd_check` の verdict は `ALREADY_MINED` / `IN_PROGRESS` / `SIMILAR_EXISTS` / `CLEAR_TO_MINE` を registry の status と名前一致から決める。
+- `mine_registry.json` の `claims` は空であり、新規性の主張を記録する運用になっていない。
+- 既存の `docs/survey_llm_fv_and_approx.md` 自身が、現状の多くの定理を「既知の定理・解析の再形式化」と判定している。
+
+**失敗モード.** 「新しい鉱脈」と称して既知の結果を再証明する。論文の novelty claim が先行研究と衝突する。査読で「これは既知」と落とされる。
+
+**先例.** Co-Scientist [G3] は仮説生成に新規性を要求する。ResearchAgent [G5] は academic graph と knowledge store を検索する。AI Scientist [G1] はアイデア生成に新規性チェックを含む。claimcheck [F9] は仕様の意味的一致を測る（新規性ではないが、意味比較の技術として参考になる）。
+
+**v2 の処方.** Phase 0 で `scripts/novelty_gate.py` を実行し、`research/novelty/<task_id>.json` に「最近接先行研究」「差分」「検証した検索クエリ」「判定（NEW / REFORMALIZATION / DUPLICATE）」を記録する。G0 で「REFORMALIZATION」なら、論文の主張を「新規定理」ではなく「ベンチマーク・artifact・自動化」に切り替える。
+
+#### W5. 証明試行・コスト・補題再利用の定量ログがない（P1）
+
+**症状.** `mine_map.py status` は worktree と `hc` ワーカーの状態を表示するが、**証明試行の回数、成功率、1 定理あたりの時間・トークン・コスト、補題再利用率、axiom プロファイル、mutation score** を記録しない。したがって「前回より良くなったか」を測れない。
+
+**現状の証拠.**
+
+- `mine_registry.json` は target の status と expected theorems を持つが、試行メトリクスを持たない。
+- `scripts/verify.sh` は合否のみを返し、時間・コスト・証明長を出力しない。
+- `scripts/check_axioms.lean` は axiom の有無を表示するが、定理ごとの依存プロファイルを集計しない。
+- レポート（`docs/`）に実験ログを貼る慣習がない。
+
+**失敗モード.** 「Miner を増やしたら速くなった気がする」という主観運用になる。どのモデル・どのプロンプト・どの補題分割が効いたかを切り分けられない。ベンチマーク論文の artifact にならない。
+
+**先例.** PaperBench [G6] は 8,316 個の採点可能タスクと rubric を持つ。AlphaEvolve [G7] は evaluator のスコアを進化の信号にする。CircuitProver [F7] は証明長・検証時間のアブレーションを報告する。DeepSeek-Prover [F1, F2] / Goedel-Prover-V2 [F3] / Kimina-Prover [F4] は pass@k を報告する。
+
+**v2 の処方.** `logs/proof_log.jsonl` に 1 試行 1 行を追記し、`metrics.csv` に集計を出す。最低限の列は `task_id, commit, agent, model, round, status, error_class, wall_s, prompt_tokens, completion_tokens, cost_usd, lemmas_used, proof_length, axioms, mutation_killed, mutation_total, faithfulness_score`。
+
+#### W6. 独立 critic / ポートフォリオ探索 / 予算付きエスカレーションがない（P2）
+
+**症状.** Miner は基本的に単一パスで、失敗したら同じモデルに再プロンプトする。独立した Auditor がいない。複数の証明戦略（直接 `simp` / 帰納法 / 補題分割 / `omega` / `native_decide`）を並列に試すポートフォリオがない。予算（時間・コスト・ラウンド）を超えたときのエスカレーション規則がない。
+
+**現状の証拠.**
+
+- Geologist / Foreman / Miner の 3 役はあるが、**Miner の成果を独立に検証する Auditor 役**がない。
+- `hc` で複数ワーカーを走らせる運用はあるが、役割・戦略・予算をラベルで管理する規約がない。
+- `mine_map.py` はワーカーの status を表示するが、**戦略の多様性やスコアのランキング**は扱わない。
+
+**失敗モード.** 1 つの戦略で詰まると、そのまま時間切れになる。Miner が「通ったが弱い定理」を出し、それを誰も止められない。コストが青天井になる。
+
+**先例.** Co-Scientist [G3] は Elo トーナメントと self-play debate で候補をランキングする。AI Scientist [G1] は自動レビュアーを独立させる。Goedel-Prover-V2 [F3] は verifier-guided self-correction を行う。CircuitProver [F7] は反復ラウンドを管理する。
+
+**v2 の処方.** Auditor を独立ロールとして追加する。Miner は 3 戦略を並列に試し、Foreman が「残ゴール数 + エラー数 + 証明長 + axiom プロファイル」でランキングする。予算超過時は Foreman が補題を分割し、Geologist が仕様を再交渉する。
+
+### 3.3 優先度マトリクス
+
+| 優先度 | 弱点 | 理由 | 最初の 1 週間でやること |
+|---|---|---|---|
+| **P0** | W1（vacuity / faithfulness / mutation） | 主張の正しさに直結。誤った novelty claim の最大原因 | `audit/vacuity.lean` と mutant 1 個を 3 タスクに追加 |
+| **P0** | W2（契約 / skeleton-first） | 仕様ドリフトと手戻りの最大原因 | `contract.yaml` + `blueprint.md` を 3 タスクに追加 |
+| **P1** | W3（記憶） | 生産性と再現性に直結 | `proof_log.jsonl` + `lemma_index.json` の最小版 |
+| **P1** | W5（テレメトリ） | ベンチマーク artifact の前提 | `metrics.csv` とレポートテンプレート |
+| **P2** | W4（新規性ゲート） | 論文投稿時に致命的だが、日常運用では後回し可 | `novelty_report.json` の手動版から開始 |
+| **P2** | W6（critic / ポートフォリオ） | 品質とコストに効くが、まずは P0/P1 の土台が必要 | Auditor 1 名と 3 戦略の並列化 |
+
+---
+
+## 4. SilicaMine Research Agent Protocol v2
+
+### 4.1 設計原則
+
+1. **Contract-first.** 契約なしに Miner を起動しない。自然言語仕様・形式定理文・凍結定義・受け入れ基準・予算を 1 つの artifact に固定する。
+2. **Skeleton-first.** 定理文（型）を先に固定し、証明は後で埋める。スケッチは `SilicaMine/` の外に隔離し、`sorry` を含んでもビルド対象にしない。
+3. **Evidence-carrying claim.** すべての主張は「契約 → 証明 → 監査 → テレメトリ」の 4 点セットで運ぶ。証明だけでは claim にならない。
+4. **Memory across runs.** 失敗・戦術・補題を永続化し、次の Miner の prompt に注入する。
+5. **Adversarial audit.** 生成役と独立した Auditor が、vacuity・mutation・faithfulness・axiom を敵対的に検査する。
+6. **Budgeted search.** ラウンド・時間・コストの上限を先に決め、超えたらエスカレーションする。
+7. **Reproducibility.** commit SHA、Lean toolchain、モデル ID、プロンプトのハッシュ、乱数シードを記録する。
+
+### 4.2 役割と `hc` トポロジ
+
+| 役割 | 担当 | 入力 | 出力 | 禁止事項 |
+|---|---|---|---|---|
+| **Geologist** | Frontier model | 研究目的、RTL、既存 survey | `nl_spec`、誤差分解、`novelty_report.json` | 定理文の最終決定（Foreman と共同） |
+| **Foreman** | Planner model | `nl_spec`、registry、blueprint | `contract.yaml`、`blueprint.md`、予算、統合 | 直接 `SilicaMine/` を編集しない |
+| **Miner** | OpenCode Go DeepSeek | 契約、blueprint、memory top-k | 補題ごとの証明、`proof_log.jsonl` | 契約の定義・定理文を変更しない |
+| **Auditor** | 独立 model | 契約、証明、mutants | `audit/*`、合否、改善要求 | 証明を書かない（利害分離） |
+| **Scribe** | 軽量 model / script | 全ログ | `report.md`、`metrics.csv`、registry 更新 | 証明内容を変更しない |
+
+`hc` の最小例（テンプレート名はローカル設定に合わせる）。
+
+```bash
+# Phase 0: Geologist
+hc run <geologist-template> "TASK=mxfp8-block-dot PHASE=0. Read research/tasks/mxfp8-block-dot/SPEC.md and docs/survey_llm_fv_and_approx.md §5.2. Produce novelty_report.json." --bg
+hc label tG role=geologist task=mxfp8-block-dot
+
+# Phase 1: Foreman
+hc run <foreman-template> "TASK=mxfp8-block-dot PHASE=1. Read novelty_report.json. Produce contract.yaml and blueprint.md." --bg
+hc label tF role=foreman task=mxfp8-block-dot
+
+# Phase 3: Miner（3 戦略を並列に）
+hc run <miner-template> "TASK=mxfp8-block-dot STRATEGY=direct. Work leaf-first from blueprint.md." --bg
+hc run <miner-template> "TASK=mxfp8-block-dot STRATEGY=induction. Work leaf-first from blueprint.md." --bg
+hc run <miner-template> "TASK=mxfp8-block-dot STRATEGY=decompose. Work leaf-first from blueprint.md." --bg
+
+# 監視・介入
+hc ls
+hc wait tM1
+hc read tM1
+hc send tM1 "Focus on lemma L2b. Log the Lean error class before retrying."
+
+# Phase 4: Auditor
+hc run <auditor-template> "TASK=mxfp8-block-dot PHASE=4. Run audit/vacuity.lean, audit/mutants/, faithfulness check. Reject if any gate fails." --bg
+```
+
+### 4.3 artifact レイアウト
+
+```text
+research/
+├── tasks/
+│   └── <task_id>/
+│       ├── contract.yaml          # 仕様・定理文・凍結定義・受け入れ基準・予算
+│       ├── blueprint.md           # 補題 DAG、担当、依存、状態
+│       ├── sketches/
+│       │   └── Skeleton.lean      # 型だけ。sorry 可。ビルド対象外
+│       ├── audit/
+│       │   ├── vacuity.lean       # 仮定の witness と具体例
+│       │   ├── mutants/           # バグ変異体と「落ちるべき」定理
+│       │   ├── axioms.txt         # #print axioms の生出力
+│       │   └── faithfulness.json  # 逆翻訳 + judge のスコア
+│       ├── logs/
+│       │   ├── proof_log.jsonl    # 1 試行 1 行
+│       │   └── failures.jsonl     # 失敗シグネチャ
+│       └── report.md              # メトリクスと学び
+├── memory/
+│   ├── tactics.jsonl              # 成功したタクティク列
+│   ├── failures.jsonl             # クロスタスクの失敗パターン
+│   └── lemma_index.json           # 補題の型・依存・ハッシュ
+├── novelty/
+│   └── <task_id>.json             # 先行研究と差分
+└── metrics.csv                    # 集計
+```
+
+**重要.** `research/` は `SilicaMine.lean` から import しない。`verify.sh` は `SilicaMine/` と `SilicaMine.lean` だけを走査するため、`sketches/Skeleton.lean` の `sorry` は purity gate を汚さない。ただし「スケッチが本番モジュールに import されていない」ことを `scripts/contract_lint.py` で検査する。
+
+### 4.4 SOP（Phase 0–6 とゲート G0–G5）
+
+#### Phase 0: Intake & Novelty Gate（Geologist）
+
+1. `research/tasks/<task_id>/SPEC.md` に、自然言語の要求・入出力・誤差の定義・対称性・境界条件を書く。
+2. `python3 scripts/mine_map.py check "<query>" --external` でローカル registry と `.lake/packages` を確認する。
+3. `python3 scripts/novelty_gate.py --task <task_id> --query "<query>"` で arXiv / OpenAlex / Crossref / GitHub を検索する。
+4. `research/novelty/<task_id>.json` に、最近接先行研究、差分、検索クエリ、判定（`NEW` / `REFORMALIZATION` / `DUPLICATE`）を書く。
+
+**Gate G0.** 判定が `DUPLICATE` なら中止。`REFORMALIZATION` なら、主張を「新規定理」から「ベンチマーク / artifact / 自動化」に切り替える。Geologist と Foreman が署名する。
+
+#### Phase 1: Contract & Blueprint（Geologist + Foreman）
+
+1. `contract.yaml` を書く（§4.5）。
+2. `blueprint.md` に補題 DAG を書く（§4.6）。各ノードに `id`、`statement`、`depends_on`、`owner`、`status` を持たせる。
+3. 定義（`def` / `abbrev` / `structure`）の SHA-256 を `definitions_frozen` に記録する。
+4. `python3 scripts/contract_lint.py research/tasks/<task_id>/contract.yaml` を通す。
+
+**Gate G1.** lint が通り、Geologist / Foreman / Auditor が契約を承認する。定義の変更はバージョン番号を上げ、契約を再承認する。
+
+#### Phase 2: Skeleton & Typecheck（Foreman）
+
+1. `sketches/Skeleton.lean` に、`contract.yaml` の定理文をそのまま書く。証明は `sorry` でよい。
+2. `set_option autoImplicit false` を先頭に置く。
+3. `lake env lean research/tasks/<task_id>/sketches/Skeleton.lean` で型が通ることを確認する。
+4. `#check` で各定理の型を表示し、`audit/axioms.txt` に保存する。
+
+**Gate G2.** すべての契約定理に skeleton があり、型が一致する。`True` / `False` を結論に持つ定理、矛盾した仮定、空の型（`Fin 0` など）だけを量化する定理は reject する。
+
+#### Phase 3: Proof Mining（Miner + Foreman）
+
+1. Miner は `blueprint.md` の葉から順に、1 補題ずつ証明する。1 補題 = 1 コミット = 1 ログ。
+2. 各試行の前に、`memory/lemma_index.json` から類似補題 top-k を、`memory/failures.jsonl` から同じエラー分類の過去修正を読む。
+3. 3 戦略（direct / induction / decompose）を並列に走らせる。Foreman は「残ゴール数、エラー数、証明長、axiom プロファイル」で候補をランキングする。
+4. 失敗したら `logs/failures.jsonl` に `error_class`、`goal_shape`、`attempted_tactics`、`minimal_repro` を書く。
+5. 3 ラウンド進捗がなければ Foreman が補題を分割し、Geologist に仕様の再交渉を依頼する。
+
+**Gate G3.** blueprint の全葉が閉じ、`bash scripts/verify.sh` が通る。`sorry` / `admit` / 独自 axiom がゼロ。
+
+#### Phase 4: Adversarial Audit（Auditor）
+
+1. **Axiom audit.** `#print axioms` を全契約定理に対して実行し、`sorryAx` と whitelist 外の axiom を拒否する。whitelist は `propext`、`Classical.choice`、`Quot.sound` など、プロジェクト方針で明示したものだけ。
+2. **Vacuity audit.** `audit/vacuity.lean` で、各定理の仮定を満たす具体例を構成し、定理を具体値にインスタンス化して非自明な事実を確認する。
+3. **Mutation audit.** `audit/mutants/` に最低 3 個の意味的変異体（境界を 1 ずつずらす、演算子を反転する、飽和を外す、スケールを固定する）を置き、元の定理が反例を持つ（＝ mutant ファイルが Lean で通らない）ことを確認する。
+4. **Faithfulness audit.** Lean 定理文を、要求を見ていないモデルに英語へ逆翻訳させ、別の judge が `nl_spec` と一致するか判定する。スコアと差分を `audit/faithfulness.json` に保存する。
+5. **Generalization smoke test.** `W = 1, 2, 3`、`t = 0, 1, 2`、`k = 1, 2, 32` などで `#eval` / `native_decide` の具体検査を行う。
+
+**Gate G4.** vacuity が pass、mutant が全 kill（または合意した閾値以上）、faithfulness が閾値以上、axiom が whitelist 内、generalization が pass。1 つでも落ちたら Phase 1（仕様）または Phase 3（証明）に戻す。
+
+#### Phase 5: Integration & Claim（Foreman + Scribe）
+
+1. 証明を `SilicaMine/` の本番モジュールに移し、`SilicaMine.lean` に import を追加する。
+2. `scripts/check_axioms.lean` に定理を**自動追記**する（手書きリストをやめる。§4.7 の `lemma_index.py` と generator を使う）。
+3. `mine_registry.json` に target、theorem、module、commit SHA、contract hash、audit 結果を追記する。
+4. `bash scripts/verify.sh` と `python3 scripts/mine_map.py render` を実行する。
+5. `research/tasks/<task_id>/report.md` にメトリクスと学びを書く。
+
+**Gate G5.** CI が green、registry に claim が記録され、report が存在する。ここで初めて README / survey に「mined」と書ける。
+
+#### Phase 6: Retro & Memory（Scribe + Foreman）
+
+1. 成功したタクティク列を `memory/tactics.jsonl` に、失敗パターンを `memory/failures.jsonl` に追記する。
+2. 再利用可能な補題を `memory/lemma_index.json` に登録する。
+3. `metrics.csv` を更新し、success@k、中央値ラウンド、1 定理あたりコスト、補題再利用率、mutation score、faithfulness score を集計する。
+4. タスクを close し、claim を release する。
+
+### 4.5 `contract.yaml` のスキーマと例
+
+```yaml
+task_id: rca-toNat-audit
+title: "RCA arbitrary-width correctness: contract and audit"
+nl_spec: |
+  For every width W, inputs a b : BitVec W and carry-in cin : Bool,
+  the sum output plus carry-out weighted by 2^W equals
+  a.toNat + b.toNat + cin.toNat. This must hold for W = 0 as well.
+formal:
+  module: SilicaMine.Arithmetic.RippleCarryAdder
+  theorem: rca_toNat
+  statement: |
+    theorem rca_toNat (W : Nat) (a b : BitVec W) (cin : Bool) :
+        (rca W a b cin).1.toNat + (rca W a b cin).2.toNat * 2 ^ W =
+          a.toNat + b.toNat + cin.toNat
+  binders: [W, a, b, cin]
+  assumptions: []
+  conclusion: "sum + carry * 2^W = a + b + cin"
+definitions_frozen:
+  - name: rca
+    file: SilicaMine/Arithmetic/RippleCarryAdder.lean
+    sha256: "<record-at-freeze-time>"
+out_of_scope:
+  - "signed interpretation of BitVec"
+  - "timing / glitch behavior"
+acceptance:
+  build: true
+  no_sorry: true
+  no_custom_axiom: true
+  axiom_whitelist: [propext, Classical.choice, Quot.sound]
+  vacuity_witness: audit/vacuity.lean
+  mutants: 3
+  faithfulness: ">= 0.8"
+  generalization: ["W=0,1,2,3", "cin=false,true"]
+budget:
+  max_rounds: 12
+  max_wall_min: 90
+  max_cost_usd: 3
+```
+
+**運用ルール.**
+
+- `formal.statement` は `Skeleton.lean` と本番モジュールで**同一文字列**にする（空白差は lint で正規化）。
+- `definitions_frozen` の SHA-256 が変わったら、`contract_version` を上げる。
+- `acceptance` は Auditor が実行できる形（ファイルパス or コマンド）で書く。
+- `budget` は Miner の起動前に Foreman が設定する。
+
+### 4.6 `blueprint.md` の例（補題 DAG）
+
+```markdown
+# Blueprint: rca_toNat-audit
+
+## Goal
+`rca_toNat` for all `W : Nat`, including `W = 0`.
+
+## DAG
+- [ ] T0 `rca_toNat`
+  - [x] L1 `rca_zero`            (W = 0 case)
+  - [ ] L2 `rca_step`           (W+1 case, depends on L1)
+    - [x] L2a `fullAdder_spec`  (1-bit full adder)
+    - [ ] L2b `lsb_add_two_tail`(BitVec decomposition)
+  - [ ] L3 `rca_eq_add`         (derived form, optional)
+
+## Contracts per lemma
+| id | statement | depends_on | owner | status |
+|---|---|---|---|---|
+| T0 | `rca_toNat` | L1, L2 | Miner-A | mining |
+| L1 | `rca_zero` | — | Miner-A | done |
+| L2 | `rca_step` | L1, L2a, L2b | Miner-B | mining |
+| L2a | `fullAdder_spec` | — | Miner-A | done |
+| L2b | `lsb_add_two_tail` | — | Miner-B | mining |
+
+## Stop rules
+- No progress for 3 rounds -> Foreman splits the failing lemma.
+- Budget exhausted -> escalate to Geologist for spec renegotiation.
+- Any definition change -> bump contract_version and re-run G1.
+```
+
+### 4.7 すぐ導入できる軽量スクリプト
+
+以下は**提案**であり、次の PR で `scripts/` に追加する。ここでは仕様と最小実装を示す。
+
+#### (a) `scripts/contract_lint.py`
+
+```python
+#!/usr/bin/env python3
+"""Validate a SilicaMine contract before mining. Zero tolerance for sorry/admit/trivial."""
+import json, re, sys
+from pathlib import Path
+try:
+    import yaml
+except ImportError:
+    sys.exit("pip install pyyaml")
+
+REQUIRED = ["task_id", "title", "nl_spec", "formal",
+            "definitions_frozen", "acceptance", "budget"]
+FORBIDDEN = [r"\bTrue\b", r"\bFalse\b", r"\bsorry\b", r"\badmit\b", r"\bby\s+trivial\b"]
+
+def main(path: str) -> int:
+    c = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    errs = [f"missing: {k}" for k in REQUIRED if k not in c]
+    formal = c.get("formal", {})
+    stmt = formal.get("statement", "")
+    if formal.get("theorem", "") not in stmt:
+        errs.append("formal.theorem is not present in formal.statement")
+    for pat in FORBIDDEN:
+        if re.search(pat, stmt):
+            errs.append(f"forbidden pattern in statement: {pat}")
+    if len(c.get("nl_spec", "").strip()) < 40:
+        errs.append("nl_spec is too short to be auditable")
+    for k in ["build", "no_sorry", "no_custom_axiom", "vacuity_witness",
+              "mutants", "faithfulness"]:
+        if k not in c.get("acceptance", {}):
+            errs.append(f"acceptance.{k} missing")
+    print(json.dumps({"ok": not errs, "errors": errs},
+                     ensure_ascii=False, indent=2))
+    return 0 if not errs else 1
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))
+```
+
+#### (b) `audit/vacuity.lean`（タスクごとに Auditor が書く）
+
+```lean
+import SilicaMine
+open SilicaMine
+
+-- 1) The hypotheses are satisfiable: exhibit one concrete witness.
+example : ∃ (W : Nat) (a b : BitVec W) (cin : Bool), True := by
+  exact ⟨4, 3, 5, false, trivial⟩
+
+-- 2) The theorem instantiates to a non-trivial concrete fact.
+example : (rca 4 3 5 false).1 = 8 := by native_decide
+
+-- 3) The boundary case W = 0 is covered, not skipped.
+example : (rca 0 0 0 false).1 = 0 := by native_decide
+```
+
+**判定.** `lake env lean audit/vacuity.lean` が通り、かつ `#eval` の結果が期待値と一致すること。仮定が unsatisfiable なら witness が作れず、このファイルは落ちる。
+
+#### (c) `scripts/mutation_check.py`
+
+```python
+#!/usr/bin/env python3
+"""Run semantic mutants. A mutant is 'killed' when the mutated theorem fails to compile."""
+import json, subprocess, sys
+from pathlib import Path
+try:
+    import yaml
+except ImportError:
+    sys.exit("pip install pyyaml")
+
+def main(contract_path: str) -> int:
+    c = yaml.safe_load(Path(contract_path).read_text(encoding="utf-8"))
+    task_dir = Path(contract_path).parent
+    results = []
+    for m in c.get("mutants", []):
+        lean_file = task_dir / m["file"]
+        r = subprocess.run(["lake", "env", "lean", str(lean_file)],
+                           capture_output=True, text=True, timeout=m.get("timeout_s", 120))
+        killed = r.returncode != 0
+        results.append({"id": m["id"], "killed": killed,
+                        "stderr": r.stderr[-400:]})
+    total = len(results)
+    killed = sum(1 for x in results if x["killed"])
+    score = killed / total if total else 0.0
+    print(json.dumps({"killed": killed, "total": total, "score": score,
+                      "results": results}, ensure_ascii=False, indent=2))
+    return 0 if total >= 3 and score >= 0.8 else 1
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))
+```
+
+`audit/mutants/*.lean` の例（SkidBuffer の queue 順序を壊す）:
+
+```lean
+import SilicaMine
+open SilicaMine
+
+-- Mutant: emit the newest beat instead of the oldest.
+def badSkidStep ... := ...
+
+-- Attempt the original theorem about the mutant.
+-- Expected: this file FAILS to compile (the mutant is killed).
+-- If it compiles, the specification is too weak (the mutant survived).
+example : ... := by
+  native_decide
+```
+
+> 実装上の注意: mutant ファイルは `research/` の外・ビルド対象外に置く。`mutation_check.py` は「コンパイルが失敗すること」を期待する。`sorry` を許すと常に成功してしまうので、mutant ファイルでは `set_option autoImplicit false` と `#check` を使い、`sorry` を禁止する lint を併用する。`example` の `...` はタスク固有の定理文に置換する。
+
+#### (d) `scripts/proof_log.py`
+
+```python
+#!/usr/bin/env python3
+"""Append one structured proof-attempt record."""
+import argparse, json, time
+from pathlib import Path
+
+p = argparse.ArgumentParser()
+p.add_argument("--task", required=True)
+p.add_argument("--agent", required=True)
+p.add_argument("--model", default="")
+p.add_argument("--round", type=int, default=0)
+p.add_argument("--status", required=True,
+               choices=["pass", "fail", "timeout", "error", "escalate"])
+p.add_argument("--error-class", default="")
+p.add_argument("--lemmas", default="")
+p.add_argument("--seconds", type=float, default=0.0)
+p.add_argument("--cost", type=float, default=0.0)
+a = p.parse_args()
+
+rec = {
+    "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    **vars(a),
+}
+out = Path(f"research/tasks/{a.task}/logs/proof_log.jsonl")
+out.parent.mkdir(parents=True, exist_ok=True)
+with out.open("a", encoding="utf-8") as f:
+    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+print(out)
+```
+
+#### (e) `scripts/lemma_index.py`
+
+```python
+#!/usr/bin/env python3
+"""Build a lightweight index of Lean declarations: name, type, file, deps."""
+import json, re, sys
+from pathlib import Path
+
+DECL = re.compile(
+    r"^\s*(?:@\[[^\]]*\]\s*)*(?:private\s+|protected\s+|noncomputable\s+)*"
+    r"(theorem|lemma|def|abbrev)\s+([A-Za-z_][A-Za-z0-9_'.]*)"
+)
+
+def main(root: str) -> int:
+    out = []
+    for p in Path(root).rglob("*.lean"):
+        text = p.read_text(encoding="utf-8", errors="replace")
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            m = DECL.match(line)
+            if not m:
+                continue
+            kind, name = m.groups()
+            # capture the declaration up to the first ':=' or ':= by'
+            chunk = "\n".join(lines[i:i + 8])
+            out.append({"name": name, "kind": kind,
+                        "file": str(p), "line": i + 1,
+                        "snippet": chunk[:400]})
+    index = {"declarations": out, "count": len(out)}
+    Path("research/memory/lemma_index.json").write_text(
+        json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"indexed {len(out)} declarations")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "SilicaMine"))
+```
+
+`--similar "<query>"` を追加するときは、`difflib.SequenceMatcher` か簡易な token Jaccard で上位 k を返す。埋め込みモデルは必須ではない。
+
+#### (f) `scripts/novelty_gate.py`（骨子）
+
+```python
+#!/usr/bin/env python3
+"""Query arXiv, OpenAlex, Crossref, GitHub and local packages; write a novelty report."""
+import json, sys, urllib.parse, urllib.request
+
+def get(url: str, timeout: int = 20) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "SilicaMine-novelty-gate"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+def main(task: str, query: str) -> int:
+    q = urllib.parse.quote(query)
+    report = {"task": task, "query": query, "sources": {}}
+    # 1) arXiv search HTML (abs metadata is the source of truth)
+    report["sources"]["arxiv"] = f"https://arxiv.org/search/?query={q}&searchtype=all&size=25"
+    # 2) OpenAlex
+    report["sources"]["openalex"] = f"https://api.openalex.org/works?search={q}&per-page=10"
+    # 3) Crossref
+    report["sources"]["crossref"] = f"https://api.crossref.org/works?query.bibliographic={q}&rows=10"
+    # 4) GitHub
+    report["sources"]["github"] = f"https://api.github.com/search/repositories?q={q}&per_page=10"
+    out = f"research/novelty/{task}.json"
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    print(out)
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2]))
+```
+
+> 実運用では、各エンドポイントのレスポンスからタイトル・著者・年・DOI・URL を抽出し、`nearest_prior_art` と `delta` を人手または LLM で埋める。**自動判定だけで `NEW` にしない**。OpenAlex / arXiv のレート制限に注意し、結果をキャッシュする。
+
+#### (g) `scripts/verify_v2.sh`
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+TASK="${1:?usage: bash scripts/verify_v2.sh <task-id>}"
+ROOT="research/tasks/${TASK}"
+
+echo "[v2 1/6] purity gate"
+bash scripts/verify.sh
+
+echo "[v2 2/6] contract lint"
+python3 scripts/contract_lint.py "${ROOT}/contract.yaml"
+
+echo "[v2 3/6] typecheck skeleton"
+lake env lean "${ROOT}/sketches/Skeleton.lean"
+
+echo "[v2 4/6] vacuity witness"
+lake env lean "${ROOT}/audit/vacuity.lean"
+
+echo "[v2 5/6] mutation audit"
+python3 scripts/mutation_check.py "${ROOT}/contract.yaml"
+
+echo "[v2 6/6] telemetry summary"
+python3 scripts/metrics_report.py "${TASK}"
+
+echo "PASS: ${TASK} is contract-complete and audit-complete."
+```
+
+### 4.8 メトリクスとテレメトリ
+
+#### 生ログ（`logs/proof_log.jsonl`）
+
+| フィールド | 型 | 意味 |
+|---|---|---|
+| `ts` | string | UTC タイムスタンプ |
+| `task_id` | string | タスク ID |
+| `commit` | string | 試行時の commit SHA |
+| `agent` | string | geologist / foreman / miner / auditor |
+| `model` | string | モデル ID |
+| `round` | int | 試行ラウンド |
+| `lemma` | string | 対象補題 |
+| `strategy` | string | direct / induction / decompose |
+| `status` | string | pass / fail / timeout / error / escalate |
+| `error_class` | string | unknown identifier / unsolved goals / type mismatch / timeout / other |
+| `wall_s` | float | 実時間（秒） |
+| `prompt_tokens` | int | 入力トークン |
+| `completion_tokens` | int | 出力トークン |
+| `cost_usd` | float | 概算コスト |
+| `lemmas_used` | list | 再利用した補題 |
+| `proof_length` | int | 証明の行数・トークン数 |
+| `axioms` | list | `#print axioms` の結果 |
+| `mutation_killed` | int | kill した mutant 数 |
+| `mutation_total` | int | mutant 総数 |
+| `faithfulness_score` | float | 逆翻訳 + judge のスコア |
+
+#### 集計（`metrics.csv`）
+
+| 指標 | 定義 | 目標 |
+|---|---|---|
+| `success@k` | k 回以内に補題が閉じる割合 | ベースライン比 +10pt |
+| `median_rounds` | 補題あたりの中央値ラウンド | 減少 |
+| `cost_per_theorem` | 1 定理あたりの USD | 予算内 |
+| `lemma_reuse_rate` | 既存補題を引用した証明の割合 | 30% 以上 |
+| `mutation_score` | kill した mutant / 全 mutant | 0.8 以上 |
+| `faithfulness_score` | judge の一致率 | 0.8 以上 |
+| `axiom_profile` | 定理ごとの axiom 集合 | whitelist 内 |
+| `vacuity_pass_rate` | witness が通った定理の割合 | 100% |
+
+### 4.9 Definition of Done（DoD）チェックリスト
+
+- [ ] `contract.yaml` が存在し、`contract_lint.py` が通る。
+- [ ] `blueprint.md` の全ノードに owner と status がある。
+- [ ] `sketches/Skeleton.lean` の型が契約と一致し、`#check` で確認済み。
+- [ ] `bash scripts/verify.sh` が通る（0 error、0 sorry/admit、0 custom axiom）。
+- [ ] 全契約定理の `#print axioms` が whitelist 内。
+- [ ] `audit/vacuity.lean` が通り、仮定の witness と具体例が存在する。
+- [ ] `audit/mutants/` の全 mutant が kill されている（または合意した閾値以上）。
+- [ ] `audit/faithfulness.json` のスコアが閾値以上。
+- [ ] `W` / `t` / `k` の一般化スモークテストが通る。
+- [ ] `logs/proof_log.jsonl` に全試行が記録されている。
+- [ ] `mine_registry.json` に commit SHA、contract hash、audit 結果が記録されている。
+- [ ] `report.md` にメトリクスと学びがある。
+- [ ] `memory/lemma_index.json` に再利用可能な補題が登録されている。
+
+### 4.10 2 週間の導入計画
+
+| 期間 | やること | 成果物 | 成功条件 |
+|---|---|---|---|
+| Day 1–2 | 3 タスク（`rca_toNat`、`skid_data_integrity`、`approxMul_error_bound`）に契約を追加 | `contract.yaml` × 3、`blueprint.md` × 3 | lint が通る |
+| Day 3–5 | vacuity witness と mutant 1 個を各タスクに追加 | `audit/vacuity.lean`、`audit/mutants/` | 既存証明が audit を通過 |
+| Day 6–8 | `proof_log.py` と `lemma_index.py` を導入 | `proof_log.jsonl`、`lemma_index.json` | 次の Miner 実行からログが残る |
+| Day 9–10 | `novelty_gate.py` を 1 タスクで試運転 | `novelty_report.json` | 最近接先行研究が 3 件以上 |
+| Day 11–12 | Auditor ロールを追加し、1 タスクで敵対監査 | `audit/faithfulness.json` | 仕様の弱化を 1 件以上検出 |
+| Day 13–14 | `verify_v2.sh` に統合し、5 タスクでベンチマーク | `metrics.csv`、`report.md` | ベースライン値が取れる |
+
+**パイロット 5 タスク（既存資産を使う）.**
+
+1. `rca_toNat`（算術、`∀ W`）
+2. `skid_data_integrity`（プロトコル、`∀ t`、`∀ α`）
+3. `approxMul_error_bound`（近似乗算器、誤差界）
+4. `fp8_e4m3_round_error_bound`（低精度 FP、丸め界）
+5. `mx_block_dot_error_bound`（MXFP8、ブロック共有指数）
+
+### 4.11 アンチパターン
+
+1. **「証明が通った = 研究が完了した」.** 契約・監査・テレメトリがない証明は、研究 artifact ではない。
+2. **「registry に名前がある = 新規」.** `mine_map.py check` は名前ベースであり、意味ベースではない。
+3. **「Miner に丸投げ」.** サブゴール分解と予算管理を Foreman が持つ。
+4. **「仕様を Miner に合わせる」.** 定義・定理文の変更は contract version を上げ、G1 を再実行する。
+5. **「LLM judge だけを信じる」.** Lean カーネル、`#print axioms`、mutation、vacuity の機械的判定と併用する。
+6. **「コストを記録しない」.** 1 定理あたりの USD と時間を測らないと、スケーリングの議論ができない。
+7. **「スケッチを本番に混ぜる」.** `research/` はビルド対象外にし、import されていないことを lint で確認する。
+
+---
+
+## 5. 検証済み文献・リポジトリ一覧
+
+> すべて 2026-11-28 にライブ照合。arXiv は abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、DOI は Crossref / OpenAlex、GitHub は REST API で確認した。会場が確認できないものは「arXiv 年」と記載する。著者は First Author から数名 + `et al.` で略記する。
+
+### 5.1 一般自律研究エージェント（8 件）
+
+- **[G1]** Chris Lu, Cong Lu, Robert Tjarko Lange, Jakob Foerster, Jeff Clune, David Ha. *The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery.* arXiv 2024. https://arxiv.org/abs/2408.06292
+- **[G2]** Yutaro Yamada, Robert Tjarko Lange, Cong Lu, Shengran Hu, Chris Lu, Jakob Foerster, et al. *The AI Scientist-v2: Workshop-Level Automated Scientific Discovery via Agentic Tree Search.* arXiv 2025. https://arxiv.org/abs/2504.08066
+- **[G3]** Juraj Gottweis, Wei-Hung Weng, Alexander Daryin, Tao Tu, Petar Sirkovic, Artiom Myaskovsky, et al. *Accelerating scientific discovery with Co-Scientist.* **Nature 655, 487–496 (2026).** DOI: https://doi.org/10.1038/s41586-026-10644-y / arXiv: https://arxiv.org/abs/2502.18864
+- **[G4]** Samuel Schmidgall, Yusheng Su, Ze Wang, Ximeng Sun, Jialian Wu, Xiaodong Yu, et al. *Agent Laboratory: Using LLM Agents as Research Assistants.* **Findings of EMNLP 2025.** DOI: https://doi.org/10.18653/v1/2025.findings-emnlp.320 / arXiv: https://arxiv.org/abs/2501.04227
+- **[G5]** Jinheon Baek, Sujay Kumar Jauhar, Silviu Cucerzan, Sung Ju Hwang. *ResearchAgent: Iterative Research Idea Generation over Scientific Literature with Large Language Models.* **NAACL 2025.** https://arxiv.org/abs/2404.07738
+- **[G6]** Giulio Starace, Oliver Jaffe, Dane Sherburn, James Aung, Jun Shern Chan, Leon Maksin, et al. *PaperBench: Evaluating AI's Ability to Replicate AI Research.* arXiv 2025. https://arxiv.org/abs/2504.01848
+- **[G7]** Alexander Novikov, Ngân Vũ, Marvin Eisenberger, Emilien Dupont, Po-Sen Huang, Adam Zsolt Wagner, et al. *AlphaEvolve: A coding agent for scientific and algorithmic discovery.* arXiv 2025. https://arxiv.org/abs/2506.13131
+- **[G8]** Bernardino Romera-Paredes, Mohammadamin Barekatain, Alexander Novikov, Matej Balog, M. Pawan Kumar, Emilien Dupont, et al. *Mathematical discoveries from program search with large language models.* **Nature 625, 468–475 (2024).** DOI: https://doi.org/10.1038/s41586-023-06924-6
+
+### 5.2 形式定理証明・HW 検証エージェント（9 件）
+
+- **[F1]** Huajian Xin, Z. Z. Ren, Junxiao Song, Zhihong Shao, Wanjia Zhao, Haocheng Wang, et al. *DeepSeek-Prover-V1.5: Harnessing Proof Assistant Feedback for Reinforcement Learning and Monte-Carlo Tree Search.* **ICLR 2025**（OpenAlex で会場を確認）. https://arxiv.org/abs/2408.08152
+- **[F2]** Z. Z. Ren, Zhihong Shao, Junxiao Song, Huajian Xin, Haocheng Wang, Wanjia Zhao, et al. *DeepSeek-Prover-V2: Advancing Formal Mathematical Reasoning via Reinforcement Learning for Subgoal Decomposition.* arXiv 2025. https://arxiv.org/abs/2504.21801
+- **[F3]** Yong Lin, Shange Tang, Bohan Lyu, Ziran Yang, Jui-Hui Chung, Haoyu Zhao, et al. *Goedel-Prover-V2: Scaling Formal Theorem Proving with Scaffolded Data Synthesis and Self-Correction.* arXiv 2025. https://arxiv.org/abs/2508.03613
+- **[F4]** Haiming Wang, Mert Unsal, Xiaohan Lin, Mantas Baksys, Junqi Liu, Marco Dos Santos, et al. *Kimina-Prover Preview: Towards Large Formal Reasoning Models with Reinforcement Learning.* arXiv 2025. https://arxiv.org/abs/2504.11354
+- **[F5]** Ryan Hsiang, William Adkisson, Robert Joseph George, Anima Anandkumar. *LeanDojo-v2: A Comprehensive Library for AI-Assisted Theorem Proving in Lean.* **NeurIPS 2026 Math-AI Workshop**（arXiv comment で確認）. https://arxiv.org/abs/2611.09048
+- **[F6]** Tomas Ortega, Simon Park, Ayush Khaitan, Liam Fowl, Alex Kontorovich, Sanjeev Arora. *Do Theorem Provers Need Theorem-Proving Agents? mini-Lean-agent: A Coding-Agent Baseline for Lean.* **NeurIPS 2026 Workshop (6th Workshop on Mathematical Reasoning and AI)**（arXiv comment で確認）. https://arxiv.org/abs/2610.17331
+- **[F7]** Ziyi Yang, Wenji Fang, Chen Chen, Zhiyao Xie, Hongce Zhang. *CircuitProver: Agentic Lean 4 Theorem Proving with Reusable Circuit Proof Library for Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2607.27259
+- **[F8]** Hongqin Lyu, Junxing Dong, Yonghao Wang, Zhiteng Chao, Tiancheng Wang, Huawei Li. *Rtl2lean: Automated RTL-to-Lean Translation with Hierarchical Theorem Generation and Lemma Reuse.* arXiv 2026. https://arxiv.org/abs/2607.16855
+- **[F9]** Martin Amster, One An, Holly Baker, Fernanda Graciolli, Simon Henniger, Nada Amin. *claimcheck: Measuring and Improving Specification Faithfulness.* arXiv 2026. https://arxiv.org/abs/2610.17358
+
+### 5.3 GitHub リポジトリ（13 件、star 数は 2026-11-28 時点）
+
+- **[R1]** `SakanaAI/AI-Scientist` — 15,054 stars. https://github.com/SakanaAI/AI-Scientist
+- **[R2]** `SakanaAI/AI-Scientist-v2` — 7,564 stars. https://github.com/SakanaAI/AI-Scientist-v2
+- **[R3]** `google-deepmind/funsearch` — 1,158 stars. https://github.com/google-deepmind/funsearch
+- **[R4]** `google-deepmind/alphaevolve` — 91 stars. https://github.com/google-deepmind/alphaevolve
+- **[R5]** `deepseek-ai/DeepSeek-Prover-V1.5` — 599 stars. https://github.com/deepseek-ai/DeepSeek-Prover-V1.5
+- **[R6]** `deepseek-ai/DeepSeek-Prover-V2` — 1,330 stars. https://github.com/deepseek-ai/DeepSeek-Prover-V2
+- **[R7]** `Goedel-LM/Goedel-Prover-V2` — 200 stars. https://github.com/Goedel-LM/Goedel-Prover-V2
+- **[R8]** `MoonshotAI/Kimina-Prover-Preview` — 383 stars. https://github.com/MoonshotAI/Kimina-Prover-Preview
+- **[R9]** `lean-dojo/LeanDojo-v2` — 164 stars. https://github.com/lean-dojo/LeanDojo-v2
+- **[R10]** `muzafferkal/circuitprover-sv` — 3 stars（CircuitProver の独立実装）. https://github.com/muzafferkal/circuitprover-sv
+- **[R11]** `SamuelSchmidgall/AgentLaboratory` — 5,952 stars. https://github.com/SamuelSchmidgall/AgentLaboratory
+- **[R12]** `openai/frontier-evals` — 1,348 stars（PaperBench は `project/paperbench/` に存在）. https://github.com/openai/frontier-evals
+- **[R13]** `TomasOrtega/mini-lean-agent` — 8 stars. https://github.com/TomasOrtega/mini-lean-agent
+
+### 5.4 クエリログ（代表例）
+
+```text
+# arXiv abs（メタデータ照合）
+https://arxiv.org/abs/2408.06292   # The AI Scientist
+https://arxiv.org/abs/2504.08066   # The AI Scientist-v2
+https://arxiv.org/abs/2502.18864   # Co-Scientist
+https://arxiv.org/abs/2501.04227   # Agent Laboratory
+https://arxiv.org/abs/2404.07738   # ResearchAgent
+https://arxiv.org/abs/2504.01848   # PaperBench
+https://arxiv.org/abs/2506.13131   # AlphaEvolve
+https://arxiv.org/abs/2408.08152   # DeepSeek-Prover-V1.5
+https://arxiv.org/abs/2504.21801   # DeepSeek-Prover-V2
+https://arxiv.org/abs/2508.03613   # Goedel-Prover-V2
+https://arxiv.org/abs/2504.11354   # Kimina-Prover
+https://arxiv.org/abs/2611.09048   # LeanDojo-v2
+https://arxiv.org/abs/2610.17331   # mini-Lean-agent
+https://arxiv.org/abs/2607.27259   # CircuitProver
+https://arxiv.org/abs/2607.16855   # Rtl2lean
+https://arxiv.org/abs/2610.17358   # claimcheck
+
+# Crossref / OpenAlex（DOI・会場・著者）
+https://api.crossref.org/works/10.1038/s41586-023-06924-6   # FunSearch
+https://api.crossref.org/works/10.1038/s41586-026-10644-y   # Co-Scientist
+https://api.crossref.org/works/10.18653/v1/2025.findings-emnlp.320  # Agent Laboratory
+https://api.openalex.org/works?filter=title.search:DeepSeek-Prover-V1.5
+https://api.openalex.org/works?filter=title.search:Co-Scientist
+
+# GitHub REST API
+https://api.github.com/repos/SakanaAI/AI-Scientist
+https://api.github.com/repos/google-deepmind/funsearch
+https://api.github.com/repos/lean-dojo/LeanDojo-v2
+https://api.github.com/repos/MoonshotAI/Kimina-Prover-Preview
+https://api.github.com/repos/openai/frontier-evals
+https://api.github.com/search/repositories?q=mini-Lean-agent
+```
+
+### 5.5 注意事項
+
+- arXiv API（`export.arxiv.org`）は本環境でタイムアウト / 429 が発生したため、**arXiv abs ページ**の `citation_*` メタデータを主に使用した。これは arXiv 公式の書誌情報であり、API と同等の照合に使える。
+- OpenAlex は無料枠の日次予算を共有するため、大量クエリを避けた。DOI 解決は Crossref と併用した。
+- 会場名が arXiv comments から確認できない論文は「arXiv 年」と記載した。**推測で CAV/DAC/NeurIPS 等を補わない**方針を徹底した。
+- GitHub の star 数は 2026-11-28 時点の値であり、変動する。
+- 本稿の SilicaMine 診断と v2 プロトコルは、文献調査に基づく**提案**である。実装・実験による検証は次の PR で行う。
+- 検証済み件数は **30 件**（論文 17 件 + リポジトリ 13 件）。本文の `[G1]`–`[G8]`、`[F1]`–`[F9]`、`[R1]`–`[R13]` に対応する。

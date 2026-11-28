@@ -1,0 +1,26 @@
+{
+  "task_id": "mxfp8-block-dot",
+  "title": "MXFP8 Block-Scale Factored Dot Product & Outlier Coupling",
+  "novelty_status": "NEW",
+  "nl_spec": "For any block length k and two OCP Microscaling MXFP8 blocks (E8M0 shared 8-bit exponent scale + k FP8 E4M3 elements), the real-valued block dot product equals the product of the two shared scales multiplied by the unscaled FP8 inner dot product, and increasing the shared exponent strictly increases the quantization step size.",
+  "formal": {
+    "module": "SilicaMine.Approx.MXFP8",
+    "theorem": "mxBlockDot_eq_factored",
+    "statement": "theorem mxBlockDot_eq_factored {k : Nat} (a b : MXBlock k) : mxBlockDot a b = mxFactoredDot a b"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/MXFP8.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 1
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60
+  }
+}

@@ -1,0 +1,1 @@
+{"timestamp": "2026-11-28T16:07:14+09:00", "task_id": "mxfp8-block-dot", "phase": "G4_adversarial_audit", "pass": true, "contract_errors": [], "vacuity_ok": true, "vacuity_wall_s": 3.88, "mutants_killed": 1, "mutants_total": 1, "mutants": [{"file": "mutant_dropped_scale.lean", "killed": true, "exit_code": 1, "wall_s": 3.5, "snippet": "Try this:"}]}
