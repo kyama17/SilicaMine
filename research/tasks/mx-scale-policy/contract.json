@@ -1,0 +1,26 @@
+{
+  "task_id": "mx-scale-policy",
+  "title": "Verified Cost of E8M0 Block-Scale Selection for MXFP8",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "OCP MX leaves encoder-side block-scale selection unspecified. For a block whose maximum magnitude is amax, define an admissible E8M0 ceil-scale as a positive power of two S in [amax/448, 2*amax/448). Prove that any such scale (a) cannot saturate any block element, since every element maps into [-448, 448], and (b) has a quantization step strictly below twice the step of the ideal real scale amax/448 at every E4M3 exponent. The factor is tight: exhibit a concrete subnormal element for which the E8M0 ceil policy has strictly larger quantization error than the aligned scale. Finally, propagate the factor through the scale-dependent part of the MXFP8 block-dot error budget.",
+  "formal": {
+    "module": "SilicaMine.Approx.MXScale",
+    "theorem": "ceilScale_step_lt_two",
+    "statement": "theorem ceilScale_step_lt_two {amax S : Real} (hS : CeilScale amax S) (e : Nat) : mxStepR S e < 2 * mxStepR (alignedScale amax) e"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/MXScale.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60
+  }
+}
