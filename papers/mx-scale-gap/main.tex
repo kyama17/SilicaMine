@@ -1,0 +1,735 @@
+% =====================================================================
+% SilicaMine --- papers/mx-scale-gap
+%
+% Companion short paper: the E8M0 step bound is not an error bound.
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+
+\interdisplaylinepenalty=2500
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\amax}{\mathit{amax}}
+\newcommand{\Sstar}{S^{*}}
+\newcommand{\ceilsc}{\mathsf{ceilScale}}
+\newcommand{\Ceil}{\mathsf{CeilScale}}
+\newcommand{\step}{\mathsf{mxStepR}}
+\newcommand{\subq}{\mathsf{subnormalQuantize}}
+\newcommand{\ulp}{\mathsf{fp8ULP}}
+\newcommand{\budget}{\mathsf{mxDotBudget}}
+
+\begin{document}
+
+\title{The {E8M0} Step Bound Is Not an Error Bound:\\
+Verified Worst-Case Scale Selection for {MXFP8}}
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+\maketitle
+
+\begin{abstract}
+Microscaling formats pair a block of low-precision elements with one shared
+E8M0 scale, but the specification fixes only the scale's encoding, not how an
+encoder selects it.  The natural rule rounds $\amax/448$ up to a power of two.
+It guarantees that no element saturates and that every quantization step stays
+below twice the step of the ideal real scale.  Designers often read the factor
+two as an error guarantee.  We show that it is not one.  In Lean~4 we define the
+admissible E8M0 ceil-scale, prove the no-saturation and step bounds, and then
+prove that for every $n$ there is a block and an admissible ceil-scale whose
+realized subnormal error exceeds $n$ times the aligned-scale error, while the
+step ratio stays below two.  A 240,000-block evaluation with a bit-exact
+round-to-nearest-even E4M3 encoder shows that the typical cost is small (the
+median ratio to the aligned error is $1.07841$--$1.6856$ for the ceil policy)
+but that the tail is not (p99 $72.1292$, worst block $6845.23$ on heavy-tailed
+blocks), and that nearest-power-of-two selection saturates
+$49.61$--$50.28\%$ of blocks.  We close with design guidance: a hardware block
+should report its subnormal error and zeroing incidence, not only its step
+bound.
+\end{abstract}
+
+\begin{IEEEkeywords}
+microscaling, MXFP8, E4M3, E8M0, block scaling, quantization error, Lean~4,
+formal verification, computer arithmetic
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Microscaling (MX) formats are the current answer to a simple hardware fact: a
+per-value exponent is expensive, while one exponent shared by a block of
+values is almost free.  In MXFP8 a block of $32$ E4M3 elements carries a
+single eight-bit E8M0 scale, interpreted as a power of two.  The OCP MX
+specification fixes the encoding of that scale and the elements, and stops
+there~\cite{rouhani2023mx,micikevicius2022fp8}.  Which power of two an encoder
+should choose for a given block is left to the implementation.
+
+That omission is not academic.  The \emph{mx-conformance} (MXC) suite
+documents it as Gap~C: on a 16-element E2M1 block whose values are all
+representable, a max-aligned policy produces relative error $0.0000$ and a
+max-power-of-two policy produces $0.1892$, and both outputs conform to the
+specification~\cite{mxc2026}.  The MXC policies are a reconstruction of
+plausible vendor behaviour, and the quoted measurement is E2M1, not E4M3.
+We use it only as evidence that the choice is both under-specified and
+consequential; this paper is about E4M3 and about worst cases, and we do not
+reproduce the $0.1892$ figure.
+
+For E4M3 the natural encoder rule is: take the block maximum $\amax$, form the
+ideal real scale $\Sstar=\amax/448$ that maps $\amax$ onto the largest finite
+E4M3 magnitude $448$, and round the binary logarithm up.  The resulting scale
+is a power of two in $[\Sstar,2\Sstar)$.  Two facts follow immediately, and
+both are proved here.  First, no element saturates: the scaled magnitudes stay
+inside $[-448,448]$.  Second, at every normal E4M3 exponent the quantization
+step is strictly less than twice the step of the ideal scale.  The second fact
+is frequently paraphrased as ``E8M0 costs at most a factor two''.
+
+This paper asks whether that factor-two \emph{step} bound is also a factor-two
+\emph{error} bound.  The answer, proved in \S\ref{sec:gap}, is no.  Near the
+underflow boundary the two
+grids can round in opposite directions.  We construct, for every $n$, a block
+and an admissible ceil-scale whose realized subnormal error is more than $n$
+times the error of the aligned scale, even though the step ratio is still
+below two.  The mechanism is elementary---an element just below half of a
+coarse step rounds down to zero on the E8M0 grid while the finer aligned grid
+rounds it up---but its consequence for error budgets is not: no constant
+multiple of the step bound can bound the realized error.
+
+We complement the formal result with a 240,000-block sweep of a bit-exact E4M3
+encoder.  On typical Gaussian, lognormal, and uniform blocks the ceil policy
+stays close to the ideal scale at the median (ratios $1.07841$--$1.22719$), so
+the factor-two step bound is not misleading there.  The cost lives in the
+tail: the p99 ratio reaches $72.1292$ on heavy-tailed blocks and the worst
+block reaches $6845.23$.
+A nearest-power-of-two policy places the scale closer to the ideal in the log
+domain but saturates about half of all blocks, because its scale may fall below
+$\Sstar$.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{A formal policy specification} (\S\ref{sec:model}).  An
+admissible E8M0 ceil-scale is a positive power of two in
+$[\amax/448,\,2\amax/448)$.  We prove that the canonical ceil-scale is
+admissible and that every admissible scale keeps each scaled block element
+inside $[-448,448]$, so the choice of scale alone can never saturate
+(Theorem~\ref{thm:spec}, Theorem~\ref{thm:nosat}).
+\item \textbf{A verified step bound and its propagation}
+(\S\ref{sec:model}).  At every E4M3 exponent the step is strictly below twice
+the aligned step (Theorem~\ref{thm:step}), and the factor propagates through
+the scale-dependent part of the MXFP8 block-dot budget
+(Theorem~\ref{thm:budget}).
+\item \textbf{An unbounded error family} (\S\ref{sec:model}).  For every $n$
+there are a block, an admissible ceil-scale, and a subnormal element whose
+realized error exceeds $n$ times the aligned error
+(Theorem~\ref{thm:unbounded}); ratio two already fails
+(Theorem~\ref{thm:two}).  The step ratio remains below two throughout, so the
+step bound is not an error bound.
+\item \textbf{A 240,000-block evaluation and design guidance}
+(\S\ref{sec:eval}--\S\ref{sec:design}).  We quantify median, p99, and worst
+error ratios, saturation and zeroing incidence, and the formal witness family
+realized through an E4M3 codec, and we state what a hardware block should
+document about its scale policy.
+\end{enumerate}
+
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{The MX conversion pipeline}
+
+A block $x_0,\dots,x_{k-1}$ is encoded in four steps: compute
+$\amax=\max_i|x_i|$; choose an E8M0 scale $S=2^{e}$; divide and round each
+element to E4M3, $\hat{x}_i=\mathsf{cast}_{E4M3}(x_i/S)$, saturating at
+$\pm448$; and store $S$ with the payloads.  Decoding forms $S\hat{x}_i$.  The
+element cast is round-to-nearest-even, the recipe used by the evaluation in
+\S\ref{sec:eval}.
+
+The scale lives on a logarithmic grid: an E8M0 field encodes an integer
+exponent, and the real scale is $2^{e}$ with the conventional bias.  Since
+$\Sstar$ is in general not a power of two, every encoder deviates from it.  We
+compare three policies:
+\begin{itemize}
+\item \texttt{aligned}: $S=\Sstar$.  This is the ideal real scale.  It is not
+an E8M0 value in general, and we use it only as a reference.
+\item \texttt{ceil}: $S=2^{\lceil\log_2\Sstar\rceil}$, the smallest power of
+two at least $\Sstar$.  Then $S\in[\Sstar,2\Sstar)$.
+\item \texttt{nearest}: $S=2^{\mathrm{round}(\log_2\Sstar)}$, the closest
+power of two in the log domain.  Then $S$ may be as small as
+$\Sstar/\sqrt{2}$, so $\amax/S$ can reach $\sqrt{2}\cdot448\approx633$ and
+elements above $448$ are saturated by the cast.
+\end{itemize}
+
+The formal development models the scale and the block in $\R$ and leaves the
+E4M3 element cast abstract.  A total E4M3 quantizer is not part of this
+development; the per-element relative bound it would supply is already
+available as \lean{mx\_block\_quant\_error\_bound} in the MXFP8 module, and we
+cite it rather than reprove it.  What is new here is the analysis of the scale
+decision itself, which that bound treats as an input.
+
+\subsection{Related work}
+
+The OCP MX formats, including the E8M0 shared scale, are defined
+in~\cite{rouhani2023mx}; the FP8 element formats in~\cite{micikevicius2022fp8}.
+MXC~\cite{mxc2026} is the closest engineering artifact: a bit-exact RTL
+conformance suite that measures the divergence between scale policies and
+documents that the specification does not choose between them.  It is a
+testing and golden-model effort; it states no error theorem and no separation
+theorem, and its policies are explicitly a reconstruction.
+
+For element-level floating-point verification, Flocq~\cite{boldo2011flocq} and
+Gappa~\cite{daumas2010gappa} provide the Coq-based error-analysis tradition,
+while FloatLib~\cite{george2026floatlib} and FLoPS~\cite{chang2026flops}
+provide Lean~4 libraries for verified floating-point arithmetic and P3109
+format semantics.  The ARCH HDL line~\cite{zhao2026archhdl} verifies
+synthesizable BF16/FP32 data types end-to-end against a Lean~4 model, and
+Saiki et al.~\cite{saiki2026doublerounding} give a precise, Lean~4-mechanized
+criterion for when double rounding is correct.  Those works settle the
+element conversion and rounding questions.  None of these element-level works
+models a block of values under one shared exponent, a max-abs selection rule,
+or the step-versus-error distinction that the shared scale creates; our
+contribution is a machine-checked separation for that setting, not a new
+rounding theory.
+On the empirical side, Yang et al.~\cite{yang2025mxempirical} study MX formats
+for low-precision training and report accuracy and stability trade-offs; they
+do not prove a bound, and our evaluation is a reference model rather than a
+training study.  Finally, the proofs use Lean~4 and Mathlib, and the bit-level
+fragments of the artifact use verified bit-blasting~\cite{boving2025bvdecide};
+neither is the subject of this paper.
+
+\section{Formal Model and Results}
+\label{sec:model}
+
+\subsection{Blocks, scales, and steps}
+
+Fix $k\ge1$ and a block $x:\mathrm{Fin}\,k\to\R$.  Its maximum magnitude and
+the ideal scale are given by \eqref{eq:aligned}:
+\begin{equation}
+\label{eq:aligned}
+\amax=\max_{0\le i<k}|x_i|,
+\qquad
+\Sstar=\frac{\amax}{448}.
+\end{equation}
+The constant $448$ is \lean{fp8Max}, the magnitude of the E4M3 code
+\texttt{0x7E}; the ideal scale is \lean{alignedScale}.  An admissible E8M0
+ceil-scale is a positive power of two in the half-open interval of
+\eqref{eq:ceilscale}:
+\begin{equation}
+\label{eq:ceilscale}
+\begin{aligned}
+&\Ceil(\amax,S)\;\triangleq\;0<S
+\;\wedge\;(\exists e\in\mathbb{Z},\,S=2^{e})\\
+&\qquad\wedge\;\Sstar\le S<2\Sstar .
+\end{aligned}
+\end{equation}
+The canonical choice \eqref{eq:ceil} rounds the binary logarithm up,
+\begin{equation}
+\label{eq:ceil}
+\ceilsc(\amax)=2^{\lceil\log_2\Sstar\rceil},
+\end{equation}
+which is \lean{ceilScale}.  At a normal E4M3 exponent $e$ the quantization
+step under a real scale $S$ is \eqref{eq:step},
+\begin{equation}
+\label{eq:step}
+\begin{aligned}
+\step(S,e)&=S\cdot\ulp(e),\\
+\ulp(e)&=2^{e-10},
+\end{aligned}
+\end{equation}
+where \lean{fp8ULP} is one E4M3 unit in the last place of binade $e$
+(\lean{mxStepR}).  On the subnormal grid the spacing is $S/512$ instead, and
+the scale-$S$ subnormal quantizer is \eqref{eq:subq},
+\begin{equation}
+\label{eq:subq}
+\subq(S,x)
+=S\cdot
+\frac{\mathsf{roundToInt}\bigl(x/(S/512)\bigr)}{512},
+\end{equation}
+with \lean{roundToInt} the round-to-nearest primitive (ties upward) of the
+uniform-quantizer module (\lean{subnormalQuantize}).  Finally, the scale-dependent part of the
+MXFP8 block-dot budget~\cite{rouhani2023mx} is \eqref{eq:budget},
+\begin{equation}
+\label{eq:budget}
+\begin{aligned}
+&\budget(k,S_a,S_b,M_a,M_b,\eps_a,\eps_b)\\
+&\quad=k\,S_aS_b\,
+(\eps_aM_b+M_a\eps_b+\eps_a\eps_b),
+\end{aligned}
+\end{equation}
+which is the right-hand side of \lean{mx\_block\_dot\_error\_bound} with the
+element magnitudes and errors factored by the two shared scales.
+
+\subsection{The policy contract, safety, and step cost}
+
+The first theorem says that the canonical ceil-scale satisfies the contract:
+the lower bound comes from rounding the logarithm up, the upper bound from
+$\lceil y\rceil<y+1$ and $2^{y+1}=2\cdot2^{y}$.
+
+\begin{theorem}[The canonical ceil-scale is admissible]
+\label{thm:spec}
+For every $\amax>0$,
+$\Ceil(\amax,\ceilsc(\amax))$.
+\end{theorem}
+\noindent\lean{ceilScale\_spec}.  Reading: rounding the exponent up lands inside
+the interval; the result is at or above the ideal scale and strictly below
+twice it.
+
+Safety is the reason the lower rail is in the contract.  If every element is
+bounded by $\amax$ and $S$ is any admissible ceil-scale, scaling by $S$ places
+every element inside the finite E4M3 range.
+
+\begin{theorem}[No saturation]
+\label{thm:nosat}
+Let $x:\mathrm{Fin}\,k\to\R$, $\amax,S\in\R$, and suppose
+$|x_i|\le\amax$ for all $i$ and $\Ceil(\amax,S)$.  Then
+$|x_i/S|\le448$ for all $i$.
+\end{theorem}
+\noindent\lean{ceilScale\_no\_saturation}.  Reading: the scale choice alone can
+never saturate a block element; overflow can only come from the element cast
+being fed a scale below $\Sstar$, which the contract forbids.
+
+The upper rail is what makes the scale affordable.  It yields the factor-two
+step bound, the theorem that is often mistaken for an error bound.
+
+\begin{theorem}[Step cost below two]
+\label{thm:step}
+For every $\amax,S$ with $\Ceil(\amax,S)$ and every $e\in\Nat$,
+\[
+\step(S,e)<2\,\step(\Sstar,e).
+\]
+\end{theorem}
+\noindent\lean{ceilScale\_step\_lt\_two}.  Reading: at every E4M3 exponent the
+coarse grid's step is less than twice the ideal grid's step.  The constant is
+tight as a step statement: the contract permits $S$ to approach $2\Sstar$.
+
+The factor also survives composition with the block budget.  Write
+$B(S)=\budget(k,S,S_b,M_a,M_b,\eps_a,\eps_b)$.
+
+\begin{theorem}[Budget propagation]
+\label{thm:budget}
+Let $\Ceil(\amax,S_a)$, $0<k$, $0<S_b$, and
+$\eps_aM_b+M_a\eps_b+\eps_a\eps_b>0$.  Then
+\[
+B(S_a)<2\,B(\Sstar).
+\]
+\end{theorem}
+\noindent\lean{ceilScale\_dot\_budget\_lt\_two}.  Reading: the scale enters the
+budget through one positive multiplier, so the factor-two step penalty lifts
+to the scale-dependent part of the block-dot error bound.
+
+\subsection{Subnormal error and a tight witness}
+
+Theorem~\ref{thm:nosat} says the encoder is safe; Theorem~\ref{thm:step} says
+its grid is at most twice as coarse.  Neither says anything about how far a
+particular element moves after rounding.  On the subnormal grid the absolute
+error floor is half a subnormal step.
+
+\begin{theorem}[Subnormal rounding error]
+\label{thm:subnorm}
+For all $S,x\in\R$ with $0<S$,
+\[
+|\subq(S,x)-x|\le S/1024 .
+\]
+\end{theorem}
+\noindent\lean{subnormalQuantize\_error}.  Reading: the subnormal grid can move
+an element by at most half of its spacing $S/512$.  The floor scales with
+$S$, so the choice of $S$ directly controls the absolute error of small
+elements---and that is where the factor-two gap becomes visible.
+
+The step factor cannot be improved to a factor-one statement, and the gap
+between step and error appears already on this grid.  Take $\amax=1$, so
+$\Sstar=1/448$, and the admissible E8M0 scale $S=1/256=2^{-8}$, which is just
+below $2\Sstar=1/224$.  Let $x=(3/4)\Sstar/512$.
+
+\begin{theorem}[A separation witness on the subnormal grid]
+\label{thm:separation}
+There are $S^{*},S,x\in\R$ with $S^{*}=\mathsf{alignedScale}(1)$,
+$\Ceil(1,S)$, $0<x$, $x\le7S^{*}/512$, and
+\[
+|\subq(S^{*},x)-x|<|\subq(S,x)-x| .
+\]
+Indeed $S^{*}=1/448$, $S=1/256$, and $x=(3/4)S^{*}/512$ give errors
+$S^{*}/2048$ and $3S^{*}/2048$.
+\end{theorem}
+\noindent\lean{scale\_policy\_separation}.  Reading: the aligned grid sees
+$3/4$ of a fine step and rounds up, with error $S^{*}/2048$; the coarse grid
+sees $3/7<1/2$ of a coarse step and rounds down to zero, tripling the error.
+The gap is a rounding-direction effect, not a proof artifact.
+Figure~\ref{fig:grids} sketches the two grids at this witness.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=3.0cm,y=1.0cm]
+\draw[->] (-0.06,0) -- (1.16,0);
+\draw (0,0.18) -- (0,-0.12);
+\draw (1,0.18) -- (1,-0.12);
+\draw (0.5,0.10) -- (0.5,-0.08);
+\fill (0.4375,0) circle (1.4pt);
+\node[above] at (0.40,0.10) {$x$};
+\draw[->,dashed] (0.4375,0.34) -- (0.505,0.34);
+\draw[->,dashed] (0.4375,-0.34) -- (0.02,-0.34);
+\node[above] at (0.68,0.34) {aligned: up};
+\node[above] at (0.20,-0.34) {E8M0: down};
+\node[below] at (0,-0.14) {0};
+\node[below] at (0.5,-0.10) {$S^{*}/512$};
+\node[below] at (1,-0.14) {$S/512$};
+\end{tikzpicture}
+\caption{The two subnormal grids at the witness of
+Theorem~\ref{thm:separation} (schematic, not to scale).  Tall ticks: coarse
+E8M0 grid, spacing $S/512$.  Short tick: aligned grid, spacing
+$S^{*}/512$.  The element $x$ lies just below half a coarse step; the aligned
+grid rounds it up, the coarse grid rounds it down to zero.}
+\label{fig:grids}
+\end{figure}
+
+\subsection{The step bound is not an error bound}
+\label{sec:gap}
+
+The two halves of the rounding rule on the first unit interval are what make
+the construction work.
+
+\begin{theorem}[Round down below one half]
+\label{thm:roundzero}
+For $y\in\R$, if $0\le y<1/2$ then $\mathsf{roundToInt}(y)=0$.
+\end{theorem}
+\noindent\lean{roundToInt\_eq\_zero\_of\_mem}.  Reading: below half a step,
+the grid coordinate rounds down to the previous integer.
+
+\begin{theorem}[Round up from one half]
+\label{thm:roundone}
+For $y\in\R$, if $1/2\le y<1$ then $\mathsf{roundToInt}(y)=1$.
+\end{theorem}
+\noindent\lean{roundToInt\_eq\_one\_of\_mem}.  Reading: from half a step up
+to one full step, it rounds up to the next integer.
+
+Now let $n\in\Nat$, $t=1/(n+3)$, $\Sstar=1/(2-t^{2})$, and
+$\amax=448\Sstar$, so the aligned scale of $\amax$ is $\Sstar$.  The scale
+$S=1=2^{0}$ is admissible because $1/2<\Sstar\le1<2\Sstar$.  The element
+$x=(1/2-t^{2})/512$ sits just below half of the coarse subnormal step
+$1/512$: its coarse grid coordinate is $1/2-t^{2}\in(0,1/2)$, while its
+aligned coordinate is
+$(1/2-t^{2})(2-t^{2})=1-(5/2)t^{2}+t^{4}\in[1/2,1)$.  The coarse grid
+therefore rounds down to zero and the aligned grid up to one fine step.
+
+\begin{theorem}[Unbounded error ratio]
+\label{thm:unbounded}
+For every $n\in\Nat$ there are $\amax,S,x\in\R$ with $0<\amax$,
+$\Ceil(\amax,S)$, $0<x$, $x\le7\Sstar/512$, and
+\[
+n\,|\subq(\Sstar,x)-x|<|\subq(S,x)-x| .
+\]
+\end{theorem}
+\noindent\lean{error\_ratio\_unbounded}.  Reading: for every requested factor
+$n$ there is a block and an admissible ceil-scale whose realized subnormal
+error is more than $n$ times the aligned error.  The step ratio of the same
+pair is still below two by Theorem~\ref{thm:step}.  The step bound therefore
+does not imply any error bound.
+
+The construction also violates the constant suggested by the step bound.
+
+\begin{theorem}[Ratio two already fails]
+\label{thm:two}
+There are $\amax,S,x\in\R$ with $0<\amax$, $\Ceil(\amax,S)$, $0<x$,
+$x\le7\Sstar/512$, and
+\[
+2\,|\subq(\Sstar,x)-x|<|\subq(S,x)-x| .
+\]
+\end{theorem}
+\noindent\lean{error\_ratio\_exceeds\_two}.  Reading: the underflow bump alone
+already breaks a factor-two error budget; no appeal to large $n$ is needed.
+
+The proof of Theorem~\ref{thm:unbounded} reduces, after evaluating the two
+grids, to
+$n(\Sstar-1/2+t^{2})<1/2-t^{2}$.  Theorems~\ref{thm:roundzero}
+and~\ref{thm:roundone} supply the two rounding directions.  Since
+$\Sstar-1/2=t^{2}/(2(2-t^{2}))\le t^{2}/3$, the left side is at most
+$4nt^{2}/3$, and after multiplying by $6(n+3)^{2}$ the claim becomes
+$8n<3(n+3)^{2}-6$, which holds for every natural $n$.  The whole development
+is kernel-checked Lean~4 over Mathlib, with
+$\{\mathsf{propext},\mathsf{Classical.choice},\mathsf{Quot.sound}\}$ as the
+only axioms and no \texttt{sorry} or \texttt{admit}.  Both source modules pass
+Gate~G4: their vacuity witnesses compile, and three semantic mutants per task
+are rejected, as summarized in Table~\ref{tab:audit}.  The mutants remove the
+lower scale rail, weaken the step factor to one, reverse a separation in each
+task, assert the aligned error is exact, and bound the ratio by two; all six
+fail to compile, so the statements are not proved through a vacuous
+hypothesis.
+
+\begin{table}[t]
+\centering
+\caption{Gate~G4 for the two formal tasks.  Every mutant was rejected by the
+Lean kernel; a killed mutant shows that the specification distinguishes that
+bug, not that it matches every hardware reading.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} & \textbf{Mutant wall (s)}\\
+\midrule
+\texttt{mx-scale-policy} & 4.68 & 3/3 & 4.26, 4.32, 4.09\\
+\texttt{mx-scale-gap}    & 5.57 & 3/3 & 5.39, 4.91, 5.60\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Setup}
+
+The evaluation is a standard-library Python reference model
+(\file{eval/mx\_scale/run.py}) with a bit-exact E4M3 codec: round-to-nearest-even
+with ties to even, saturating at $\pm448$, and the NaN codes
+\texttt{0x7F}/\texttt{0xFF} decoded to the finite surrogate $\pm480$ on input
+but never emitted.  Before writing any table the script checks
+decode-then-encode identity on all 254 non-NaN bytes, the decoding of
+\texttt{0x7E} to $448$, both saturation rails, four exact RNE ties, and
+brute-force nearest-code agreement over all 127 non-negative finite codes on
+20,000 deterministic values.
+
+The sweep covers 240,000 blocks of 32 elements: four distributions
+(Gaussian, signed lognormal, uniform, and a heavy-tailed ratio of normals)
+crossed with three $\amax$ regimes ($2^{-20}$, $1$, and $448$) and 20,000
+blocks per cell, seed $0$.  A per-block jitter of $2^{U}$ with
+$U\sim\mathrm{uniform}(-0.5,0.5)$ moves the block maximum inside each regime
+band.  The metric is the per-block relative $L_{2}$ error
+$\|\hat{x}-x\|_{2}/\|x\|_{2}$; the tables report its ratio to the same block's
+aligned-scale error, so a value above one means the power-of-two scale is
+worse.  Percentiles are nearest-rank and the median averages the two middle
+order statistics.
+
+\subsection{Typical blocks and the tail}
+
+Table~\ref{tab:ratios} gives the ratio of realized relative $L_{2}$ error to
+the aligned-scale error, pooled over the three regimes (60,000 blocks per
+cell).  For \texttt{ceil} the median ratio is close to one across all four
+distributions: $1.09377$ for Gaussian blocks, $1.22719$ for lognormal,
+$1.07841$ for uniform, and $1.6856$ for heavy-tailed blocks.  This is the
+regime in which the factor-two step bound is a useful summary: the median
+ratio is $1.07841$--$1.22719$ for the Gaussian, lognormal, and uniform blocks
+and $1.6856$ for heavy tails.  The absolute block scale does not matter inside
+the E8M0 range, as the regime table in the artifact shows.
+
+The tail tells a different story.  Under \texttt{ceil} the p99 ratio is
+$1.85742$ (normal), $3.72269$ (lognormal), $1.66277$ (uniform), and $72.1292$
+(heavy tail); the corresponding worst blocks are $2.82525$, $25.0418$,
+$2.86305$, and $6845.23$.  The heavy-tailed row is not a small perturbation of
+the median---the gap between median and worst spans more than three orders of
+magnitude---and it is exactly the regime in which a few tiny elements share a
+scale chosen by one large element.  The formal family of
+Theorem~\ref{thm:unbounded} is the limiting case of this mechanism.
+
+\begin{table}[t]
+\centering
+\caption{Ratio of realized relative $L_{2}$ error to the aligned-scale error,
+pooled over the three $\amax$ regimes; 60,000 blocks per cell.  Values above
+one mean the power-of-two policy is worse than the ideal real scale.}
+\label{tab:ratios}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Distribution} & \textbf{Policy} & \textbf{Median} &
+\textbf{p99} & \textbf{Worst}\\
+\midrule
+normal     & \texttt{ceil}    & 1.09377 & 1.85742 & 2.82525\\
+           & \texttt{nearest} & 1.3529  & 7.75484 & 14.3332\\
+lognormal  & \texttt{ceil}    & 1.22719 & 3.72269 & 25.0418\\
+           & \texttt{nearest} & 1.75022 & 18.134  & 177.535\\
+uniform    & \texttt{ceil}    & 1.07841 & 1.66277 & 2.86305\\
+           & \texttt{nearest} & 1.29294 & 8.10091 & 12.7447\\
+heavy\_tail & \texttt{ceil}   & 1.6856  & 72.1292 & 6845.23\\
+           & \texttt{nearest} & 3.56054 & 280.947 & $3.2150{\times}10^{4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The nearest-power-of-two policy drops the lower rail, placing the scale closer
+to the ideal on the log grid.  That does not buy accuracy at the median: its
+ratio is higher than ceil's in all four rows ($1.3529$, $1.75022$, $1.29294$,
+$3.56054$), because clipping dominates whatever the scale gains.  It saturates
+$29768/60000$ ($49.61\%$), $30149/60000$ ($50.25\%$), $29863/60000$
+($49.77\%$), and $30167/60000$ ($50.28\%$) blocks.  The reason is structural:
+rounding $\log_2\Sstar$ down can leave $\amax/S$ near $\sqrt{2}\cdot448$, so
+any saturating E4M3 cast clips the block maximum.  The ceil policy never
+saturates by construction.
+
+Underflow is rarer but equally asymmetric.  The number of blocks with at least
+one nonzero element dequantized to zero is $16/60000$ (normal), $0/60000$
+(lognormal), $9/60000$ (uniform), and $485/60000$ ($0.81\%$, heavy tail)
+under \texttt{ceil}.  Median and p99 zeroing are zero in every cell, yet the
+worst heavy-tailed block loses $53.1\%$ of its nonzero elements.  Relative
+$L_{2}$ error barely registers this because the outlier dominates the norm;
+the damage is visible per element, which is precisely the quantity that the
+subnormal theory controls.
+
+\subsection{The formal family, realized}
+
+Table~\ref{tab:family} instantiates the witness of
+Theorem~\ref{thm:unbounded} with $t=1/(n+3)$, $\Sstar=1/(2-t^{2})$, $S=1$,
+and $x=(1/2-t^{2})/512$ for selected $n$, and runs the same values through the
+E4M3 codec.  The aligned grid rounds the element to $\Sstar/512$; the E8M0
+grid rounds it to zero.  The ratio of E8M0 error to aligned error rises from
+$5.5641$ at $n=1$ to $24.7610$ at $n=5$, $66.7604$ at $n=10$, and $210.7601$ at
+$n=20$, roughly linearly in $n$, while the step ratio stays below two.  The
+witness is an existence statement, so the table is a calibration of the worst
+case, not an average over blocks.
+
+\begin{table}[t]
+\centering
+\caption{The formal witness family realized through the E4M3 codec.  The
+E8M0-to-aligned error ratio grows roughly linearly in $n$; the step ratio of
+the same pair remains below two.}
+\label{tab:family}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & $t$ & \textbf{Aligned err.} & \textbf{E8M0 err.} &
+\textbf{E8M0/aligned}\\
+\midrule
+1  & 0.250000 & $1.536{\times}10^{-4}$ & $8.545{\times}10^{-4}$ & 5.5641\\
+5  & 0.125000 & $3.821{\times}10^{-5}$ & $9.460{\times}10^{-4}$ & 24.7610\\
+10 & 0.076923 & $1.445{\times}10^{-5}$ & $9.650{\times}10^{-4}$ & 66.7604\\
+20 & 0.043478 & $4.616{\times}10^{-6}$ & $9.729{\times}10^{-4}$ & 210.7601\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reading the sweep}
+
+Three observations summarize the evaluation.  First, the step bound is not
+wrong, but it is a statement about the grid, and the grid is not the error:
+the median ratios of $1.07841$--$1.6856$ coexist with p99 ratios up to
+$72.1292$ and a worst block of $6845.23$.  Second, the zeroing rate is the
+right diagnostic for the subnormal gap, not the relative $L_{2}$ norm: the
+former counts the elements the coarse grid loses, while the latter is blind
+to them because they do not carry the block's energy.  Third, policy selection
+is a safety decision before it is an accuracy decision: \texttt{ceil} cannot
+saturate, whereas \texttt{nearest} saturates about half of all blocks with a
+saturating cast.  None of this is a claim about RTL or silicon; the model is
+deterministic, offline, and synthetic, and the absolute block scale is
+irrelevant inside the E8M0 range, as the regime table in the artifact shows.
+
+\section{Design Implications}
+\label{sec:design}
+
+\paragraph{Do not read the step bound as an error guarantee}
+Theorem~\ref{thm:step} bounds the ratio of adjacent grid spacings.  It does not
+bound the ratio of realized errors, because the two grids need not choose the
+same neighbor.  An error budget derived from the step alone is optimistic by
+an unbounded factor in the subnormal range.  If a design wants a factor-two
+error claim, it must either restrict the claim to normal binades---where the
+per-element relative error is scale-independent and bounded by the cited
+$x/16$ theorem---or exclude blocks containing elements below the first
+subnormal step and say so.
+
+\paragraph{Ceil is safe but not free}
+The ceil policy cannot saturate, by Theorem~\ref{thm:nosat}, and its median
+penalty on realistic blocks is small.  It can still zero a subnormal element,
+and the evaluation finds such blocks in every distribution except the
+lognormal one.  A block with one large and many tiny values is the bad case,
+and the formal family of Theorem~\ref{thm:unbounded} is its sharpest instance.
+Measured over 240,000 blocks, the incidence is low, but the worst heavy-tailed
+block zeroes $53.1\%$ of its nonzero elements.  The metric to report is the
+zeroing rate (and the worst-block fraction), not the aggregate $L_{2}$ error.
+
+\paragraph{Nearest is unsuitable with a saturating cast}
+The nearest policy can choose a scale below $\Sstar$, so
+$\amax/S$ may exceed $448$; on the sweep this saturates
+$49.61$--$50.28\%$ of blocks.  It does not improve the median error ratio
+either (Table~\ref{tab:ratios}), and it converts a rounding question into a
+clipping question.  A design that adopts it needs an explicit saturation
+story: either a wider element format, a scale clamp that preserves the upper
+rail, or a documented acceptance of clipped outliers.  Without one, the scale
+gain in the log domain is paid for by a large, structured error on half the
+blocks.
+
+\paragraph{Mitigations}
+Four options follow from the mechanism rather than from the aggregate numbers.
+(i) \emph{Subnormal-aware scale choice}: when a block has a wide dynamic range,
+choose the scale from a low quantile of $|x|$ rather than from the maximum
+alone, and pair it with a saturation guard so the largest elements stay in
+range.  (ii) \emph{Denormal handling}: detect
+elements below the first subnormal step and route them to a residual or
+higher-precision path, or flush them deliberately and account for the loss.
+(iii) \emph{A finer scale}: sub-block scaling or additional E8M0 bits reduces
+the coarse-step spacing that causes the disagreement.  (iv) \emph{A residual
+path}: keep the E8M0 block for the bulk and a sparse correction for elements
+the coarse grid would zero.  Each option has a cost; the point is that the
+choice should be made against the subnormal error, not against the step.
+
+\paragraph{What a hardware block should document}
+At minimum: the exact exponent rule (ceil, nearest, or other); whether the
+element cast saturates, wraps, or flushes; the treatment of subnormals; the
+step bound \emph{and} the subnormal error bound $S/1024$
+(Theorem~\ref{thm:subnorm}); and the measured
+zeroing and saturation incidence on the target distribution.  The last two
+are the quantities that distinguish two conformant implementations, and they
+are cheap to report next to the block format.
+
+\section{Limitations and Conclusion}
+\label{sec:limits}
+
+\paragraph{Limitations}
+The development has no total E4M3 quantizer; the element rounding error is
+cited from \lean{mx\_block\_quant\_error\_bound}, which assumes a normal binade
+and a one-sided positive interval.  The unbounded gap is subnormal-specific
+for E4M3: in a normal binade the relative error is scale-independent, so the
+E8M0 restriction does not change the $1/16$ bound there.  The family of
+Theorem~\ref{thm:unbounded} is an existence statement for each $n$, not an
+average-case claim, and the evaluation is a Python reference model rather than
+RTL or silicon: it validates the mechanism on 240,000 synthetic blocks but
+does not predict a specific network.  The three policies are the ones defined
+here; we make no claim about vendor implementations beyond them, and we do not
+reproduce MXC's E2M1 measurement.  The budget theorem covers the
+scale-dependent part of the block-dot bound under an explicit positivity
+hypothesis, not a full kernel budget.  Finally, the Gate~G4 audit is a smoke
+test: six semantic mutants across two tasks is evidence that the statements
+are not vacuous, not a statistical mutation score.
+
+\paragraph{Conclusion}
+The E8M0 ceil-scale is a good default: it cannot saturate, its step is below
+twice the ideal step at every exponent, and it costs little at the median on
+realistic blocks.  But the factor-two step bound is not a factor-two error
+bound.  A subnormal element just below half of a coarse step can be rounded
+the wrong way, and the realized error ratio is unbounded even though the step
+ratio is not.  We proved this in Lean~4, exhibited a tight witness, propagated
+the step factor through the block-dot budget, and measured both the typical
+cost and the tail on 240,000 blocks.  The practical conclusion is to report
+the subnormal error and the zeroing incidence alongside the step bound, and to
+treat scale selection as a safety decision before an accuracy one.
+
+\section*{Artifact Availability}
+The Lean development, contracts, blueprints, audit witnesses, mutants, and the
+evaluation script are available at
+\url{https://github.com/kyama17/SilicaMine} under the MIT
+license~\cite{silicamine2026artifact}.  The artifact contains 308 theorems
+among 543 declarations over 25 modules and 26 registry targets; the present
+paper relies on the ten theorems of \file{Approx/MXScale.lean} and
+\file{Approx/MXScaleGap.lean} and on the evaluation in
+\file{eval/mx\_scale/}.  The count is reported for reproducibility, not as a
+measure of the contribution.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

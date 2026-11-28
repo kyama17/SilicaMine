@@ -34,6 +34,8 @@ jobs:
             artifact: paper-protocol-library
           - paper: agent-audit
             artifact: paper-agent-audit
+          - paper: mx-scale-gap
+            artifact: paper-mx-scale-gap
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -108,6 +110,7 @@ jobs:
             | Approximate-refinement calculus (CPP/FMCAD/ITP) | `paper-approx-refinement.pdf` |
             | Protocol library (FMCAD/CAV tool) | `paper-protocol-library.pdf` |
             | Agentic proof audit (CAV/NeurIPS D&B) | `paper-agent-audit.pdf` |
+            | E8M0 step-vs-error gap (DAC/ICCAD short) | `paper-mx-scale-gap.pdf` |
 
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

@@ -1,4 +1,4 @@
-# SilicaMine papers (split into four focused manuscripts)
+# SilicaMine papers (four focused manuscripts + a DAC/ICCAD short)
 
 The unified manuscript under [`../paper/`](../paper/) is kept as an archive of
 the pre-split draft.  The submission candidates live here, one directory per
@@ -11,8 +11,12 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, plus the `bv_decide`/induction verification bridge for parameterized arithmetic | 93 |
 | 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) | 91 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
+| 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 
-**Companion short paper (in preparation):** `papers/mx-scale-gap/` — a DAC/ICCAD short paper on the E8M0 step-vs-error gap.  It reuses `Approx/MXScale.lean` and `Approx/MXScaleGap.lean`; the registry assigns those modules to paper 1, so this companion owns no separate target slice.
+**Paper 5 is a companion short paper.** It reuses `Approx/MXScale.lean` and
+`Approx/MXScaleGap.lean`; the registry assigns those modules to paper 1, so the
+companion owns no separate target slice and its 10 theorems are already counted
+in paper 1's 124.
 
 The theorem counts partition the whole corpus: `124 + 93 + 91 = 308`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
