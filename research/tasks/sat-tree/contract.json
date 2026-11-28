@@ -1,0 +1,26 @@
+{
+  "task_id": "sat-tree",
+  "title": "Saturate Once: Verified Optimality of Final Clamping over Distributed Saturation",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For any finite binary tree of saturating additions at bound M, compare its result with the same-shaped tree of exact additions. The error is at most the sum of the local clamp penalties (the decomposition is exact for the all-ones tree). Among all saturation placements, a single final clamp is optimal: for every non-leaf tree and every exact sum, the final-clamp error is no larger than the distributed tree's error. The inequality is strict for an explicit tree whose exact sum lies in [-M,M], so distributed saturation is not equivalent to saturating once at the end.",
+  "formal": {
+    "module": "SilicaMine.Approx.SatTree",
+    "theorem": "final_clamp_optimal",
+    "statement": "theorem final_clamp_optimal {M : Real} (hM : 0 ≤ M) {t : SatTree} (ht : t.IsNode) : |satClamp M (evalExact t) - evalExact t| ≤ |evalSat M t - evalExact t|"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/SatTree.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}
