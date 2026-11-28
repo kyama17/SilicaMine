@@ -84,8 +84,13 @@ jobs:
       # PDFs.  A missing release is fine on the first run.
       - name: Remove the previous rolling release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete papers-latest --cleanup-tag --yes || true
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view papers-latest \
+               --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release delete papers-latest \
+              --repo "${{ github.repository }}" --cleanup-tag --yes
+          fi
 
       - name: Create the rolling release
         uses: softprops/action-gh-release@v2
