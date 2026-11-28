@@ -19,7 +19,6 @@
 \usepackage{listings}
 
 \interdisplaylinepenalty=2500
-
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -28,13 +27,11 @@
 \newtheorem{definition}[theorem]{Definition}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
-
 \newcommand{\lean}[1]{\texttt{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Nat}{\mathbb{N}}
 \newcommand{\eps}{\varepsilon}
-
 \lstdefinelanguage{Lean}{
   morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
     section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
@@ -73,29 +70,27 @@ Datapaths in Lean~4}
 \begin{abstract}
 Low-precision accelerator design replaces exact arithmetic with truncated
 multipliers, INT4/INT8 quantization, FP8 E4M3 elements under one shared E8M0
-block exponent (MXFP8), saturating accumulators, and stochastic rounding.
-For such datapaths the relevant question is quantitative---how far can the
-output drift, for every block length, array size, and cycle count---rather
-than whether the circuit is functionally equal to a reference.  We present a
-machine-checked error theory for this datapath class in Lean~4, spanning 114
-theorems over 7 modules.  Its contents are: (i) a uniform quantizer with
-INT4/INT8 bounds, a dot-product bound, and a bit-level truncated-operand
-multiplier bound; (ii) a total finite surrogate for
-FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
-symmetry; (iii) an MXFP8 block theory in which the shared scale factors out
-of the inner product exactly, the block dot error couples all $k$ elements,
-and an outlier-coupling law shows that one shared-exponent change rescales
-every element's quantization step by the same power of two; (iv) a
-weight-stationary systolic chain whose stall cycles are provably invisible,
-whose end-to-end error is decomposed into input, weight, and PE-arithmetic
-terms, and whose arbitrary-cycle bound is attained by an explicit witness;
-(v) a composition with contractive feedback giving a uniform
-$\mathit{stepErr}/(1-\alpha)$ bound for all $t$; and (vi) a saturating
-accumulator whose error is one rounding term per firing beat plus an exact
-overflow penalty, together with unbiasedness and a $1/4$ variance bound for
-stochastic rounding.  All results are kernel-checked, free of placeholders,
-and audited by vacuity witnesses and semantic mutants (7/7 killed across the
-three relevant tasks).
+block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
+such datapaths the relevant question is quantitative---how far can the output
+drift, for every block length, array size, and cycle count---rather than whether
+the circuit is functionally equal to a reference.  We present a machine-checked
+error theory for this datapath class in Lean~4, spanning 114 theorems over 7
+modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, and
+a bit-level truncated-operand multiplier bound; (ii) a total finite surrogate
+for FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
+symmetry; (iii) an MXFP8 block theory in which the shared scale factors out of
+the inner product exactly, the block dot error couples all $k$ elements, and an
+outlier-coupling law shows that one shared-exponent change rescales every
+element's quantization step by the same power of two; (iv) a weight-stationary
+systolic chain whose stall cycles are provably invisible, whose end-to-end error
+decomposes into input, weight, and PE-arithmetic terms, and whose arbitrary-cycle
+bound is attained by an explicit witness; (v) a composition with contractive
+feedback giving a uniform $\mathit{stepErr}/(1-\alpha)$ bound for all $t$; and
+(vi) a saturating accumulator whose error is one rounding term per firing beat
+plus an exact overflow penalty, with unbiasedness and a $1/4$ variance bound for
+stochastic rounding.  All results are kernel-checked, free of placeholders, and
+audited by vacuity witnesses and semantic mutants (7/7 killed across the three
+relevant tasks).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -106,49 +101,42 @@ rounding, Lean~4, formal verification
 \section{Introduction}
 \label{sec:intro}
 
-A modern accelerator spends most of its arithmetic area and energy budget on
-approximations: a truncated-operand multiplier that discards the low bits of
-both operands, an
-INT8 tensor core whose accumulator saturates, an FP8 element format whose
-exponent is shared across a block of values, and a multiply--accumulate (MAC)
-tree whose
-low bits are deliberately wrong.  Verification practice answers a different
-question from the one the designer needs.  Equivalence checking, SAT
-bit-blasting, and BDD methods establish that a concrete circuit matches a
-concrete reference at a fixed width~\cite{jha2024cecapprox,jha2024cav,ahmadipour2025fvlidac}.  What the designer needs is a bound on the numerical
-distance between the approximate and exact datapaths, valid for every block
-length, every array dimension, and every number of cycles.
+A modern accelerator spends most of its arithmetic area and energy on
+approximations: a truncated-operand multiplier, an INT8 tensor core whose
+accumulator saturates, an FP8 format with a block-shared exponent, a MAC tree
+whose low bits are deliberately wrong.  Verification practice answers a
+different question: equivalence checking, SAT bit-blasting, and BDD methods
+establish that a concrete circuit matches a reference at a fixed
+width~\cite{jha2024cecapprox,jha2024cav,ahmadipour2025fvlidac}.  The designer
+needs a bound on the numerical distance from the exact datapath, for every block
+length, array dimension, and cycle.
 
-This paper develops such a theory in Lean~4 for the datapath class that
-matters in current AI hardware.  The organizing structure is a small
-error-indexed refinement relation over synchronous circuits (stated in
-\S\ref{sec:setup} and developed in a companion paper), on top of which three
-independent layers are built: scalar and vector quantization
-(\S\ref{sec:quant}), block-scaled FP8 arithmetic (\S\ref{sec:mxfp8}), and the
-sequential datapath---systolic array, feedback loop, saturating accumulator
-(\S\ref{sec:systolic}--\S\ref{sec:saturating}).  Each layer is a reusable
-theorem set, not a single end-to-end obligation.
+This paper develops such a theory in Lean~4 for the datapath class that matters
+in current AI hardware.  The organizing structure is a small error-indexed
+refinement relation over synchronous circuits (\S\ref{sec:setup}, developed in
+a companion paper), on top of which three independent layers are built: scalar
+and vector quantization (\S\ref{sec:quant}), block-scaled FP8 arithmetic
+(\S\ref{sec:mxfp8}), and the sequential datapath---systolic array, feedback
+loop, saturating accumulator (\S\ref{sec:systolic}--\S\ref{sec:saturating}).
+Each layer is a reusable theorem set, not a single end-to-end obligation.
 
 \subsection{Contributions}
 
 \begin{enumerate}
 \item \textbf{Quantization with hardware codes} (\S\ref{sec:quant}).
 Round-to-nearest has error at most $1/2$; scaling by a step $s$ gives
-$|q_s(x)-x|\le s/2$; saturation to the signed $B$-bit range is proved to
-agree with the unclamped quantizer inside the representable interval, so the
-bit-vector code is connected to the real-valued bound rather than assumed.
-INT4 and INT8 instances are derived, and the bilinear dot-product error
+$|q_s(x)-x|\le s/2$; saturation to the signed $B$-bit range agrees with the
+unclamped quantizer inside the representable interval, so the bit-vector code is
+connected to the real bound rather than assumed.  INT4 and INT8 instances are
+derived, and the bilinear dot-product error
 $N((s/2)M_y+M_x(t/2)+(s/2)(t/2))$ is proved.  A bit-level truncated-operand
-multiplier is bounded as well: dropping the low $K$ bits of both $W$-bit
-operands changes the $2W$-bit product by at most $(a+b)2^K+2^{2K}$.  The
-mathematics is standard; the contribution is that the code-level and
-real-level statements are mechanically linked.
-\item \textbf{An MXFP8 block-scale algebra} (\S\ref{sec:mxfp8}).
-The shared E8M0 exponent is interpreted as $2^{s-127}$, never as a wrapping
-8-bit add.  We prove exact factoring of the shared scales out of the block
-inner product, a per-element $x/16$ relative bound that is independent of the
-block scale, a block-coupled dot bound
-$kS_aS_b(\eps_aM_b+M_a\eps_b+\eps_a\eps_b)$, its tiled multi-block
+multiplier is bounded too: dropping the low $K$ bits of both $W$-bit operands
+changes the $2W$-bit product by at most $(a+b)2^K+2^{2K}$.
+\item \textbf{An MXFP8 block-scale algebra} (\S\ref{sec:mxfp8}).  The shared
+E8M0 exponent is interpreted as $2^{s-127}$, never as a wrapping 8-bit add.  We
+prove exact factoring of the shared scales out of the block inner product, a
+per-element $x/16$ relative bound independent of the block scale, a block-coupled
+dot bound $kS_aS_b(\eps_aM_b+M_a\eps_b+\eps_a\eps_b)$, its tiled multi-block
 analogue, and an outlier-coupling law: raising the shared exponent multiplies
 \emph{every} element's step by
 $2^{(s_{\text{after}}.\mathit{toNat}:\mathbb{Z})
@@ -159,39 +147,36 @@ $2^{(s_{\text{after}}.\mathit{toNat}:\mathbb{Z})
 decomposed into three nonnegative contributions, and the bound
 $\mathit{fires}\cdot N\cdot(\tfrac{s_x}{2}M_w+M_x\tfrac{s_w}{2}+\eps)$ holds
 for every $t$.  A concrete witness attains it.  Composing with a contractive
-loop yields the uniform MXFP8 bound $\mathit{stepErr}/(1-\alpha)$, and an
-outlier-propagation theorem lifts the scale law to the whole array.
+loop yields $\mathit{stepErr}/(1-\alpha)$, and an outlier-propagation theorem
+lifts the scale law to the whole array.
 \item \textbf{Saturating accumulation and stochastic rounding}
-(\S\ref{sec:saturating}).  The saturating accumulator's error is bounded by
-one rounding term per firing beat plus the total overflow penalty, stall
-cycles contribute to neither, a sufficient no-overflow condition is given,
-and the bound is attained.  Stochastic rounding is proved unbiased for a
-single value and for a sum of independent draws, with variance at most $1/4$.
+(\S\ref{sec:saturating}).  The saturating accumulator's error is one rounding
+term per firing beat plus the total overflow penalty; stall cycles contribute to
+neither, a sufficient no-overflow condition is given, and the bound is attained.
+Stochastic rounding is proved unbiased for a single value and for a sum of
+independent draws, with variance at most $1/4$.
 \end{enumerate}
 
 \subsection{Scope and non-claims}
 
-The FP8 interpretation is a \emph{total finite surrogate} over all 256
-codes: the E4M3 NaN pattern receives a finite value, subnormals are decoded as
+The FP8 interpretation is a \emph{total finite surrogate} over all 256 codes:
+the E4M3 NaN pattern receives a finite value, subnormals are decoded as
 $\mathsf{mant}/512$, and NaN propagation, infinities, flush-to-zero, and
-exception flags are not modeled.  The datapath is
-a real-valued abstraction of RTL, not a gate-level netlist semantics.  The
-referenced SystemVerilog files are parameterized counterparts, not
-machine-checked refinements.  The theorems below are therefore claims about
-the Lean models, and the constants depend on the E8M0 reading
-$2^{s-127}$.
+exception flags are not modeled.  The datapath is a real-valued abstraction of
+RTL, not a gate-level semantics; the SystemVerilog files are parameterized
+counterparts, not machine-checked refinements.  Constants depend on $2^{s-127}$.
 
 \section{Setup: Circuits, Observations, and Refinement}
 \label{sec:setup}
 
 A synchronous circuit is a Moore machine with state type $S$, input type $I$,
-and output type $O$: an initial state, a transition
-$\delta:S\times I\to S$, and an observation $\omega:S\to O$.  Running it for
-$t$ cycles is the fold $\mathit{run}$, and $\mathit{eval}\ \mathit{inp}\ t
+and output type $O$: an initial state, a transition $\delta:S\times I\to S$, and
+an observation $\omega:S\to O$.  Running it for $t$ cycles is the fold
+$\mathit{run}$, and $\mathit{eval}\ \mathit{inp}\ t
 =\omega(\mathit{run}\ \mathit{inp}\ t)$ is the output at cycle $t$.  The Lean
-record is \lean{SeqCircuit}; its step equation \lean{run\_succ} underlies
-every sequential result in this paper, while \lean{invariant\_holds} is the
-temporal-induction principle used by the protocol library.
+record is \lean{SeqCircuit}; its step equation \lean{run\_succ} underlies every
+sequential result here, and \lean{invariant\_holds} is the temporal-induction
+principle.
 
 For quantitative reasoning the output type is observed in $\R$.  A circuit
 $C$ approximately refines $D$ with budget $\eps$ when
@@ -208,19 +193,14 @@ $C$ approximately refines $D$ with budget $\eps$ when
  \le\eps .
 \end{aligned}
 \end{equation}
-This is a uniform $L_\infty$ bound over the input stream.  The calculus that
-composes such bounds---parallel max and sum, serial Lipschitz gain, linear
-accumulation, and contractive feedback---is developed in the companion
-refinement paper.  Three of its rules are relevant here:
-\lean{approxRefines\_seq\_lipschitz} (serial composition with Lipschitz gain),
-\lean{approxRefines\_accum\_linear} (a horizon-linear accumulator bound), and
-\lean{approxRefines\_feedback\_contraction} (the uniform contractive-loop
-bound).  The accelerator proofs below invoke the contraction rule directly;
-the other two describe the interface through which a new datapath variant
-would reuse the layers.  The contraction rule produces the only
-horizon-independent bound in the calculus, and it is what makes
-Theorem~\ref{thm:mxfp8-leaky} a statement about all $t$ rather than about a
-bounded unrolling.
+This is a uniform $L_\infty$ bound over the input stream.  The companion paper
+develops the calculus that composes such bounds---parallel max and sum, serial
+Lipschitz gain, linear accumulation, contractive feedback---of which three rules
+matter here: \lean{approxRefines\_seq\_lipschitz},
+\lean{approxRefines\_accum\_linear}, and
+\lean{approxRefines\_feedback\_contraction}.  The accelerator proofs invoke the
+contraction rule directly; the other two describe the interface through which a
+new datapath variant would reuse the layers.
 
 \section{Uniform and Low-Bit Quantization}
 \label{sec:quant}
@@ -228,46 +208,40 @@ bounded unrolling.
 \subsection{Round-to-nearest and its scaling law}
 
 The primitive is round-to-nearest with ties resolved upward,
-$\mathsf{roundToInt}\ x=\lfloor x+1/2\rfloor$.  Its error is at most $1/2$
-(\lean{roundToInt\_error}), a statement that needs only the two
-floor inequalities.  A quantizer with step $s>0$ is
+$\mathsf{roundToInt}\ x=\lfloor x+1/2\rfloor$, whose error is at most $1/2$
+(\lean{roundToInt\_error}).  A quantizer with step $s>0$ is
 $\mathsf{quantize}\ s\ x=s\cdot\mathsf{roundToInt}(x/s)$, and scaling the
 primitive gives the fundamental uniform bound
 \begin{equation}
 \label{eq:uniform}
 |q_s(x)-x|\le s/2 \qquad (s>0),
 \end{equation}
-mechanized as \lean{uniform\_quant\_error\_bound}.  The proof rewrites
-$x=s\cdot(x/s)$ and multiplies the rounding error by $s$, so the step size is
-the only scaling parameter.
+mechanized as \lean{uniform\_quant\_error\_bound}: rewrite $x=s\cdot(x/s)$ and
+multiply the rounding error by $s$.
 
 \subsection{From bit vectors to the real bound}
 
-Hardware does not store an unbounded integer.  A signed $B$-bit code is
-saturated into $[\mathit{loCode}\ B,\mathit{hiCode}\ B]
-=[-2^{B-1},2^{B-1}-1]$ by \lean{clampCode}, encoded with
-\texttt{BitVec.ofInt}, and decoded by $s\cdot c.\mathit{toInt}$.
-The key bridge is \lean{dequantize\_quantizeCode}: for $0<s$ and $0<B$, if
-$x$ lies inside the
-representable interval $[\mathit{loCode}\ B\cdot s,\mathit{hiCode}\ B\cdot s]$,
-then decoding the saturated code recovers exactly the unclamped quantizer
-$q_s(x)$.  The proof composes \lean{clampCode\_roundToInt\_eq\_self} (the
-clamp is the identity for in-range codes) with \lean{roundToInt\_mem}
-(rounding preserves interval membership).  Consequently the real-valued error
-bound \eqref{eq:uniform} applies to the actual bit-vector datapath whenever
-the operand is in range; no separate overflow argument is needed.
+A signed $B$-bit code is saturated into
+$[\mathit{loCode}\ B,\mathit{hiCode}\ B]=[-2^{B-1},2^{B-1}-1]$ by
+\lean{clampCode}, encoded with \texttt{BitVec.ofInt}, and decoded by
+$s\cdot c.\mathit{toInt}$.  The bridge is \lean{dequantize\_quantizeCode}: for
+$0<s$ and $0<B$, if $x$ lies in
+$[\mathit{loCode}\ B\cdot s,\mathit{hiCode}\ B\cdot s]$, decoding the saturated
+code recovers exactly $q_s(x)$.  The proof composes
+\lean{clampCode\_roundToInt\_eq\_self} with \lean{roundToInt\_mem}, so
+\eqref{eq:uniform} applies to the bit-vector datapath when the operand is in
+range.
 
-Two instances are derived by evaluating the code range:
+Two instances follow by evaluating the code range:
 \begin{align}
 |q^{\mathrm{INT4}}_s(x)-x|&\le s/2, & -8s\le x\le 7s,
 \label{eq:int4}\\
 |q^{\mathrm{INT8}}_s(x)-x|&\le s/2, & -128s\le x\le 127s,
 \label{eq:int8}
 \end{align}
-as \lean{int4\_quant\_error\_bound} and \lean{int8\_quant\_error\_bound}.
-The asymmetric ranges are not cosmetic: the INT4 lower rail is $-8s$ and the
-upper rail is $7s$, and a symmetric $-8s\le x\le 8s$ hypothesis would be
-unsound at the top rail.
+as \lean{int4\_quant\_error\_bound} and \lean{int8\_quant\_error\_bound}.  The
+asymmetry is not cosmetic: a symmetric $-8s\le x\le 8s$ hypothesis would be
+unsound at the INT4 top rail.
 
 \subsection{Dot products}
 
@@ -282,19 +256,17 @@ product gives the three-term bound
 \end{aligned}
 \end{equation}
 for $0<s$, $0<t$, $|x_i|\le M_x$, and $|y_i|\le M_y$
-(\lean{quant\_dot\_product\_error\_bound}).
-The cross term $\tfrac{s}{2}\tfrac{t}{2}$ is not dropped: dropping it is a
-common source of optimistic budgets, and the Lean statement keeps it so that
-subsequent layers can choose whether to absorb it.  This bound is the scalar
-template that the block-scale bound of \S\ref{sec:mxfp8} generalizes.
+(\lean{quant\_dot\_product\_error\_bound}).  The cross term
+$\tfrac{s}{2}\tfrac{t}{2}$ is kept, because dropping it is a common source of
+optimistic budgets; it is the scalar template that \S\ref{sec:mxfp8}
+generalizes.
 
 \subsection{A truncated-operand multiplier}
 
 The \file{ApproxMul} module supplies the bit-level leaf that the abstract
 datapath models replace by a bounded local error.  For unsigned $W$-bit words
-$a,b$ and a truncation amount $K$, write $a,b$ also for their unsigned integer
-values; the hardware discards the $K$ low bits of each operand, multiplies the
-retained high parts, and shifts the product back:
+$a,b$ and truncation $K$, the hardware discards the $K$ low bits of each
+operand, multiplies the retained high parts, and shifts back:
 \begin{equation}
 \label{eq:truncmul}
 \mathsf{approxMulNat}\ K\ a\ b
@@ -302,16 +274,14 @@ retained high parts, and shifts the product back:
  \Bigl\lfloor\frac{b}{2^K}\Bigr\rfloor 2^{2K}.
 \end{equation}
 Writing $a=a_h2^K+a_l$ and $b=b_h2^K+b_l$ with $a_l,b_l<2^K$, the neglected
-contribution is $a_hb_l2^K+b_ha_l2^K+a_lb_l$, which is at most
-$(a+b)2^K+2^{2K}$:
+contribution $a_hb_l2^K+b_ha_l2^K+a_lb_l$ is at most $(a+b)2^K+2^{2K}$:
 \begin{equation}
 \label{eq:truncmulerr}
 a\cdot b-\mathsf{approxMulNat}\ K\ a\ b
 \le (a+b)2^K+2^{2K},
 \end{equation}
 which is \lean{approxMulNat\_error}.  Truncation can only decrease the product
-(\lean{approxMulNat\_le}), so on the $2W$-bit product word the absolute error
-obeys
+(\lean{approxMulNat\_le}), so on the $2W$-bit word the absolute error obeys
 \begin{equation}
 \label{eq:approxmul}
 \begin{aligned}
@@ -321,22 +291,19 @@ obeys
 \end{aligned}
 \end{equation}
 which is \lean{approxMul\_error\_bound}.  The transport lemmas
-\lean{exactMul\_toNat} and \lean{approxMul\_toNat} show that both words hold
-the intended natural numbers, so \eqref{eq:approxmul} is a statement about
-the actual $2W$-bit encoding rather than about a real-valued idealization.
-This is the one place where the development reasons about a bit-level
-arithmetic datapath; the systolic and accumulator models can consume a
-magnitude bound of this shape as their abstract local error, which the present
-development keeps as a parameter.  The circuit packaging of this leaf belongs
-to the companion refinement paper.
+\lean{exactMul\_toNat} and \lean{approxMul\_toNat} show that both words hold the
+intended natural numbers, so \eqref{eq:approxmul} concerns the actual encoding.
+The systolic and accumulator models consume a magnitude bound of this shape as
+their abstract local error; the circuit packaging belongs to the companion
+paper.
 
 \section{FP8 E4M3 and MXFP8 Block Scales}
 \label{sec:mxfp8}
 
 \subsection{A total finite FP8 semantics}
 
-The 8-bit word is split into a sign bit, a 4-bit exponent, and a 3-bit
-mantissa, with bias $7$.  The real value is
+The 8-bit word splits into a sign bit, a 4-bit exponent, and a 3-bit mantissa,
+with bias $7$.  The real value is
 \begin{equation}
 \label{eq:fp8}
 \mathsf{fp8ToReal}\ x=
@@ -346,39 +313,33 @@ where the magnitude is $\mathsf{fp8Mant}\ x/512$ in the subnormal binade and
 $\mathsf{fp8Scale}\ e\cdot(1+\mathsf{fp8Mant}\ x/8)$ otherwise, with
 $\mathsf{fp8Scale}\ e=2^{e-7}$ and $\mathsf{fp8ULP}\ e=\mathsf{fp8Scale}\ e/8
 =2^{e-10}$.  The function is total: all 256 patterns receive a value, and the
-E4M3 NaN pattern receives a finite surrogate (the pattern \texttt{0x7F}
-decodes to $+480$).  Bit-level negation
-$x\mapsto x+\texttt{0x80}$ is proved to negate the value
+E4M3 NaN pattern receives a finite surrogate (the pattern \texttt{0x7F} decodes
+to $+480$).  Bit-level negation $x\mapsto x+\texttt{0x80}$ negates the value
 (\lean{fp8\_neg\_real}), via \lean{fp8Sign\_neg} and \lean{fp8Mag\_neg}, the
-latter built from \lean{fp8Exp\_neg} and \lean{fp8Mant\_neg} over the
-bit-level lemma \lean{fp8Neg\_toNat}.  This is a
-small result with a real use: an accelerator that flips a sign bit must not
-change the exponent or mantissa fields, and the proof rules that out
-case-by-case in the code space.
+latter from \lean{fp8Exp\_neg} and \lean{fp8Mant\_neg} over
+\lean{fp8Neg\_toNat}; an accelerator that flips a sign bit must not change the
+exponent or mantissa fields, and the proof rules that out case-by-case.
 
-Decoding a non-negative normal code built by
-$\mathsf{fp8OfExpMant}\ e\ m$ from exponent field $e$ and mantissa field
-$m<8$ gives $\mathsf{fp8Scale}\ e\cdot(1+m/8)$
-(\lean{fp8ToReal\_ofExpMant}).  Rounding
-into a binade then has the expected relative error: for $1\le e\le 14$ and
-$x$ in $[\mathsf{fp8Scale}\ e,\,2\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e]$,
-the code produced by rounding the mantissa field, that is,
-$m=\mathsf{roundToInt}((x-\mathsf{fp8Scale}\ e)/\mathsf{fp8ULP}\ e)$ and
-$c=\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat})$, satisfies
+Decoding a non-negative normal code built by $\mathsf{fp8OfExpMant}\ e\ m$ from
+exponent field $e$ and mantissa field $m<8$ gives
+$\mathsf{fp8Scale}\ e\cdot(1+m/8)$ (\lean{fp8ToReal\_ofExpMant}).  Rounding into
+a binade then has the expected relative error: for $1\le e\le 14$ and $x$ in
+$[\mathsf{fp8Scale}\ e,\,2\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e]$, the code
+$c=\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat})$ with
+$m=\mathsf{roundToInt}((x-\mathsf{fp8Scale}\ e)/\mathsf{fp8ULP}\ e)$ satisfies
 \begin{equation}
 \label{eq:fp8round}
 \bigl|\mathsf{fp8ToReal}\ c-x\bigr|\le x/16,
 \end{equation}
-which is \lean{fp8\_e4m3\_round\_error\_bound}.  The upper end of the
-hypothesis stops at $2\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e$ so that the
-rounded mantissa field stays in $0,\dots,7$ and the code cannot carry into
-the next binade; the theorem deliberately stays inside one binade.
+which is \lean{fp8\_e4m3\_round\_error\_bound}.  The upper hypothesis stops at
+$2\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e$ so the mantissa field stays in
+$0,\dots,7$ and the code cannot carry into the next binade.
 
 \subsection{The E8M0 shared exponent}
 
 An MXFP8 block of length $k$ pairs one shared 8-bit exponent with $k$ FP8
-payloads~\cite{micikevicius2022fp8,rouhani2023mx}.  The exponent field $s$ is
-interpreted as
+payloads~\cite{micikevicius2022fp8,rouhani2023mx}.  The field $s$ is interpreted
+as
 \begin{equation}
 \label{eq:e8m0}
 \mathsf{e8m0ToReal}\ s
@@ -400,14 +361,13 @@ which is strictly positive (\lean{e8m0ToReal\_pos}) and obeys
 \end{equation}
 which are \lean{e8m0ToReal\_mul} and \lean{e8m0ToReal\_div}.  The field is
 deliberately \emph{not} added as a bit vector: an 8-bit addition wraps modulo
-256, so adding the fields $200$ and $100$ would produce $44$ and a
-nonsensical scale.  The library never performs that operation.
+256, so adding fields $200$ and $100$ would produce $44$ and a nonsensical
+scale.
 
-With $S_a=\mathsf{e8m0ToReal}\ a.\mathit{scale}$, element $i$ has real value
-$S_a\cdot\mathsf{fp8ToReal}(a.\mathit{elems}\ i)$, and the block dot product
-against $b$ is $\sum_i\mathsf{mxElemToReal}\ a\ i\cdot
-\mathsf{mxElemToReal}\ b\ i$.  The first theorem is that the scales factor
-out exactly:
+With $S_a=\mathsf{e8m0ToReal}\ a.\mathit{scale}$, element $i$ has value
+$S_a\cdot\mathsf{fp8ToReal}(a.\mathit{elems}\ i)$, and the block dot product is
+$\sum_i\mathsf{mxElemToReal}\ a\ i\cdot\mathsf{mxElemToReal}\ b\ i$.  The scales
+factor out exactly:
 \begin{theorem}[Exact block factoring]
 \label{thm:factored}
 For all $k$ and all $a,b:\mathsf{MXBlock}\ k$,
@@ -421,11 +381,10 @@ For all $k$ and all $a,b:\mathsf{MXBlock}\ k$,
 \end{equation}
 \end{theorem}
 Theorem~\ref{thm:factored} is \lean{mxBlockDot\_eq\_factored}: unfold, rewrite
-$\sum_i(S_ax_i)(S_by_i)=S_aS_b\sum_ix_iy_i$ with
-\texttt{Finset.mul\_sum}, and close each summand by \texttt{ring}.  The
-mathematical content is modest; the engineering value is that every later
-bound is stated in factored form, where the scale dependence is explicit and
-the residual error is purely the FP8 rounding of the mantissas.
+$\sum_i(S_ax_i)(S_by_i)=S_aS_b\sum_ix_iy_i$ with \texttt{Finset.mul\_sum}, and
+close each summand by \texttt{ring}.  Every later bound is stated in factored
+form, where the scale dependence is explicit and the residual error is the FP8
+rounding of the mantissas.
 
 \begin{figure}[t]
 \centering
@@ -453,8 +412,7 @@ exponent to every element.}
 \subsection{Per-element and block-coupled error}
 
 Under a shared scale, the binade hypothesis of \eqref{eq:fp8round} is
-homogeneous and the scale cancels.  Write $S=\mathsf{e8m0ToReal}\ s$ for the
-shared scale.
+homogeneous and the scale cancels.  Write $S=\mathsf{e8m0ToReal}\ s$.
 \begin{theorem}[Per-element MXFP8 rounding]
 \label{thm:elem}
 Let $1\le e\le14$ and suppose
@@ -466,14 +424,12 @@ and $c=\mathsf{fp8OfExpMant}\ e\ (m.\mathit{toNat})$,
 \end{equation}
 \end{theorem}
 Theorem~\ref{thm:elem} is \lean{mx\_block\_quant\_error\_bound}, obtained from
-\eqref{eq:fp8round} by dividing by $S>0$ and multiplying back.  The point is
-that the relative error depends on the binade index, not on the block scale.
-Consequently a large shared exponent does not by itself make the
-\emph{relative} error worse; it makes the absolute step larger, which is
-exactly what Theorem~\ref{thm:outlier} quantifies.
+\eqref{eq:fp8round} by dividing and multiplying by $S>0$: the relative error
+depends on the binade index, not the block scale.  A large shared exponent does
+not make the \emph{relative} error worse; it makes the absolute step larger,
+which is what Theorem~\ref{thm:outlier} quantifies.
 
-Given per-element magnitude and error bounds, summing over a block yields a
-dot-product bound with the three-term expansion:
+Given per-element magnitude and error bounds, summing over a block yields:
 \begin{theorem}[Block-coupled dot error]
 \label{thm:blockdot}
 Let $|u_i|\le S_aM_a$, $|v_i|\le S_bM_b$,
@@ -488,18 +444,17 @@ nonnegative.  Then
 \end{aligned}
 \end{equation}
 \end{theorem}
-Theorem~\ref{thm:blockdot} is \lean{mx\_block\_dot\_error\_bound}.  The proof
-decomposes each summand into $d_a v_i+u_i d_b+d_ad_b$, applies the triangle
-inequality, and uses monotonicity of multiplication on nonnegative bounds;
-the constant $k$ appears because every element shares the same pair of
-scales.  The tiled version \lean{mx\_multi\_block\_dot\_error\_bound} sums the
-same expression over $B$ blocks, which is the shape a real kernel needs when
-one reduction spans several MX blocks.
+Theorem~\ref{thm:blockdot} is \lean{mx\_block\_dot\_error\_bound}: decompose
+each summand into $d_a v_i+u_i d_b+d_ad_b$, apply the triangle inequality, and
+use monotonicity of multiplication on nonnegative bounds; $k$ appears because
+every element shares the same pair of scales.  The tiled version
+\lean{mx\_multi\_block\_dot\_error\_bound} sums the expression over $B$ blocks,
+the shape a real kernel needs when one reduction spans several MX blocks.
 
 \subsection{Outlier coupling}
 
-A shared exponent is also the format's weakness.  Define the quantization
-step at element exponent $e$ under scale $s$ as
+A shared exponent is also the format's weakness.  Define the quantization step
+at element exponent $e$ under scale $s$ as
 $\mathsf{mxStep}\ s\ e=S\,\mathsf{fp8ULP}\ e$.  Then:
 \begin{theorem}[Outlier scale coupling]
 \label{thm:outlier}
@@ -516,14 +471,12 @@ For all $s_{\text{before}},s_{\text{after}}:\mathsf{BitVec}\ 8$ and all $e$,
 \end{aligned}
 \end{equation}
 \end{theorem}
-This is \lean{mx\_outlier\_scale\_coupling} with its exponent form
-\lean{mx\_outlier\_scale\_coupling\_exp}.  Operationally: if one outlier
-raises the block exponent, the quantization step of \emph{every} element in
-the block is multiplied by the same power of two.  A per-element analysis
-that keeps the old exponent therefore underestimates every element's step by
-exactly this factor.  The monotonicity companion
-\lean{mxStep\_mono} states the one-sided version: a numerically larger
-exponent field never decreases any element's step.
+This is \lean{mx\_outlier\_scale\_coupling}, with exponent form
+\lean{mx\_outlier\_scale\_coupling\_exp}: if one outlier raises the block
+exponent, the step of \emph{every} element is multiplied by the same power of
+two, so a per-element analysis that keeps the old exponent underestimates every
+step by exactly this factor.  The companion \lean{mxStep\_mono} gives the
+one-sided version: a larger exponent field never decreases any element's step.
 
 \section{The Systolic Datapath}
 \label{sec:systolic}
@@ -532,18 +485,17 @@ exponent field never decreases any element's step.
 
 The array is a weight-stationary chain of $N$ processing elements.  A beat
 carries \texttt{valid}, \texttt{ready}, and an activation; it fires when
-$v\wedge r$, and a PE updates its accumulator only on firing beats.  The
-exact PE adds $x\cdot w$ to its accumulator; the approximate PE applies an
-arbitrary local operator \texttt{mac} whose deviation from the exact MAC
-$acc+x\cdot w$ is $\mathsf{peLocalError}$ and is bounded by $\eps$.  Two facts are immediate
-but essential: \lean{pe\_stall\_invariance} (a stalled beat leaves both
-datapaths unchanged) and \lean{approx\_pe\_run\_error\_bound} (after $t$
-cycles a single PE drifts by at most $t\eps$).
+$v\wedge r$, and a PE updates its accumulator only on firing beats.  The exact
+PE adds $x\cdot w$; the approximate PE applies a local operator \texttt{mac}
+whose deviation from the exact MAC is $\mathsf{peLocalError}$, bounded by
+$\eps$.  Two facts are essential: \lean{pe\_stall\_invariance} (a stalled beat
+leaves both datapaths unchanged) and \lean{approx\_pe\_run\_error\_bound}
+(after $t$ cycles a single PE drifts by at most $t\eps$).
 
-For the chain, three datapaths are compared.  The exact reference uses raw
-activations and weights; a quantized reference rounds both with steps
-$s_x,s_w$; the approximate chain additionally applies \texttt{mac}.  The
-end-to-end error is not merely bounded but decomposed:
+For the chain, three datapaths are compared: the exact reference with raw
+activations and weights, a quantized reference rounding both with steps
+$s_x,s_w$, and the approximate chain additionally applying \texttt{mac}.  The
+error is not merely bounded but decomposed:
 \begin{theorem}[Three-term decomposition]
 \label{thm:decomp}
 Write $\mathit{err}$ for
@@ -567,11 +519,11 @@ A_{\text{pe}}
 \end{equation}
 \end{theorem}
 Here $A_{\text{in}}$, $A_{\text{w}}$, and $A_{\text{pe}}$ are the
-input-quantization, weight-quantization, and PE-arithmetic contributions.
-Theorem~\ref{thm:decomp} is \lean{systolic\_chain\_error\_decomposition}.  Because the
-decomposition is an equality, the two quantization terms can be bounded by
-$|q_s(x)-x|\le s/2$ and the MAC term by $\eps$ separately; the aggregate
-bound then follows without a lossy case analysis.  Counting only firing beats gives the headline result:
+input-quantization, weight-quantization, and PE-arithmetic contributions, and
+\lean{systolic\_chain\_error\_decomposition} is an equality: the quantization
+terms are bounded by $|q_s(x)-x|\le s/2$ and the MAC term by $\eps$ separately,
+so the aggregate follows without a lossy case analysis.  Counting only firing
+beats gives the headline result:
 \begin{theorem}[Arbitrary-cycle systolic bound]
 \label{thm:systolic-bound}
 With $\mathit{err}$ as above, if $0<s_x$, $0<s_w$, $0\le\eps$,
@@ -587,29 +539,25 @@ input stream,
 \end{aligned}
 \end{equation}
 \end{theorem}
-Theorem~\ref{thm:systolic-bound} is \lean{systolic\_chain\_error\_bound}.
-The right-hand side counts \emph{firing} beats rather than cycles, so
-backpressure is free: a stall cannot increase the error.  That is precisely
-\lean{systolic\_stall\_invariance}, and it is the numerical counterpart of the
-protocol-level stall theorems used in the bus library.
+Theorem~\ref{thm:systolic-bound} is \lean{systolic\_chain\_error\_bound}.  The
+right-hand side counts \emph{firing} beats, so backpressure is free: a stall
+cannot increase the error.  That is \lean{systolic\_stall\_invariance}, the
+numerical counterpart of the protocol-level stall theorems of the bus library.
 
-The bound is not loose by construction.  \lean{systolic\_array\_error\_tight}
-exhibits $N=1$, one active beat at $t=1$, $s_x=s_w=\eps=1$, $M_x=1/2$,
-$M_w=1$, and a MAC whose local error is exactly $1$, for which the observed
-error equals
-$\mathit{fires}\cdot N\cdot(s_xM_w/2+M_xs_w/2+\eps)=7/4$.  Tightness matters
-for a verifier: a bound that no input can approach usually indicates that the
-specification has been silently weakened.
+The bound is not loose: \lean{systolic\_array\_error\_tight} exhibits $N=1$,
+one active beat at $t=1$, $s_x=s_w=\eps=1$, $M_x=1/2$, $M_w=1$, and a MAC whose
+local error is exactly $1$, for which the observed error equals
+$\mathit{fires}\cdot N\cdot(s_xM_w/2+M_xs_w/2+\eps)=7/4$.  A bound no input can
+approach would indicate a silently weakened specification.
 
 \subsection{The unified MXFP8 array}
 
-The layers are then composed; Figure~\ref{fig:datapath} summarizes the
-datapath.  An MXFP8 beat carries an admissible
-activation block: its shared exponent is bounded by $S_a$, and, relative to
-the block's own scale, its true entries are bounded by $M_a$ and its
-quantization error by $\eps_a$.  Each PE owns an admissible weight block with
-the same shape of hypothesis, using common parameters $S_b,M_b,\eps_b$.
-Define
+The layers compose; Figure~\ref{fig:datapath} summarizes the datapath.  An
+MXFP8 beat carries an admissible activation block: its shared exponent is
+bounded by $S_a$, and, relative to the block's own scale, its entries are
+bounded by $M_a$ and its quantization error by $\eps_a$.  Each PE owns an
+admissible weight block with the same shape of hypothesis, using common
+parameters $S_b,M_b,\eps_b$.  Define
 \begin{equation}
 \begin{aligned}
 \mathsf{peStepErr}
@@ -618,8 +566,8 @@ Define
 \mathsf{stepErr}&=N\cdot\mathsf{peStepErr}.
 \end{aligned}
 \end{equation}
-Both are nonnegative (\lean{peStepErr\_nonneg}, \lean{stepErr\_nonneg}), which
-is needed for the feedback rule to accept them.
+Both are nonnegative (\lean{peStepErr\_nonneg}, \lean{stepErr\_nonneg}), as the
+feedback rule requires.
 \begin{theorem}[Unbounded-cycle MXFP8 systolic refinement]
 \label{thm:mxfp8-leaky}
 For admissible activation and weight blocks with nonnegative
@@ -639,8 +587,8 @@ leaky loop satisfies
 \end{aligned}
 \end{equation}
 \end{theorem}
-The proof of \lean{mxfp8\_systolic\_leaky\_approxRefines} is short precisely
-because the layering is right: \lean{mxfp8\_beat\_dot\_error} is
+The proof of \lean{mxfp8\_systolic\_leaky\_approxRefines} is short because the
+layering is right: \lean{mxfp8\_beat\_dot\_error} is
 Theorem~\ref{thm:blockdot} in factored form; the per-beat stage error adds
 $\eps_{pe}$; \lean{mxfp8\_systolic\_stage\_error} makes it uniform in $t$
 because a stage latches rather than accumulates; and
@@ -648,19 +596,16 @@ because a stage latches rather than accumulates; and
 budget into $\mathsf{stepErr}/(1-\alpha)$.
 
 Two companions complete the picture.  \lean{mxfp8\_systolic\_accum\_error}
-gives the non-contractive arbitrary-cycle bound
-$\mathit{activeCount}\cdot\mathsf{stepErr}$ for the accumulating variant,
-where \lean{mxActiveCount\_spec} characterizes the firing count.
-\lean{mxfp8\_systolic\_outlier\_impact} lifts Theorem~\ref{thm:outlier} to
-the array.  It states that the chain-level bound evaluated at the new weight
-scale $S_b=\mathsf{e8m0ToReal}\ s_{\text{after}}$ equals the same bound
-evaluated at
+gives the non-contractive bound $\mathit{activeCount}\cdot\mathsf{stepErr}$ for
+the accumulating variant, where \lean{mxActiveCount\_spec} characterizes the
+firing count.  \lean{mxfp8\_systolic\_outlier\_impact} lifts
+Theorem~\ref{thm:outlier} to the array: the chain-level bound at weight scale
+$S_b=\mathsf{e8m0ToReal}\ s_{\text{after}}$ equals the same bound at
 $S_b=\mathsf{outlierScaleFactor}\cdot\mathsf{e8m0ToReal}\ s_{\text{before}}$,
-and that every element's step obeys the multiplicative law.  Because
-$\mathsf{stepErr}$ also contains the additive PE term $\eps_{pe}$, this is an
-exact parameter identity, not a claim that the whole bound is multiplied by
-the factor.  \lean{mxfp8\_systolic\_outlier\_impact\_mono} records the
-monotone case: increasing the shared exponent can only increase the bound.
+and every element's step obeys the multiplicative law.  Because
+$\mathsf{stepErr}$ also contains $\eps_{pe}$, this is an exact parameter
+identity, not a claim that the whole bound is multiplied; the monotone case is
+\lean{mxfp8\_systolic\_outlier\_impact\_mono}.
 
 \begin{lstlisting}[caption={Top-level composition (binders elided; the loop
 gain is written \texttt{alpha}).},label={lst:leaky}]
@@ -676,45 +621,37 @@ theorem mxfp8_systolic_leaky_approxRefines ... :
 
 \subsection{The clamp and its exact penalty}
 
-A saturating accumulator adds the rounded value and then clamps symmetrically
-into $[-M,M]$:
-$\mathsf{satClamp}\ M\ x=\max(-M,\min(M,x))$.  Four elementary facts drive
-everything below: the clamp is bounded (\lean{satClamp\_bounded}), is the
+A saturating accumulator adds the rounded value and clamps symmetrically into
+$[-M,M]$: $\mathsf{satClamp}\ M\ x=\max(-M,\min(M,x))$.  Four elementary facts
+drive everything: the clamp is bounded (\lean{satClamp\_bounded}), is the
 identity inside the range (\lean{satClamp\_eq\_self}), is $1$-Lipschitz
-(\lean{satClamp\_lipschitz}), and its distance to the identity is exactly the
+(\lean{satClamp\_lipschitz}), and its distance to the identity is the exact
 overflow penalty
 \begin{equation}
 \label{eq:penalty}
 |\mathsf{satClamp}\ M\ x-x|=\max(0,|x|-M),
 \end{equation}
-which is \lean{satClamp\_overflow\_penalty}.  Equation~\eqref{eq:penalty} is
-an equality, not a bound, and that exactness is what keeps the final
-induction from losing an extra constant.
+which is \lean{satClamp\_overflow\_penalty}.  The equality, not a bound, is what
+keeps the final induction from losing an extra constant.
 
 \subsection{Stalls, no-overflow, and the arbitrary-cycle bound}
 
-A beat carries \texttt{valid}, \texttt{ready}, the addend $x$, and the
-rounding perturbation $r$ that the datapath produced.  The state updates only
-when \texttt{valid} $\wedge$ \texttt{ready} holds; a stalled cycle leaves all
-three datapaths unchanged (\lean{satAcc\_stall\_invariance}), and a stalled
-cycle leaves the saturating and exact trajectories unchanged
-(\lean{satAcc\_run\_stall}).
-
-Without the clamp, the trajectory is bounded by the number of firing cycles
-times the per-cycle magnitude:
-$|\mathsf{rawAccRun}\ \mathit{inp}\ t|\le
+A beat carries \texttt{valid}, \texttt{ready}, the addend $x$, and the rounding
+perturbation $r$.  The state updates only when
+\texttt{valid} $\wedge$ \texttt{ready} holds; a stalled cycle leaves all three
+datapaths unchanged (\lean{satAcc\_stall\_invariance}) and leaves the
+saturating and exact trajectories unchanged (\lean{satAcc\_run\_stall}).
+Without the clamp, the trajectory is bounded by the number of firing cycles times
+the per-cycle magnitude: $|\mathsf{rawAccRun}\ \mathit{inp}\ t|\le
 \mathsf{activeFires}\ \mathit{inp}\ t\cdot(B+\eps_r)$
 (\lean{rawAccRun\_abs\_le\_fires}), given $0\le B$, $0\le\eps_r$,
-$|x_k|\le B$, and $|r_k|\le\eps_r$.
-Consequently, under the same hypotheses and with $0\le M$, if
-$\mathsf{activeFires}\cdot(B+\eps_r)\le M$, the clamp never
-becomes active during the first $t$ cycles and the saturating hardware
-coincides with the unclamped trajectory (\lean{satAcc\_no\_overflow}).  This
-is the check a designer wants: size the accumulator so that saturation is
-provably unreachable for the advertised workload.
+$|x_k|\le B$, and $|r_k|\le\eps_r$.  Consequently, with $0\le M$, if
+$\mathsf{activeFires}\cdot(B+\eps_r)\le M$, the clamp never becomes active
+during the first $t$ cycles and the saturating hardware coincides with the
+unclamped trajectory (\lean{satAcc\_no\_overflow}): size the accumulator so
+saturation is provably unreachable for the advertised workload.
 
-For workloads that do saturate, the error is still bounded with an exact
-overflow term:
+For workloads that saturate, the error still has an exact overflow term:
 \begin{theorem}[Arbitrary-cycle saturation error]
 \label{thm:sat}
 For $0\le M$, every input stream with $|r_k|\le\eps_r$, and every $t$,
@@ -729,21 +666,21 @@ For $0\le M$, every input stream with $|r_k|\le\eps_r$, and every $t$,
 \end{aligned}
 \end{equation}
 \end{theorem}
-Theorem~\ref{thm:sat} is \lean{satAcc\_error\_bound}.  The proof is induction
-on $t$ with the one-step inequality \lean{satAcc\_error\_step}, in which
-\eqref{eq:penalty} converts the clamp's effect into the penalty of the
-current input.  Stalled cycles add zero to both terms.  The bound is
-attained: \lean{satAcc\_error\_tight} constructs a single firing beat at
-$t=1$ with addend $0$ and perturbation $1/2$, $M=1$, and obtains equality.
+Theorem~\ref{thm:sat} is \lean{satAcc\_error\_bound}, proved by induction on $t$
+with the one-step inequality \lean{satAcc\_error\_step}, in which
+\eqref{eq:penalty} converts the clamp's effect into the penalty of the current
+input; stalled cycles add zero to both terms.  The bound is attained:
+\lean{satAcc\_error\_tight} constructs a single firing beat at $t=1$ with addend
+$0$ and perturbation $1/2$, $M=1$, and obtains equality.
 
 \subsection{Stochastic rounding}
 
-Rounding to nearest is biased in long accumulations.  Stochastic rounding
-uses a Boolean draw $u$: $\mathsf{stochasticRound}\ u\ x$
-rounds up to $\lfloor x\rfloor+1$ when $u$ is true and down to
-$\lfloor x\rfloor$ otherwise, and the draw is true with probability
-$\mathsf{frac}\ x=x-\lfloor x\rfloor$.  Three theorems capture the
-statistical behaviour:
+Rounding to nearest is biased in long accumulations.  Stochastic rounding uses a
+Boolean draw $u$: $\mathsf{stochasticRound}\ u\ x$ rounds up to
+$\lfloor x\rfloor+1$ when $u$ is true and down to $\lfloor x\rfloor$ otherwise,
+and the draw is true with probability
+$\mathsf{frac}\ x=x-\lfloor x\rfloor$.  Three theorems capture the statistical
+behaviour:
 \begin{align}
 \mathbb{E}_u[\mathsf{stochasticRound}\ u\ x]&=x,
 \label{eq:srunbiased}\\
@@ -760,27 +697,24 @@ They are \lean{stochastic\_round\_unbiased},
 \lean{stochastic\_round\_variance\_bound}, and
 \lean{stochastic\_round\_sum\_unbiased}.  The last is stated over $N$
 independent binary draws using an iterated two-point expectation
-(\lean{piExpect}), with \lean{piExpect\_sum\_eval} distributing the
-expectation over the sum.  The variance bound follows from
-$(p-1/2)^2\ge0$; no distributional assumption beyond independence is used.
-These are statements about the rounding model, not about a physical noise
-source, and the independence hypothesis is explicit in the joint-expectation
-construction.
+(\lean{piExpect}), with \lean{piExpect\_sum\_eval} distributing the expectation
+over the sum; the variance bound follows from $(p-1/2)^2\ge0$.  These are
+statements about the rounding model, not a physical noise source, and the
+independence hypothesis is explicit in the joint-expectation construction.
 
 \section{Evaluation}
 \label{sec:eval}
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 7 modules of this paper.  Counts are
-read from \file{research/memory/lemma\_index.json}: 114 theorems among 199
-declarations.  The whole artifact has 293 theorems over 22 modules, so this
-paper covers 39\% of the theorem corpus.  Across all 22 modules the index
-contains 520 declarations: 293 theorems, 193 definitions, 31 structures,
-2 abbreviations, and 1 inductive type.  At the project level,
-\file{scripts/verify.sh} exits $0$ with zero \texttt{sorry}/\texttt{admit}
-placeholders and zero custom axioms, and the registry lists 23 targets, all of
-which have an artifact.
+Table~\ref{tab:modules} lists the 7 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 114 theorems among 199 declarations.
+The whole artifact has 298 theorems over 23 modules, so this paper covers 38\%
+of the theorem corpus.  Across all 23 modules the index contains 526
+declarations: 298 theorems, 194 definitions, 31 structures, 2 abbreviations, and
+1 inductive type.  \file{scripts/verify.sh} exits $0$ with zero
+\texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
+registry lists 24 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -808,33 +742,29 @@ declaration (theorems, definitions, structures, and abbreviations).}
 
 \subsection{Reference RTL}
 
-Four SystemVerilog modules are parameterized counterparts of the Lean
-models: \file{rtl/approx\_mul.sv}, \file{rtl/mxfp8\_dot.sv},
+Four SystemVerilog modules are parameterized counterparts of the Lean models:
+\file{rtl/approx\_mul.sv}, \file{rtl/mxfp8\_dot.sv},
 \file{rtl/systolic\_pe.sv}, and \file{rtl/sat\_accum.sv}.  The mapping of
 signals, state, and transitions is manual and partial:
 \file{docs/rtl\_correspondence.md} tabulates the adder and protocol modules,
-while the accelerator correspondence exists only as informal module headers
-in \file{rtl/} (for example, \file{rtl/mxfp8\_dot.sv} assigns the NaN pattern
-the same finite magnitude $480$ that \lean{fp8ToReal} computes).  It is not a
-refinement proof.  Until a one-step co-simulation obligation is discharged,
-``verified'' in this paper means verified against the Lean model, never
-against silicon.
+while the accelerator correspondence exists only as informal module headers in
+\file{rtl/} (for example, \file{rtl/mxfp8\_dot.sv} assigns the NaN pattern the
+same finite magnitude $480$ that \lean{fp8ToReal} computes).  It is not a
+refinement proof: ``verified'' here means verified against the Lean model.
 
 \subsection{Adversarial audit}
 
-The three tasks in this paper have completed Gate~G4 of the workflow: the
-contract lint passed, the vacuity witness compiled, and every semantic
-mutant failed to compile.  The three vacuity witnesses compiled in
-3.88--5.76~s, and all seven mutants were killed.  Table~\ref{tab:audit}
-reports the logged results.
-The mutants are semantic: \texttt{mutant\_dropped\_scale} drops one shared
-E8M0 scale from the factored dot product; \texttt{mutant\_drop\_stall} makes
-the PE accumulate on stalled beats; \texttt{mutant\_dropped\_pe\_error}
-omits $\eps_{pe}$; \texttt{mutant\_drop\_rounding\_term} removes the
-per-beat rounding term; \texttt{mutant\_biased\_rounding} replaces unbiased
-stochastic rounding with a biased variant; \texttt{mutant\_no\_lower\_rail}
-drops the negative saturation rail; and \texttt{mutant\_stall\_ignores\_ready}
-fires on \texttt{valid} alone.
+The three tasks have completed Gate~G4: the contract lint passed, the vacuity
+witness compiled, and every semantic mutant failed to compile.  The three
+vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
+(Table~\ref{tab:audit}).  The mutants are semantic:
+\texttt{mutant\_dropped\_scale} drops one shared E8M0 scale;
+\texttt{mutant\_drop\_stall} accumulates on stalled beats;
+\texttt{mutant\_dropped\_pe\_error} omits $\eps_{pe}$;
+\texttt{mutant\_drop\_rounding\_term} removes the per-beat rounding term;
+\texttt{mutant\_biased\_rounding} biases stochastic rounding;
+\texttt{mutant\_no\_lower\_rail} drops the negative saturation rail; and
+\texttt{mutant\_stall\_ignores\_ready} fires on \texttt{valid} alone.
 
 \begin{table}[t]
 \centering
@@ -857,16 +787,14 @@ fires on \texttt{valid} alone.
 \end{tabular}
 \end{table}
 
-Two caveats.  First, seven mutants over three tasks is a smoke test, not a
-mutation score with statistical content.  Second, the audit runner implements
-contract lint, vacuity, and mutation; the faithfulness audit (reverse
-translation plus an independent judge) is specified by the protocol but not
-yet automated, and the axiom check lives in a separate purity gate rather
-than in the audit log.
-The axiom whitelist for these tasks is
+Two caveats.  Seven mutants over three tasks is a smoke test, not a mutation
+score with statistical content.  And the audit runner implements contract lint,
+vacuity, and mutation; the faithfulness audit (reverse translation plus an
+independent judge) is specified by the protocol but not automated, and the axiom
+check lives in a separate purity gate rather than in the audit log.  The axiom
+whitelist is
 $\{\mathsf{propext},\mathsf{Classical.choice},\mathsf{Quot.sound}\}$; no
-bit-blasting step is used here, so no \texttt{bv\_decide} trust axiom is
-involved.
+bit-blasting step is used here, so no \texttt{bv\_decide} axiom is involved.
 
 \section{Related Work}
 \label{sec:related}
@@ -875,26 +803,22 @@ involved.
 FV-LIDAC~\cite{ahmadipour2025fvlidac} is a formally verified library of
 input-data-aware approximate arithmetic circuits; cecApprox
 \cite{jha2024cecapprox} performs combinational equivalence checking for
-approximate circuits; and the BDD-based method of~\cite{jha2024cav} verifies
+approximate circuits; and the BDD method of~\cite{jha2024cav} verifies
 approximate adders with correct carry bits.  All three target a single
-combinational block, and their specifications are equivalence or a constant
-error budget.  Our block-dot and systolic theorems
-are parametric in $k$, $N$, and $t$, and they bound a numeric error rather
-than decide equivalence.
+combinational block, with equivalence or a constant error budget as the
+specification, whereas our block-dot and systolic theorems are parametric in
+$k$, $N$, and $t$ and bound a numeric error rather than decide equivalence.
 
 \paragraph{Floating-point error analysis}
 Flocq~\cite{boldo2011flocq} provides a unified Coq library for IEEE rounding;
-Gappa~\cite{daumas2010gappa} certifies bounds on rounded expressions; and
-FPTaylor~\cite{solovyev2018fptaylor} estimates round-off error by symbolic
-Taylor expansion.  Russinoff's ACL2 line~\cite{russinoff2022book} demonstrates
-industrial-scale bit-level floating-point verification at fixed formats.
-These tools are the right ones for rounding \emph{per se}; they do not model
-a block-scaled format with one exponent shared across $k$ elements, nor a
-handshaked array over unbounded time.  For Lean~4, FloatLib
-\cite{george2026floatlib} and FLoPS~\cite{chang2026flops} supply
-verified arithmetic and P3109 format semantics.  We do not re-prove IEEE
-rounding; we target the block and sequential structure above the element
-format, and connecting the two layers is future work.
+Gappa~\cite{daumas2010gappa} certifies bounds on rounded expressions; FPTaylor
+\cite{solovyev2018fptaylor} estimates round-off error by symbolic Taylor
+expansion; and Russinoff's ACL2 line~\cite{russinoff2022book} demonstrates
+industrial-scale bit-level floating-point verification at fixed formats.  These
+tools address rounding \emph{per se}; they do not model a block-scaled format
+with one exponent shared across $k$ elements, nor a handshaked array over
+unbounded time.  For Lean~4, FloatLib \cite{george2026floatlib} and FLoPS
+\cite{chang2026flops} supply verified arithmetic and P3109 format semantics.
 
 \paragraph{Formats}
 FP8 formats for deep learning are described by~\cite{micikevicius2022fp8};
@@ -905,27 +829,23 @@ composition structure.
 
 \paragraph{Parametric hardware in ITPs}
 Kami~\cite{choi2017kami} and K\^oika~\cite{bourgeat2020koika} support
-parametric hardware and unbounded time in Coq, but for functional
-correctness and without a numeric error index.
-CircuitProver~\cite{yang2026circuitprover} builds Lean~4 circuit proofs with
-a reusable library, and Rtl2lean~\cite{lyu2026rtl2lean} translates RTL into
-Lean~4; both target functional correctness over concrete designs.  Fixed-width
-bit-vector automation in Lean~4 is provided by
-\texttt{bv\_decide}~\cite{boving2025bvdecide}; it is the right tool for a
-concrete leaf, but it decides a proposition at one width and does not produce
-the block-scale error budgets that this paper is about.  Our contribution is
-orthogonal: a quantitative layer that composes across blocks, arrays, and
-cycles.
+parametric hardware and unbounded time in Coq, for functional correctness and
+without a numeric error index.  CircuitProver~\cite{yang2026circuitprover}
+builds Lean~4 circuit proofs with a reusable library, and
+Rtl2lean~\cite{lyu2026rtl2lean} translates RTL into Lean~4; both target
+functional correctness over concrete designs.
+\texttt{bv\_decide}~\cite{boving2025bvdecide} decides a proposition at one
+width and does not produce block-scale error budgets.  Our contribution is
+orthogonal: a quantitative layer composing across blocks, arrays, and cycles.
 
 \section{Limitations}
 \label{sec:limits}
 
 \paragraph{Real-valued abstraction}
 The PE and accumulator models compute over $\R$.  They capture quantization
-and saturation, not gate delays, clock domains, or bit-level carry
-behaviour.  The connection to \file{rtl/} is a manual, partial signal/state
-mapping, not a refinement relation, so no theorem in this paper is a
-statement about a netlist.
+and saturation, not gate delays, clock domains, or bit-level carry behaviour.
+The connection to \file{rtl/} is a manual, partial signal/state mapping, not a
+refinement relation, so no theorem in this paper is a statement about a netlist.
 
 \paragraph{The FP8 surrogate}
 \lean{fp8ToReal} is total, and the NaN pattern receives the finite surrogate
@@ -936,47 +856,43 @@ positive interval.  The results are statements about the surrogate.
 
 \paragraph{Shared-exponent selection}
 The block models take the E8M0 exponent as an input.  The data-dependent rule
-that chooses it (for example, a max-abs rule over the block) is not
-formalized, so the outlier results are conditional on an exponent change
-rather than derived from a concrete selection policy.  The block dot bound is
-also not shown tight.
+that chooses it (for example, a max-abs rule over the block) is not formalized,
+so the outlier results are conditional on an exponent change rather than derived
+from a concrete selection policy.  The block dot bound is also not shown tight.
 
 \paragraph{Statistical claims}
 Unbiasedness and the variance bound are exact statements about the two-point
-rounding model.  They do not assert that a physical random source is
-independent or unbiased, and they do not give concentration bounds for a
-finite run; only expectations and variances are proved.
+rounding model.  They do not assert that a physical random source is independent
+or unbiased, and they do not give concentration bounds for a finite run; only
+expectations and variances are proved.
 
 \paragraph{Coverage}
 The multiplier is a truncated-operand datapath (it drops the low $K$ bits of
-each unsigned operand), not a Booth or Wallace tree;
-the accumulator is a single saturating chain, not a multi-level reduction
-tree; and the array is weight-stationary and one-dimensional.  Extending the
-developed lemmas to those variants is engineering, but it has not been done.
+each unsigned operand), not a Booth or Wallace tree; the accumulator is a single
+saturating chain, not a multi-level reduction tree; and the array is
+weight-stationary and one-dimensional.  Extending the developed lemmas to those
+variants is engineering, but it has not been done.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
 The paper gives a machine-checked, layer-by-layer error theory for a
-low-precision accelerator datapath: quantization with hardware codes, FP8
-E4M3 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
-bounds, and a saturating accumulator with exact overflow accounting and
-unbiased stochastic rounding.  The 114 theorems are reusable: each layer
-exposes a budget, and the sequential layers also expose the nonnegativity
-facts that the composition rules need, so a new datapath variant can be
-composed from existing pieces and only its genuinely new step needs a proof.
-The immediate next steps are a machine-checked RTL co-simulation obligation,
-a NaN-aware FP8 semantics that composes with FloatLib or FLoPS, and a
-multi-level reduction tree whose saturation points are distributed.
+low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
+under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
+bounds, and a saturating accumulator with exact overflow accounting and unbiased
+stochastic rounding.  The 114 theorems are reusable: each layer exposes a budget
+and the nonnegativity facts the composition rules need, so a new datapath variant
+can be composed from existing pieces.  The next steps are a machine-checked RTL
+co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction
+tree.
 
 \section*{Artifact Availability}
 The Lean development, RTL, audit runner, contracts, and logs are available at
 \url{https://github.com/kyama17/SilicaMine} under the MIT
-license~\cite{silicamine2026artifact}.  All counts in
-Table~\ref{tab:modules} and all timings in Table~\ref{tab:audit} are read
-from \file{research/memory/lemma\_index.json} and
-\file{research/logs/proof\_log.jsonl}; no number is hand-entered from a
-different run.
+license~\cite{silicamine2026artifact}.  All counts in Table~\ref{tab:modules} and
+timings in Table~\ref{tab:audit} are read from
+\file{research/memory/lemma\_index.json} and
+\file{research/logs/proof\_log.jsonl}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

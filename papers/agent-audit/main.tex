@@ -13,16 +13,12 @@
 \usepackage{array}
 \usepackage{url}
 \usepackage{listings}
-
 \interdisplaylinepenalty=2500
-
 \theoremstyle{plain}
 \newtheorem{proposition}{Proposition}
-
 \newcommand{\lean}[1]{\texttt{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
 \newcommand{\eps}{\varepsilon}
-
 \lstset{
   basicstyle=\ttfamily\scriptsize,
   columns=fullflexible,
@@ -40,12 +36,10 @@
 
 \title{Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation
 Auditing for an Agentic {Lean}~4 Hardware-Verification Workflow}
-
 \author{%
 \IEEEauthorblockN{SilicaMine Project}
 \IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
 }
-
 \maketitle
 
 \begin{abstract}
@@ -54,21 +48,21 @@ worthless: the statement may be vacuous, or it may formalize something weaker
 than the natural-language requirement.  We describe SilicaMine~v2, a protocol
 that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
-a contract lint, a vacuity witness that must compile, and a set of semantic
-mutants that must \emph{fail} to compile.  We report the audit on five hardware
-tasks: all five contracts lint clean, all five vacuity witnesses compile, and
-all twelve mutants are killed, with vacuity checks taking 1.97--5.76\,s and
-each mutant check finishing in under five seconds.  The artifact itself
-contains 520 declarations (293 kernel-checked theorems, 193 definitions, 31
-structures, two abbreviations, one inductive) in 22 Lean modules, covering all
-23 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
-axiom.  We are explicit about what this establishes: a killed mutant shows that
-the specification distinguishes \emph{that} bug, not that it matches the
-natural language; a vacuity witness shows one concrete non-trivial instance,
-not universal non-triviality.  Specification faithfulness and generalization
-smoke tests are specified by the protocol but not yet automated.  We release
-the contracts, blueprints, witnesses, mutants, and audit log so that the
-claims can be replayed rather than trusted.
+a contract lint, a vacuity witness that must compile, and semantic mutants that
+must \emph{fail} to compile.  We report the audit on five hardware tasks: all
+five contracts lint clean, all five vacuity witnesses compile, and all twelve
+mutants are killed, with vacuity checks taking 1.97--5.76\,s and each mutant
+check finishing in under five seconds.  The artifact contains 526 declarations
+(298 kernel-checked theorems, 194 definitions, 31 structures, two abbreviations,
+one inductive) in 23 Lean modules, covering all 24 registry targets, with no
+\texttt{sorry}, \texttt{admit}, or hand-written axiom.  We are explicit about
+what this establishes: a killed mutant shows that the specification
+distinguishes \emph{that} bug, not that it matches the natural language; a
+vacuity witness shows one concrete non-trivial instance, not universal
+non-triviality.  Specification faithfulness and generalization smoke tests are
+specified by the protocol but not yet automated.  We release the contracts,
+blueprints, witnesses, mutants, and audit log so that the claims can be replayed
+rather than trusted.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -80,52 +74,41 @@ adequacy, vacuity, hardware verification
 \section{Introduction}
 
 The selling point of a proof assistant is that the kernel checks the proof, so
-a closed proof of a stated theorem is true.  The catch is in the phrase
-``stated theorem''.  Two failure modes survive kernel acceptance untouched.
-
+a closed proof of a stated theorem is true.  The catch is in ``stated
+theorem''.  Two failure modes survive kernel acceptance untouched.
 \emph{Vacuity.}  A theorem whose hypotheses are unsatisfiable, or whose
-conclusion is trivially true, can be proved by anything.  An agent under
-pressure to make the build green has an easy escape: strengthen a hypothesis
-until the goal collapses, or state the goal as a definitional equality that
-holds by reflexivity.  The build is clean and the result says nothing.
-
+conclusion is trivially true, can be proved by anything.  An agent under pressure
+to make the build green has an easy escape: strengthen a hypothesis until the
+goal collapses, or state the goal as a definitional equality that holds by
+reflexivity.
 \emph{Unfaithfulness.}  Even a non-vacuous theorem can formalize the wrong
 requirement.  A bound $\le \eps$ is worthless if $\eps$ was silently relaxed; a
-quantifier $\forall W$ is worthless if the agent proved it only for $W \ge 1$;
-a handshake theorem is worthless if ``stable under backpressure'' was
-formalized as ``stable when nothing happens''.  Recent work on
-claimcheck~\cite{amster2026claimcheck} measures exactly this gap by
-back-translating a formal artifact into English, without showing the model the
-requirement, and judging the translation against the requirement.
-
-Neither failure is visible to \file{verify.sh}.  A verifier that runs
-\texttt{lake build}, greps for \texttt{sorry} and \texttt{admit}, and prints the
-axioms answers ``is the proof accepted?'', not ``is the claim worth
-accepting?''.  This paper is about the machinery we added to ask the second
-question in an agentic hardware-verification setting, and about how far that
-machinery actually gets us.
+quantifier $\forall W$ is worthless if the agent proved it only for $W \ge 1$; a
+handshake theorem is worthless if ``stable under backpressure'' was formalized as
+``stable when nothing happens''.  claimcheck~\cite{amster2026claimcheck}
+measures exactly this gap by back-translating a formal artifact into English,
+without showing the model the requirement, and judging the translation against
+the requirement.
+Neither failure is visible to \file{verify.sh}, which answers ``is the proof
+accepted?'' rather than ``is the claim worth accepting?''.  This paper adds
+machinery to ask the second question in an agentic setting.
 
 \subsection{Setting}
 
 SilicaMine is a Lean~4 library of width-generic ($\forall W$) and
 unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
-TileLink-UL slaves, uniform and FP8 quantization, an MXFP8 block-scale error
-theory, a systolic array, and a saturating accumulator.  Its numbers at the
-snapshot studied here are summarized in Table~\ref{tab:corpus}: 520
-declarations, of which 293 are theorems, spread over 22 modules and five
-``veins'' (Core, Arithmetic, Protocol, Approx, Spec).  The registry has 23
-targets, all of which resolve to at least one artifact; there is no
-registry-only target left.
-The purity gate reports exit code 0, zero \texttt{sorry}/\texttt{admit}, and zero
-custom axioms.
+TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
+saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 526
+declarations, 298 of them theorems, over 23 modules and five ``veins'' (Core,
+Arithmetic, Protocol, Approx, Spec).  The registry has 23 targets, all resolving
+to an artifact; the purity gate reports exit code 0, zero
+\texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
-The library is produced by LLM agents under a written protocol.  The protocol
-is the object of study here, not the mathematics: the adders and FIFOs are
-textbook constructions, and we claim no new theorem.  What is new relative to
-our earlier workflow is that the protocol has gates with machine checks, a
-durable memory that survives a session, and an adversarial audit whose output
-is a JSONL record rather than a human opinion.
+The library is produced by LLM agents under a written protocol, the object of
+study here: the mathematics is textbook.  What is new is that the protocol has
+gates with machine checks, a durable memory surviving a session, and an audit
+whose output is a JSONL record rather than a human opinion.
 
 \subsection{Contributions}
 
@@ -136,19 +119,19 @@ selection, contract and blueprint authoring, proof mining, auditing, and
 bookkeeping.  Six gates G0--G5 are each tied to a file and, where possible, to a
 command.  The separation is the one argued for by the research-agent
 literature~\cite{yamada2025aiscientistv2,gottweis2026coscientist}, instantiated
-with the Lean kernel as the judge.
-\item \textbf{An adversarial audit that is cheap enough to run every time}
+with the Lean kernel as judge.
+\item \textbf{An adversarial audit cheap enough to run every time}
 (Section~\ref{sec:audit}).  \file{scripts/audit\_runner.py} lints the contract,
 compiles a vacuity witness, and requires every semantic mutant to fail.  It
 appends one record per run to \file{research/logs/proof\_log.jsonl}.
 \item \textbf{Audit results on five tasks} (Section~\ref{sec:results}).  Twelve
 of twelve mutants killed, five of five vacuity witnesses compiled, with wall
-times and failure diagnostics recorded.  The mutants are semantic, and their
-Lean errors are ordinary proof failures, not broken imports.
+times and failure diagnostics recorded; the mutants are semantic, and their Lean
+errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 520 declarations, an append-only audit log, and a
-failure memory.  The index and the log are populated; the failure memory is
+tree, a searchable index of 526 declarations, an append-only audit log, and a
+failure memory.  The index and log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
 not establish faithfulness, the runner cannot tell a semantic kill from an
@@ -169,13 +152,12 @@ is future work and is not evaluated here.
 \section{Roles and Separation of Concerns}
 \label{sec:roles}
 
-Five roles divide the work (Table~\ref{tab:roles}).  The \emph{Geologist}
-selects the problem, runs the novelty gate, writes the natural-language
-specification, and owns the error decomposition; the \emph{Foreman} freezes the
-contract, writes the lemma DAG, allocates budget and worktree isolation, and
-integrates; the \emph{Miner} proves leaves bottom-up, compiles, and reports
-blockages; the \emph{Auditor} independently runs vacuity, mutation, and axiom
-checks; the \emph{Scribe} maintains the registry, lemma index, dashboard, and
+Five roles divide the work (Table~\ref{tab:roles}): the \emph{Geologist}
+selects the problem, runs the novelty gate, writes the specification, and owns
+error decomposition; the \emph{Foreman} freezes the contract, writes the lemma
+DAG, allocates budget and worktrees, and integrates; the \emph{Miner} proves
+leaves and reports blockages; the \emph{Auditor} runs vacuity, mutation, and
+axiom checks; the \emph{Scribe} maintains the registry, index, dashboard, and
 logs.
 
 \begin{table}[t]
@@ -204,34 +186,28 @@ altering proof content \\
 \end{tabular}
 \end{table}
 
-The Miner is the only role that edits proofs, and it is the role with the
-least authority: it may not change a theorem statement, a frozen definition, or
-the acceptance criteria.  The protocol assigns mutant authorship to the
-Auditor, and forbids the Auditor to write the proofs under audit.  This is a
-generation/evaluation split
-in the sense of AI Scientist-v2~\cite{yamada2025aiscientistv2} and
-Co-Scientist~\cite{gottweis2026coscientist}, but with a difference: the
-evaluator is not another model's opinion.  Vacuity and mutation are decided by
-the Lean kernel, so the audit has a Boolean outcome that does not depend on
-judge calibration.
-
-One operational rule is worth recording because it changed Miner behaviour.
-If a Miner makes no progress after three consecutive compile retries on a
-single lemma, it must stop and emit \texttt{STUCK: <file> <lemma> <error>}
-instead of guessing.  The Foreman then splits the lemma or supplies the missing
-fact.  In practice most stalls were definitional unfolding problems or missing
-monotonicity lemmas, which are cheap for a human to fix and expensive for an
-agent to rediscover by search.  The escalation rule is a budget mechanism, not
-a proof mechanism, but it prevents the failure mode in which an agent spends
-its whole context on one leaf and then weakens the statement to escape.
+The Miner is the only role that edits proofs and has the least authority: it may
+not change a theorem statement, a frozen definition, or the acceptance criteria.
+The Auditor authors mutants and is forbidden to write the proofs under audit.
+This generation/evaluation split follows
+AI Scientist-v2~\cite{yamada2025aiscientistv2} and
+Co-Scientist~\cite{gottweis2026coscientist}, except that vacuity and mutation are
+decided by the Lean kernel, so the outcome is Boolean and independent of judge
+calibration.
+One operational rule changed Miner behaviour: after three consecutive compile
+retries on a single lemma without progress, a Miner must stop and emit
+\texttt{STUCK: <file> <lemma> <error>} instead of guessing, and the Foreman
+splits the lemma or supplies the missing fact.  Most stalls were definitional
+unfolding or missing monotonicity lemmas, cheap for a human and expensive for an
+agent to rediscover; the rule prevents an agent from spending its context on one
+leaf and weakening the statement to escape.
 
 % =====================================================================
 \section{The Six Gates}
 \label{sec:gates}
 
 Table~\ref{tab:gates} lists the gates, their artifacts, and the command that
-decides them.  G0 and G5 are only partly mechanized; we mark the boundary
-rather than pretending otherwise.
+decides them.  G0 and G5 are only partly mechanized; we mark the boundary.
 
 \begin{table*}[t]
 \centering
@@ -271,49 +247,46 @@ merged \file{main}, imports, \file{check\_axioms.lean} &
 \paragraph{G0 (novelty).}
 A local registry lookup decides whether the topic is already mined or in
 progress; live API queries then classify it as new, a reformalization, or a
-duplicate.  A duplicate aborts.  A reformalization must be scoped as a library
-or benchmark contribution rather than a mathematical one.  Most of
-SilicaMine's arithmetic is in this category, and the contracts say so: the
-bridge task records \texttt{REFORMALIZATION\_BENCHMARK}, and the TileLink task
-records \texttt{NEW\_LEAN4\_LIBRARY}.
+duplicate.  A duplicate aborts, and a reformalization must be scoped as a library
+or benchmark contribution: the bridge task records
+\texttt{REFORMALIZATION\_BENCHMARK}, the TileLink task
+\texttt{NEW\_LEAN4\_LIBRARY}.
 
 \paragraph{G1 (contract).}
 The contract freezes the natural-language specification, the exact Lean
-statement, the frozen definition files, the acceptance criteria, and the
-budget.  The lint is deliberately narrow (Section~\ref{sec:audit}); it catches
-the crudest vacuity patterns and a mismatched theorem name, not a subtly
-weakened quantifier.
+statement, frozen definition files, acceptance criteria, and budget.  The lint
+(Section~\ref{sec:audit}) catches the crudest vacuity patterns and a mismatched
+theorem name, not a subtly weakened quantifier.
 
 \paragraph{G2 (skeleton).}
-The target signatures are placed in a skeleton file outside the production
-tree, so a placeholder cannot pollute the build.  The skeleton is type-checked
-with \texttt{autoImplicit false}, which forces every implicitly bound variable
-to be declared.  This is a cheap way to catch statement drift before any proof
-effort is spent.  The snapshot retains the gate description but not the
-skeleton files themselves; we return to this in Section~\ref{sec:threats}.
+Target signatures sit in a skeleton outside the production tree, so a placeholder
+cannot pollute the build, and are type-checked with \texttt{autoImplicit false},
+which forces every implicitly bound variable to be declared.  The snapshot
+retains the gate description but not the skeleton files
+(Section~\ref{sec:threats}).
 
 \paragraph{G3 (proof).}
 Leaves of the blueprint close bottom-up, \texttt{lake build} succeeds, and the
-purity greps find no \texttt{sorry}, \texttt{admit}, or hand-written \texttt{axiom}.
+purity greps find no \texttt{sorry}, \texttt{admit}, or hand-written
+\texttt{axiom}.
 
 \paragraph{G4 (adversarial audit).}
-The vacuity witness must compile, every semantic mutant must fail, and the
-axioms of the audited theorems must lie in the whitelist.  In the current
-artifact the axiom check lives in the separate purity gate rather than in the
-audit log; Section~\ref{sec:audit} describes both.
+The vacuity witness must compile, every semantic mutant must fail, and the axioms
+of the audited theorems must lie in the whitelist.  The axiom check currently
+lives in the separate purity gate; Section~\ref{sec:audit} describes both.
 
 \paragraph{G5 (integration).}
 The worktree branch is merged, imports are wired in \file{SilicaMine.lean} and
-\file{scripts/check\_axioms.lean}, \file{verify.sh} is run, and the lemma index
-and dashboard are rebuilt.  The gate passes only on a clean verifier, a clean
-worktree removal, and a pushed commit.
+\file{scripts/check\_axioms.lean}, \file{verify.sh} is run, and the index and
+dashboard are rebuilt; the gate passes only on a clean verifier, clean worktree
+removal, and pushed commit.
 
 % =====================================================================
 \section{Durable Memory}
 \label{sec:memory}
 
-A fresh agent session has no memory of the last one.  The protocol therefore
-puts everything that must survive into files with a fixed schema
+A fresh agent session has no memory of the last one, so the protocol puts
+everything that must survive into files with a fixed schema
 (Table~\ref{tab:memory}).
 
 \begin{table}[t]
@@ -334,7 +307,7 @@ retained.}
 \file{Skeleton.lean} & frozen signatures, typechecked outside tree &
 not retained \\
 \file{lemma\_index.json} & kind, name, module, line, signature, file hash &
-520 entries \\
+526 entries \\
 \file{proof\_log.jsonl} & one JSON audit record per run & 5 records \\
 \file{failures.jsonl} & recurring Lean error and fix & not populated \\
 \bottomrule
@@ -342,92 +315,77 @@ not retained \\
 \end{table}
 
 \paragraph{Contract.}
-The contract is the unit of freezing.  It records \texttt{task\_id},
-\texttt{title}, \texttt{nl\_spec} (at least 30 characters), a
-\texttt{formal} object with \texttt{module}, \texttt{theorem}, and
-\texttt{statement}, a list of \texttt{definitions\_frozen}, an
-\texttt{acceptance} object (\texttt{build}, \texttt{no\_sorry},
-\texttt{no\_custom\_axiom}, \texttt{axiom\_whitelist},
+The contract is the unit of freezing, recording \texttt{task\_id},
+\texttt{title}, \texttt{nl\_spec} (at least 30 characters), a \texttt{formal}
+object with \texttt{module}, \texttt{theorem}, and \texttt{statement}, a list of
+\texttt{definitions\_frozen}, an \texttt{acceptance} object (\texttt{build},
+\texttt{no\_sorry}, \texttt{no\_custom\_axiom}, \texttt{axiom\_whitelist},
 \texttt{vacuity\_witness}, \texttt{mutants}), and a \texttt{budget}
 (\texttt{max\_rounds}, \texttt{max\_wall\_min}).  The natural-language
-specification is part of the machine-readable contract, not a comment in a
-prompt, so a later session can compare the theorem to the sentence that
-motivated it.
+specification is machine-readable, so a later session can compare the theorem to
+the sentence that motivated it.
 
-Two limitations are visible in the current five contracts.  The protocol asks
-for a SHA-256 hash per frozen definition so that a silent redefinition is
-detectable; the contracts record file paths only.  And the acceptance field
-\texttt{mutants} is a minimum count, not an enumeration, so the runner has to
-execute whatever files are present.  We treat both as open work, not as
-properties the artifact already has.
+Two limitations are visible.  The protocol asks for a SHA-256 hash per frozen
+definition so a silent redefinition is detectable, but the contracts record paths
+only; and \texttt{mutants} is a minimum count, not an enumeration, so the runner
+executes whatever files are present.
 
 \paragraph{Blueprint.}
-The blueprint is a leaf-first DAG: definitions at the bottom, then arithmetic
-and monotonicity lemmas, then the composition theorem.  The Foreman writes it
-before the Miner starts, which is the subgoal-decomposition discipline of
-DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} and CircuitProver
-\cite{yang2026circuitprover} in a much smaller form.  Four of the five audited
-tasks carry a committed \file{blueprint.md}; the MXFP8 block-dot task does not,
-and Section~\ref{sec:case} reconstructs its decomposition from the module.
-This is a real gap in the memory design: a blueprint that is not committed
-cannot be audited later.
+The blueprint is a leaf-first DAG: definitions, then arithmetic and monotonicity
+lemmas, then the composition theorem.  The Foreman writes it before the Miner
+starts, the subgoal-decomposition discipline of
+DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} and
+CircuitProver~\cite{yang2026circuitprover} in much smaller form.  Four of the
+five audited tasks carry a committed \file{blueprint.md}; the MXFP8 block-dot
+task does not, and Section~\ref{sec:case} reconstructs it from the module.
 
 \paragraph{Skeleton.}
-The skeleton holds the target signatures with bodies left open, outside
-\file{SilicaMine/}, so the production build never contains a placeholder.  It
-is the G2 artifact and the natural place to diff a statement against the
-contract.  As noted above, the current task directories retain the contracts,
-four blueprints, and the audit files, but not the skeletons; the G2 check is
-therefore described in the protocol but not replayable from the snapshot.
+The skeleton holds target signatures with bodies left open, outside
+\file{SilicaMine/}, so the production build never contains a placeholder; it is
+the G2 artifact and the natural place to diff a statement against the contract.
+The snapshot retains four blueprints and the audit files, but not the skeletons.
 
 \paragraph{Lemma index.}
 \file{scripts/lemma\_index.py} scans every \texttt{*.lean} file under
-\file{SilicaMine/} with a declaration regex that recognizes \texttt{theorem},
+\file{SilicaMine/} with a declaration regex recognizing \texttt{theorem},
 \texttt{lemma}, \texttt{def}, \texttt{structure}, \texttt{inductive}, and
-\texttt{abbrev}, including attributes and modifiers such as
-\texttt{noncomputable}.  For each declaration it stores the kind, fully
-qualified name, module, file, line, and up to three lines of signature, plus a
-16-hex-character SHA-256 prefix of the file.  The snapshot has 520 entries:
-293 theorems, 193 definitions, 31 structures, two abbreviations, and one
-inductive, with 22 distinct modules.
+\texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
+declaration it stores kind, fully qualified name, module, file, line, up to three
+signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
+has 526 entries: 298 theorems, 194 definitions, 31 structures, two abbreviations,
+one inductive, over 23 modules.
 
-Search is lexical, not learned.  A query is scored by an exact substring match
-in the name ($+10$), an exact substring match anywhere in name, module, or
-signature ($+4$), and twice the number of shared alphanumeric tokens of length
-at least two.  The top $k$ (default 12) are injected into the Miner prompt with
-their module and line.  This is the ``proof accumulation'' idea of
-CircuitProver~\cite{yang2026circuitprover} and the kernel-accepted lemma pool
-of Rtl2lean~\cite{lyu2026rtl2lean}, reduced to a JSON file.  It gives the Miner
-the names and types of existing facts; it does not give it a proof sketch, and
-it does not retrieve failures.
+Search is lexical, not learned: a query scores an exact substring match in the
+name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
+twice the number of shared alphanumeric tokens of length at least two; the top
+$k$ (default 12) enter the Miner prompt with module and line.  This is the
+``proof accumulation'' of CircuitProver~\cite{yang2026circuitprover} and the
+kernel-accepted lemma pool of Rtl2lean~\cite{lyu2026rtl2lean}, reduced to a JSON
+file; it gives names and types, not failures.
 
 \paragraph{Proof log.}
 Every G4 run appends one JSON object to
-\file{research/logs/proof\_log.jsonl} with the timestamp, task id, phase,
-overall pass flag, contract errors, vacuity result and wall time, mutant counts,
-and a per-mutant record (file, killed, exit code, wall time, first diagnostic
-line).  The log is append-only and is the authoritative source for
-Section~\ref{sec:results}.  Because the first diagnostic line is stored, a
-reviewer can see whether a kill came from a proof failure or from a missing
-import, even though the runner itself does not classify it.
+\file{research/logs/proof\_log.jsonl} with timestamp, task id, phase, pass flag,
+contract errors, vacuity result and wall time, mutant counts, and a per-mutant
+record (file, killed, exit code, wall time, first diagnostic line).  The log is
+append-only and authoritative for Section~\ref{sec:results}; the stored first
+line lets a reviewer distinguish a proof failure from a missing import.
 
 \paragraph{Failure memory.}
-The protocol specifies \file{research/memory/failures.jsonl}, which should
-record recurring Lean errors and their fixes (unfolding a definition,
-supplying a monotonicity lemma, switching from \texttt{linarith} to
-\texttt{omega}).  The file is not populated in this snapshot.  The Miner retry
-loop therefore relearns the same errors, and the G4 diagnostics are not fed
-back into the next prompt.  This is the most valuable missing piece of the
-memory design, because the audit already produces the raw material: the first
-line of every killed mutant is an error class.
+The protocol specifies \file{research/memory/failures.jsonl} for recurring Lean
+errors and fixes (unfolding a definition, supplying a monotonicity lemma,
+switching from \texttt{linarith} to \texttt{omega}), but it is not populated
+here, so the Miner relearns the same errors and G4 diagnostics are not fed back.
+This is the most valuable missing piece: the first line of every killed mutant is
+already an error class.
 
 % =====================================================================
 \section{Adversarial Audit Mechanics}
 \label{sec:audit}
 
-The auditor is \file{scripts/audit\_runner.py}, a 144-line Python script with
-no dependencies beyond the standard library and the Lean toolchain.  It takes
-one task directory and runs three checks in a fixed order; the axiom check is
+The auditor is \file{scripts/audit\_runner.py}, a 144-line Python script with no
+dependencies beyond the standard library and the Lean toolchain.  It takes one
+task directory and runs three checks in a fixed order; the axiom check is
 separate and lives in the purity gate.
 
 \subsection{Contract lint}
@@ -445,71 +403,53 @@ The lint loads \file{contract.json} and reports:
 \verb|\bby\s+trivial\b|.
 \end{enumerate}
 The task id used in the log is read from the contract, with the directory name
-as the fallback when the file is absent or the key is missing.
+as the fallback.
 
-The lint is a tripwire, not a specification checker.  It does not parse Lean,
-does not compare the statement against the natural language, and does not
-verify that the frozen files exist, let alone that their contents still match
-the contract (which records paths, not hashes).  Its purpose is to stop the
-obvious cheats before a proof is written.
+The lint is a tripwire, not a specification checker: it does not parse Lean,
+compare the statement with the natural language, or verify that frozen files
+exist, let alone match (the contract records paths).  It stops the obvious cheats
+before a proof is written.
 
 \subsection{Vacuity witness}
 
-The runner executes \texttt{lake env lean audit/vacuity.lean} from the
-repository root and requires exit code 0.  The witness file imports the
-production module and instantiates the main theorems at concrete values; it may
-also prove auxiliary facts about the definitions.  The protocol forbids custom
-axioms and \texttt{sorry} in the witness, but the runner itself only requires
-that the file compile; it does not scan the witness for declarations.  The wall
-time is recorded.
-
-This check establishes that the hypotheses are satisfiable for the chosen
-instance and that the conclusion computes a non-trivial value there.  It does
-not establish that the hypotheses are satisfiable in general, and the runner
-cannot tell a meaningful witness from a file that proves
-\texttt{example : True := trivial}.  Non-triviality is a property of the
-witness text, reviewed by a human; the machine check is only ``it compiles''.
-That asymmetry is deliberate: a compiling witness is cheap to require, while
-``non-trivial'' is not decidable.
+The runner executes \texttt{lake env lean audit/vacuity.lean} from the repository
+root and requires exit code 0.  The witness imports the production module and
+instantiates the main theorems at concrete values; the runner only requires that
+the file compile and records the wall time.
+This shows the hypotheses are satisfiable for the chosen instance and the
+conclusion non-trivial there, not satisfiability in general; the runner cannot
+tell a meaningful witness from a file proving
+\texttt{example : True := trivial}.  Non-triviality is a human judgement, while
+``it compiles'' is cheap to require and decidable.
 
 \subsection{Mutation adequacy}
 
 For every \texttt{*.lean} file in \texttt{audit/mutants/}, sorted by name, the
-runner again calls \texttt{lake env lean} and records the exit code.  A mutant
-is \emph{killed} when the exit code is nonzero.  The task passes only if at
-least one mutant exists and every mutant is killed.  The script never inspects
-the error text, so an import failure would also count as a kill; the log's
-first diagnostic line is the evidence that this did not happen in the runs
-reported here.
-
-A mutant is not a random edit.  Each file defines a semantically broken
-variant of a definition (drop a scale, ignore the carry-in, ignore
-\texttt{ready}) and then states the original theorem about the broken variant.
-If the specification is strong enough to distinguish the bug, the claim is
-false and Lean rejects the file.  If the mutant compiles, the specification is
-too weak to see the bug, which is exactly the failure that a mutation score is
-meant to expose.  The mutants are written together with a comment naming the
-hardware bug they model.
+runner calls \texttt{lake env lean} and records the exit code; a mutant is
+\emph{killed} when it is nonzero, and the task passes only if at least one mutant
+exists and all are killed.  The script never inspects the error text.
+A mutant defines a semantically broken variant of a definition (drop a scale,
+ignore the carry-in, ignore \texttt{ready}) and states the original theorem about
+it.  If the specification distinguishes the bug, the claim is false and Lean
+rejects the file; if the mutant compiles, the specification is too weak, exactly
+the failure a mutation score should expose.
 
 \subsection{Axiom audit}
 
-The axiom check is not in the runner.  It lives in the G5 purity gate:
+The axiom check is not in the runner but in the G5 purity gate:
 \file{verify.sh} runs \texttt{lake env lean scripts/check\_axioms.lean}, which
-prints \texttt{\#print axioms} for a curated list of headline theorems, and
-fails if the output contains \texttt{sorryAx} or any Lean error.  The
-whitelist is $\{\mathsf{propext}, \mathsf{Classical.choice},
-\mathsf{Quot.sound}\}$ for the four other audited tasks.  The bridge task adds
-$\mathsf{Lean.ofReduceBool}$ and $\mathsf{Lean.trustCompiler}$, the trust
-axioms emitted by \texttt{bv\_decide}'s verified bit-blasting pipeline
-\cite{boving2025bvdecide}.  Because the axiom check is separate, the audit log
-does not prove that the audited theorems are axiom-clean; the gate does.
+prints \texttt{\#print axioms} for a curated list of headline theorems and fails
+on \texttt{sorryAx} or a Lean error.  The whitelist is
+$\{\mathsf{propext}, \mathsf{Classical.choice}, \mathsf{Quot.sound}\}$ for the
+four other tasks; the bridge adds $\mathsf{Lean.ofReduceBool}$ and
+$\mathsf{Lean.trustCompiler}$, the trust axioms of \texttt{bv\_decide}'s verified
+bit-blasting~\cite{boving2025bvdecide}.
 
 \subsection{The runner, end to end}
 
-The listing below gives the control flow.  The overall pass condition is
-the conjunction of the three checks the runner owns; a failure adds a message
-to standard error and exits 1.  The log is appended even on failure, so
-a rejected audit is visible rather than silently retried.
+The listing gives the control flow: the pass condition conjoins the three checks
+the runner owns, a failure exits 1, and the log is appended even on failure so a
+rejected audit is visible.
 
 \begin{lstlisting}[caption={Audit runner control flow (abridged; the contract
 lint and the record schema are omitted).}]
@@ -525,11 +465,9 @@ append_jsonl(proof_log, record)
 return 0 if ok else 1
 \end{lstlisting}
 
-There is no per-file timeout.  The budget in the contract
-(\texttt{max\_wall\_min}) is a planning number, not an enforced limit, so a
-diverging tactic can occupy the runner indefinitely.  In the five runs
-reported here no check came close: the slowest single Lean invocation was the
-5.76\,s vacuity witness of \texttt{sat-accum-sr}.
+There is no per-file timeout: \texttt{max\_wall\_min} is a planning number, not
+an enforced limit.  In the five runs reported here the slowest Lean invocation was
+the 5.76\,s vacuity witness of \texttt{sat-accum-sr}.
 
 % =====================================================================
 \section{Results}
@@ -537,16 +475,15 @@ reported here no check came close: the slowest single Lean invocation was the
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 293 theorems down by vein.  Approx and
-Protocol together account for 205 theorems, or 70\%, and contain four of the
-five audited tasks; the fifth (the fixed-width bridge) is in Spec.  The 22
-modules are the unit of the index, and the per-vein module counts sum to 22.
+Table~\ref{tab:corpus} breaks the 298 theorems down by vein.  Approx and Protocol
+account for 205 theorems, or 69\%, and contain four of the five audited tasks; the
+fifth (the fixed-width bridge) is in Spec.  Per-vein module counts sum to 23.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-293 theorems are the \texttt{theorem} entries; the 227 non-theorem declarations
-(193 definitions, 31 structures, two abbreviations, one inductive) are not
+298 theorems are the \texttt{theorem} entries; the 228 non-theorem declarations
+(194 definitions, 31 structures, two abbreviations, one inductive) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
 \footnotesize
@@ -555,26 +492,24 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \toprule
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
-Core       & 4 &  40 & 14\% \\
-Arithmetic & 4 &  28 & 10\% \\
+Core       & 4 &  40 & 13\% \\
+Arithmetic & 4 &  33 & 11\% \\
 Protocol   & 6 &  91 & 31\% \\
-Approx     & 7 & 114 & 39\% \\
+Approx     & 7 & 114 & 38\% \\
 Spec       & 1 &  20 &  7\% \\
 \midrule
-\textbf{Total} & \textbf{22} & \textbf{293} & 100\% \\
+\textbf{Total} & \textbf{23} & \textbf{298} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Gate G4}
 
-Table~\ref{tab:audit} reproduces the five log records.  Every contract lint
-passed with an empty error list; every vacuity witness compiled; every mutant
-was killed.  Vacuity wall times range from 1.97\,s (\texttt{tilelink-ul}) to
-5.76\,s (\texttt{sat-accum-sr}), and the five witnesses total 18.50\,s.  The
-twelve mutant checks total 37.0\,s; each individual check finished in under
-five seconds.  These times are not a performance claim: they are
-\texttt{lake env lean} on one file with Mathlib already built and cached.
+Table~\ref{tab:audit} reproduces the five log records: every lint passed with an
+empty error list, every witness compiled, every mutant was killed.  Vacuity times
+range from 1.97\,s (\texttt{tilelink-ul}) to 5.76\,s (\texttt{sat-accum-sr}),
+totaling 18.50\,s; the twelve mutant checks total 37.0\,s, each under five
+seconds.  They are \texttt{lake env lean} on one file with Mathlib cached.
 
 \begin{table*}[t]
 \centering
@@ -602,11 +537,9 @@ lists the per-mutant wall times in file-name order.}
 \end{tabular}
 \end{table*}
 
-The contract minimums sum to 8, but the artifact contains 12 mutants: three
-tasks (the bridge, the saturating accumulator, and TileLink) exceed their
-minimum.  The runner's rule---execute what is present---is what makes the
-extra mutants count.  The alternative, trusting the declared count, would have
-under-reported the audit by four mutants.
+The contract minimums sum to 8, but the artifact has 12 mutants: three tasks (the
+bridge, the saturating accumulator, and TileLink) exceed their minimum, and
+executing what is present is what makes them count.
 
 \subsection{Mutant taxonomy and diagnostics}
 
@@ -630,102 +563,83 @@ acknowledgement;
 \item \emph{arithmetic} (1): ignore the carry input of the ripple-carry adder.
 \end{itemize}
 
-The failure diagnostics are ordinary Lean errors, which is the evidence that
-the kills are not import failures.  Four mutants fail with ``unsolved goals'',
-three with ``linarith failed to find a contradiction'', two with a ``Try
-this:'' tactic suggestion, two with ``The prover found a counterexample''
-(from \texttt{bv\_decide}), and one with a \texttt{decide} rejection.  Each is
-a real proof obligation that the broken definition cannot discharge.
-
-A high kill rate is easy to obtain if the mutants are weak.  Ours are chosen
-to model bugs that hardware engineers actually make---a dropped scale, a
-one-sided clamp, a valid/ready violation---but they were written by the same
-project that wrote the specification, and no independent mutant generator was
-used.  Section~\ref{sec:threats} treats this as the main threat to validity.
+The failure diagnostics are ordinary Lean errors, evidence that the kills are not
+import failures: four ``unsolved goals'', three \texttt{linarith} failures, two
+``Try this:'' suggestions, two counterexamples from \texttt{bv\_decide}, one
+\texttt{decide} rejection.
+A high kill rate is easy with weak mutants.  Ours model bugs engineers actually
+make---a dropped scale, a one-sided clamp, a valid/ready violation---but the same
+project wrote the specification, and no independent mutant generator was used
+(Section~\ref{sec:threats}).
 
 % =====================================================================
 \section{Case Study: \texttt{mxfp8-block-dot}}
 \label{sec:case}
 
-The smallest audited task is also the clearest illustration of the pipeline.
-The natural-language specification is: for any block length $k$ and two
-microscaling MXFP8 blocks (one shared 8-bit E8M0 exponent plus $k$ FP8 E4M3
-elements), the real-valued block dot product equals the product of the two
-shared scales times the unscaled FP8 inner product, and increasing the shared
-exponent strictly increases the quantization step.  The contract freezes
-\file{SilicaMine/Approx/MXFP8.lean}, the theorem
+The smallest audited task is the clearest illustration.  The natural-language
+specification: for any block length $k$ and two microscaling MXFP8 blocks (one
+shared 8-bit E8M0 exponent plus $k$ FP8 E4M3 elements), the real-valued block dot
+product equals the product of the two shared scales times the unscaled FP8 inner
+product, and increasing the shared exponent strictly increases the quantization
+step.  The contract freezes \file{SilicaMine/Approx/MXFP8.lean}, the theorem
 \lean{mxBlockDot\_eq\_factored}, and the statement
-\texttt{mxBlockDot a b = mxFactoredDot a b} at an arbitrary block length and
-two blocks \texttt{a b : MXBlock k},
-with acceptance \texttt{build}, \texttt{no\_sorry}, \texttt{no\_custom\_axiom},
-the three-axiom whitelist, one vacuity witness, and a minimum of one mutant.
-The budget is 10 rounds and 60 minutes.
+\texttt{mxBlockDot a b = mxFactoredDot a b} at arbitrary block length and two
+blocks \texttt{a b : MXBlock k}, with acceptance \texttt{build},
+\texttt{no\_sorry}, \texttt{no\_custom\_axiom}, the three-axiom whitelist, one
+vacuity witness, and a minimum of one mutant; the budget is 10 rounds and 60
+minutes.
 
 The contract also shows a limit of the lint.  Its \texttt{nl\_spec} has two
-clauses: the factoring equality, and the claim that a larger shared exponent
-strictly increases the quantization step.  The frozen \texttt{formal.theorem}
-names only the factoring equality.  The module defines the step size in terms
-of the same scale function, so the second clause is expressible, but the
-contract does not name a theorem for it.  The lint checks only that the theorem
-name occurs in the statement, not that the statement covers every clause of the
-sentence.  Coverage is therefore a human check, and this contract would pass
-the lint even if the monotonicity clause were never proved.
+clauses: the factoring equality and the claim that a larger shared exponent
+strictly increases the step.  The frozen \texttt{formal.theorem} names only the
+first, and the lint checks only that the theorem name occurs in the statement,
+not that every clause is covered.  Coverage is a human check, and this contract
+would pass even if the monotonicity clause were never proved.
 
 \paragraph{Blueprint.}
-This task has no committed \file{blueprint.md}, so the DAG is reconstructed
-from the declaration order in the module.  The bottom layer is the semantic
-definitions \lean{e8m0ToReal} (the scale word $s$ denotes $2^{s-127}$),
-\lean{MXBlock} (scale plus $k$ payloads), \lean{mxElemToReal}, \lean{fp8Dot},
-\lean{mxBlockDot}, and \lean{mxFactoredDot}.  The scale lemmas
-\lean{e8m0ToReal\_pos}, \lean{e8m0ToReal\_mul}, and
-\lean{e8m0ToReal\_div} sit above them.  The root is the factoring theorem,
-proved by unfolding the two dot products, rewriting with
+No \file{blueprint.md} is committed, so the DAG is reconstructed from declaration
+order.  The bottom layer is the semantic definitions \lean{e8m0ToReal} (the scale
+word $s$ denotes $2^{s-127}$), \lean{MXBlock} (scale plus $k$ payloads),
+\lean{mxElemToReal}, \lean{fp8Dot}, \lean{mxBlockDot}, and
+\lean{mxFactoredDot}; above them sit \lean{e8m0ToReal\_pos},
+\lean{e8m0ToReal\_mul}, and \lean{e8m0ToReal\_div}.  The root is the factoring
+theorem, proved by unfolding the two dot products, rewriting with
 \texttt{Finset.mul\_sum}, applying \texttt{Finset.sum\_congr}, and closing each
-summand with \texttt{ring}.  The proof script is five tactic lines; the work is
-in the statement, not in the search.  The missing blueprint file is a bookkeeping
-defect, not a mathematical one, but it means the decomposition is only
-recoverable by reading the module.
+summand with \texttt{ring}: five tactic lines, with the work in the statement.
 
 \paragraph{Vacuity witness.}
-The witness builds two blocks of length $k=2$:
-\texttt{sampleBlockA} has E8M0 field 128 and \texttt{sampleBlockB} has field
-129, so their scales are $2^{128-127}=2$ and $2^{129-127}=4$.  Every element is
-the E4M3 word $7\cdot 8+0=56$, the encoding of $1.0$ (sign 0, exponent field
-7, mantissa 0).  The block dot product is $2\cdot 4+2\cdot 4=16$, and the
-factored form is $2\cdot 4\cdot(1+1)=16$; the witness instantiates
-\lean{mxBlockDot\_eq\_factored} at these blocks and closes by the theorem
-itself.  It also instantiates \lean{e8m0ToReal\_pos} at field 128 (the goal
-$0<2$) and \lean{e8m0ToReal\_mul} at fields 128 and 129, where the exponent
-arithmetic gives $2^{(128-127)+(129-127)}=2^{3}=8$, matching $2\cdot 4$.
+The witness builds two blocks of length $k=2$: \texttt{sampleBlockA} has E8M0
+field 128 and \texttt{sampleBlockB} field 129, so their scales are
+$2^{128-127}=2$ and $2^{129-127}=4$.  Every element is the E4M3 word
+$7\cdot 8+0=56$, the encoding of $1.0$, so the block dot product is
+$2\cdot 4+2\cdot 4=16$ and the factored form is $2\cdot 4\cdot(1+1)=16$; the
+witness instantiates \lean{mxBlockDot\_eq\_factored} and closes by the theorem
+itself.  It also instantiates \lean{e8m0ToReal\_pos} at field 128 (goal $0<2$)
+and \lean{e8m0ToReal\_mul} at 128 and 129, where
+$2^{(128-127)+(129-127)}=2^{3}=8$ matches $2\cdot 4$.
 
-The choice of 128 and 129 is deliberate.  Field 127 is the unit scale
-($2^{0}=1$), and a witness that used 127 twice would still be valid but would
-not exercise the scale product; 128 and 129 make the two factors different and
-the product non-trivial.  (The systolic task's witness uses 127 precisely
-because it wants the quantization error to vanish and the PE error to be the
-only positive term; the two witnesses test different things.)  What the
-witness establishes is that the theorem has a satisfiable instance with a
-non-zero, non-degenerate conclusion.  It does not establish that the factoring
-law holds for every block, which is the theorem's job, and it does not
-establish that the natural-language sentence and the Lean statement agree.
+The choice of 128 and 129 is deliberate: field 127 is the unit scale
+($2^{0}=1$), and using 127 twice would not exercise the scale product.  (The
+systolic witness uses 127 precisely because it wants the quantization error to
+vanish and the PE error to be the only positive term.)  The witness establishes a
+satisfiable instance with a non-zero, non-degenerate conclusion; it does not
+establish the law for every block, nor that the English sentence and the Lean
+statement agree.
 
 \paragraph{Mutant.}
 \texttt{mutant\_dropped\_scale} defines
 $\mathit{buggy}(a,b) = \mathit{e8m0ToReal}(a.\mathit{scale}) \cdot
-\mathit{fp8Dot}(a.\mathit{elems}, b.\mathit{elems})$, dropping the second
-shared scale, and claims \texttt{mxBlockDot a b = buggy a b}.  On the witness
-blocks the left side is 16 and the right side is $2\cdot 2=4$, so the claim is
-false.  The proof rewrites with the correct factoring theorem and then tries
-\texttt{ring}, which cannot close the goal because the right-hand side lacks the
-factor $4$; Lean exits 1 with a ``Try this:'' suggestion after 3.50\,s.  The
-kill is therefore a genuine rejection of the dropped-scale semantics, not a
-compile error in the mutant's boilerplate.
+\mathit{fp8Dot}(a.\mathit{elems}, b.\mathit{elems})$, dropping the second scale,
+and claims \texttt{mxBlockDot a b = buggy a b}.  On the witness blocks the left
+side is 16 and the right side is $2\cdot 2=4$, so the claim is false.  The proof
+rewrites with the correct factoring theorem and tries \texttt{ring}, which cannot
+close the goal because the right-hand side lacks the factor $4$; Lean exits 1
+with a ``Try this:'' suggestion after 3.50\,s.
 
-This is the pattern the audit is designed to produce: one concrete instance
-where the correct and broken definitions disagree, one theorem statement that
-would be false for the broken definition, and one kernel rejection.  It is
-also the pattern's limit: the mutant tests one bug.  A specification could
-still be too weak for a different bug, and the audit would not know.
+This is the pattern the audit is designed to produce: one concrete instance where
+correct and broken definitions disagree, one statement false for the broken
+definition, one kernel rejection.  It is also the limit: the mutant tests one bug,
+and a different bug could still pass.
 
 % =====================================================================
 \section{Related Work}
@@ -735,64 +649,53 @@ AI Scientist-v2~\cite{yamada2025aiscientistv2} runs progressive agentic tree
 search with an experiment manager; Co-Scientist~\cite{gottweis2026coscientist}
 ranks hypotheses by Elo tournaments; AlphaEvolve~\cite{novikov2025alphaevolve}
 couples an LLM to an automatic evaluator over a program database; PaperBench
-\cite{starace2025paperbench} scores replication with a hierarchical rubric.
-The common lesson is that the generator and the evaluator must be separated,
-and that the evaluator should be automatic where possible.  SilicaMine~v2
-adopts the separation and makes the evaluator the Lean kernel for proof
-acceptance, with vacuity and mutation as the two additional automatic checks.
-It does not implement tree search, tournament selection, or an evolutionary
-program database; its search is a Miner retry loop with a three-strike
-escalation rule.
+\cite{starace2025paperbench} scores replication with a hierarchical rubric.  The
+lesson is that generator and evaluator must be separated, and the evaluator
+automatic where possible.  SilicaMine~v2 makes the Lean kernel the evaluator,
+with vacuity and mutation as additional automatic checks; it implements no tree
+search or tournament, only a Miner retry loop with a three-strike rule.
 
 \paragraph{Formal-proving agents.}
-DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} decomposes goals recursively
-into subgoals and trains on the resulting chains; Goedel-Prover-V2
-\cite{lin2025goedelprov2} adds scaffolded data synthesis and verifier-guided
-self-correction.  Goedel-Prover-V2 in particular treats Lean feedback as a
-usable self-correction signal.  SilicaMine's Foreman-authored lemma DAG and
-Miner compile--retry loop are a hand-built version of the same idea, without
-the learned decomposition.  The audit adds a signal that neither system uses:
-a rejected mutant is feedback about the \emph{specification}, not about the
-proof.
+DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} decomposes goals recursively into
+subgoals and trains on the chains; Goedel-Prover-V2~\cite{lin2025goedelprov2}
+adds scaffolded data synthesis and verifier-guided self-correction.  SilicaMine's
+Foreman-authored lemma DAG and Miner compile--retry loop are a hand-built version
+of the same idea, without learned decomposition; the audit adds a signal neither
+uses, since a rejected mutant is feedback about the specification.
 
 \paragraph{Hardware-verification agents.}
 CircuitProver~\cite{yang2026circuitprover} translates parametric hardware and
 natural-language specifications into Lean~4 and accumulates a reusable circuit
 proof library; Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog into
-executable Lean~4 with a four-layer theorem framework and reports lemma reuse;
-CktFormalizer~\cite{xiong2026cktformalizer} autoformalizes natural language
-into circuit representations.  These are the closest systems.  They target
-functional correctness over finite benchmarks, while SilicaMine targets
-quantitative error bounds that are parametric in width and cycle count.  The
-lemma index is a small, lexical version of their proof libraries, and the
-audit is orthogonal: it could be applied to their outputs without changing
-their translation pipelines.
+executable Lean~4 with a four-layer theorem framework; CktFormalizer
+\cite{xiong2026cktformalizer} autoformalizes natural language into circuits.
+These target functional correctness over finite benchmarks, while SilicaMine
+targets quantitative error bounds parametric in width and cycle count.  The lemma
+index is a small, lexical version of their proof libraries, and the audit is
+orthogonal: it could be applied to their outputs unchanged.
 
 \paragraph{Specification faithfulness and vacuity.}
-claimcheck~\cite{amster2026claimcheck} is the methodological warning that a
-proof only means what its specification says.  It back-translates a formal
-artifact into English without showing the model the requirement, then has a
-judge compare the translation to the requirement, and reports a macro-recall
-gain of 8.2--9.8 points over a single-call baseline across Dafny, Lean~4,
-Isabelle, and Rocq.  SilicaMine's G4 does not implement this.  Vacuity
-witnesses and mutants are cheaper and fully automatic, but they probe
-\emph{internal} consistency (the statement discriminates these bugs) rather
-than \emph{external} faithfulness (the statement says what the requirement
-says).  The protocol specifies a faithfulness audit in the spirit of
-claimcheck; it is not automated, and we do not report results for it.
+claimcheck~\cite{amster2026claimcheck} is the methodological warning that a proof
+means only what its specification says.  It back-translates a formal artifact
+into English without showing the model the requirement, has a judge compare the
+two, and reports a macro-recall gain of 8.2--9.8 points over a single-call
+baseline across Dafny, Lean~4, Isabelle, and Rocq.  G4 does not implement this:
+vacuity witnesses and mutants are cheaper and automatic, but probe
+\emph{internal} consistency (the statement discriminates these bugs) rather than
+\emph{external} faithfulness (the statement says what the requirement says).  A
+faithfulness audit in the spirit of claimcheck is specified but not automated.
 
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls
-CaDiCaL, and checks the LRAT proof inside Lean; it is the backend for the
-fixed-width leaves of the bridge task, and its trust axioms are the reason the
-bridge whitelist is larger than the other four.  FV-LIDAC
-\cite{ahmadipour2025fvlidac} is a verified library of input-data-aware
-approximate arithmetic circuits; cecApprox~\cite{jha2024cecapprox} performs
-combinational equivalence checking for approximate circuits.  Both reason
-about a single combinational block at a fixed width, whereas the audited
-SilicaMine tasks bound a numeric error over all widths and cycles.  The audit itself is independent of that difference: any Lean
-development with a contract and a set of semantic mutants could use the same
-runner.
+CaDiCaL, and checks the LRAT proof inside Lean; it backs the fixed-width leaves
+of the bridge task, and its trust axioms are why the bridge whitelist is larger.
+FV-LIDAC~\cite{ahmadipour2025fvlidac} is a verified library of
+input-data-aware approximate arithmetic; cecApprox~\cite{jha2024cecapprox}
+performs combinational equivalence checking for approximate circuits.  Both
+reason about a single combinational block at a fixed width, whereas the audited
+tasks bound a numeric error over all widths and cycles; the audit is independent
+of that difference, since any Lean development with a contract and semantic
+mutants could use the runner.
 
 % =====================================================================
 \section{Threats to Validity}
@@ -801,101 +704,92 @@ runner.
 \paragraph{The audit is small.}
 Five tasks and twelve mutants are a smoke test, not a mutation score with
 statistical content.  The contracts ask for one or two mutants per task; three
-tasks exceed the minimum and two meet it exactly.  A 12/12 kill rate mostly
-says that the mutants we wrote are caught by the specifications we wrote.  It
-does not estimate the probability that an unanticipated bug survives.
+tasks exceed the minimum and two meet it exactly.  A 12/12 kill rate mostly says
+that the mutants we wrote are caught by the specifications we wrote.  It does not
+estimate the probability that an unanticipated bug survives.
 
 \paragraph{The mutants and the specification share an author.}
-The protocol separates the Auditor from the Miner, but in the artifact the
-mutant files were authored during mining, by the same project that wrote the
-theorem.  Independent mutant authoring is a protocol goal, not an enforced
-property.  An adversarial third party would likely find bugs that our mutants
-miss, especially in the interaction between handshake control and numeric
-bounds.
+The protocol separates the Auditor from the Miner, but in the artifact the mutant
+files were authored during mining, by the same project that wrote the theorem.
+Independent mutant authoring is a protocol goal, not an enforced property.  An
+adversarial third party would likely find bugs that our mutants miss, especially
+in the interaction between handshake control and numeric bounds.
 
 \paragraph{The runner does not classify failures.}
-Killed is defined as a nonzero exit code.  A broken import, a syntax error, or
-a missing Mathlib cache entry would also be ``killed''.  The log stores the
-first diagnostic line, and we checked that all twelve lines are ordinary proof
-failures (unsolved goals, \texttt{linarith} failure, a counterexample, a
-\texttt{decide} rejection, or a tactic suggestion).  This is a manual
-verification of a machine record, not a machine-checked classification.  A
-future runner should require the failure to mention the mutant's theorem name
-or to come from the proof block.
+Killed is defined as a nonzero exit code.  A broken import, a syntax error, or a
+missing Mathlib cache entry would also be ``killed''.  The log stores the first
+diagnostic line, and we checked that all twelve lines are ordinary proof failures
+(unsolved goals, \texttt{linarith} failure, a counterexample, a \texttt{decide}
+rejection, or a tactic suggestion).  This is a manual verification of a machine
+record, not a machine-checked classification.  A future runner should require the
+failure to mention the mutant's theorem name or come from the proof block.
 
 \paragraph{Vacuity is one instance.}
 A compiling witness shows that one instantiation is non-trivial.  It does not
-show that all hypotheses are jointly satisfiable in the intended regime, and
-it cannot show that the conclusion is strong enough.  The saturating-accumulator
+show that all hypotheses are jointly satisfiable in the intended regime, and it
+cannot show that the conclusion is strong enough.  The saturating-accumulator
 witness is the strongest of the five because it attains the error bound with
-equality on a concrete run (error $1 = 2\cdot\tfrac12 + 0$), which rules out
-a strictly weaker bound being proved by the same statement; the others are
+equality on a concrete run (error $1 = 2\cdot\tfrac12 + 0$), which rules out a
+strictly weaker bound being proved by the same statement; the others are
 non-degeneracy checks, not tightness proofs.
 
 \paragraph{Faithfulness is not automated.}
 Nothing in the runner compares the Lean statement to \texttt{nl\_spec}.  A
-weakened quantifier, a relaxed constant, or a hypothesis added to make the
-proof go through would pass every check reported here.  The only defence is
-human review of the contract and the reverse-translation audit specified by
-the protocol but not implemented.  This is the largest gap between what the
-paper's framing promises and what the artifact establishes.
+weakened quantifier, a relaxed constant, or a hypothesis added to make the proof
+go through would pass every check reported here.  The only defence is human
+review of the contract and the reverse-translation audit specified by the
+protocol but not implemented.  This is the largest gap between what the paper's
+framing promises and what the artifact establishes.
 
 \paragraph{Other protocol checks are outside the log.}
-The axiom audit is in \file{verify.sh}, not in the audit runner, so the JSONL
-record does not contain the axiom result.  Generalization smoke tests at small
-widths and block sizes are specified by the protocol but absent from both the
-runner and the log.  The frozen definitions are recorded as paths, not hashes,
-so a silent edit between contract and audit would not be detected
-automatically.  The skeleton files are not retained in the snapshot, so G2 is
-documented but not replayable.
+The axiom audit is in \file{verify.sh}, not the audit runner, so the JSONL record
+does not contain the axiom result.  Generalization smoke tests at small widths
+and block sizes are specified but absent from both runner and log.  Frozen
+definitions are recorded as paths, not hashes, so a silent edit between contract
+and audit would not be detected automatically.  The skeleton files are not
+retained, so G2 is documented but not replayable.
 
 \paragraph{One model, no control.}
 All proofs were produced with a single Miner model
 (\texttt{opencode-go/deepseek-v4.1-flash}).  There is no comparison against a
-human, a different model, or a no-memory ablation.  The paper therefore cannot
-attribute the proof throughput to the protocol, the model, or the lemma index.
-The audit results are about the artifact, not about the model's capability.
+human, a different model, or a no-memory ablation, so the paper cannot attribute
+the proof throughput to the protocol, the model, or the lemma index.  The audit
+results are about the artifact, not the model's capability.
 
 \paragraph{The corpus is not a benchmark sample.}
 The five audited tasks were chosen because they exercise different veins
-(quantization, systolic control, fixed-width SAT, saturation, bus protocol),
-not sampled at random.  The 23/23 artifact coverage and the 293 theorems are
-descriptive of this repository, not estimates for hardware verification in
-general.
+(quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
+sampled at random.  The 24/24 artifact coverage and the 298 theorems describe
+this repository, not hardware verification in general.
 
 % =====================================================================
 \section{Conclusion}
 
-Kernel acceptance is necessary and cheap; it is not sufficient.  A proof can
-be vacuous, and it can formalize a weaker claim than the one that was asked
-for.  SilicaMine~v2 responds with a written protocol: five roles, six gates, a
-frozen contract, a leaf-first blueprint, a durable lemma index and audit log,
-and a G4 adversarial audit that compiles a vacuity witness and requires every
-semantic mutant to fail.  On five hardware tasks the audit passes 5/5
-witnesses and kills 12/12 mutants, with wall times of seconds and Lean's own
-diagnostics as evidence that the kills are real.
-
-The honest summary is narrower than the headline.  The audit shows that each
-specification distinguishes the specific bugs we encoded; it does not show
-that the specifications match the natural-language requirements, and it does
-not estimate the residual bug population.  The next steps follow directly:
-automate the reverse-translation faithfulness check in the spirit of
-claimcheck, hash and verify the frozen definitions, classify mutant failures
-instead of treating any nonzero exit as a kill, populate the failure memory
-from the audit diagnostics, and build \texttt{SilicaMineBench} to make
-quantitative-error specifications and mutant adequacy comparable across
-projects.  Until then, the artifact should be read as a replayable protocol
-with a small, positive audit result---not as a certificate that the
-specifications are right.
+Kernel acceptance is necessary and cheap; it is not sufficient.  A proof can be
+vacuous, and it can formalize a weaker claim than the one asked for.
+SilicaMine~v2 responds with a written protocol: five roles, six gates, a frozen
+contract, a leaf-first blueprint, a durable lemma index and audit log, and a G4
+audit that compiles a vacuity witness and requires every mutant to fail.  On five
+tasks it passes 5/5 witnesses and kills 12/12 mutants, with Lean's diagnostics as
+evidence that the kills are real.
+The honest summary is narrower: the audit shows each specification distinguishes
+the specific bugs we encoded; it does not show that the specifications match the
+natural-language requirements, nor estimate the residual bug population.  The
+next steps are to automate the reverse-translation faithfulness check in the
+spirit of claimcheck, hash and verify the frozen definitions, classify mutant
+failures instead of treating any nonzero exit as a kill, populate the failure
+memory from the diagnostics, and build \texttt{SilicaMineBench} to make
+quantitative-error specifications and mutant adequacy comparable.  Until then the
+artifact is a replayable protocol with a small, positive audit result---not a
+certificate that the specifications are right.
 
 \section*{Artifact Availability}
 
-The Lean development, contracts, blueprints, vacuity witnesses, mutants, and
-the audit log are available at
-\url{https://github.com/kyama17/SilicaMine} under the MIT license
-\cite{silicamine2026artifact}.  The audit is reproduced with
-\texttt{python3 scripts/audit\_runner.py research/tasks/<id>} for each of the
-five task directories.
+\section*{Artifact Availability}
+The Lean development, contracts, blueprints, vacuity witnesses, mutants, and the
+audit log are available at \url{https://github.com/kyama17/SilicaMine} under the
+MIT license \cite{silicamine2026artifact}; the audit is reproduced with
+\texttt{python3 scripts/audit\_runner.py research/tasks/<id>} for each task.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
