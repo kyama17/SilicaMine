@@ -68,16 +68,26 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Download all paper artifacts
+      - name: Download the four paper artifacts
         uses: actions/download-artifact@v4
         with:
+          # Only the focused papers; the legacy archive artifact is excluded.
+          pattern: paper-*
           path: pdfs
           merge-multiple: true
 
       - name: Show downloaded PDFs
         run: ls -lh pdfs
 
-      - name: Create or update the rolling release
+      # Recreate the rolling release so removed/renamed assets do not linger
+      # and the `papers-latest` tag points at the commit that produced these
+      # PDFs.  A missing release is fine on the first run.
+      - name: Remove the previous rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete papers-latest --cleanup-tag --yes || true
+
+      - name: Create the rolling release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: papers-latest
@@ -96,8 +106,8 @@ jobs:
 
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-            The `papers-latest` tag is a rolling pointer: the assets are replaced
-            on every build of `main`.  These are CI builds of the sources, not
+            The `papers-latest` tag is a rolling pointer: the release is recreated
+            from the current commit on every build of `main`.  These are CI builds of the sources, not
             peer-reviewed versions.
           files: pdfs/*.pdf
           fail_on_unmatched_files: true

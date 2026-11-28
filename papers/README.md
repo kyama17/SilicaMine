@@ -75,8 +75,9 @@ publishes them as assets of a **rolling GitHub Release**:
 
 > **Latest PDFs:** <https://github.com/kyama17/SilicaMine/releases/tag/papers-latest>
 
-The tag `papers-latest` is a stable pointer; each build replaces the four
-assets with the PDFs from the current commit.  Pull-request runs still build
+The tag `papers-latest` is a stable pointer; each build recreates the
+release (and moves the tag) with the four PDFs from the current commit, so old
+or renamed assets do not linger.  Pull-request runs still build
 and upload artifacts, but skip the release step because fork tokens cannot
 write releases.
 
