@@ -22,7 +22,9 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = ROOT_DIR / "mine_registry.json"
 DEFAULT_MD_PATH = ROOT_DIR / "docs" / "mine_map.md"
-DEFAULT_HTML_PATH = ROOT_DIR / "docs" / "mine_dashboard.html"
+DEFAULT_HTML_PATH = ROOT_DIR / "docs" / "index.html"
+LEGACY_HTML_PATH = ROOT_DIR / "docs" / "mine_dashboard.html"
+GITHUB_REPO_URL = "https://github.com/kyama17/SilicaMine"
 
 DECL_RE = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)*(?:private\s+|protected\s+|noncomputable\s+|partial\s+)*"
@@ -948,6 +950,7 @@ def render_html(snap: dict[str, Any]) -> str:
     payload = {
         **snap,
         "vein_summary": compute_vein_summary(snap),
+        "repo_url": GITHUB_REPO_URL,
     }
     json_blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     generated = html.escape(snap["generated_at"])
@@ -980,13 +983,22 @@ def render_html(snap: dict[str, Any]) -> str:
       color: var(--text);
       line-height: 1.5;
     }}
-    .container {{ max-width: 1200px; margin: 0 auto; }}
+    a {{ color: #93c5fd; text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+    .container {{ max-width: 1240px; margin: 0 auto; }}
     header {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
-      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px;
     }}
     h1 {{ margin: 0; font-size: 1.6rem; }}
     .meta {{ color: var(--muted); font-size: 0.9rem; }}
+    .nav-links {{ display: flex; gap: 12px; align-items: center; font-size: 0.9rem; }}
+    .pill {{
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 0.8rem; cursor: pointer;
+    }}
+    .pill.active {{ border-color: var(--blue); background: rgba(59,130,246,0.2); color: #bfdbfe; }}
     .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }}
     .card {{
       background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
@@ -997,8 +1009,22 @@ def render_html(snap: dict[str, Any]) -> str:
     .section h2 {{ margin: 0 0 12px 0; font-size: 1.1rem; }}
     .bar-wrap {{ background: #1e293b; border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px; }}
     .bar-fill {{ height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); }}
-    .vein-row {{ display: grid; grid-template-columns: 140px 1fr 180px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1b2540; }}
+    .vein-row {{ display: grid; grid-template-columns: 150px 1fr 180px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1b2540; }}
     .vein-row:last-child {{ border-bottom: none; }}
+    .mine-map {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }}
+    .vein-card {{ background: #0d1426; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }}
+    .vein-card h3 {{ margin: 0 0 8px 0; font-size: 0.95rem; display: flex; justify-content: space-between; }}
+    .chip {{
+      display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 7px 9px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--panel);
+      color: var(--text); font-size: 0.82rem; cursor: pointer;
+    }}
+    .chip:last-child {{ margin-bottom: 0; }}
+    .chip.st-VERIFIED {{ border-left: 4px solid var(--green); }}
+    .chip.st-UNMERGED_DONE {{ border-left: 4px solid var(--blue); }}
+    .chip.st-MINING, .chip.st-CLAIMED {{ border-left: 4px solid var(--amber); }}
+    .chip.st-UNEXPLORED {{ border-left: 4px solid var(--gray); opacity: 0.82; }}
+    .filter-bar {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }}
     input[type="search"] {{
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
       background: #0a0f1d; color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
@@ -1014,18 +1040,30 @@ def render_html(snap: dict[str, Any]) -> str:
     .b-MINING, .b-CLAIMED {{ background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }}
     .b-UNEXPLORED {{ background: rgba(100,116,139,0.18); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.4); }}
     code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; color: #c7d2fe; }}
-    .thm-list {{ margin-top: 4px; color: var(--muted); font-size: 0.8rem; }}
+    .thm-list {{ margin-top: 4px; color: var(--muted); font-size: 0.8rem; line-height: 1.7; }}
     .verdict-box {{ padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; background: #0f172a; border: 1px solid var(--border); }}
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>SilicaMine（真理鉱山）採掘ダッシュボード</h1>
-      <div class="meta">Generated: {generated}</div>
+      <div>
+        <h1>SilicaMine（真理鉱山）採掘ダッシュボード</h1>
+        <div class="meta">Generated: {generated}</div>
+      </div>
+      <div class="nav-links">
+        <a class="pill" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill" href="{GITHUB_REPO_URL}/blob/main/docs/mine_map.md" target="_blank" rel="noopener">Mermaid Map</a>
+        <a class="pill" href="{GITHUB_REPO_URL}/actions" target="_blank" rel="noopener">CI / Pages</a>
+      </div>
     </header>
 
     <div class="grid" id="summary-cards"></div>
+
+    <div class="section">
+      <h2>鉱山マップ (Mine Map) — クリックで下のチェッカーに絞り込み</h2>
+      <div class="mine-map" id="mine-map"></div>
+    </div>
 
     <div class="section">
       <h2>鉱脈別進捗 (Veins)</h2>
@@ -1039,11 +1077,12 @@ def render_html(snap: dict[str, Any]) -> str:
 
     <div class="section">
       <h2>既掘チェッカー & 坑道一覧</h2>
+      <div class="filter-bar" id="vein-filters"></div>
       <input type="search" id="search" placeholder="検索（例: ripple carry, Axi4Lite, rca_toNat, FP8, Booth...）" />
       <div class="verdict-box" id="check-verdict">キーワードを入力すると「既に掘られているか（ALREADY_MINED / IN_PROGRESS / CLEAR_TO_MINE）」を即座に判定します。</div>
       <table>
         <thead>
-          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Theorems</th><th>Location</th></tr>
+          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Theorems &amp; RTL</th><th>Location</th></tr>
         </thead>
         <tbody id="targets-body"></tbody>
       </table>
@@ -1053,8 +1092,17 @@ def render_html(snap: dict[str, Any]) -> str:
   <script>
     const DATA = {json_blob};
     const targets = DATA.targets;
+    const repoUrl = DATA.repo_url || "{GITHUB_REPO_URL}";
+    let activeVein = "ALL";
+
+    function esc(s) {{
+      return String(s ?? "").replace(/[&<>"']/g, c => ({{
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }}[c]));
+    }}
+
     const verified = targets.filter(t => t.status === "VERIFIED").length;
-    const active = targets.filter(t => t.status === "MINING" || t.status === "UNMERGED_DONE" || t.status === "CLAIMED").length;
+    const active = targets.filter(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status)).length;
     const unexplored = targets.filter(t => t.status === "UNEXPLORED").length;
     const thmTotal = targets.reduce((a, t) => a + t.stats.theorem_count, 0);
 
@@ -1065,11 +1113,39 @@ def render_html(snap: dict[str, Any]) -> str:
       <div class="card"><div class="label">観測定理数</div><div class="value" style="color:var(--blue)">${{thmTotal}}</div></div>
     `;
 
+    document.getElementById("mine-map").innerHTML = DATA.vein_summary.map(v => {{
+      const vTargets = targets.filter(t => t.vein === v.id);
+      const chips = vTargets.map(t => `
+        <button class="chip st-${{esc(t.status)}}" data-query="${{esc(t.id)}}">
+          <div><strong>${{esc(t.name)}}</strong></div>
+          <div class="meta">${{esc(t.status)}} · ${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry</div>
+        </button>
+      `).join("");
+      return `
+        <div class="vein-card">
+          <h3><span>${{esc(v.id)}}</span><span class="meta">${{v.verified}}/${{v.total}}</span></h3>
+          ${{chips}}
+        </div>
+      `;
+    }}).join("");
+
+    document.getElementById("mine-map").addEventListener("click", e => {{
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      const q = btn.getAttribute("data-query") || "";
+      activeVein = "ALL";
+      updateFilterPills();
+      const searchEl = document.getElementById("search");
+      searchEl.value = q;
+      renderTable(q);
+      searchEl.scrollIntoView({{ behavior: "smooth", block: "center" }});
+    }});
+
     document.getElementById("veins").innerHTML = DATA.vein_summary.map(v => {{
       const pct = v.total ? Math.round((v.verified / v.total) * 100) : 0;
       return `
         <div class="vein-row">
-          <div><strong>${{v.id}}</strong><div class="meta">${{v.theme}}</div></div>
+          <div><strong>${{esc(v.id)}}</strong><div class="meta">${{esc(v.theme)}}</div></div>
           <div>
             <div class="meta">${{v.verified}} / ${{v.total}} verified (${{pct}}%) · ${{v.mining + v.unmerged_done}} active</div>
             <div class="bar-wrap"><div class="bar-fill" style="width:${{pct}}%"></div></div>
@@ -1081,20 +1157,37 @@ def render_html(snap: dict[str, Any]) -> str:
 
     const featWts = DATA.worktrees.filter(w => !w.is_main);
     document.getElementById("miners").innerHTML = featWts.length === 0
-      ? '<div class="meta">アクティブな worktree はありません。</div>'
+      ? '<div class="meta">ローカルのアクティブな worktree はありません（GitHub Actions ビルド時は main の確定スナップショットを表示）。</div>'
       : `<table><thead><tr><th>Branch</th><th>Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
         featWts.map(w => {{
-          const mstr = w.miners.map(m => `<code>${{m.name}}</code> (${{m.agent}})`).join(", ") || "-";
-          const st = w.miners.map(m => m.status).join(", ") || "-";
+          const mstr = w.miners.map(m => `<code>${{esc(m.name)}}</code> (${{esc(m.agent)}})`).join(", ") || "-";
+          const st = w.miners.map(m => esc(m.status)).join(", ") || "-";
           const files = Object.entries(w.lean_files).map(([k, v]) =>
-            `<code>${{k}}</code> (${{v.theorem_count}} thm / ${{v.sorry_count}} sorry / ${{v.lines}}L)`
+            `<code>${{esc(k)}}</code> (${{v.theorem_count}} thm / ${{v.sorry_count}} sorry / ${{v.lines}}L)`
           ).join("<br/>") || `${{w.changed_files.length}} changed`;
-          return `<tr><td><code>${{w.branch}}</code></td><td>${{mstr}}</td><td>${{st}}</td><td>${{files}}</td></tr>`;
+          return `<tr><td><code>${{esc(w.branch)}}</code></td><td>${{mstr}}</td><td>${{st}}</td><td>${{files}}</td></tr>`;
         }}).join("") + `</tbody></table>`;
+
+    const veinIds = ["ALL", ...DATA.vein_summary.map(v => v.id)];
+    function updateFilterPills() {{
+      document.getElementById("vein-filters").innerHTML = veinIds.map(vid =>
+        `<button class="pill ${{activeVein === vid ? "active" : ""}}" data-vein="${{esc(vid)}}">${{esc(vid)}}</button>`
+      ).join("");
+    }}
+    document.getElementById("vein-filters").addEventListener("click", e => {{
+      const btn = e.target.closest("[data-vein]");
+      if (!btn) return;
+      activeVein = btn.getAttribute("data-vein");
+      updateFilterPills();
+      renderTable(document.getElementById("search").value);
+    }});
+    updateFilterPills();
 
     function renderTable(q) {{
       const ql = q.trim().toLowerCase();
-      const filtered = !ql ? targets : targets.filter(t => {{
+      const filtered = targets.filter(t => {{
+        if (activeVein !== "ALL" && t.vein !== activeVein) return false;
+        if (!ql) return true;
         const hay = [
           t.id, t.name, t.module, t.lean_path || "", t.location,
           ...(t.keywords || []),
@@ -1107,9 +1200,9 @@ def render_html(snap: dict[str, Any]) -> str:
       if (!ql) {{
         verdictBox.textContent = "キーワードを入力すると「既に掘られているか（ALREADY_MINED / IN_PROGRESS / CLEAR_TO_MINE）」を即座に判定します。";
       }} else if (filtered.some(t => t.status === "VERIFIED")) {{
-        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: 「<code>${{ql}}</code>」に一致する検証済み項目が main に存在します（重複採掘不要）。`;
+        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: 「<code>${{esc(ql)}}</code>」に一致する検証済み項目が main に存在します（重複採掘不要）。`;
       }} else if (filtered.some(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status))) {{
-        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: 「<code>${{ql}}</code>」は現在別 worktree / マイナーが採掘中です。`;
+        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: 「<code>${{esc(ql)}}</code>」は現在別 worktree / マイナーが採掘中です。`;
       }} else if (filtered.length > 0) {{
         verdictBox.innerHTML = `<strong style="color:var(--blue)">UNEXPLORED TARGET</strong>: 登録済みターゲットが未着手状態です。`;
       }} else {{
@@ -1117,14 +1210,26 @@ def render_html(snap: dict[str, Any]) -> str:
       }}
 
       document.getElementById("targets-body").innerHTML = filtered.map(t => {{
-        const thms = (t.stats.theorems || []).map(x => `<code>${{x.name}}</code>`).join(", ");
+        const leanRel = t.lean_path || t.doc_path;
+        const modLink = (t.status === "VERIFIED" && leanRel)
+          ? `<a href="${{repoUrl}}/blob/main/${{esc(leanRel)}}" target="_blank" rel="noopener"><code>${{esc(t.module)}}</code></a>`
+          : `<code>${{esc(t.module)}}</code>`;
+        const thms = (t.stats.theorems || []).map(x => {{
+          if (t.status === "VERIFIED" && leanRel) {{
+            return `<a href="${{repoUrl}}/blob/main/${{esc(leanRel)}}#L${{x.line}}" target="_blank" rel="noopener"><code>${{esc(x.name)}}</code></a>`;
+          }}
+          return `<code>${{esc(x.name)}}</code>`;
+        }}).join(", ");
+        const rtlLink = (t.stats.rtl_exists && t.rtl_path && t.status === "VERIFIED")
+          ? ` · <a href="${{repoUrl}}/blob/main/${{esc(t.rtl_path)}}" target="_blank" rel="noopener"><code>${{esc(t.rtl_path)}}</code></a>`
+          : (t.stats.rtl_exists && t.rtl_path ? ` · <code>${{esc(t.rtl_path)}}</code>` : "");
         return `
           <tr>
-            <td><span class="badge b-${{t.status}}">${{t.status}}</span></td>
-            <td>${{t.vein}}</td>
-            <td><strong>${{t.name}}</strong><br/><code>${{t.module}}</code></td>
-            <td>${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry${{thms ? `<div class="thm-list">${{thms}}</div>` : ""}}</td>
-            <td><code>${{t.location}}</code></td>
+            <td><span class="badge b-${{esc(t.status)}}">${{esc(t.status)}}</span></td>
+            <td>${{esc(t.vein)}}</td>
+            <td><strong>${{esc(t.name)}}</strong><br/>${{modLink}}</td>
+            <td>${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry${{rtlLink}}${{thms ? `<div class="thm-list">${{thms}}</div>` : ""}}</td>
+            <td><code>${{esc(t.location)}}</code></td>
           </tr>
         `;
       }}).join("");
@@ -1146,7 +1251,15 @@ def cmd_render(args: argparse.Namespace) -> int:
     md_path.parent.mkdir(parents=True, exist_ok=True)
     html_path.parent.mkdir(parents=True, exist_ok=True)
     md_path.write_text(render_markdown(snap), encoding="utf-8")
-    html_path.write_text(render_html(snap), encoding="utf-8")
+    rendered_html = render_html(snap)
+    html_path.write_text(rendered_html, encoding="utf-8")
+    if html_path.resolve() == DEFAULT_HTML_PATH.resolve():
+        LEGACY_HTML_PATH.write_text(rendered_html, encoding="utf-8")
+    if args.json_out:
+        json_path = Path(args.json_out)
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {**snap, "vein_summary": compute_vein_summary(snap)}
+        json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Rendered {md_path} and {html_path}")
     return 0
 
@@ -1177,9 +1290,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("target_id")
     p_rel.set_defaults(func=cmd_release)
 
-    p_render = sub.add_parser("render", help="Render docs/mine_map.md and docs/mine_dashboard.html")
+    p_render = sub.add_parser("render", help="Render docs/mine_map.md and docs/index.html")
     p_render.add_argument("--md", default=str(DEFAULT_MD_PATH))
     p_render.add_argument("--html", default=str(DEFAULT_HTML_PATH))
+    p_render.add_argument("--json-out", default="", help="Optional path to also write snapshot JSON")
     p_render.set_defaults(func=cmd_render)
 
     return p

@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T14:19:02+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T14:21:31+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
 - **Main 検証済み**: `7 / 17` 坑道
-- **Worktree 採掘完了（未マージ）**: `0` 坑道
-- **現在採掘中**: `3` 坑道
-- **未踏（未着手）**: `7` 坑道
-- **観測された定理総数**: `79` 件
+- **Worktree 採掘完了（未マージ）**: `2` 坑道
+- **現在採掘中**: `2` 坑道
+- **未踏（未着手）**: `6` 坑道
+- **観測された定理総数**: `80` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
@@ -39,12 +39,12 @@ flowchart LR
     class T_proto_valid_ready verified
     V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry"]
     class T_proto_skid_buffer verified
-    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[MINING] 11 thm / 0 sorry"]
+    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[MINING] 12 thm / 0 sorry"]
     class T_proto_sync_fifo mining
     V_Protocol --> T_proto_rr_arbiter["N-Port Round-Robin Arbiter<br/>[TODO] 0 thm / 0 sorry"]
     class T_proto_rr_arbiter todo
-    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[MINING] 22 thm / 0 sorry"]
-    class T_proto_axi4_lite mining
+    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[READY] 22 thm / 0 sorry"]
+    class T_proto_axi4_lite ready
     V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol<br/>[TODO] 0 thm / 0 sorry"]
     class T_proto_tilelink_ul todo
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[TODO] 0 thm / 0 sorry"]
@@ -53,8 +53,8 @@ flowchart LR
     class T_approx_fp8 todo
     V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[TODO] 0 thm / 0 sorry"]
     class T_approx_mul todo
-    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[TODO] 0 thm / 0 sorry"]
-    class T_spec_rtl_correspondence todo
+    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[READY] 0 thm / 0 sorry"]
+    class T_spec_rtl_correspondence ready
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -68,17 +68,17 @@ flowchart LR
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 3 / 3 | 0 | 14 | 0 |
 | **Arithmetic** | Theme 1 | 2 / 4 | 1 | 20 | 0 |
-| **Protocol** | Theme 2 & 4 | 2 / 6 | 2 | 45 | 0 |
+| **Protocol** | Theme 2 & 4 | 2 / 6 | 2 | 46 | 0 |
 | **Approx** | Theme 3 | 0 / 3 | 0 | 0 | 0 |
-| **Spec** | Theme 2 | 0 / 1 | 0 | 0 | 0 |
+| **Spec** | Theme 2 | 0 / 1 | 1 | 0 | 0 |
 
 ## 4. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `feat/approx-quant` | `SilicaMine-wt-approx` | `sm-approx` (opencode) | working | 2 changed |
-| `feat/axi4-lite` | `SilicaMine-wt-axi` | `sm-axi` (opencode) | working | `Axi4Lite.lean` (22 thm, 0 sorry) |
-| `feat/datapath-ips` | `SilicaMine-wt-datapath` | `sm-datapath` (opencode) | working | `PrefixAdder.lean` (11 thm, 0 sorry), `SyncFifo.lean` (11 thm, 0 sorry) |
+| `feat/approx-quant` | `SilicaMine-wt-approx` | `sm-approx` (opencode) | working | 3 changed |
+| `feat/axi4-lite` | `SilicaMine-wt-axi` | `sm-axi` (opencode) | idle | `Axi4Lite.lean` (22 thm, 0 sorry) |
+| `feat/datapath-ips` | `SilicaMine-wt-datapath` | `sm-datapath` (opencode) | working | `PrefixAdder.lean` (11 thm, 0 sorry), `SyncFifo.lean` (12 thm, 0 sorry) |
 
 ## 5. 坑道・定理インデックス（既掘チェック用）
 
@@ -93,14 +93,14 @@ flowchart LR
 | `UNEXPLORED` | Arithmetic | Parameterized Exact Multiplier | `SilicaMine/Arithmetic/Multiplier.lean` | 0 | 0 | `-` |
 | `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
 | `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
-| `MINING` | Protocol | Arbitrary-Depth Synchronous FIFO | `SilicaMine/Protocol/SyncFifo.lean` | 11 | 0 | `feat/datapath-ips (SilicaMine-wt-datapath)` |
+| `MINING` | Protocol | Arbitrary-Depth Synchronous FIFO | `SilicaMine/Protocol/SyncFifo.lean` | 12 | 0 | `feat/datapath-ips (SilicaMine-wt-datapath)` |
 | `UNEXPLORED` | Protocol | N-Port Round-Robin Arbiter | `SilicaMine/Protocol/RoundRobinArbiter.lean` | 0 | 0 | `-` |
-| `MINING` | Protocol | AXI4-Lite 5-Channel Slave | `SilicaMine/Protocol/Axi4Lite.lean` | 22 | 0 | `feat/axi4-lite (SilicaMine-wt-axi)` |
+| `UNMERGED_DONE` | Protocol | AXI4-Lite 5-Channel Slave | `SilicaMine/Protocol/Axi4Lite.lean` | 22 | 0 | `feat/axi4-lite (SilicaMine-wt-axi)` |
 | `UNEXPLORED` | Protocol | TileLink-UL Bus Protocol | `SilicaMine/Protocol/TileLinkUL.lean` | 0 | 0 | `-` |
 | `UNEXPLORED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | `SilicaMine/Approx/UniformQuant.lean` | 0 | 0 | `-` |
 | `UNEXPLORED` | Approx | FP8 E4M3 Representation & Rounding Bound | `SilicaMine/Approx/FP8.lean` | 0 | 0 | `-` |
 | `UNEXPLORED` | Approx | Truncated Approximate Multiplier | `SilicaMine/Approx/ApproxMul.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Spec | SystemVerilog RTL Correspondence Map | `docs/rtl_correspondence.md` | 0 | 0 | `-` |
+| `UNMERGED_DONE` | Spec | SystemVerilog RTL Correspondence Map | `docs/rtl_correspondence.md` | 0 | 0 | `feat/axi4-lite (SilicaMine-wt-axi)` |
 
 ### 確認済み定理一覧
 
@@ -159,18 +159,19 @@ flowchart LR
   - `skidStep_skid_none` (L212)
   - `skid_zero_bubble_streaming` (L225)
 - **SilicaMine.Protocol.SyncFifo** (`MINING` @ `feat/datapath-ips (SilicaMine-wt-datapath)`)
-  - `fifoStep_length_le` (L89)
-  - `fifo_inv_init` (L119)
-  - `fifo_inv_step` (L123)
-  - `fifo_inv_holds` (L129)
-  - `fifo_reset_safe` (L136)
-  - `fifoStep_output_stable` (L147)
-  - `fifo_output_stable` (L160)
-  - `fifo_step_queue_eq` (L183)
-  - `fifo_data_integrity` (L210)
-  - `fifo_bounded_occupancy` (L221)
-  - `fifo_outValid_iff` (L226)
-- **SilicaMine.Protocol.Axi4Lite** (`MINING` @ `feat/axi4-lite (SilicaMine-wt-axi)`)
+  - `fifoCircuit_next` (L83)
+  - `fifoStep_length_le` (L92)
+  - `fifo_inv_init` (L126)
+  - `fifo_inv_step` (L130)
+  - `fifo_inv_holds` (L136)
+  - `fifo_reset_safe` (L143)
+  - `fifoStep_output_stable` (L154)
+  - `fifo_output_stable` (L167)
+  - `fifo_step_queue_eq` (L190)
+  - `fifo_data_integrity` (L217)
+  - `fifo_bounded_occupancy` (L228)
+  - `fifo_outValid_iff` (L233)
+- **SilicaMine.Protocol.Axi4Lite** (`UNMERGED_DONE` @ `feat/axi4-lite (SilicaMine-wt-axi)`)
   - `writeMem_same` (L276)
   - `writeMem_other` (L282)
   - `writeMem_allOnes` (L288)

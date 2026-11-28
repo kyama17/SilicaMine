@@ -37,6 +37,22 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 | `skid_bounded_occupancy` | Buffered beat count never exceeds `2` |
 | `skid_zero_bubble_streaming` | If downstream is always ready, upstream never sees backpressure (`inReady = true`) |
 
+## Mining Dashboard & Already-Mined Checker
+
+- **Live Dashboard (GitHub Pages)**: https://kyama17.github.io/SilicaMine/
+- **Mermaid Mine Map**: [docs/mine_map.md](docs/mine_map.md)
+
+```bash
+# Inspect progress across main, git worktrees, and active workers
+python3 scripts/mine_map.py status
+
+# Check whether a target or theorem has already been mined (or is in progress)
+python3 scripts/mine_map.py check "ripple carry adder"
+
+# Render docs/mine_map.md and docs/index.html
+python3 scripts/mine_map.py render
+```
+
 ## Quick Start
 
 ### Prerequisites
