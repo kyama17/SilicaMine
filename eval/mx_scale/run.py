@@ -30,6 +30,7 @@ from array import array
 from pathlib import Path
 
 FP8_MAX = 448.0
+SAT_TOL = 1.0 + 1e-6  # ignore float round-off when testing for saturation
 SQRT1_2 = math.sqrt(0.5)  # 2**-0.5, the nearest/ceil decision threshold
 E8M0_MIN_EXP = -127
 E8M0_MAX_EXP = 127
@@ -135,6 +136,35 @@ def validate_quantizer() -> list[str]:
     if e4m3_encode(1.1875) != 0x3A:
         raise AssertionError("1.1875 is an RNE tie -> 1.25")
     notes.append("RNE ties checked at 2**-10, 1.5*2**-9, 1.0625, 1.1875")
+
+    # Cross-check against an exhaustive nearest-code search over all 127
+    # non-negative finite codes on deterministic pseudo-random values.
+    rng = random.Random(0xE4)
+    for _ in range(20000):
+        kind = rng.randrange(4)
+        if kind == 0:
+            v = rng.uniform(-1000.0, 1000.0)
+        elif kind == 1:
+            v = rng.uniform(-0.02, 0.02)
+        elif kind == 2:
+            v = rng.uniform(-2e-4, 2e-4)
+        else:
+            v = rng.uniform(-2.0, 2.0)
+        a = min(abs(v), FP8_MAX)
+        best_err = float("inf")
+        best_code = 0
+        for code in range(127):
+            err = abs(abs(e4m3_decode(code)) - a)
+            if err < best_err or (err == best_err and (code & 7) % 2 == 0
+                                  and (best_code & 7) % 2 == 1):
+                best_err = err
+                best_code = code
+        got = abs(e4m3_decode(e4m3_encode(v)))
+        if abs(got - abs(e4m3_decode(best_code))) > 1e-15:
+            raise AssertionError(
+                "nearest-code mismatch for %r: %r vs %r" % (v, got, best_err)
+            )
+    notes.append("brute-force nearest-code agreement on 20000 random values")
     return notes
 
 
@@ -181,9 +211,10 @@ def quantize_block(xs: list[float], policy: str) -> tuple[list[float], float, in
     saturated = 0
     decode = e4m3_decode
     encode = e4m3_encode
+    limit = FP8_MAX * SAT_TOL
     for v in xs:
         y = v / scale
-        if y > FP8_MAX or y < -FP8_MAX:
+        if y > limit or y < -limit:
             saturated += 1
         deq.append(scale * decode(encode(y)))
     return deq, scale, saturated
@@ -262,11 +293,17 @@ def sample(dist: str, rng: random.Random) -> float:
 
 def make_block(dist: str, amax: float, rng: random.Random, size: int) -> list[float]:
     """Draw `size` values and rescale so the block amax equals `amax`."""
-    xs = [sample(dist, rng) for _ in range(size)]
-    cur = max(abs(v) for v in xs)
-    if cur == 0.0 or not math.isfinite(cur):
-        xs[0] = 1.0
+    xs: list[float] = []
+    cur = 0.0
+    for _ in range(5):
+        xs = [sample(dist, rng) for _ in range(size)]
         cur = max(abs(v) for v in xs)
+        if cur != 0.0 and math.isfinite(cur):
+            break
+    if cur == 0.0 or not math.isfinite(cur):
+        xs = [0.0] * size
+        xs[0] = 1.0
+        cur = 1.0
     factor = amax / cur
     return [v * factor for v in xs]
 
@@ -417,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
             writer.writerow([
                 "distribution", "regime", "block", "policy",
                 "rel_l2", "max_abs_err", "max_abs_err_over_amax", "max_rel_err",
-                "zero_rate", "sat_rate", "rel_l2_ratio_vs_aligned", "scale",
+                "zero_rate", "sat_rate", "rel_l2_over_aligned", "scale",
             ])
             for b in range(args.blocks):
                 # One block shape per index, shared by all three amax regimes;
@@ -443,14 +480,14 @@ def main(argv: list[str] | None = None) -> int:
                         metrics, scale = results[pol]
                         writer.writerow([
                             dist, regime_name, b, pol,
-                            "%.10g" % metrics[0],
-                            "%.10g" % metrics[1],
-                            "%.10g" % metrics[2],
-                            "%.10g" % metrics[3],
-                            "%.10g" % metrics[4],
-                            "%.10g" % metrics[5],
-                            "%.10g" % error_ratio(metrics[0], aligned_rel),
-                            "%.10g" % scale,
+                            "%.6g" % metrics[0],
+                            "%.6g" % metrics[1],
+                            "%.6g" % metrics[2],
+                            "%.6g" % metrics[3],
+                            "%.6g" % metrics[4],
+                            "%.6g" % metrics[5],
+                            "%.6g" % error_ratio(metrics[0], aligned_rel),
+                            "%.6g" % scale,
                         ])
                     if results["nearest"][0][5] > 0.0:
                         nearest_sat_blocks[dist] += 1
@@ -489,9 +526,7 @@ def main(argv: list[str] | None = None) -> int:
     def stats(dist: str, pol: str, metric: str = "rel_l2") -> tuple[float, float, float, float]:
         return summarise(acc[(dist, pol, metric)])
 
-    # Per-block error ratios, split by regime.  The near_max regime makes all
-    # three scales coincide (amax = 448 gives aligned = 1), so it is reported
-    # separately and excluded from the pooled ratio table.
+    # Per-block error ratios, split by regime and pooled over all regimes.
     B = args.blocks
     ratio_by_regime = {}
     ratio_values = {}
@@ -506,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
         for pol in ("ceil", "nearest"):
             pooled = array("d")
-            for regime_name in ("small", "typical"):
+            for regime_name, _ in REGIMES:
                 pooled.extend(ratio_by_regime[(dist, pol, regime_name)])
             ratio_values[(dist, pol)] = pooled
 
@@ -550,8 +585,10 @@ def main(argv: list[str] | None = None) -> int:
     w("")
     w("## Relative L2 error, pooled over regimes")
     w("")
-    w("`||dequant - x||_2 / ||x||_2` per block; %d blocks per cell."
+    w("`||dequant - x||_2 / ||x||_2` per block; %d blocks per cell.  Every cell"
       % (args.blocks * len(REGIMES)))
+    w("pools the three amax regimes, so the percentiles describe a mixed")
+    w("population of block scales; the regime table below separates them.")
     w("")
     header = "| distribution | policy | median | p90 | p99 | worst |"
     sep = "| --- | --- | --- | --- | --- | --- |"
@@ -574,11 +611,10 @@ def main(argv: list[str] | None = None) -> int:
     w("### Ratio of realized relative L2 error to the aligned-scale error")
     w("")
     w("Values above 1 mean the power-of-two scale is worse than the ideal real")
-    w("scale on that block.  The `near_max` regime (`amax = 448`, hence")
-    w("`aligned = 1`) makes all three scales coincide and is excluded here; the")
-    w("table pools the `small` and `typical` regimes.  Blocks with zero")
-    w("aligned-scale error are guarded (ratio 1 if both errors vanish, otherwise")
-    w("`inf`).")
+    w("scale on that block.  Blocks with zero aligned-scale error are guarded")
+    w("(ratio 1 if both errors vanish, otherwise `inf`).  The block shape is")
+    w("shared across regimes, so these values vary only through the scale")
+    w("decision and the absolute scale.")
     w("")
     w("| distribution | policy | median | p90 | p99 | worst |")
     w("| --- | --- | --- | --- | --- | --- |")
@@ -607,6 +643,9 @@ def main(argv: list[str] | None = None) -> int:
     w("`ceil` maintains `amax / S <= 448` by construction and never saturates;")
     w("`aligned` maps `amax` exactly onto 448.  `nearest` can pick a scale up to")
     w("`2**0.5` smaller than the aligned scale, so `amax / S` can reach about 633.")
+    w("An element counts as saturated when `|x| / S` exceeds 448 by more than a")
+    w("relative `1e-6`, so float round-off in the `aligned` division is not")
+    w("miscounted as saturation.")
     w("")
     w("## Regime check")
     w("")
@@ -614,8 +653,8 @@ def main(argv: list[str] | None = None) -> int:
     w("`small` = 2^-20, `typical` = 1, `near_max` = 448, each multiplied by a")
     w("common per-block jitter `2**U`, `U ~ uniform(-0.5, 0.5)`.  The same block")
     w("shape is used for all three regimes, so `small` and `typical` differ only")
-    w("by an exact power of two and should agree bit-for-bit; `near_max`")
-    w("additionally makes the aligned scale land at or near 1.")
+    w("by an exact power of two and their relative metrics agree bit-for-bit;")
+    w("`near_max` additionally makes the aligned scale land at or near 1.")
     w("")
     w("| distribution | policy | small | typical | near_max |")
     w("| --- | --- | --- | --- | --- |")
@@ -658,8 +697,9 @@ def main(argv: list[str] | None = None) -> int:
     ceil_p99 = {d: summarise(ratio_values[(d, "ceil")])[2] for d in DISTS}
     nearest_med = {d: summarise(ratio_values[(d, "nearest")])[0] for d in DISTS}
     sat_share = {d: nearest_sat_blocks[d] / (B * len(REGIMES)) for d in DISTS}
-    zero_p99 = {d: stats(d, "ceil", "zero_rate")[2] for d in DISTS}
+    zero_worst = {d: stats(d, "ceil", "zero_rate")[3] for d in DISTS}
     zero_share = {d: ceil_zero_blocks[d] / (B * len(REGIMES)) for d in DISTS}
+    heaviest_zero = max(DISTS, key=lambda d: zero_share[d])
     # Deviation between the smallest and typical regime medians, all cells.
     regime_dev = 0.0
     for dist in DISTS:
@@ -670,7 +710,6 @@ def main(argv: list[str] | None = None) -> int:
                 regime_dev = max(regime_dev, abs(m_small - m_typ) / m_typ)
     normal_rel = stats("normal", "ceil")[0]
     normal_aligned_rel = stats("normal", "aligned")[0]
-    heaviest_zero = max(DISTS, key=lambda d: zero_share[d])
     w("## What a designer should take away")
     w("")
     w("* **With `ceil`, the power-of-two scale costs little on typical blocks.**")
@@ -688,14 +727,22 @@ def main(argv: list[str] | None = None) -> int:
          "%.1f%%" % (100.0 * sum(sat_share.values()) / len(DISTS))))
     w("  saturated element because the scale can be `2**-0.5` times the aligned")
     w("  scale.  `ceil` never saturates by construction.")
-    w("* **Underflow is visible only in the tail.**  Median zeroing is 0 in every")
-    w("  cell; the p99 zeroing rate under `ceil` is %s for heavy-tailed blocks"
-      % scientific(zero_p99[heaviest_zero]))
-    w("  and %s or less for the others, but %s of heavy-tailed blocks lose at"
-      % (scientific(max(zero_p99[d] for d in DISTS if d != heaviest_zero)),
-         "%.1f%%" % (100.0 * zero_share[heaviest_zero])))
-    w("  least one element.  A block-max scale is blind to small elements; that")
-    w("  is the mechanism the Lean family exploits (see the targeted table).")
+    w("* **Underflow is visible only in the tail.**  Median and p99 zeroing are 0")
+    w("  in every cell, yet %s of heavy-tailed blocks lose at least one element"
+      % ("%.2f%%" % (100.0 * zero_share[heaviest_zero])))
+    w("  under `ceil` (worst block: %.1f%% of its nonzero elements).  The"
+      % (100.0 * zero_worst[heaviest_zero]))
+    w("  block-max scale is blind to small elements, and the relative L2 norm is")
+    w("  blind to them too: the outlier dominates the norm, so the damage shows")
+    w("  up as per-element (max-relative) error rather than as L2 error.  This is")
+    w("  the mechanism the Lean family exploits.")
+    w("* **`ceil` is the safe default.**  It never saturates, guarantees")
+    w("  `amax / S <= 448`, and its median error ratio versus the ideal real")
+    w("  scale is at most %s across distributions (worst block %s).  If the encoder"
+      % (fmt(max(ratios_med.values())), fmt(max(summarise(ratio_values[(d, "ceil")])[3]
+                                                 for d in DISTS))))
+    w("  cannot afford the tail, the fix is a finer scale (more E8M0 bits or")
+    w("  sub-block scaling), not the `nearest` policy.")
     w("* **Absolute block scale is irrelevant within the E8M0 range.**  The")
     w("  `small` and `typical` regime medians agree to within %s across all"
       % ("%.2f%%" % (100.0 * regime_dev)))

@@ -18,3 +18,7 @@ build/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Large regenerable evaluation outputs
+eval/mx_scale/results/raw_*.csv
+eval/mx_scale/.tmp_test/
