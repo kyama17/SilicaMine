@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "research" / "memory" / "lemma_index.json"
+REGISTRY = ROOT / "mine_registry.json"
 
 # Modules owned by each paper and the theorem count those modules contribute.
 EXPECTED: dict[str, dict[str, int]] = {
@@ -163,6 +164,46 @@ def check_claimed_counts(paper: str, tex: str, expected: dict[str, int]) -> list
     return errors
 
 
+def check_registry_papers(thm_by_module: dict[str, int]) -> list[str]:
+    """Validate the registry's target -> paper assignment against EXPECTED.
+
+    This keeps the dashboard's paper coverage from drifting away from the
+    papers' own per-module counts.
+    """
+    errors: list[str] = []
+    reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    papers = {p["id"]: p for p in reg.get("papers", [])}
+    if not papers:
+        return ["registry has no top-level 'papers' list"]
+
+    for pid, p in papers.items():
+        path = p.get("path", "")
+        if not path or not (ROOT / path / "main.tex").exists():
+            errors.append(f"registry paper '{pid}' has no {path}/main.tex")
+
+    sums: dict[str, int] = {pid: 0 for pid in papers}
+    for t in reg.get("targets", []):
+        pid = t.get("paper")
+        if pid is None:
+            errors.append(f"registry target '{t.get('id')}' has no 'paper' assignment")
+            continue
+        if pid not in papers:
+            errors.append(f"registry target '{t.get('id')}' names unknown paper '{pid}'")
+            continue
+        module = t.get("module", "")
+        if module.startswith("SilicaMine."):
+            sums[pid] += thm_by_module.get(module, 0)
+
+    for pid, expected in EXPECTED.items():
+        want = sum(expected.values())
+        got = sums.get(pid, 0)
+        if got != want:
+            errors.append(
+                f"paper '{pid}': registry targets sum to {got} theorems, expected {want}"
+            )
+    return errors
+
+
 def main() -> int:
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     names = {e["name"] for e in idx["entries"]}
@@ -186,6 +227,12 @@ def main() -> int:
             print(f"   note: {n}")
         for e in errors:
             print(f"   error: {e}")
+
+    registry_errors = check_registry_papers(thm_by_module)
+    all_errors.extend(registry_errors)
+    print(f"== registry paper coverage: {'FAIL' if registry_errors else 'PASS'}")
+    for e in registry_errors:
+        print(f"   error: {e}")
 
     if all_errors:
         print(f"\nFAILED with {len(all_errors)} error(s).")

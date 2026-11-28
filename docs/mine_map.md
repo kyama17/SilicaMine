@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T19:18:04+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T19:30:16+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -10,7 +10,18 @@
 - **未踏（未着手）**: `0` 坑道
 - **観測された定理総数**: `293` 件
 
-## 2. 鉱脈マップ (Mermaid)
+## 2. 論文カバレッジ (Paper Coverage)
+
+各ターゲットは、そのモジュールを所有する論文に割り当てられている。件数は §6 のターゲット表と同じ統計から算出される。
+
+| Paper | Venue | Targets | Theorems | Source |
+| --- | --- | :---: | :---: | --- |
+| **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 7 / 7 | 114 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
+| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 9 / 9 | 88 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 7 / 7 | 91 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
+
+## 3. 鉱脈マップ (Mermaid)
 
 ```mermaid
 flowchart LR
@@ -21,51 +32,51 @@ flowchart LR
     Root --> V_Approx["Approx (7/7)"]
     Root --> V_Spec["Spec (2/2)"]
 
-    V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry"]
+    V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
-    V_Core --> T_core_bitvec_ext["Arbitrary-Width BitVec Decomposition<br/>[VERIFIED] 8 thm / 0 sorry"]
+    V_Core --> T_core_bitvec_ext["Arbitrary-Width BitVec Decomposition<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_bitvec_ext verified
-    V_Core --> T_core_circuit["Synchronous Sequential Circuit Model<br/>[VERIFIED] 3 thm / 0 sorry"]
+    V_Core --> T_core_circuit["Synchronous Sequential Circuit Model<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_circuit verified
-    V_Arithmetic --> T_arith_full_adder["1-bit Half & Full Adder<br/>[VERIFIED] 4 thm / 0 sorry"]
+    V_Arithmetic --> T_arith_full_adder["1-bit Half & Full Adder<br/>[VERIFIED] 4 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_arith_full_adder verified
-    V_Arithmetic --> T_arith_rca["Arbitrary-Width Ripple-Carry Adder<br/>[VERIFIED] 5 thm / 0 sorry"]
+    V_Arithmetic --> T_arith_rca["Arbitrary-Width Ripple-Carry Adder<br/>[VERIFIED] 5 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_arith_rca verified
-    V_Arithmetic --> T_arith_prefix_adder["Parallel-Prefix Adder (Kogge-Stone / Brent-Kung)<br/>[VERIFIED] 11 thm / 0 sorry"]
+    V_Arithmetic --> T_arith_prefix_adder["Parallel-Prefix Adder (Kogge-Stone / Brent-Kung)<br/>[VERIFIED] 11 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_arith_prefix_adder verified
-    V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[VERIFIED] 8 thm / 0 sorry"]
+    V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_arith_multiplier verified
-    V_Protocol --> T_proto_valid_ready["Valid/Ready Handshake Specification<br/>[VERIFIED] 1 thm / 0 sorry"]
+    V_Protocol --> T_proto_valid_ready["Valid/Ready Handshake Specification<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_valid_ready verified
-    V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry"]
+    V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_skid_buffer verified
-    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[VERIFIED] 12 thm / 0 sorry"]
+    V_Protocol --> T_proto_sync_fifo["Arbitrary-Depth Synchronous FIFO<br/>[VERIFIED] 12 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_sync_fifo verified
-    V_Protocol --> T_proto_rr_arbiter["N-Port Round-Robin Arbiter<br/>[VERIFIED] 21 thm / 0 sorry"]
+    V_Protocol --> T_proto_rr_arbiter["N-Port Round-Robin Arbiter<br/>[VERIFIED] 21 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_rr_arbiter verified
-    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[VERIFIED] 22 thm / 0 sorry"]
+    V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_axi4_lite verified
-    V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol & Slave<br/>[VERIFIED] 24 thm / 0 sorry"]
+    V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol & Slave<br/>[VERIFIED] 24 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_tilelink_ul verified
-    V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry"]
+    V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_uniform_quant verified
-    V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry"]
+    V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_fp8 verified
-    V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[VERIFIED] 5 thm / 0 sorry"]
+    V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[VERIFIED] 5 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_mul verified
-    V_Approx --> T_approx_mxfp8["MXFP8 Block-Scale Error Theory (E8M0 + E4M3)<br/>[VERIFIED] 10 thm / 0 sorry"]
+    V_Approx --> T_approx_mxfp8["MXFP8 Block-Scale Error Theory (E8M0 + E4M3)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_mxfp8 verified
-    V_Approx --> T_approx_systolic["Approximate Systolic Array End-to-End Error Bounds<br/>[VERIFIED] 25 thm / 0 sorry"]
+    V_Approx --> T_approx_systolic["Approximate Systolic Array End-to-End Error Bounds<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_systolic verified
-    V_Approx --> T_approx_mxfp8_systolic["Unified MXFP8 Systolic Array via ApproxRefines<br/>[VERIFIED] 19 thm / 0 sorry"]
+    V_Approx --> T_approx_mxfp8_systolic["Unified MXFP8 Systolic Array via ApproxRefines<br/>[VERIFIED] 19 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_mxfp8_systolic verified
-    V_Approx --> T_approx_sat_accum["Saturating Accumulator & Stochastic Rounding<br/>[VERIFIED] 36 thm / 0 sorry"]
+    V_Approx --> T_approx_sat_accum["Saturating Accumulator & Stochastic Rounding<br/>[VERIFIED] 36 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_sat_accum verified
-    V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry"]
+    V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_approx_refinement verified
-    V_Spec --> T_spec_bv_decide_bridge["Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark<br/>[VERIFIED] 20 thm / 0 sorry"]
+    V_Spec --> T_spec_bv_decide_bridge["Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark<br/>[VERIFIED] 20 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_spec_bv_decide_bridge verified
-    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry"]
+    V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_correspondence verified
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
@@ -74,7 +85,7 @@ flowchart LR
     classDef todo fill:#1f2937,stroke:#6b7280,color:#d1d5db
 ```
 
-## 3. 鉱脈別進捗
+## 4. 鉱脈別進捗
 
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
@@ -84,37 +95,37 @@ flowchart LR
 | **Approx** | Theme 3 | 7 / 7 | 0 | 114 | 0 |
 | **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
 
-## 4. 稼働中マイナー & Worktree
+## 5. 稼働中マイナー & Worktree
 
 _現在アクティブな worktree はありません。_
 
-## 5. 坑道・定理インデックス（既掘チェック用）
+## 6. 坑道・定理インデックス（既掘チェック用）
 
-| Status | Vein | Target | Module / Path | Theorems | `sorry` | Location |
-| --- | --- | --- | --- | :---: | :---: | --- |
-| `VERIFIED` | Core | Hardware Simp & Bool/Nat Tactics | [`SilicaMine/Core/Tactics.lean`](../SilicaMine/Core/Tactics.lean) | 3 | 0 | `main (SilicaMine/Core/Tactics.lean)` |
-| `VERIFIED` | Core | Arbitrary-Width BitVec Decomposition | [`SilicaMine/Core/BitVecExt.lean`](../SilicaMine/Core/BitVecExt.lean) | 8 | 0 | `main (SilicaMine/Core/BitVecExt.lean)` |
-| `VERIFIED` | Core | Synchronous Sequential Circuit Model | [`SilicaMine/Core/Circuit.lean`](../SilicaMine/Core/Circuit.lean) | 3 | 0 | `main (SilicaMine/Core/Circuit.lean)` |
-| `VERIFIED` | Arithmetic | 1-bit Half & Full Adder | [`SilicaMine/Arithmetic/FullAdder.lean`](../SilicaMine/Arithmetic/FullAdder.lean) | 4 | 0 | `main (SilicaMine/Arithmetic/FullAdder.lean)` |
-| `VERIFIED` | Arithmetic | Arbitrary-Width Ripple-Carry Adder | [`SilicaMine/Arithmetic/RippleCarryAdder.lean`](../SilicaMine/Arithmetic/RippleCarryAdder.lean) | 5 | 0 | `main (SilicaMine/Arithmetic/RippleCarryAdder.lean)` |
-| `VERIFIED` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | [`SilicaMine/Arithmetic/PrefixAdder.lean`](../SilicaMine/Arithmetic/PrefixAdder.lean) | 11 | 0 | `main (SilicaMine/Arithmetic/PrefixAdder.lean)` |
-| `VERIFIED` | Arithmetic | Parameterized Exact Multiplier | [`SilicaMine/Arithmetic/Multiplier.lean`](../SilicaMine/Arithmetic/Multiplier.lean) | 8 | 0 | `main (SilicaMine/Arithmetic/Multiplier.lean)` |
-| `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
-| `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
-| `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
-| `VERIFIED` | Protocol | N-Port Round-Robin Arbiter | [`SilicaMine/Protocol/RoundRobinArbiter.lean`](../SilicaMine/Protocol/RoundRobinArbiter.lean) | 21 | 0 | `main (SilicaMine/Protocol/RoundRobinArbiter.lean)` |
-| `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
-| `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
-| `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
-| `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
-| `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
-| `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
-| `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
-| `VERIFIED` | Approx | Unified MXFP8 Systolic Array via ApproxRefines | [`SilicaMine/Approx/MXFP8Systolic.lean`](../SilicaMine/Approx/MXFP8Systolic.lean) | 19 | 0 | `main (SilicaMine/Approx/MXFP8Systolic.lean)` |
-| `VERIFIED` | Approx | Saturating Accumulator & Stochastic Rounding | [`SilicaMine/Approx/SaturatingAccum.lean`](../SilicaMine/Approx/SaturatingAccum.lean) | 36 | 0 | `main (SilicaMine/Approx/SaturatingAccum.lean)` |
-| `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
-| `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
-| `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
+| Status | Vein | Target | Module / Path | Paper | Theorems | `sorry` | Location |
+| --- | --- | --- | --- | --- | :---: | :---: | --- |
+| `VERIFIED` | Core | Hardware Simp & Bool/Nat Tactics | [`SilicaMine/Core/Tactics.lean`](../SilicaMine/Core/Tactics.lean) | [`approx-refinement`](../papers/approx-refinement/) | 3 | 0 | `main (SilicaMine/Core/Tactics.lean)` |
+| `VERIFIED` | Core | Arbitrary-Width BitVec Decomposition | [`SilicaMine/Core/BitVecExt.lean`](../SilicaMine/Core/BitVecExt.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Core/BitVecExt.lean)` |
+| `VERIFIED` | Core | Synchronous Sequential Circuit Model | [`SilicaMine/Core/Circuit.lean`](../SilicaMine/Core/Circuit.lean) | [`approx-refinement`](../papers/approx-refinement/) | 3 | 0 | `main (SilicaMine/Core/Circuit.lean)` |
+| `VERIFIED` | Arithmetic | 1-bit Half & Full Adder | [`SilicaMine/Arithmetic/FullAdder.lean`](../SilicaMine/Arithmetic/FullAdder.lean) | [`approx-refinement`](../papers/approx-refinement/) | 4 | 0 | `main (SilicaMine/Arithmetic/FullAdder.lean)` |
+| `VERIFIED` | Arithmetic | Arbitrary-Width Ripple-Carry Adder | [`SilicaMine/Arithmetic/RippleCarryAdder.lean`](../SilicaMine/Arithmetic/RippleCarryAdder.lean) | [`approx-refinement`](../papers/approx-refinement/) | 5 | 0 | `main (SilicaMine/Arithmetic/RippleCarryAdder.lean)` |
+| `VERIFIED` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | [`SilicaMine/Arithmetic/PrefixAdder.lean`](../SilicaMine/Arithmetic/PrefixAdder.lean) | [`approx-refinement`](../papers/approx-refinement/) | 11 | 0 | `main (SilicaMine/Arithmetic/PrefixAdder.lean)` |
+| `VERIFIED` | Arithmetic | Parameterized Exact Multiplier | [`SilicaMine/Arithmetic/Multiplier.lean`](../SilicaMine/Arithmetic/Multiplier.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Arithmetic/Multiplier.lean)` |
+| `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | [`protocol-library`](../papers/protocol-library/) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
+| `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | [`protocol-library`](../papers/protocol-library/) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
+| `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
+| `VERIFIED` | Protocol | N-Port Round-Robin Arbiter | [`SilicaMine/Protocol/RoundRobinArbiter.lean`](../SilicaMine/Protocol/RoundRobinArbiter.lean) | [`protocol-library`](../papers/protocol-library/) | 21 | 0 | `main (SilicaMine/Protocol/RoundRobinArbiter.lean)` |
+| `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
+| `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | [`protocol-library`](../papers/protocol-library/) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
+| `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
+| `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
+| `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
+| `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
+| `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
+| `VERIFIED` | Approx | Unified MXFP8 Systolic Array via ApproxRefines | [`SilicaMine/Approx/MXFP8Systolic.lean`](../SilicaMine/Approx/MXFP8Systolic.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 19 | 0 | `main (SilicaMine/Approx/MXFP8Systolic.lean)` |
+| `VERIFIED` | Approx | Saturating Accumulator & Stochastic Rounding | [`SilicaMine/Approx/SaturatingAccum.lean`](../SilicaMine/Approx/SaturatingAccum.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 36 | 0 | `main (SilicaMine/Approx/SaturatingAccum.lean)` |
+| `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
+| `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | [`approx-refinement`](../papers/approx-refinement/) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
+| `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`protocol-library`](../papers/protocol-library/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 
 ### 確認済み定理一覧
 

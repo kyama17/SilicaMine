@@ -453,6 +453,7 @@ def collect_snapshot() -> dict[str, Any]:
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "veins": reg.get("veins", []),
+        "papers": reg.get("papers", []),
         "targets": targets_out,
         "worktrees": wt_details,
         "active_miners": active_miners,
@@ -503,6 +504,53 @@ def compute_vein_summary(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return summaries
 
 
+def compute_paper_summary(snap: dict[str, Any]) -> list[dict[str, Any]]:
+    """Group registered targets by the paper that owns them.
+
+    Paper metadata lives in the registry's top-level `papers` list; each
+    target names its owning paper in `paper`.  Counts are derived from the
+    target stats, so the dashboard cannot drift from the lemma index.
+    """
+    by_paper: dict[str, list[dict[str, Any]]] = {}
+    for t in snap["targets"]:
+        pid = t.get("paper")
+        if pid:
+            by_paper.setdefault(pid, []).append(t)
+
+    summaries: list[dict[str, Any]] = []
+    known: set[str] = set()
+    for p in snap.get("papers", []):
+        items = by_paper.get(p["id"], [])
+        known.add(p["id"])
+        summaries.append(
+            {
+                **p,
+                "targets": len(items),
+                "verified": sum(1 for t in items if t["status"] == "VERIFIED"),
+                "theorems": sum(t["stats"]["theorem_count"] for t in items),
+                "modules": sum(1 for t in items if t.get("lean_path")),
+                "meta": bool(p.get("meta")),
+            }
+        )
+
+    orphans = [t for t in snap["targets"] if t.get("paper") not in known]
+    if orphans:
+        summaries.append(
+            {
+                "id": "(unassigned)",
+                "title": "Targets without a paper assignment",
+                "venue": "-",
+                "path": "",
+                "targets": len(orphans),
+                "verified": sum(1 for t in orphans if t["status"] == "VERIFIED"),
+                "theorems": sum(t["stats"]["theorem_count"] for t in orphans),
+                "modules": sum(1 for t in orphans if t.get("lean_path")),
+                "meta": False,
+            }
+        )
+    return summaries
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     snap = collect_snapshot()
     if args.json:
@@ -543,6 +591,17 @@ def cmd_status(args: argparse.Namespace) -> int:
             f"mining/wt={vs['mining'] + vs['unmerged_done']}  "
             f"theorems={vs['theorems']}  sorry={vs['sorries']}"
         )
+    print()
+
+    print("--- 論文カバレッジ (Papers) ---")
+    for ps in compute_paper_summary(snap):
+        if ps["meta"]:
+            print(f"  {ps['id']:<20} meta-paper ({ps['venue']})")
+        else:
+            print(
+                f"  {ps['id']:<20} {ps['verified']}/{ps['targets']} targets, "
+                f"{ps['theorems']} thm, {ps['modules']} modules  ({ps['venue']})"
+            )
     print()
 
     print("--- 稼働中マイナー & Worktree (Active Miners) ---")
@@ -829,12 +888,36 @@ def render_markdown(snap: dict[str, Any]) -> str:
         f"- **未踏（未着手）**: `{unexplored}` 坑道",
         f"- **観測された定理総数**: `{total_theorems}` 件",
         "",
-        "## 2. 鉱脈マップ (Mermaid)",
+        "## 2. 論文カバレッジ (Paper Coverage)",
+        "",
+        "各ターゲットは、そのモジュールを所有する論文に割り当てられている。"
+        "件数は §6 のターゲット表と同じ統計から算出される。",
+        "",
+        "| Paper | Venue | Targets | Theorems | Source |",
+        "| --- | --- | :---: | :---: | --- |",
+    ]
+
+    for ps in compute_paper_summary(snap):
+        if ps["meta"]:
+            targets_cell = "_meta-paper_"
+        else:
+            targets_cell = f"{ps['verified']} / {ps['targets']}"
+        src = f"[`{ps['path']}/`](../{ps['path']}/)" if ps["path"] else "-"
+        lines.append(
+            f"| **{ps['id']}**<br/>{ps['title']} | {ps['venue']} | "
+            f"{targets_cell} | {ps['theorems']} | {src} |"
+        )
+
+    lines.extend(
+        [
+            "",
+        "## 3. 鉱脈マップ (Mermaid)",
         "",
         "```mermaid",
         "flowchart LR",
         '    Root["SilicaMine (真理鉱山)"]',
     ]
+    )
 
     for vs in compute_vein_summary(snap):
         vid = vs["id"]
@@ -855,8 +938,9 @@ def render_markdown(snap: dict[str, Any]) -> str:
             "UNEXPLORED": "TODO",
         }.get(t["status"], t["status"])
         safe_name = t["name"].replace('"', "'")
+        paper_tag = f"<br/>paper: {t['paper']}" if t.get("paper") else ""
         lines.append(
-            f'    V_{vid} --> T_{nid}["{safe_name}<br/>[{badge}] {thm_cnt} thm / {sry_cnt} sorry"]'
+            f'    V_{vid} --> T_{nid}["{safe_name}<br/>[{badge}] {thm_cnt} thm / {sry_cnt} sorry{paper_tag}"]'
         )
         cls = {
             "VERIFIED": "verified",
@@ -876,7 +960,7 @@ def render_markdown(snap: dict[str, Any]) -> str:
             "    classDef todo fill:#1f2937,stroke:#6b7280,color:#d1d5db",
             "```",
             "",
-            "## 3. 鉱脈別進捗",
+            "## 4. 鉱脈別進捗",
             "",
             "| 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |",
             "| --- | --- | :---: | :---: | :---: | :---: |",
@@ -892,7 +976,7 @@ def render_markdown(snap: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 4. 稼働中マイナー & Worktree",
+            "## 5. 稼働中マイナー & Worktree",
             "",
         ]
     )
@@ -917,10 +1001,10 @@ def render_markdown(snap: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 5. 坑道・定理インデックス（既掘チェック用）",
+            "## 6. 坑道・定理インデックス（既掘チェック用）",
             "",
-            "| Status | Vein | Target | Module / Path | Theorems | `sorry` | Location |",
-            "| --- | --- | --- | --- | :---: | :---: | --- |",
+            "| Status | Vein | Target | Module / Path | Paper | Theorems | `sorry` | Location |",
+            "| --- | --- | --- | --- | --- | :---: | :---: | --- |",
         ]
     )
     for t in targets:
@@ -929,9 +1013,11 @@ def render_markdown(snap: dict[str, Any]) -> str:
             path_md = f"[`{path_disp}`](../{path_disp})"
         else:
             path_md = f"`{path_disp}`"
+        paper = t.get("paper")
+        paper_md = f"[`{paper}`](../papers/{paper}/)" if paper else "-"
         lines.append(
             f"| `{t['status']}` | {t['vein']} | {t['name']} | {path_md} | "
-            f"{t['stats']['theorem_count']} | {t['stats']['sorry_count']} | `{t['location']}` |"
+            f"{paper_md} | {t['stats']['theorem_count']} | {t['stats']['sorry_count']} | `{t['location']}` |"
         )
 
     lines.extend(["", "### 確認済み定理一覧", ""])
@@ -950,6 +1036,7 @@ def render_html(snap: dict[str, Any]) -> str:
     payload = {
         **snap,
         "vein_summary": compute_vein_summary(snap),
+        "paper_summary": compute_paper_summary(snap),
         "repo_url": GITHUB_REPO_URL,
     }
     json_blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
@@ -1061,6 +1148,11 @@ def render_html(snap: dict[str, Any]) -> str:
     <div class="grid" id="summary-cards"></div>
 
     <div class="section">
+      <h2>Papers — Which Targets Are Written Up</h2>
+      <div id="papers"></div>
+    </div>
+
+    <div class="section">
       <h2>Mine Map — Click any target to filter below</h2>
       <div class="mine-map" id="mine-map"></div>
     </div>
@@ -1082,7 +1174,7 @@ def render_html(snap: dict[str, Any]) -> str:
       <div class="verdict-box" id="check-verdict">Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.</div>
       <table>
         <thead>
-          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Theorems &amp; RTL</th><th>Location</th></tr>
+          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Paper</th><th>Theorems &amp; RTL</th><th>Location</th></tr>
         </thead>
         <tbody id="targets-body"></tbody>
       </table>
@@ -1105,20 +1197,41 @@ def render_html(snap: dict[str, Any]) -> str:
     const active = targets.filter(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status)).length;
     const unexplored = targets.filter(t => t.status === "UNEXPLORED").length;
     const thmTotal = targets.reduce((a, t) => a + t.stats.theorem_count, 0);
+    const paperTotal = DATA.paper_summary.filter(p => p.id !== "(unassigned)").length;
 
     document.getElementById("summary-cards").innerHTML = `
       <div class="card"><div class="label">Verified on Main</div><div class="value" style="color:var(--green)">${{verified}} / ${{targets.length}}</div></div>
       <div class="card"><div class="label">Active / Unmerged</div><div class="value" style="color:var(--amber)">${{active}}</div></div>
       <div class="card"><div class="label">Unexplored Targets</div><div class="value" style="color:var(--gray)">${{unexplored}}</div></div>
       <div class="card"><div class="label">Verified Theorems</div><div class="value" style="color:var(--blue)">${{thmTotal}}</div></div>
+      <div class="card"><div class="label">Papers</div><div class="value" style="color:var(--green)">${{paperTotal}}</div></div>
     `;
+
+    document.getElementById("papers").innerHTML =
+      `<table><thead><tr><th>Paper</th><th>Venue</th><th>Targets</th><th>Coverage</th><th>Source</th></tr></thead><tbody>` +
+      DATA.paper_summary.map(p => {{
+        const targetsCell = p.meta
+          ? `<span class="meta">meta-paper</span>`
+          : `<span class="badge b-${{p.verified === p.targets && p.targets > 0 ? "VERIFIED" : "UNEXPLORED"}}">${{p.verified}} / ${{p.targets}}</span>`;
+        const src = p.path
+          ? `<a href="${{repoUrl}}/blob/main/${{esc(p.path)}}/main.tex" target="_blank" rel="noopener"><code>${{esc(p.path)}}/main.tex</code></a>`
+          : "-";
+        const coverage = p.meta ? `<span class="meta">no modules (meta-paper)</span>` : `${{p.theorems}} thm · ${{p.modules}} modules`;
+        return `<tr>
+          <td><strong>${{esc(p.id)}}</strong><br/><span class="meta">${{esc(p.title)}}</span></td>
+          <td>${{esc(p.venue)}}</td>
+          <td>${{targetsCell}}</td>
+          <td>${{coverage}}</td>
+          <td>${{src}}</td>
+        </tr>`;
+      }}).join("") + `</tbody></table>`;
 
     document.getElementById("mine-map").innerHTML = DATA.vein_summary.map(v => {{
       const vTargets = targets.filter(t => t.vein === v.id);
       const chips = vTargets.map(t => `
         <button class="chip st-${{esc(t.status)}}" data-query="${{esc(t.id)}}">
           <div><strong>${{esc(t.name)}}</strong></div>
-          <div class="meta">${{esc(t.status)}} · ${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry</div>
+          <div class="meta">${{esc(t.status)}} · ${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry · ${{esc(t.paper || "no paper")}}</div>
         </button>
       `).join("");
       return `
@@ -1190,6 +1303,7 @@ def render_html(snap: dict[str, Any]) -> str:
         if (!ql) return true;
         const hay = [
           t.id, t.name, t.module, t.lean_path || "", t.location,
+          t.paper || "",
           ...(t.keywords || []),
           ...(t.stats.theorems || []).map(x => x.name)
         ].join(" ").toLowerCase();
@@ -1223,11 +1337,15 @@ def render_html(snap: dict[str, Any]) -> str:
         const rtlLink = (t.stats.rtl_exists && t.rtl_path && t.status === "VERIFIED")
           ? ` · <a href="${{repoUrl}}/blob/main/${{esc(t.rtl_path)}}" target="_blank" rel="noopener"><code>${{esc(t.rtl_path)}}</code></a>`
           : (t.stats.rtl_exists && t.rtl_path ? ` · <code>${{esc(t.rtl_path)}}</code>` : "");
+        const paperLink = t.paper
+          ? `<a href="${{repoUrl}}/blob/main/papers/${{esc(t.paper)}}/main.tex" target="_blank" rel="noopener"><code>${{esc(t.paper)}}</code></a>`
+          : `<span class="meta">-</span>`;
         return `
           <tr>
             <td><span class="badge b-${{esc(t.status)}}">${{esc(t.status)}}</span></td>
             <td>${{esc(t.vein)}}</td>
             <td><strong>${{esc(t.name)}}</strong><br/>${{modLink}}</td>
+            <td>${{paperLink}}</td>
             <td>${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry${{rtlLink}}${{thms ? `<div class="thm-list">${{thms}}</div>` : ""}}</td>
             <td><code>${{esc(t.location)}}</code></td>
           </tr>

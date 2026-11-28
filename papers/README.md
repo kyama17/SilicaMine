@@ -70,6 +70,16 @@ consistency checker first, and uploads four independent artifacts:
 `paper-protocol-library`, `paper-agent-audit`.  The archived unified draft is
 built in a separate, non-blocking job.
 
+## Dashboard coverage
+
+The GitHub Pages dashboard ([`../docs/index.html`](../docs/index.html)) shows
+which targets each paper owns.  The mapping lives in `mine_registry.json`:
+the top-level `papers` list holds the paper id, title, venue, and path, and
+every target names its owning paper in a `paper` field.  `scripts/mine_map.py
+render` derives the per-paper target/theorem/module counts from the target
+stats, so the dashboard cannot drift from the lemma index.  The same check is
+enforced by `papers/check_papers.py` (section `registry paper coverage`).
+
 ## Ground rules for edits
 
 - **Names and numbers come from the artifact.**  Theorem identifiers are read

@@ -97,8 +97,14 @@
 - CI: [`.github/workflows/paper.yml`](../.github/workflows/paper.yml) を matrix 化し、
   `paper-mxfp8-accelerator` / `paper-approx-refinement` / `paper-protocol-library` /
   `paper-agent-audit` の 4 PDF を独立 Artifact としてビルド。旧統合稿は非ブロッキングの別ジョブ。
-- 注意: この環境には TeX Live が無いためローカル PDF ビルドは未実施。原稿はチェッカーと
+- 留意: この環境には TeX Live が無いためローカル PDF ビルドは未実施。原稿はチェッカーと
   目視レビューで検証し、PDF は CI または TeX 環境で生成する。
+- **ダッシュボードの論文カバレッジ**: `mine_registry.json` の top-level `papers` と
+  各 target の `paper` フィールドから、`scripts/mine_map.py render` が
+  「論文ごとの対象・定理数・モジュール数」を自動集計する。`docs/index.html` の
+  Paper Coverage 表とターゲット表の `Paper` 列（`papers/<id>/main.tex` へリンク）、
+  `docs/mine_map.md` の §2 に反映される。`papers/check_papers.py` も
+  registry の割当と論文側の定理数が一致するか検証する。
 - 各原稿の README に「節 ↔ モジュール対応表」「検査コマンド」「スコープ・非主張」を記載。
   特に RTL 対応が手動表であること、FP8 が有限 surrogate であること、データパスが
   実数値抽象であることは各論文の Limitations に明記している。
