@@ -1,24 +1,24 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T15:35:03+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T15:55:54+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `15 / 20` 坑道
+- **Main 検証済み**: `18 / 20` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
-- **未踏（未着手）**: `5` 坑道
-- **観測された定理総数**: `125` 件
+- **未踏（未着手）**: `2` 坑道
+- **観測された定理総数**: `186` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
 ```mermaid
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
-    Root --> V_Core["Core (3/4)"]
+    Root --> V_Core["Core (4/4)"]
     Root --> V_Arithmetic["Arithmetic (3/4)"]
     Root --> V_Protocol["Protocol (5/6)"]
-    Root --> V_Approx["Approx (3/5)"]
+    Root --> V_Approx["Approx (5/5)"]
     Root --> V_Spec["Spec (1/1)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry"]
@@ -53,12 +53,12 @@ flowchart LR
     class T_approx_fp8 verified
     V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[VERIFIED] 5 thm / 0 sorry"]
     class T_approx_mul verified
-    V_Approx --> T_approx_mxfp8["MXFP8 Block-Scale Error Theory (E8M0 + E4M3)<br/>[TODO] 0 thm / 0 sorry"]
-    class T_approx_mxfp8 todo
-    V_Approx --> T_approx_systolic["Approximate Systolic Array End-to-End Error Bounds<br/>[TODO] 0 thm / 0 sorry"]
-    class T_approx_systolic todo
-    V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[TODO] 0 thm / 0 sorry"]
-    class T_core_approx_refinement todo
+    V_Approx --> T_approx_mxfp8["MXFP8 Block-Scale Error Theory (E8M0 + E4M3)<br/>[VERIFIED] 10 thm / 0 sorry"]
+    class T_approx_mxfp8 verified
+    V_Approx --> T_approx_systolic["Approximate Systolic Array End-to-End Error Bounds<br/>[VERIFIED] 25 thm / 0 sorry"]
+    class T_approx_systolic verified
+    V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry"]
+    class T_core_approx_refinement verified
     V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_spec_rtl_correspondence verified
 
@@ -72,10 +72,10 @@ flowchart LR
 
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
-| **Core** | Foundation | 3 / 4 | 0 | 14 | 0 |
+| **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
 | **Arithmetic** | Theme 1 | 3 / 4 | 0 | 20 | 0 |
 | **Protocol** | Theme 2 & 4 | 5 / 6 | 0 | 67 | 0 |
-| **Approx** | Theme 3 | 3 / 5 | 0 | 24 | 0 |
+| **Approx** | Theme 3 | 5 / 5 | 0 | 59 | 0 |
 | **Spec** | Theme 2 | 1 / 1 | 0 | 0 | 0 |
 
 ## 4. 稼働中マイナー & Worktree
@@ -102,9 +102,9 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
-| `UNEXPLORED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | `SilicaMine/Approx/MXFP8.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Approx | Approximate Systolic Array End-to-End Error Bounds | `SilicaMine/Approx/SystolicArray.lean` | 0 | 0 | `-` |
-| `UNEXPLORED` | Core | Compositional Approximate Refinement (ApproxRefines) | `SilicaMine/Core/ApproxRefinement.lean` | 0 | 0 | `-` |
+| `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
+| `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
+| `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 
 ### 確認済み定理一覧
@@ -248,3 +248,67 @@ _現在アクティブな worktree はありません。_
   - `exactMul_toNat` (L126)
   - `approxMul_toNat` (L138)
   - `approxMul_error_bound` (L158)
+- **SilicaMine.Approx.MXFP8** (`VERIFIED` @ `main (SilicaMine/Approx/MXFP8.lean)`)
+  - `e8m0ToReal_pos` (L45)
+  - `e8m0ToReal_mul` (L51)
+  - `e8m0ToReal_div` (L59)
+  - `mxBlockDot_eq_factored` (L100)
+  - `mx_block_quant_error_bound` (L122)
+  - `mx_block_dot_error_bound` (L165)
+  - `mx_multi_block_dot_error_bound` (L256)
+  - `mxStep_mono` (L298)
+  - `mx_outlier_scale_coupling` (L316)
+  - `mx_outlier_scale_coupling_exp` (L325)
+- **SilicaMine.Approx.SystolicArray** (`VERIFIED` @ `main (SilicaMine/Approx/SystolicArray.lean)`)
+  - `beatFire_mk` (L53)
+  - `quantizeBeat_valid` (L62)
+  - `quantizeBeat_ready` (L66)
+  - `quantizeBeat_x` (L70)
+  - `quantizeBeat_fire` (L74)
+  - `pe_approx_step_error` (L110)
+  - `pe_approx_step_zero_error` (L119)
+  - `pe_stall_invariance` (L127)
+  - `exact_pe_run_state` (L137)
+  - `exact_pe_run_acc` (L151)
+  - `approx_pe_run_state` (L159)
+  - `approx_pe_run_acc` (L182)
+  - `approx_pe_run_error_bound` (L194)
+  - `exact_chain_run_component` (L283)
+  - `quantized_chain_run_component` (L295)
+  - `approx_chain_run_component` (L313)
+  - `exact_chain_run_acc` (L332)
+  - `quantized_chain_run_acc` (L341)
+  - `approx_chain_run_acc` (L355)
+  - `systolic_stall_invariance` (L376)
+  - `abs_activeSum_le` (L397)
+  - `chain_component_error_decomposition` (L456)
+  - `systolic_chain_error_decomposition` (L481)
+  - `systolic_chain_error_bound` (L590)
+  - `systolic_array_error_tight` (L672)
+- **SilicaMine.Core.ApproxRefinement** (`VERIFIED` @ `main (SilicaMine/Core/ApproxRefinement.lean)`)
+  - `par_run` (L70)
+  - `par_eval` (L81)
+  - `seq_run` (L89)
+  - `seq_eval` (L101)
+  - `mapOut_run` (L109)
+  - `mapOut_eval` (L119)
+  - `approxRefines_refl` (L141)
+  - `approxRefines_symm` (L147)
+  - `approxRefines_trans` (L156)
+  - `approxRefines_mono` (L176)
+  - `approxRefines_par_max` (L186)
+  - `approxRefines_par_add` (L208)
+  - `approxRefines_seq_lipschitz` (L238)
+  - `accumCircuit_run` (L280)
+  - `accumCircuit_eval_eq` (L289)
+  - `accumCircuit_error` (L294)
+  - `approxRefines_accum_linear` (L312)
+  - `leakyFeedback_run_geometric` (L333)
+  - `leakyFeedback_run_uniform` (L381)
+  - `approxRefines_feedback_contraction` (L399)
+  - `truncMul_pointwise_error` (L437)
+  - `truncMulCircuit_eval_zero` (L462)
+  - `truncMulCircuit_eval_succ` (L468)
+  - `exactMulCircuit_eval_zero` (L476)
+  - `exactMulCircuit_eval_succ` (L482)
+  - `truncMul_approxRefines` (L491)

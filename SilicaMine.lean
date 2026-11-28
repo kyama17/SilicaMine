@@ -1,6 +1,7 @@
 import SilicaMine.Core.Tactics
 import SilicaMine.Core.BitVecExt
 import SilicaMine.Core.Circuit
+import SilicaMine.Core.ApproxRefinement
 import SilicaMine.Arithmetic.FullAdder
 import SilicaMine.Arithmetic.RippleCarryAdder
 import SilicaMine.Arithmetic.PrefixAdder
@@ -12,3 +13,5 @@ import SilicaMine.Protocol.Axi4Lite
 import SilicaMine.Approx.UniformQuant
 import SilicaMine.Approx.FP8
 import SilicaMine.Approx.ApproxMul
+import SilicaMine.Approx.MXFP8
+import SilicaMine.Approx.SystolicArray

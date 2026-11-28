@@ -55,3 +55,27 @@ import SilicaMine
 #print axioms SilicaMine.Approx.fp8_e4m3_round_error_bound
 #print axioms SilicaMine.Approx.approxMul_toNat
 #print axioms SilicaMine.Approx.approxMul_error_bound
+
+-- MXFP8 block-scale error theory
+#print axioms SilicaMine.Approx.e8m0ToReal_pos
+#print axioms SilicaMine.Approx.e8m0ToReal_mul
+#print axioms SilicaMine.Approx.mxBlockDot_eq_factored
+#print axioms SilicaMine.Approx.mx_block_quant_error_bound
+#print axioms SilicaMine.Approx.mx_block_dot_error_bound
+#print axioms SilicaMine.Approx.mx_multi_block_dot_error_bound
+#print axioms SilicaMine.Approx.mx_outlier_scale_coupling
+
+-- Approximate systolic array
+#print axioms SilicaMine.Approx.pe_approx_step_error
+#print axioms SilicaMine.Approx.systolic_stall_invariance
+#print axioms SilicaMine.Approx.systolic_chain_error_bound
+#print axioms SilicaMine.Approx.systolic_array_error_tight
+
+-- Compositional approximate refinement
+#print axioms SilicaMine.Core.approxRefines_trans
+#print axioms SilicaMine.Core.approxRefines_par_max
+#print axioms SilicaMine.Core.approxRefines_par_add
+#print axioms SilicaMine.Core.approxRefines_seq_lipschitz
+#print axioms SilicaMine.Core.approxRefines_accum_linear
+#print axioms SilicaMine.Core.approxRefines_feedback_contraction
+#print axioms SilicaMine.Core.truncMul_approxRefines

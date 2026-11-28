@@ -45,10 +45,14 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 ### 4. AXI4-Lite Slave (arbitrary `AddrW`, `DataW`)
 - [Axi4Lite.lean](SilicaMine/Protocol/Axi4Lite.lean): B/R stability under backpressure, no spurious responses, write-then-read, bounded liveness · RTL: [axi4_lite_slave.sv](rtl/axi4_lite_slave.sv) · Mapping: [rtl_correspondence.md](docs/rtl_correspondence.md)
 
-### 5. Approximate Arithmetic Error Bounds (Mathlib)
+### 5. Approximate Arithmetic, MXFP8, Systolic Array & Compositional Refinement (Mathlib)
 - [UniformQuant.lean](SilicaMine/Approx/UniformQuant.lean): uniform / INT4 / INT8 quantization error ≤ scale/2, dot-product bound for arbitrary length
 - [FP8.lean](SilicaMine/Approx/FP8.lean): FP8 E4M3 bit-level model with sign symmetry and rounding error bound
 - [ApproxMul.lean](SilicaMine/Approx/ApproxMul.lean): truncated multiplier worst-case error bound for arbitrary `W`, `K` · RTL: [approx_mul.sv](rtl/approx_mul.sv)
+- [MXFP8.lean](SilicaMine/Approx/MXFP8.lean): OCP Microscaling MXFP8 (E8M0 shared exponent + E4M3 elements) factored dot-product equivalence, block-coupled & multi-block dot error bounds, outlier scale coupling · RTL: [mxfp8_dot.sv](rtl/mxfp8_dot.sv)
+- [SystolicArray.lean](SilicaMine/Approx/SystolicArray.lean): weight-stationary systolic PE/chain over `SeqCircuit` with `valid/ready` stall invariance, end-to-end error decomposition, and tightness witness · RTL: [systolic_pe.sv](rtl/systolic_pe.sv)
+- [ApproxRefinement.lean](SilicaMine/Core/ApproxRefinement.lean): compositional `ApproxRefines ε impl spec` on `SeqCircuit` (serial Lipschitz, parallel max/add, unbounded-cycle contractive feedback `ε / (1 - α)`, truncated multiplier instance)
+- Literature & gap surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md)
 
 > Note: `rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry` anywhere. The first build fetches the prebuilt Mathlib cache (`lake exe cache get`).
 
