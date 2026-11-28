@@ -1,0 +1,28 @@
+{
+  "task_id": "mxfp8-systolic-e2e",
+  "title": "Compositional End-to-End MXFP8 Systolic Array Error Bound via ApproxRefines",
+  "novelty_status": "NEW",
+  "nl_spec": "Unify SilicaMine's MXFP8 block-scale error theory, weight-stationary systolic PE chain with valid/ready stall control, and compositional ApproxRefines framework into one end-to-end theorem. Prove that an N-PE MXFP8 approximate systolic chain (operating on MXBlock k inputs/weights with local PE arithmetic error bounded by eps_pe) satisfies stall invariance, single-beat combined MXFP8+PE error decomposition, a compositional ApproxRefines bound against the exact real-valued systolic chain, a leaky-contractive unbounded-cycle (forall t) uniform bound eps / (1 - alpha), and an explicit outlier scale-coupling propagation bound.",
+  "formal": {
+    "module": "SilicaMine.Approx.MXFP8Systolic",
+    "theorem": "mxfp8_systolic_leaky_approxRefines",
+    "statement": "theorem mxfp8_systolic_leaky_approxRefines : ApproxRefines id id (stepErr / (1 - α)) impl spec"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/MXFP8.lean",
+    "SilicaMine/Core/ApproxRefinement.lean",
+    "SilicaMine/Approx/SystolicArray.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 2
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 45
+  }
+}

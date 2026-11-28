@@ -1,0 +1,28 @@
+{
+  "task_id": "bv-decide-bridge",
+  "title": "Hybrid Verification Bridge: Fixed-Width bv_decide Leaves + Scaling Benchmark",
+  "novelty_status": "REFORMALIZATION_BENCHMARK",
+  "nl_spec": "Bridge SilicaMine's arbitrary-width inductive proofs (forall W) with Lean 4's verified bit-blasting SAT tactic bv_decide (CaDiCaL + LRAT) at fixed widths W = 4, 8, 16, 32. Prove concrete fixed-width correctness obligations for rca, prefixAdder, and approxMul using bv_decide, and add a reproducible scaling benchmark script comparing bv_decide wall-clock time across widths against our O(1) arbitrary-width inductive theorems.",
+  "formal": {
+    "module": "SilicaMine.Spec.BVDecideBridge",
+    "theorem": "rca_bv_decide_16",
+    "statement": "theorem rca_bv_decide_16 (a b : BitVec 16) (cin : Bool) : (rca 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Arithmetic/RippleCarryAdder.lean",
+    "SilicaMine/Arithmetic/PrefixAdder.lean",
+    "SilicaMine/Approx/ApproxMul.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound", "Lean.ofReduceBool", "Lean.trustCompiler"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 1
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 30
+  }
+}

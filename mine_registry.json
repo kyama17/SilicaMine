@@ -214,6 +214,16 @@
       "expected_theorems": ["systolic_stall_invariance", "systolic_chain_error_bound", "systolic_array_error_tight"]
     },
     {
+      "id": "approx_mxfp8_systolic",
+      "vein": "Approx",
+      "name": "Unified MXFP8 Systolic Array via ApproxRefines",
+      "module": "SilicaMine.Approx.MXFP8Systolic",
+      "lean_path": "SilicaMine/Approx/MXFP8Systolic.lean",
+      "rtl_path": "rtl/mxfp8_dot.sv",
+      "keywords": ["mxfp8 systolic", "end-to-end", "unified approxrefines", "leaky systolic", "outlier propagation"],
+      "expected_theorems": ["mxfp8_systolic_stall_invariance", "mxfp8_systolic_step_error", "mxfp8_systolic_accum_error", "mxfp8_systolic_leaky_approxRefines", "mxfp8_systolic_outlier_impact"]
+    },
+    {
       "id": "core_approx_refinement",
       "vein": "Core",
       "name": "Compositional Approximate Refinement (ApproxRefines)",
@@ -222,6 +232,16 @@
       "rtl_path": null,
       "keywords": ["approx refinement", "ApproxRefines", "lipschitz", "feedback contraction", "compositional error"],
       "expected_theorems": ["approxRefines_trans", "approxRefines_par_max", "approxRefines_seq_lipschitz", "approxRefines_feedback_contraction", "truncMul_approxRefines"]
+    },
+    {
+      "id": "spec_bv_decide_bridge",
+      "vein": "Spec",
+      "name": "Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "lean_path": "SilicaMine/Spec/BVDecideBridge.lean",
+      "rtl_path": null,
+      "keywords": ["bv_decide", "bitblasting", "cadical", "lrat", "hybrid verification", "scaling benchmark"],
+      "expected_theorems": ["bv_decide_add_comm_16", "bv_decide_add_assoc_16", "bv_decide_trunc_mask_8"]
     },
     {
       "id": "spec_rtl_correspondence",
