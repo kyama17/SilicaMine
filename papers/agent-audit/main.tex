@@ -49,12 +49,12 @@ than the natural-language requirement.  We describe SilicaMine~v2, a protocol
 that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
 a contract lint, a vacuity witness that must compile, and semantic mutants that
-must \emph{fail} to compile.  We report the audit on ten hardware tasks: all
-ten contracts lint clean, all ten vacuity witnesses compile, and all
+must \emph{fail} to compile.  We report the audit on eleven hardware tasks: all
+eleven contracts lint clean, all eleven vacuity witnesses compile, and all
 twenty-seven mutants are killed, with vacuity checks taking 1.97--5.76\,s and each
-mutant check finishing in at most 5.60\,s.  The artifact contains 558 declarations
-(317 kernel-checked theorems, 201 definitions, 31 structures, two abbreviations,
-two inductive types) in 26 Lean modules, covering all 27 registry targets, with no
+mutant check finishing in at most 5.60\,s.  The artifact contains 572 declarations
+(325 kernel-checked theorems, 210 definitions, 31 structures, four abbreviations,
+two inductive types) in 27 Lean modules, covering all 28 registry targets, with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -99,9 +99,9 @@ SilicaMine is a Lean~4 library of width-generic ($\forall W$) and
 unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
-saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 558
-declarations, 317 of them theorems, over 26 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 27 targets, all resolving
+saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 572
+declarations, 325 of them theorems, over 27 modules and five ``veins'' (Core,
+Arithmetic, Protocol, Approx, Spec).  The registry has 28 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -130,7 +130,7 @@ compiled, with wall times and failure diagnostics recorded; the mutants are
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 558 declarations, an append-only audit log, and a
+tree, a searchable index of 572 declarations, an append-only audit log, and a
 failure memory.  The index and log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
@@ -352,8 +352,8 @@ The snapshot retains four blueprints and the audit files, but not the skeletons.
 \texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
 declaration it stores kind, fully qualified name, module, file, line, up to three
 signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
-has 558 entries: 317 theorems, 201 definitions, 31 structures, two abbreviations,
-two inductive types, over 26 modules.
+has 572 entries: 325 theorems, 210 definitions, 31 structures, four abbreviations,
+two inductive types, over 27 modules.
 
 Search is lexical, not learned: a query scores an exact substring match in the
 name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
@@ -475,16 +475,16 @@ the 5.76\,s vacuity witness of \texttt{sat-accum-sr}.
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 317 theorems down by vein.  Approx and Protocol
-account for 224 theorems, or 71\%, and contain seven of the ten audited tasks;
+Table~\ref{tab:corpus} breaks the 325 theorems down by vein.  Approx and Protocol
+account for 224 theorems, or 69\%, and contain seven of the eleven audited tasks;
 the fixed-width bridge is in Spec, and the multiplier and refinement tasks are
 in Arithmetic.  Per-vein module counts sum to 26.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-317 theorems are the \texttt{theorem} entries; the 241 non-theorem declarations
-(201 definitions, 31 structures, two abbreviations, two inductive types) are not
+325 theorems are the \texttt{theorem} entries; the 247 non-theorem declarations
+(210 definitions, 31 structures, four abbreviations, two inductive types) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
 \footnotesize
@@ -493,20 +493,20 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \toprule
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
-Core       & 4 &  40 & 13\% \\
-Arithmetic & 4 &  33 & 11\% \\
-Protocol   & 6 &  91 & 30\% \\
-Approx     & 10 & 133 & 42\% \\
+Core       & 5 &  48 & 15\% \\
+Arithmetic & 4 &  33 & 10\% \\
+Protocol   & 6 &  91 & 28\% \\
+Approx     & 10 & 133 & 41\% \\
 Spec       & 1 &  20 &  6\% \\
 \midrule
-\textbf{Total} & \textbf{26} & \textbf{317} & 100\% \\
+\textbf{Total} & \textbf{27} & \textbf{325} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Gate G4}
 
-Table~\ref{tab:audit} reproduces the ten log records: every lint passed with
+Table~\ref{tab:audit} reproduces the eleven log records: every lint passed with
 an empty error list, every witness compiled, every mutant was killed.  Vacuity
 times range from 1.97\,s (\texttt{tilelink-ul}) to 5.76\,s
 (\texttt{sat-accum-sr}), totaling 38.65\,s; the twenty-seven mutant checks total
@@ -725,9 +725,9 @@ mutants could use the runner.
 \label{sec:threats}
 
 \paragraph{The audit is small.}
-Ten tasks and twenty-seven mutants are a smoke test, not a mutation score with
-statistical content.  The contracts ask for one to three mutants per task; three
-tasks exceed the minimum and seven meet it exactly.  A 27/27 kill rate mostly says
+Eleven tasks and thirty mutants are a smoke test, not a mutation score with
+statistical content.  The contracts ask for one to three mutants per task, and
+every task meets its minimum.  A 30/30 kill rate mostly says
 that the mutants we wrote are caught by the specifications we wrote.  It does not
 estimate the probability that an unanticipated bug survives.
 
@@ -780,9 +780,9 @@ the proof throughput to the protocol, the model, or the lemma index.  The audit
 results are about the artifact, not the model's capability.
 
 \paragraph{The corpus is not a benchmark sample.}
-The ten audited tasks were chosen because they exercise different veins
+The eleven audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 27/27 artifact coverage and the 317 theorems describe
+sampled at random.  The 28/28 artifact coverage and the 325 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================
@@ -792,8 +792,8 @@ Kernel acceptance is necessary and cheap; it is not sufficient.  A proof can be
 vacuous, and it can formalize a weaker claim than the one asked for.
 SilicaMine~v2 responds with a written protocol: five roles, six gates, a frozen
 contract, a leaf-first blueprint, a durable lemma index and audit log, and a G4
-audit that compiles a vacuity witness and requires every mutant to fail.  On five
-tasks it passes 10/10 witnesses and kills 27/27 mutants, with Lean's diagnostics as
+audit that compiles a vacuity witness and requires every mutant to fail.  On eleven
+tasks it passes 11/11 witnesses and kills 30/30 mutants, with Lean's diagnostics as
 evidence that the kills are real.
 The honest summary is narrower: the audit shows each specification distinguishes
 the specific bugs we encoded; it does not show that the specifications match the

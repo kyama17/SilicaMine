@@ -80,15 +80,19 @@ differ by at most $\eps$ on every stream and cycle.  The relation is reflexive,
 symmetric, monotone, and transitive with additive budgets, with proved rules for
 parallel composition (maximum and sum), serial composition with a Lipschitz
 gain, linear accumulation, and contractive feedback with the uniform bound
-$\eps/(1-\alpha)$ for $0\le\alpha<1$.  We instantiate it on a bit-level truncated
-multiplier and describe a hybrid bridge: width-generic structural induction
-supplies the specification of record, while Lean~4's verified bit-blasting
-tactic \texttt{bv\_decide} discharges independent fixed-width leaves.  The
-paper's 10 modules contain 93 theorems among 123 indexed declarations; the
-bridge contributes 20 in a four-layer structure with explicit induction/SAT
-regression pairs.  A benchmark shows isolated \texttt{bv\_decide} cost grows
-$7.98\times$ from $W{=}4$ to $W{=}64$ while one inductive proof covers every
-width, and an adversarial audit kills both mutation-tested bridge bugs.
+$\eps/(1-\alpha)$ for $0\le\alpha<1$.  A latency index compares the
+implementation at cycle $t+l$ with the specification at cycle $t$, so a register
+costs one cycle and no budget, and a $k+1$-stage 1-Lipschitz pipeline has latency
+$k+1$ and error at most the sum of its per-stage errors.  We instantiate it on a
+bit-level truncated multiplier and describe a hybrid bridge: width-generic
+structural induction supplies the specification of record, while Lean~4's
+verified bit-blasting tactic \texttt{bv\_decide} discharges independent
+fixed-width leaves.  The paper's 11 modules contain 101 theorems among 137
+indexed declarations; the bridge contributes 20 in a four-layer structure with
+explicit induction/SAT regression pairs.  A benchmark shows isolated
+\texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
+inductive proof covers every width, and an adversarial audit kills two bridge
+mutants and three latency mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -149,7 +153,12 @@ linear in the cycle count ($t\eps$, \lean{approxRefines\_accum\_linear}), and
 a contractive-feedback rule with the uniform bound $\eps/(1-\alpha)$ for
 $0\le\alpha<1$ (\lean{approxRefines\_feedback\_contraction}).  The inequalities
 are standard analysis; the contribution is their mechanized composition over
-time with explicit side conditions.  We do not claim new mathematics.
+time with explicit side conditions.  A latency index (\S\ref{sec:latency})
+shifts the comparison to cycle $t+l$, so a register costs one cycle and no
+budget (\lean{latencyRefines\_register}), serial latencies add with the same
+Lipschitz gain (\lean{latencyRefines\_seq}), and a $k+1$-stage 1-Lipschitz
+pipeline has latency $k+1$ and error $\sum_{i<k+1}e_i$
+(\lean{pipeApprox\_latency}).  We do not claim new mathematics.
 \item \textbf{Circuit constructors and a worked instance}
 (\S\ref{sec:constructors}).  We define parallel, serial, and output-mapping
 constructors (\lean{par}, \lean{seq}, \lean{mapOut}) with their run/eval
@@ -174,10 +183,11 @@ pattern, not a decision procedure, and the fixed-width half inherits the trust
 axiom of native LRAT checking.
 \item \textbf{A reproducible evaluation of the pattern} (\S\ref{sec:eval}).  We
 report the five-obligation \texttt{bv\_decide} suite at $W\in\{4,8,16,32,64\}$
-against the width-generic inductive modules, and the Gate~G4 audit: the vacuity
-witness compiles in 2.83\,s and both semantic mutants are killed by
-bit-blasting counterexamples.  The benchmark is one host and one tactic
-version, not a general performance claim.
+against the width-generic inductive modules, and the Gate~G4 audits: the bridge
+vacuity witness compiles in 2.83\,s and both its semantic mutants are killed by
+bit-blasting, while the latency task compiles in 4.04\,s and kills all three of
+its mutants.  The benchmark is one host and one tactic version, not a general
+performance claim.
 \end{enumerate}
 
 \subsection{Scope and non-claims}
@@ -187,7 +197,9 @@ The circuit model is deterministic, untimed, and real-observed.  It has no
 clock domains, reset semantics, handshake protocol, or probabilistic choice;
 stalls can be encoded as stuttering transitions, but this paper does not reason
 about them.  The error index is a worst-case $L_\infty$ bound, sound but
-possibly loose, and budgets add along composition.  Fixed-width leaves delegate
+possibly loose, and budgets add along composition.  The latency index of
+\S\ref{sec:latency} records registered pipeline delay only: it is not a timing
+model, and throughput is not an index.  Fixed-width leaves delegate
 to \texttt{bv\_decide}~\cite{boving2025bvdecide}, which emits a native LRAT
 trust axiom.  The reference RTL files \file{rtl/rca.sv},
 \file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv} are parameterized
@@ -423,6 +435,120 @@ The gain is attached to the \emph{specification}: we bound the implementation's
 error, so demanding that the implementation be Lipschitz would require proving a
 property of the circuit we distrust.  An exact adder has $L=1$; a doubler $L=2$.
 
+\section{Latency-Indexed Refinement}
+\label{sec:latency}
+
+The relation of \S\ref{sec:relation} compares an implementation with a
+specification at the \emph{same} cycle.  A registered design cannot pass that
+test against a combinational specification: the circuit is a Moore machine, so
+its observation at cycle $t$ is a function of the state reached after $t$
+transitions, whereas the specification at cycle $t$ reads the input presented at
+cycle $t$.  Adding a pipeline register therefore makes a correct design fail
+$\mathsf{ApproxRefines}$, and the failure is the register's contents, not its
+arithmetic error.  The remedy is to index the relation by delay.
+
+\begin{definition}[Latency-indexed refinement]
+\label{def:latency}
+A stream specification is a function
+$\mathsf{StreamSpec}\ I\ O=(\Nat\to I)\to\Nat\to O$.  For an observation map
+$\mathit{obs}:O\to\R$, a budget $\eps$, a latency $l$, a circuit $C$, and a
+stream specification $F$,
+\begin{align*}
+&\mathsf{LatencyRefines}\ \mathit{obs}\ \eps\ l\ C\ F\\
+&\ \triangleq\ \forall\,\mathit{inp}:\Nat\to I,\ \forall t:\Nat,\
+ \bigl|\mathit{obs}\,(C.\mathit{eval}\ \mathit{inp}\ (t+l))\\
+&\qquad\qquad-\mathit{obs}\,(F\ \mathit{inp}\ t)\bigr|\le\eps .
+\end{align*}
+\end{definition}
+
+Definition~\ref{def:latency} is \lean{LatencyRefines} in
+\file{Core/LatencyRefinement.lean}, an eight-theorem module.  The shift is part
+of the statement, not a side condition, and it is not cosmetic: the audit's
+negative control instantiates $\mathit{mapApprox}\ \mathit{id}\ (1/4)\ 0$ at
+latency $0$ and the claim is false, because at cycle $0$ the stage emits $1/4$
+while the identity specification on a constant stream of $1$ emits $1$.
+Dropping $l$ would make the relation reject every registered implementation.
+
+\subsection{Rules of the indexed calculus}
+
+Two laws carry over unchanged.  A larger budget is still valid
+(\lean{latencyRefines\_mono}), and a budget can be traded against an
+approximation of the specification: if $C$ meets $F$ within $\eps$ and $F$ is
+pointwise within $\delta$ of $G$, then $C$ meets $G$ within $\eps+\delta$
+(\lean{latencyRefines\_weaken}), by the triangle inequality at the intermediate
+stream.  The second law lets an arithmetic identity replace a reference stream
+without reproving the circuit.
+
+The register is the unit of latency.  For every $\mathit{init}$ we have
+$(\mathit{register}\ \mathit{init}).\mathit{eval}\ \mathit{inp}\ (t+1)
+=\mathit{inp}\ t$ (\lean{register\_eval\_succ}), with
+\lean{register\_eval\_zero} as the cycle-$0$ companion.  Hence if $C$ meets $F$
+with budget $\eps$ at latency $l$, then $C\seqc\mathit{register}\ \mathit{init}$
+meets $F$ with the same budget at latency $l+1$
+(\lean{latencyRefines\_register}): a register buys a cycle and costs no error.
+
+Serial composition adds latencies and composes budgets as
+Theorem~\ref{thm:serial} does.  If $C_1$ meets $F_1$ with $\eps_1$ at $l_1$,
+$C_2$ computes $f_2$ within $\eps_2$ at $l_2$, and $f_2$ is $L$-Lipschitz on the
+observations, then $C_1\seqc C_2$ meets $f_2\circ F_1$ with $L\eps_1+\eps_2$ at
+latency $l_1+l_2$ (\lean{latencyRefines\_seq}).  The proof evaluates the
+upstream budget at cycle $t+l_1$ and the downstream budget at $t+l_1+l_2$; the
+two indices never need to coincide.
+
+\subsection{Pipelines}
+
+Iterating the serial rule gives the pipeline instance.  A one-stage
+approximation $\mathit{mapApprox}\ f\ e\ \mathit{init}$ registers its input and
+emits $f(s)+e$, so it meets $f$ with budget $e$ at latency one
+(\lean{mapApprox\_latency}).  Stacking $k+1$ such stages with $\mathit{seq}$
+yields $\mathit{pipeApprox}\ k\ f\ e\ \mathit{init}$.  Its state is the
+dependent type $\mathit{PipeState}:\Nat\to\mathsf{Type}$ with
+$\mathit{PipeState}\ 0=\R$ and
+$\mathit{PipeState}\ (k+1)=\mathit{PipeState}\ k\times\R$, so the state grows
+with the stage count while the interface remains
+$\mathsf{SeqCircuit}\ (\mathit{PipeState}\ k)\ \R\ \R$; the dependent state type
+is why the pipeline is built by iterating the constructor rather than by a
+closed-form state.
+
+\begin{theorem}[Pipeline error]
+\label{thm:pipeline}
+Let $f:\R\to\R$ be $1$-Lipschitz, let $e_i\ge0$ for every stage, and let
+$\mathit{init}\in\R$.  Then for every input stream and every cycle,
+\begin{align*}
+&\mathsf{LatencyRefines}\ \mathit{id}\ \Bigl(\sum_{i<k+1}e_i\Bigr)\ (k+1)\\
+&\qquad(\mathit{pipeApprox}\ k\ f\ e\ \mathit{init})\
+ \bigl(\lambda\,\mathit{inp}\,t.\ (f^{[k+1]})(\mathit{inp}\ t)\bigr).
+\end{align*}
+\end{theorem}
+
+Theorem~\ref{thm:pipeline} is \lean{pipeApprox\_latency}.  The proof is
+induction on $k$: the base case is \lean{mapApprox\_latency}, and the successor
+step applies \lean{latencyRefines\_seq} at $L=1$, rewrites
+$f\circ f^{[k+1]}=f^{[k+2]}$, and folds the sum with
+\texttt{Finset.sum\_range\_succ}.  Latency and error account separately: the
+latency is the stage count, the error is the arithmetic sum of the per-stage
+budgets.
+
+\subsection{What is and is not new}
+
+Latency-insensitive design (Carloni et al., ICCAD 1999, and its 2015
+retrospective) and retiming (Leiserson and Saxe, 1983) are the established
+treatments of delay in synchronous hardware.  Both preserve \emph{functional}
+behaviour under a latency change: a retimed or latency-insulated design computes
+the same stream, possibly shifted.  Neither carries a numeric error budget, so
+neither composes a budget with a delay.  What is formalized here is the
+$\eps$/latency composition---standard pipeline reasoning with a machine-checked
+error account---not a new theory of latency-insensitive design.  The novelty
+gate classified the task as a reformalization; the contribution is the proved
+composition rule and its mechanization, and no result here changes what a
+retiming tool would do.
+
+Throughput is deliberately not a third index.  The circuit model consumes one
+input per cycle, so every design in it has initiation interval one; stall and
+backpressure are handled by the valid/ready protocol theory elsewhere in the
+artifact.  Section~\ref{sec:limits} records the consequences, including the
+constant-$L$ case that is left unproved.
+
 \section{Accumulation and Contractive Feedback}
 \label{sec:feedback}
 
@@ -560,7 +686,7 @@ of each operand gives the pointwise bound
 &\qquad\le(a.\mathsf{toNat}+b.\mathsf{toNat})\,2^{K}+2^{2K},
 \end{align*}
 which is \lean{approxMul\_error\_bound} in \file{Approx/ApproxMul.lean}, an
-integer inequality.  That module is not one of the 8 counted in
+integer inequality.  That module is not one of the 11 counted in
 \S\ref{sec:eval}; the calculus imports it and packages its result.
 
 \begin{definition}[Registered truncated multiplier]
@@ -783,11 +909,12 @@ appears, but the distinction is real.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 10 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 93 theorems among 123 indexed
-declarations.  The artifact has 558 declarations (317 theorems, 241
-non-theorem) over 26 modules and 27 registry targets, all with artifacts; this
-paper covers 31\% of the corpus.  \file{verify.sh} exits zero with no
+Table~\ref{tab:modules} lists the 11 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 101 theorems among 137 indexed
+declarations.  The artifact has 572 declarations (325 theorems, 247
+non-theorem) over 27 modules and 28 registry targets, all with artifacts; this
+paper covers 24\% of the indexed declarations and 31\% of the theorems.
+\file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
 \begin{table}[t]
@@ -803,6 +930,7 @@ declaration; ``Thm'' only theorems.}
 \midrule
 \texttt{Core/Circuit}            &  3 &  6 \\
 \texttt{Core/ApproxRefinement}   & 26 & 36 \\
+\texttt{Core/LatencyRefinement}  &  8 & 14 \\
 \texttt{Core/BitVecExt}          &  8 & 11 \\
 \texttt{Core/Tactics}            &  3 &  3 \\
 \texttt{Arithmetic/FullAdder}    &  4 &  7 \\
@@ -812,15 +940,15 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/MulRefinement}&  5 &  6 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
 \midrule
-\textbf{Total}                   & \textbf{93} & \textbf{123} \\
+\textbf{Total}                   & \textbf{101} & \textbf{137} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 93 theorems but only 20 declarations, being all proof; the
-calculus module is 26 theorems among 36 declarations, with the definitions
-carrying the rest; the arithmetic modules are small in count but large in proof
-effort.
+The bridge is 20 of 101 theorems but only 20 declarations, being all proof; the
+calculus module is 26 theorems among 36 declarations and the latency module 8
+among 14, with the definitions carrying the rest; the arithmetic modules are
+small in count but large in proof effort.
 
 \subsection{Benchmark: fixed-width automation versus width-generic induction}
 
@@ -882,7 +1010,7 @@ $0\mathrm{xB}$; and $7+9=9+7$.
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the bridge task, as logged in
+\caption{Gate G4 results for the bridge and latency tasks, as logged in
 \file{research/logs/proof\_log.jsonl}.  ``Vac.'' is the wall time of
 \texttt{lake env lean} on \texttt{audit/vacuity.lean}.}
 \label{tab:audit}
@@ -894,6 +1022,7 @@ $0\mathrm{xB}$; and $7+9=9+7$.
 \textbf{Mutant wall (s)} \\
 \midrule
 \texttt{bv-decide-bridge} & 2.83 & 2 & 2 & 2.72, 2.67 \\
+\texttt{latency-refinement} & 4.04 & 3 & 3 & 3.61, 3.82, 3.54 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -902,8 +1031,23 @@ $0\mathrm{xB}$; and $7+9=9+7$.
 be dropped, $(\mathit{rca}\ 4\ a\ b\ \mathsf{true}).1=a+b$;
 \texttt{mutant\_wrong\_trunc\_mask} claims that masking with $0\mathrm{x0F}$
 equals masking with $0\mathrm{x07}$.  Both are refuted by Lean's counterexample
-diagnostic: the mutation was caught by bit-blasting, not a broken import.  Two
-mutants on one task is a smoke test, not a mutation score.
+diagnostic: the mutation was caught by bit-blasting, not a broken import.
+
+The latency task (\texttt{latency-refinement}) ran the same gate; its row is the
+second in Table~\ref{tab:audit}.  The vacuity witness compiles in 4.04\,s and
+instantiates the relation, the register rule, the serial rule, and the pipeline
+theorem at small $k$, including a stage that halves rather than the identity.
+The three mutants assert false delays or false error accounts, and all three
+were rejected.  \texttt{mutant\_zero\_latency} claims that the one-stage map
+meets the identity specification at latency $0$; with a constant stream of $1$
+the stage emits $1/4$ at cycle $0$ against a specification of $1$, a gap of
+$3/4$ that exceeds the claimed budget.  \texttt{mutant\_latency\_k} shortens a
+three-stage pipeline to latency $2$, so at cycle $2$ the circuit still holds its
+initial register rather than the cycle-$0$ input.
+\texttt{mutant\_first\_stage\_only} bounds a two-stage pipeline's error by the
+first stage's $1/4$ alone, but the two stages contribute $1/2$ at cycle $2$.
+Each failure is an unsolved goal from the intended counterexample, not a broken
+import.  Five mutants over two tasks remain a smoke test, not a mutation score.
 
 \section{Related Work}
 \label{sec:related}
@@ -978,11 +1122,24 @@ rule requires the downstream specification to be Lipschitz \emph{pointwise} in
 its input; a stage that integrates must use the accumulation or feedback rule,
 and a stage that is neither Lipschitz nor contractive is outside the calculus.
 
+\paragraph{The latency index is partial}
+The index of \S\ref{sec:latency} covers registered pipeline delay: a stage that
+takes $l$ cycles is related to the specification at $t+l$.  It does not model
+throughput.  The \lean{SeqCircuit} model consumes one input per cycle, so
+initiation interval is one for every design in the calculus, and a stall or a
+backpressured interface has no representation beyond stuttering; throughput loss
+is the remit of the valid/ready protocol library elsewhere in the artifact, not
+of this relation.  Nor is the general-Lipschitz pipeline proved: the pipeline
+theorem treats the 1-Lipschitz case, whose error is $\sum_i e_i$, whereas
+constant $L\ne1$ would give $\sum_i L^i e_i$.  That arithmetic is standard but
+it is not mechanized here, so the $L\ne1$ pipeline is outside the claim.
+
 \paragraph{Composition is proved but thinly instantiated}
 The rules of \S\ref{sec:parallel}--\S\ref{sec:feedback} are theorems, but the
-only worked instance in these 10 modules is a single combinational block
-composed with another stage.  A multi-stage end-to-end composition appears
-elsewhere in the artifact, not here.  The exact multiplier of
+worked instances in these 11 modules are a single combinational block composed
+with another stage and the same 1-Lipschitz stage repeated in the pipeline of
+\S\ref{sec:latency}.  A multi-stage end-to-end composition over different
+operators appears elsewhere in the artifact, not here.  The exact multiplier of
 \S\ref{sec:multiplier} is a second arithmetic instance, and
 \lean{truncMul\_approxRefines\_mul} connects the truncated circuit to it, but
 that is a leaf-to-leaf refinement rather than a multi-stage composition.
@@ -994,7 +1151,7 @@ three repeats, and report process-level wall time with a subtracted baseline;
 per-property differences below roughly 0.05\,s are at the noise floor, which is
 why the aggregated suite is the primary signal.  The comparison is not a
 price-per-proof: five widths against proofs that cover all widths.  The audit
-covers one task and two mutants, a smoke test rather than a mutation score, and
+covers two tasks and five mutants, a smoke test rather than a mutation score, and
 says nothing about the false-negative rate of the vacuity witness.
 
 \paragraph{Reformalization, not new mathematics}
@@ -1011,9 +1168,11 @@ artifact is a research prototype.
 Approximate hardware needs a refinement relation that carries a number.  We have
 presented a budget-indexed, pointwise-in-time relation on a generic synchronous
 circuit type, with a calculus for parallel composition (maximum or sum), serial
-composition (Lipschitz gain), accumulation (linear in the cycle count), and
-contractive feedback ($\eps/(1-\alpha)$, uniform in the horizon).  Each rule is a
-proved theorem with explicit side conditions.
+composition (Lipschitz gain), accumulation (linear in the cycle count),
+contractive feedback ($\eps/(1-\alpha)$, uniform in the horizon), and a latency
+index under which registers cost a cycle and a $k+1$-stage 1-Lipschitz pipeline
+sums its per-stage errors.  Each rule is a proved theorem with explicit side
+conditions.
 The second half is credibility: a calculus whose leaves are unchecked is a
 specification, not a verification result.  The bridge proves the same
 propositions twice at $W=16$, by induction and by verified bit-blasting, keeping
@@ -1029,7 +1188,7 @@ contracts, and logs are at \url{https://github.com/kyama17/SilicaMine} under the
 MIT license.  The counts in Table~\ref{tab:modules} come from
 \file{research/memory/lemma\_index.json}; the timings in Table~\ref{tab:bench}
 from \file{scripts/benchmark\_scaling.py} and
-\file{docs/benchmark\_scaling.md}; the audit row from
+\file{docs/benchmark\_scaling.md}; the audit rows from
 \file{research/logs/proof\_log.jsonl}.
 
 \bibliographystyle{IEEEtran}

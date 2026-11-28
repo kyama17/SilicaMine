@@ -23,6 +23,17 @@ theorems) supplies the exact endpoint: `mul W a b` holds `a.toNat * b.toNat`
 in `2W` bits for every width, and `Arithmetic/MulRefinement.lean` proves that
 the truncated circuit refines it (`truncMul_approxRefines_mul`).
 
+A latency index (`Core/LatencyRefinement.lean`, eight theorems) removes the
+same-cycle restriction of `ApproxRefines`: `LatencyRefines obs eps l C F`
+compares the circuit at cycle `t + l` with the stream specification `F` at
+cycle `t`, so a register costs one cycle and no error
+(`latencyRefines_register`), serial latencies add with the same Lipschitz gain
+(`latencyRefines_seq`), and a `k + 1`-stage 1-Lipschitz pipeline has latency
+`k + 1` and error at most the sum of its per-stage errors
+(`pipeApprox_latency`).  Throughput is deliberately not an index: the circuit
+model consumes one input per cycle, and the audit includes a negative control
+showing that dropping the latency shift is unsound.
+
 The second half is the verification bridge.  Width-generic structural induction
 over the bit width supplies the specification of record for a ripple-carry and
 a parallel-prefix adder; `bv_decide` (verified bit-blasting, CaDiCaL + LRAT)
@@ -34,15 +45,19 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 `lsb`/`tail`/`snocLsb` into the bit-blasting fragment, generic bit-vector
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
-Counts: this paper owns **10 modules** with **93 theorems among 123 indexed
-declarations**.  The whole artifact has 558 declarations (317 theorems,
-26 modules) over 27 registry targets, all of which have artifacts.  `verify.sh`
+Counts: this paper owns **11 modules** with **101 theorems among 137 indexed
+declarations**.  The whole artifact has 572 declarations (325 theorems,
+27 modules) over 28 registry targets, all of which have artifacts.  `verify.sh`
 exits 0; the sources contain no `sorry`, no `admit`, and no hand-written axiom.
 
 The G4 audit for the bridge task (`bv-decide-bridge`) compiles a vacuity
 witness (2.83 s) and kills 2/2 semantic mutants:
 `mutant_rca_ignores_carry_in` (2.72 s) and `mutant_wrong_trunc_mask` (2.67 s),
-both refuted by a bit-blasting counterexample.
+both refuted by a bit-blasting counterexample.  The latency task
+(`latency-refinement`) compiles its vacuity witness (4.04 s) and kills 3/3
+mutants: `mutant_zero_latency` (3.61 s), `mutant_latency_k` (3.82 s), and
+`mutant_first_stage_only` (3.54 s), each an unsolved goal from the intended
+counterexample.
 
 ## Section-to-module table
 
@@ -50,22 +65,23 @@ both refuted by a bit-blasting counterexample.
 | --- | --- | ---: | ---: |
 | II (circuit model, temporal induction) | `Core/Circuit.lean` | 3 | 6 |
 | II (simp attribute, Bool lemmas) | `Core/Tactics.lean` | 3 | 3 |
-| III--VII (relation, composition, constructors, instance) | `Core/ApproxRefinement.lean` | 26 | 36 |
-| VIII (bit-vector decomposition) | `Core/BitVecExt.lean` | 8 | 11 |
-| VIII (1-bit adder spec) | `Arithmetic/FullAdder.lean` | 4 | 7 |
-| VIII (width-generic ripple-carry adder) | `Arithmetic/RippleCarryAdder.lean` | 5 | 6 |
-| VIII (width-generic prefix adder) | `Arithmetic/PrefixAdder.lean` | 11 | 17 |
-| VII (width-generic exact multiplier) | `Arithmetic/Multiplier.lean` | 8 | 11 |
-| VII (approx-to-exact refinement) | `Arithmetic/MulRefinement.lean` | 5 | 6 |
-| VIII (fixed-width leaves, regression pairs) | `Spec/BVDecideBridge.lean` | 20 | 20 |
-| **Total** | **10 modules** | **93** | **123** |
+| III--VIII (relation, composition, constructors, instance) | `Core/ApproxRefinement.lean` | 26 | 36 |
+| VI (latency index, registers, pipeline) | `Core/LatencyRefinement.lean` | 8 | 14 |
+| IX (bit-vector decomposition) | `Core/BitVecExt.lean` | 8 | 11 |
+| IX (1-bit adder spec) | `Arithmetic/FullAdder.lean` | 4 | 7 |
+| IX (width-generic ripple-carry adder) | `Arithmetic/RippleCarryAdder.lean` | 5 | 6 |
+| IX (width-generic prefix adder) | `Arithmetic/PrefixAdder.lean` | 11 | 17 |
+| VIII (width-generic exact multiplier) | `Arithmetic/Multiplier.lean` | 8 | 11 |
+| VIII (approx-to-exact refinement) | `Arithmetic/MulRefinement.lean` | 5 | 6 |
+| IX (fixed-width leaves, regression pairs) | `Spec/BVDecideBridge.lean` | 20 | 20 |
+| **Total** | **11 modules** | **101** | **137** |
 
 Reference RTL: `rtl/rca.sv`, `rtl/prefix_adder.sv`, and `rtl/multiplier.sv`.
 The correspondence is a
 manual table in `docs/rtl_correspondence.md`, not a machine-checked refinement;
 no theorem in the paper states that a SystemVerilog module implements the Lean
 model.  The multi-stage systolic composition mentioned in the text lives
-elsewhere in the artifact and is not part of this paper's 10 modules.
+elsewhere in the artifact and is not part of this paper's 11 modules.
 
 ## Consistency check
 
@@ -78,8 +94,8 @@ python3 papers/check_papers.py approx-refinement
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (93 theorems,
-10 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (101 theorems,
+11 modules) match the index.
 
 ## Build
 
@@ -108,19 +124,25 @@ tables.
 - The circuit model is deterministic, untimed, and real-observed.  It has no
   clock domains, reset semantics, handshake protocol, probabilistic choice,
   timing model, or energy model.  Stalls can be encoded as stuttering
-  transitions, but the paper does not reason about them.
+  transitions, but the paper does not reason about them.  The latency index
+  records registered pipeline delay only; throughput and backpressure are not
+  modelled, because the model consumes one input per cycle.
 - The error index is a worst-case `L_infinity` bound.  It is sound but may be
   loose, and worst-case budgets add along composition.
 - The serial rule requires the downstream specification to be Lipschitz
   pointwise in its input.  A stage that integrates must use the accumulation or
   feedback rule; a stage that is neither Lipschitz nor contractive is outside
   the calculus.
-- Composition is proved, but the only worked instance in these 10 modules is a
-  single combinational block (the truncated multiplier).  A multi-stage
-  development elsewhere in the artifact applies the composition rules; the
-  exact multiplier of `Arithmetic/Multiplier.lean` is connected to the
-  approximate one by `truncMul_approxRefines_mul`, a leaf-to-leaf refinement
-  rather than a multi-stage composition.
+- The latency pipeline theorem covers the 1-Lipschitz case only, whose error is
+  `sum e_i`.  A constant `L != 1` would give `sum L^i e_i`; that arithmetic is
+  standard but not mechanized here.
+- Composition is proved, but the worked instances in these 11 modules are a
+  single combinational block (the truncated multiplier) and the same
+  1-Lipschitz stage repeated in the pipeline.  A multi-stage development
+  elsewhere in the artifact applies the composition rules over different
+  operators; the exact multiplier of `Arithmetic/Multiplier.lean` is connected
+  to the approximate one by `truncMul_approxRefines_mul`, a leaf-to-leaf
+  refinement rather than a multi-stage composition.
 - The 20 bridge theorems are not axiom-free as a module: 15 of them call
   `bv_decide` and carry its generated LRAT trust axiom, and the task whitelist
   includes `Lean.ofReduceBool` and `Lean.trustCompiler` besides `propext`,
@@ -131,7 +153,7 @@ tables.
 - Benchmarks come from one host (4 logical CPUs, Lean 4.36.0), use the minimum
   of three repeats, and report process-level wall time with a subtracted
   baseline; per-property differences below about 0.05 s are at the noise floor.
-- The G4 audit covers one task and two mutants.  It is a smoke test, not a
+- The G4 audit covers two tasks and five mutants.  It is a smoke test, not a
   mutation score, and says nothing about the false-negative rate of the vacuity
   witness.
 - Counts and timings are read from `research/memory/lemma_index.json`,

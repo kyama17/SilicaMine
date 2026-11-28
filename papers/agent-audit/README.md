@@ -16,12 +16,12 @@ plus the separate axiom purity gate).
 Reported results, all from `research/logs/proof_log.jsonl` and
 `research/memory/lemma_index.json`:
 
-- corpus: 558 declarations = 317 theorems + 201 defs + 31 structures
-  + 2 abbrevs + 2 inductive types, in 26 Lean modules;
-- 27 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+- corpus: 572 declarations = 325 theorems + 210 defs + 31 structures
+  + 4 abbrevs + 2 inductive types, in 27 Lean modules;
+- 28 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
-- G4: 10/10 vacuity witnesses compiled, 27/27 mutants killed across 10 tasks,
-  vacuity wall 1.97-5.76 s, each mutant check at most 5.60 s, 95.5 s of mutant
+- G4: 11/11 vacuity witnesses compiled, 30/30 mutants killed across 11 tasks,
+  vacuity wall 1.97-5.76 s, each mutant check at most 5.60 s, 106.5 s of mutant
   checks in total.
 
 ## Section-to-evidence map
@@ -71,7 +71,7 @@ the PDF was not built there; the source passes the consistency checker above.
 
 ## Scope and non-claims
 
-- The audit was run on ten tasks with twenty-seven mutants.  This is a smoke test,
+- The audit was run on eleven tasks with thirty mutants.  This is a smoke test,
   not a statistically meaningful mutation score.
 - A killed mutant shows that the specification distinguishes that particular
   bug.  It does not show that the specification matches the natural-language

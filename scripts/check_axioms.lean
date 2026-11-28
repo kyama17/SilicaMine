@@ -21,6 +21,12 @@ import SilicaMine
 #print axioms SilicaMine.Arithmetic.exactMul_eq_mul
 #print axioms SilicaMine.Arithmetic.truncMul_approxRefines_mul
 
+-- Latency-indexed approximate refinement
+#print axioms SilicaMine.Core.latencyRefines_weaken
+#print axioms SilicaMine.Core.latencyRefines_register
+#print axioms SilicaMine.Core.latencyRefines_seq
+#print axioms SilicaMine.Core.pipeApprox_latency
+
 -- Skid buffer
 #print axioms SilicaMine.Protocol.skid_inv_holds
 #print axioms SilicaMine.Protocol.skid_reset_safe

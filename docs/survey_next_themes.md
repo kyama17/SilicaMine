@@ -220,6 +220,8 @@ LID（Carloni et al.）は機能的等価のまま遅延を吸収するが ε �
 `LatencyRefines ε l C F` に再スコープする。throughput は `SeqCircuit` が毎サイクル入力を受ける
 モデルでは独立添字にできず、stall/backpressure は protocol library の担当とする。
 内容は standalone 短編ではなく **`papers/approx-refinement/` の1節**として統合する。
+G3/G4 完了: `SilicaMine/Core/LatencyRefinement.lean`（8 定理、vacuity 4.04s、mutant 3/3）を追加し、
+paper 2 の Section VI と G4 表に反映した（2026-11-28）。
 
 ### C13 proof-carrying benchmark harness
 **新規性**: 低（工学）。`[AGT:G6]` PaperBench の rubric、`[AGT:F7]` CircuitProver の 63 タスク、

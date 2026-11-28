@@ -1,0 +1,26 @@
+{
+  "task_id": "latency-refinement",
+  "title": "Latency-Indexed Approximate Refinement and Pipeline Error Accumulation",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For a synchronous circuit C with an observation obs, a stream specification F, an error budget eps and a latency l, say C latency-refines F when obs of C at cycle t+l is within eps of obs of F at cycle t, for every input stream and every cycle. A register insertion costs one cycle of latency and no error. Serial composition adds latencies and composes errors with the Lipschitz constant of the downstream stage. A k+1 stage pipeline of 1-Lipschitz stages with nonnegative per-stage errors e_0..e_k computes k+1 iterations of the stage function with latency k+1 and error at most the sum of the per-stage errors. Throughput is not an index: the circuit model consumes one input per cycle, so initiation interval is one, and stall or backpressure loss is handled by the valid/ready protocol theory.",
+  "formal": {
+    "module": "SilicaMine.Core.LatencyRefinement",
+    "theorem": "pipeApprox_latency",
+    "statement": "theorem pipeApprox_latency (k : Nat) (f : Real -> Real) (e : Nat -> Real) (init : Real) (hf : forall a b, |f a - f b| <= |a - b|) (he : forall i, 0 <= e i) : LatencyRefines id (sum i in Finset.range (k + 1), e i) (k + 1) (pipeApprox k f e init) (fun inp t => f^[k + 1] (inp t))"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Core/LatencyRefinement.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}

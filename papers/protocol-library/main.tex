@@ -90,7 +90,7 @@ AXI4-Lite register-file slave, and a TileLink-UL register-file slave---contain
 91 theorems among 204 declarations, all stated for arbitrary payload types or
 bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 317 theorems across 26 modules, builds
+conservation lemmas.  The artifact holds 325 theorems across 27 modules, builds
 with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
 and no hand-written axioms; an adversarial audit of the TileLink-UL task
 compiles a concrete vacuity witness and kills three mutants.  The link to the
@@ -753,8 +753,8 @@ is retired before the next request.
 Table~\ref{tab:blocks} lists the six modules: 204 declarations, of which 91 are
 theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 558 declarations---317 theorems over 26 modules---so this paper
-owns roughly one third of the corpus and six of the 26 modules; all 27 registry
+artifact has 572 declarations---325 theorems over 27 modules---so this paper
+owns roughly one quarter of the corpus and six of the 27 modules; all 28 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -986,7 +986,7 @@ arbiter, an AXI4-Lite slave, and a TileLink-UL slave---with 91 theorems among
 cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 317 theorems over 26 modules, builds cleanly, is free of proof holes and
+has 325 theorems over 27 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL task passes a vacuity check and kills all
 three mutants.
 

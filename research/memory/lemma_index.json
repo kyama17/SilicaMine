@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T22:40:56+09:00",
-  "total_entries": 558,
-  "theorem_count": 317,
-  "def_count": 241,
+  "generated_at": "2026-11-28T23:50:19+09:00",
+  "total_entries": 572,
+  "theorem_count": 325,
+  "def_count": 247,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -22,6 +22,7 @@
     "SilicaMine/Core/ApproxRefinement.lean": "cc42788db09c6433",
     "SilicaMine/Core/BitVecExt.lean": "32a43ddb5e961017",
     "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a2",
+    "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204",
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
@@ -2679,6 +2680,118 @@
       "file": "SilicaMine/Core/Circuit.lean",
       "line": 29,
       "signature": "theorem invariant_holds {S I O : Type} (c : SeqCircuit S I O) (P : S → Prop) (hInit : P c.init) (hStep : ∀ s i, P s → P (c.next s i)) :"
+    },
+    {
+      "kind": "abbrev",
+      "name": "StreamSpec",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 44,
+      "signature": "abbrev StreamSpec (I O : Type) := (Nat → I) → Nat → O"
+    },
+    {
+      "kind": "def",
+      "name": "LatencyRefines",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 52,
+      "signature": "def LatencyRefines {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop :="
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_mono",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 60,
+      "signature": "theorem latencyRefines_mono {S I O : Type} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs ε l C F) (hε : ε ≤ ε') :"
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_weaken",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 70,
+      "signature": "theorem latencyRefines_weaken {S I O : Type} (obs : O → ℝ) {ε δ : ℝ} {l : Nat} {C : SeqCircuit S I O} {F G : StreamSpec I O} (h : LatencyRefines obs ε l C F)"
+    },
+    {
+      "kind": "def",
+      "name": "register",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 90,
+      "signature": "def register {α : Type} (init : α) : SeqCircuit α α α where init := init"
+    },
+    {
+      "kind": "theorem",
+      "name": "register_eval_zero",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 96,
+      "signature": "theorem register_eval_zero {α : Type} (init : α) (inp : Nat → α) : (register init).eval inp 0 = init := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "register_eval_succ",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 100,
+      "signature": "theorem register_eval_succ {α : Type} (init : α) (inp : Nat → α) (t : Nat) : (register init).eval inp (t + 1) = inp t := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_register",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 105,
+      "signature": "theorem latencyRefines_register {S I O : Type} (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs ε l C F) (init : O) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_seq",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 122,
+      "signature": "theorem latencyRefines_seq {S₁ S₂ I M O : Type} (C₁ : SeqCircuit S₁ I M) (F₁ : StreamSpec I M) (C₂ : SeqCircuit S₂ M O) (f₂ : M → O)"
+    },
+    {
+      "kind": "def",
+      "name": "mapApprox",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 157,
+      "signature": "def mapApprox (f : ℝ → ℝ) (e init : ℝ) : SeqCircuit ℝ ℝ ℝ where init := init"
+    },
+    {
+      "kind": "theorem",
+      "name": "mapApprox_latency",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 163,
+      "signature": "theorem mapApprox_latency (f : ℝ → ℝ) (e init : ℝ) (he : 0 ≤ e) : LatencyRefines id e 1 (mapApprox f e init) (fun inp t => f (inp t)) := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "PipeState",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 174,
+      "signature": "abbrev PipeState : Nat → Type | 0 => ℝ | k + 1 => PipeState k × ℝ"
+    },
+    {
+      "kind": "def",
+      "name": "pipeApprox",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 182,
+      "signature": "def pipeApprox : (k : Nat) → (ℝ → ℝ) → (Nat → ℝ) → ℝ → SeqCircuit (PipeState k) ℝ ℝ | 0, f, e, init => mapApprox f (e 0) init"
+    },
+    {
+      "kind": "theorem",
+      "name": "pipeApprox_latency",
+      "module": "SilicaMine.Core.LatencyRefinement",
+      "file": "SilicaMine/Core/LatencyRefinement.lean",
+      "line": 194,
+      "signature": "theorem pipeApprox_latency (k : Nat) (f : ℝ → ℝ) (e : Nat → ℝ) (init : ℝ) (hf : ∀ a b, |f a - f b| ≤ |a - b|) (he : ∀ i, 0 ≤ e i) : LatencyRefines id (∑ i ∈ Finset.range (k + 1), e i) (k + 1)"
     },
     {
       "kind": "theorem",

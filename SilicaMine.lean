@@ -2,6 +2,7 @@ import SilicaMine.Core.Tactics
 import SilicaMine.Core.BitVecExt
 import SilicaMine.Core.Circuit
 import SilicaMine.Core.ApproxRefinement
+import SilicaMine.Core.LatencyRefinement
 import SilicaMine.Arithmetic.FullAdder
 import SilicaMine.Arithmetic.RippleCarryAdder
 import SilicaMine.Arithmetic.PrefixAdder

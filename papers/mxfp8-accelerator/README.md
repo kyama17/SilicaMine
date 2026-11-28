@@ -41,8 +41,8 @@ The 10 modules owned by this paper contribute exactly 133 theorems among 231
 indexed declarations: `UniformQuant` 10/19, `FP8` 9/18, `MXFP8` 10/18,
 `ApproxMul` 5/9, `SystolicArray` 25/44, `MXFP8Systolic` 19/34,
 `SaturatingAccum` 36/57, `MXScale` 6/13, `MXScaleGap` 4/4, and `SatTree` 9/15.
-The whole artifact has 558 declarations (317 theorems, 201 definitions, 31
-structures, 2 abbreviations, 2 inductive types) over 26 modules.
+The whole artifact has 572 declarations (325 theorems, 210 definitions, 31
+structures, 4 abbreviations, 2 inductive types) over 27 modules.
 
 ## Consistency check
 

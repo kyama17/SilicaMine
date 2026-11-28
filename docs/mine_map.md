@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T22:41:56+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T23:53:24+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `27 / 27` 坑道
+- **Main 検証済み**: `28 / 28` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `317` 件
+- **観測された定理総数**: `325` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -17,7 +17,7 @@
 | Paper | Venue | Targets | Theorems | Source |
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 10 / 10 | 133 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
-| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 10 / 10 | 93 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
+| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 11 / 11 | 101 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
 | **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 7 / 7 | 91 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 
@@ -26,7 +26,7 @@
 ```mermaid
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
-    Root --> V_Core["Core (4/4)"]
+    Root --> V_Core["Core (5/5)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (6/6)"]
     Root --> V_Approx["Approx (10/10)"]
@@ -82,6 +82,8 @@ flowchart LR
     class T_approx_sat_tree verified
     V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_approx_refinement verified
+    V_Core --> T_core_latency_refinement["Latency-Indexed Approximate Refinement<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
+    class T_core_latency_refinement verified
     V_Spec --> T_spec_bv_decide_bridge["Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark<br/>[VERIFIED] 20 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_spec_bv_decide_bridge verified
     V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: protocol-library"]
@@ -97,7 +99,7 @@ flowchart LR
 
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
-| **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
+| **Core** | Foundation | 5 / 5 | 0 | 48 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 6 / 6 | 0 | 91 | 0 |
 | **Approx** | Theme 3 | 10 / 10 | 0 | 133 | 0 |
@@ -136,6 +138,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Approx | E8M0 Step-vs-Error Gap | [`SilicaMine/Approx/MXScaleGap.lean`](../SilicaMine/Approx/MXScaleGap.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 4 | 0 | `main (SilicaMine/Approx/MXScaleGap.lean)` |
 | `VERIFIED` | Approx | Saturated Reduction Tree Optimality | [`SilicaMine/Approx/SatTree.lean`](../SilicaMine/Approx/SatTree.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/SatTree.lean)` |
 | `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
+| `VERIFIED` | Core | Latency-Indexed Approximate Refinement | [`SilicaMine/Core/LatencyRefinement.lean`](../SilicaMine/Core/LatencyRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Core/LatencyRefinement.lean)` |
 | `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | [`approx-refinement`](../papers/approx-refinement/) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`protocol-library`](../papers/protocol-library/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 
@@ -463,6 +466,15 @@ _現在アクティブな worktree はありません。_
   - `exactMulCircuit_eval_zero` (L476)
   - `exactMulCircuit_eval_succ` (L482)
   - `truncMul_approxRefines` (L491)
+- **SilicaMine.Core.LatencyRefinement** (`VERIFIED` @ `main (SilicaMine/Core/LatencyRefinement.lean)`)
+  - `latencyRefines_mono` (L60)
+  - `latencyRefines_weaken` (L70)
+  - `register_eval_zero` (L96)
+  - `register_eval_succ` (L100)
+  - `latencyRefines_register` (L105)
+  - `latencyRefines_seq` (L122)
+  - `mapApprox_latency` (L163)
+  - `pipeApprox_latency` (L194)
 - **SilicaMine.Spec.BVDecideBridge** (`VERIFIED` @ `main (SilicaMine/Spec/BVDecideBridge.lean)`)
   - `tail_eq_extractLsb'` (L63)
   - `snocLsb_eq_append` (L77)

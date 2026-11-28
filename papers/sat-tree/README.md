@@ -41,9 +41,9 @@ The module contributes nine theorems among fifteen indexed declarations:
 and the nine results `abs_clamp_le_abs_of_mem`, `evalSat_mem`,
 `satTree_error_le_penalty`, `final_clamp_optimal`, `distributed_strictly_worse`,
 `evalExact_fullTree`, `evalSat_fullTree_one`, `penalty_fullTree_one`, and
-`penalty_tight_fullTree`.  The whole artifact has 558 declarations (317
-theorems, 201 definitions, 31 structures, 2 abbreviations, 2 inductive types)
-over 26 modules and 27 registry targets; the counts are reported for
+`penalty_tight_fullTree`.  The whole artifact has 572 declarations (325
+theorems, 210 definitions, 31 structures, 4 abbreviations, 2 inductive types)
+over 27 modules and 28 registry targets; the counts are reported for
 reproducibility, not as a measure of the contribution.
 
 ## Consistency check
