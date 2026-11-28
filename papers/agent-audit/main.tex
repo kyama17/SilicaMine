@@ -59,9 +59,9 @@ mutants that must \emph{fail} to compile.  We report the audit on five hardware
 tasks: all five contracts lint clean, all five vacuity witnesses compile, and
 all twelve mutants are killed, with vacuity checks taking 1.97--5.76\,s and
 each mutant check finishing in under five seconds.  The artifact itself
-contains 509 declarations (285 kernel-checked theorems, 190 definitions, 31
-structures, two abbreviations, one inductive) in 21 Lean modules, covering 22
-of 23 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+contains 520 declarations (293 kernel-checked theorems, 193 definitions, 31
+structures, two abbreviations, one inductive) in 22 Lean modules, covering all
+23 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about what this establishes: a killed mutant shows that
 the specification distinguishes \emph{that} bug, not that it matches the
 natural language; a vacuity witness shows one concrete non-trivial instance,
@@ -112,11 +112,11 @@ unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, uniform and FP8 quantization, an MXFP8 block-scale error
 theory, a systolic array, and a saturating accumulator.  Its numbers at the
-snapshot studied here are summarized in Table~\ref{tab:corpus}: 509
-declarations, of which 285 are theorems, spread over 21 modules and five
+snapshot studied here are summarized in Table~\ref{tab:corpus}: 520
+declarations, of which 293 are theorems, spread over 22 modules and five
 ``veins'' (Core, Arithmetic, Protocol, Approx, Spec).  The registry has 23
-targets; 22 resolve to at least one source file, and one
-(\texttt{arith\_multiplier}) is registry-only and is not counted as verified.
+targets, all of which resolve to at least one artifact; there is no
+registry-only target left.
 The purity gate reports exit code 0, zero \texttt{sorry}/\texttt{admit}, and zero
 custom axioms.
 
@@ -147,7 +147,7 @@ times and failure diagnostics recorded.  The mutants are semantic, and their
 Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 509 declarations, an append-only audit log, and a
+tree, a searchable index of 520 declarations, an append-only audit log, and a
 failure memory.  The index and the log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
@@ -334,7 +334,7 @@ retained.}
 \file{Skeleton.lean} & frozen signatures, typechecked outside tree &
 not retained \\
 \file{lemma\_index.json} & kind, name, module, line, signature, file hash &
-509 entries \\
+520 entries \\
 \file{proof\_log.jsonl} & one JSON audit record per run & 5 records \\
 \file{failures.jsonl} & recurring Lean error and fix & not populated \\
 \bottomrule
@@ -387,9 +387,9 @@ therefore described in the protocol but not replayable from the snapshot.
 \texttt{abbrev}, including attributes and modifiers such as
 \texttt{noncomputable}.  For each declaration it stores the kind, fully
 qualified name, module, file, line, and up to three lines of signature, plus a
-16-hex-character SHA-256 prefix of the file.  The snapshot has 509 entries:
-285 theorems, 190 definitions, 31 structures, two abbreviations, and one
-inductive, with 21 distinct modules.
+16-hex-character SHA-256 prefix of the file.  The snapshot has 520 entries:
+293 theorems, 193 definitions, 31 structures, two abbreviations, and one
+inductive, with 22 distinct modules.
 
 Search is lexical, not learned.  A query is scored by an exact substring match
 in the name ($+10$), an exact substring match anywhere in name, module, or
@@ -537,17 +537,17 @@ reported here no check came close: the slowest single Lean invocation was the
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 285 theorems down by vein.  Approx and
-Protocol together account for 205 theorems, or 72\%, and contain four of the
-five audited tasks; the fifth (the fixed-width bridge) is in Spec.  The 21
-modules are the unit of the index, and the per-vein module counts sum to 21.
+Table~\ref{tab:corpus} breaks the 293 theorems down by vein.  Approx and
+Protocol together account for 205 theorems, or 70\%, and contain four of the
+five audited tasks; the fifth (the fixed-width bridge) is in Spec.  The 22
+modules are the unit of the index, and the per-vein module counts sum to 22.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-285 theorems are the \texttt{theorem} entries; the 224 non-theorem declarations
-(190 definitions, 31 structures, two abbreviations, one inductive) are not
-counted here.}
+293 theorems are the \texttt{theorem} entries; the 227 non-theorem declarations
+(193 definitions, 31 structures, two abbreviations, one inductive) are not
+counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -556,12 +556,12 @@ counted here.}
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
 Core       & 4 &  40 & 14\% \\
-Arithmetic & 3 &  20 &  7\% \\
-Protocol   & 6 &  91 & 32\% \\
-Approx     & 7 & 114 & 40\% \\
+Arithmetic & 4 &  28 & 10\% \\
+Protocol   & 6 &  91 & 31\% \\
+Approx     & 7 & 114 & 39\% \\
 Spec       & 1 &  20 &  7\% \\
 \midrule
-\textbf{Total} & \textbf{21} & \textbf{285} & 100\% \\
+\textbf{Total} & \textbf{22} & \textbf{293} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -859,7 +859,7 @@ The audit results are about the artifact, not about the model's capability.
 \paragraph{The corpus is not a benchmark sample.}
 The five audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol),
-not sampled at random.  The 22/23 artifact coverage and the 285 theorems are
+not sampled at random.  The 23/23 artifact coverage and the 293 theorems are
 descriptive of this repository, not estimates for hardware verification in
 general.
 

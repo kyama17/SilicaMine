@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T17:41:33+09:00",
-  "total_entries": 509,
-  "theorem_count": 285,
-  "def_count": 224,
+  "generated_at": "2026-11-28T19:17:58+09:00",
+  "total_entries": 520,
+  "theorem_count": 293,
+  "def_count": 227,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -12,6 +12,7 @@
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
     "SilicaMine/Arithmetic/FullAdder.lean": "b28d5a7ab08d653d",
+    "SilicaMine/Arithmetic/Multiplier.lean": "30f830f68e25998e",
     "SilicaMine/Arithmetic/PrefixAdder.lean": "950460ac633c3f6f",
     "SilicaMine/Arithmetic/RippleCarryAdder.lean": "cd6d575aa3ec9099",
     "SilicaMine/Core/ApproxRefinement.lean": "cc42788db09c6433",
@@ -1674,6 +1675,94 @@
       "file": "SilicaMine/Arithmetic/FullAdder.lean",
       "line": 30,
       "signature": "theorem fullAdder_comm (a b cin : Bool) : fullAdder a b cin = fullAdder b a cin := by"
+    },
+    {
+      "kind": "def",
+      "name": "mulAcc",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 21,
+      "signature": "def mulAcc : (W : Nat) → BitVec W → Nat → Nat → Nat | 0, _, _, acc => acc | W + 1, a, b, acc =>"
+    },
+    {
+      "kind": "def",
+      "name": "mulNat",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 27,
+      "signature": "def mulNat (W : Nat) (a : BitVec W) (b : Nat) : Nat := mulAcc W a b 0"
+    },
+    {
+      "kind": "def",
+      "name": "mul",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 31,
+      "signature": "def mul (W : Nat) (a b : BitVec W) : BitVec (2 * W) := BitVec.ofNat (2 * W) (mulNat W a b.toNat)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mulAcc_eq",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 34,
+      "signature": "theorem mulAcc_eq (W : Nat) (a : BitVec W) (b acc : Nat) : mulAcc W a b acc = acc + a.toNat * b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mulAcc_lt",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 51,
+      "signature": "theorem mulAcc_lt (W : Nat) (a : BitVec W) (b : Nat) (hb : b < 2 ^ W) : mulAcc W a b 0 < 2 ^ (2 * W) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mulNat_eq",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 61,
+      "signature": "theorem mulNat_eq (W : Nat) (a : BitVec W) (b : Nat) : mulNat W a b = a.toNat * b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mul_toNat",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 67,
+      "signature": "theorem mul_toNat (W : Nat) (a b : BitVec W) : (mul W a b).toNat = a.toNat * b.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mul_eq_mul",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 74,
+      "signature": "theorem mul_eq_mul (W : Nat) (a b : BitVec W) : mul W a b = a.setWidth (2 * W) * b.setWidth (2 * W) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mul_comm",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 86,
+      "signature": "theorem mul_comm (W : Nat) (a b : BitVec W) : mul W a b = mul W b a := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mul_zero",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 91,
+      "signature": "theorem mul_zero (W : Nat) (b : BitVec W) : mul W (0#W) b = 0#(2 * W) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mul_one",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "file": "SilicaMine/Arithmetic/Multiplier.lean",
+      "line": 96,
+      "signature": "theorem mul_one (W : Nat) (a : BitVec W) : mul W a (1#W) = a.setWidth (2 * W) := by"
     },
     {
       "kind": "def",

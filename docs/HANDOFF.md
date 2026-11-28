@@ -45,20 +45,20 @@
 
 ## 3. 現在の達成状況（2026-11-28 時点）
 
-- **全体進捗**: **22 / 23 ターゲット検証済み（96%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **509 宣言（285 検証済み定理 / 224 定義）**
+- **全体進捗**: **23 / 23 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **520 宣言（293 検証済み定理 / 227 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **5 タスク累計 12/12 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3)
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **6 タスク累計 15/15 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3)
 
 ### 鉱脈別の検証済みモジュール一覧
 
 | 鉱脈 | 進捗 | モジュール（定理数） / 参照 RTL |
 | --- | :---: | --- |
 | **Core** | 4/4 (100%) | `Tactics` (3), `BitVecExt` (8), `Circuit` (3), `ApproxRefinement` (26) |
-| **Arithmetic** | 3/4 (75%) | `FullAdder` (4), `RippleCarryAdder` (5, `rtl/rca.sv`), `PrefixAdder` (11, `rtl/prefix_adder.sv`) ※未踏: `arith_multiplier` |
-| **Protocol** | 6/6 (100%) | `ValidReady` (1), `SkidBuffer` (11, `rtl/skid_buffer.sv`), `SyncFifo` (12, `rtl/sync_fifo.sv`), `RoundRobinArbiter` (21, `rtl/rr_arbiter.sv`), `Axi4Lite` (22, `rtl/axi4_lite_slave.sv`), `TileLinkUL` (21, `rtl/tilelink_ul_slave.sv`) |
-| **Approx** | 7/7 (100%) | `UniformQuant` (11), `FP8` (8), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`) |
+| **Arithmetic** | 4/4 (100%) | `FullAdder` (4), `RippleCarryAdder` (5, `rtl/rca.sv`), `PrefixAdder` (11, `rtl/prefix_adder.sv`), `Multiplier` (8, `rtl/multiplier.sv`) |
+| **Protocol** | 6/6 (100%) | `ValidReady` (1), `SkidBuffer` (11, `rtl/skid_buffer.sv`), `SyncFifo` (12, `rtl/sync_fifo.sv`), `RoundRobinArbiter` (21, `rtl/rr_arbiter.sv`), `Axi4Lite` (22, `rtl/axi4_lite_slave.sv`), `TileLinkUL` (24, `rtl/tilelink_ul_slave.sv`) |
+| **Approx** | 7/7 (100%) | `UniformQuant` (10), `FP8` (9), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`) |
 | **Spec** | 2/2 (100%) | `docs/rtl_correspondence.md`, `BVDecideBridge` (20) + `docs/benchmark_scaling.md` |
 
 ### 実API裏取り済みサーベイ（計 140 文献・リポジトリ）
@@ -86,11 +86,11 @@
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
 | `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, systolic, 飽和アキュムレータ, 確率的丸め） | 114 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証 | 80 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証＋厳密乗算器 | 88 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, RR Arbiter, AXI4-Lite, TileLink-UL | 91 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 
-- 定理数は全体 285 本を重複なく分割: `114 + 80 + 91 = 285`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 293 本を重複なく分割: `114 + 88 + 91 = 293`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -104,14 +104,15 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「285 theorems / 23 targets（22 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「293 theorems / 23 targets（全 23 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3 = 12）。vacuity は 5/5、mutant は 12/12 kill。
+  （1, 2, 2, 4, 3, 3 = 15）。vacuity は 6/6、mutant は 15/15 kill。
 
 ### その他の残タスク（論文分割後または並行）
-- 未踏ターゲット残り 1 件: `arith_multiplier`（任意幅厳密乗算器）を埋めて 23/23 (100%) にする。
+- 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）を追加し 23/23 (100%)。次は
+  `ApproxRefines` で近似乗算器と厳密乗算器を接続する refinement 定理。
 - Rank 4 深化: `SilicaMineBench`（定量誤差仕様の自動形式化＋変異体 adequacy 評価ハーネス）を
   `papers/agent-audit/` の評価実験と合わせて整備する。
 - RTL 接地強化: Verilator / Icarus Verilog 導入環境での小幅 co-simulation テスト追加。

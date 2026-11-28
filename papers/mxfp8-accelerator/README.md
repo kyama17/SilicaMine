@@ -40,9 +40,9 @@ killed across the three relevant tasks).
 The 7 modules owned by this paper contribute exactly 114 theorems among 199
 indexed declarations: `UniformQuant` 10/19, `FP8` 9/18, `MXFP8` 10/18,
 `ApproxMul` 5/9, `SystolicArray` 25/44, `MXFP8Systolic` 19/34, and
-`SaturatingAccum` 36/57.  The whole artifact has 509 declarations (285
-theorems, 190 definitions, 31 structures, 2 abbreviations, 1 inductive) over
-21 modules.
+`SaturatingAccum` 36/57.  The whole artifact has 520 declarations (293
+theorems, 193 definitions, 31 structures, 2 abbreviations, 1 inductive) over
+22 modules.
 
 ## Consistency check
 

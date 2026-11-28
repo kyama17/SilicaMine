@@ -16,11 +16,10 @@ plus the separate axiom purity gate).
 Reported results, all from `research/logs/proof_log.jsonl` and
 `research/memory/lemma_index.json`:
 
-- corpus: 509 declarations = 285 theorems + 190 defs + 31 structures
-  + 2 abbrevs + 1 inductive, in 21 Lean modules;
-- 23 registry targets, 22 with an artifact (registry-only:
-  `arith_multiplier`); clean `verify.sh` (exit 0), 0 sorry/admit, 0 custom
-  axioms;
+- corpus: 520 declarations = 293 theorems + 193 defs + 31 structures
+  + 2 abbrevs + 1 inductive, in 22 Lean modules;
+- 23 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+  0 sorry/admit, 0 custom axioms;
 - G4: 5/5 vacuity witnesses compiled, 12/12 mutants killed across 5 tasks,
   vacuity wall 1.97-5.76 s, each mutant check under 5 s, 37.0 s of mutant
   checks in total.

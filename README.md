@@ -38,6 +38,7 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 | `skid_zero_bubble_streaming` | If downstream is always ready, upstream never sees backpressure (`inReady = true`) |
 
 ### 3. Datapath IPs (`∀ W`, `∀ N`)
+- [Multiplier.lean](SilicaMine/Arithmetic/Multiplier.lean): width-generic shift-add exact multiplier `mul : BitVec W → BitVec W → BitVec (2*W)` (`mul_toNat`, `mul_eq_mul`, `mul_comm`, `mul_zero`, `mul_one`) · RTL: [multiplier.sv](rtl/multiplier.sv)
 - [PrefixAdder.lean](SilicaMine/Arithmetic/PrefixAdder.lean) (`prefixOp_assoc`, `prefixAdder_eq_rca`, `prefixAdder_eq_add`, `prefixAdder_cout_iff`) · RTL: [prefix_adder.sv](rtl/prefix_adder.sv)
 - [SyncFifo.lean](SilicaMine/Protocol/SyncFifo.lean) (depth `N+1`: `fifo_data_integrity`, `fifo_output_stable`, `fifo_bounded_occupancy`, …) · RTL: [sync_fifo.sv](rtl/sync_fifo.sv)
 - [RoundRobinArbiter.lean](SilicaMine/Protocol/RoundRobinArbiter.lean) (`arbiter_onehot0`, `arbiter_work_conserving`, `arbiter_starvation_free`) · RTL: [rr_arbiter.sv](rtl/rr_arbiter.sv)

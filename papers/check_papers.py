@@ -47,6 +47,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Arithmetic.FullAdder": 4,
         "SilicaMine.Arithmetic.RippleCarryAdder": 5,
         "SilicaMine.Arithmetic.PrefixAdder": 11,
+        "SilicaMine.Arithmetic.Multiplier": 8,
         "SilicaMine.Spec.BVDecideBridge": 20,
     },
     "protocol-library": {

@@ -17,7 +17,10 @@ Lipschitz gain (`L * eps1 + eps2`), linear accumulation (`t * eps`), and
 contractive feedback (`eps / (1 - alpha)` for `0 <= alpha < 1`).  It then
 defines the circuit constructors `par`, `seq`, and `mapOut`, packages a
 truncated multiplier as a registered circuit, and proves that the circuit
-refines exact multiplication at every cycle with a uniform real budget.
+refines exact multiplication at every cycle with a uniform real budget.  A
+separate width-generic exact multiplier (`Arithmetic/Multiplier.lean`, eight
+theorems) supplies the exact endpoint: `mul W a b` holds `a.toNat * b.toNat`
+in `2W` bits for every width.
 
 The second half is the verification bridge.  Width-generic structural induction
 over the bit width supplies the specification of record for a ripple-carry and
@@ -30,9 +33,9 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 `lsb`/`tail`/`snocLsb` into the bit-blasting fragment, generic bit-vector
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
-Counts: this paper owns **8 modules** with **80 theorems among 106 indexed
-declarations**.  The whole artifact has 509 declarations (285 theorems,
-21 modules) over 23 registry targets, 22 of which have artifacts.  `verify.sh`
+Counts: this paper owns **9 modules** with **88 theorems among 117 indexed
+declarations**.  The whole artifact has 520 declarations (293 theorems,
+22 modules) over 23 registry targets, all of which have artifacts.  `verify.sh`
 exits 0; the sources contain no `sorry`, no `admit`, and no hand-written axiom.
 
 The G4 audit for the bridge task (`bv-decide-bridge`) compiles a vacuity
@@ -51,14 +54,16 @@ both refuted by a bit-blasting counterexample.
 | VIII (1-bit adder spec) | `Arithmetic/FullAdder.lean` | 4 | 7 |
 | VIII (width-generic ripple-carry adder) | `Arithmetic/RippleCarryAdder.lean` | 5 | 6 |
 | VIII (width-generic prefix adder) | `Arithmetic/PrefixAdder.lean` | 11 | 17 |
+| VII (width-generic exact multiplier) | `Arithmetic/Multiplier.lean` | 8 | 11 |
 | VIII (fixed-width leaves, regression pairs) | `Spec/BVDecideBridge.lean` | 20 | 20 |
-| **Total** | **8 modules** | **80** | **106** |
+| **Total** | **9 modules** | **88** | **117** |
 
-Reference RTL: `rtl/rca.sv` and `rtl/prefix_adder.sv`.  The correspondence is a
+Reference RTL: `rtl/rca.sv`, `rtl/prefix_adder.sv`, and `rtl/multiplier.sv`.
+The correspondence is a
 manual table in `docs/rtl_correspondence.md`, not a machine-checked refinement;
 no theorem in the paper states that a SystemVerilog module implements the Lean
 model.  The multi-stage systolic composition mentioned in the text lives
-elsewhere in the artifact and is not part of this paper's 8 modules.
+elsewhere in the artifact and is not part of this paper's 9 modules.
 
 ## Consistency check
 
@@ -71,8 +76,8 @@ python3 papers/check_papers.py approx-refinement
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (80 theorems,
-8 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (88 theorems,
+9 modules) match the index.
 
 ## Build
 
@@ -108,10 +113,11 @@ tables.
   pointwise in its input.  A stage that integrates must use the accumulation or
   feedback rule; a stage that is neither Lipschitz nor contractive is outside
   the calculus.
-- Composition is proved, but the only worked instance in these 8 modules is a
-  single combinational block (the truncated multiplier).  The composition rules
-  are validated by their proofs and by a multi-stage development elsewhere in
-  the artifact, not by a second instance here.
+- Composition is proved, but the only worked instance in these 9 modules is a
+  single combinational block (the truncated multiplier).  A multi-stage
+  development elsewhere in the artifact applies the composition rules; the
+  exact multiplier of `Arithmetic/Multiplier.lean` is a second arithmetic
+  instance but is not composed with the approximate one.
 - The 20 bridge theorems are not axiom-free as a module: 15 of them call
   `bv_decide` and carry its generated LRAT trust axiom, and the task whitelist
   includes `Lean.ofReduceBool` and `Lean.trustCompiler` besides `propext`,

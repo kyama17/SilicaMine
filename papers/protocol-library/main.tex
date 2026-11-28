@@ -94,7 +94,7 @@ AXI4-Lite register-file slave, and a TileLink-UL register-file slave---contain
 bit widths and for all cycle indices.  Every block is an instance of one
 Moore-style transition-system model, and the proofs reuse a single temporal
 induction principle plus per-block conservation lemmas.  The whole artifact
-holds 285 theorems across 21 modules, builds with a clean verification script,
+holds 293 theorems across 22 modules, builds with a clean verification script,
 and contains no \texttt{sorry}, no \texttt{admit}, and no hand-written axioms.
 An adversarial audit of the TileLink-UL task compiles a concrete vacuity
 witness and kills three semantic mutants.  The link to the reference
@@ -887,11 +887,9 @@ of which 91 are theorems; the remainder are definitions and structures (state
 records, input/output port records, transition helpers).  The counts are read
 from \file{research/memory/lemma\_index.json}, the artifact's single source of
 truth for identifiers, and they sum exactly to the paper's claim.  The whole
-artifact contains 509 declarations---285 theorems over 21 modules---so this
-paper owns roughly one third of the theorem corpus and six of the 21 modules.
-Of the 23 registry targets, 22 have artifacts; the missing one,
-\texttt{arith\_multiplier}, is unrelated to this paper and is not counted as
-verified.
+artifact contains 520 declarations---293 theorems over 22 modules---so this
+paper owns roughly one third of the theorem corpus and six of the 22 modules.
+All 23 registry targets have an artifact.
 
 \begin{table*}[t]
 \centering
@@ -1165,7 +1163,7 @@ cycle.  The contributions listed in \S\ref{sec:contrib} are deliberately
 modest: the blocks share one circuit model and one temporal induction principle;
 the two bus slaves share a proof template, and the arbiter contributes the one
 genuinely combinatorial argument, starvation freedom within $N+2$ cycles.  The
-artifact as a whole has 285 theorems over 21 modules, builds cleanly, and is
+artifact as a whole has 293 theorems over 22 modules, builds cleanly, and is
 free of proof holes and custom axioms, and its TileLink-UL task passes a vacuity
 check and kills all three semantic mutants.
 

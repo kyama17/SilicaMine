@@ -1,0 +1,26 @@
+{
+  "task_id": "arith-multiplier",
+  "title": "Parameterized Exact Multiplier: Width-Generic Shift-Add Product with a 2W-bit Word",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For every bit width W and all W-bit unsigned operands a and b, the parameterized exact multiplier produces a 2W-bit product word whose unsigned integer value is exactly a.toNat * b.toNat; equivalently, the model equals the zero-extended native BitVec product at width 2W. The definition is the serial shift-add datapath: consume the multiplier bits from least significant upward, add the current multiplicand when the bit is set, then double the multiplicand.",
+  "formal": {
+    "module": "SilicaMine.Arithmetic.Multiplier",
+    "theorem": "mul_toNat",
+    "statement": "theorem mul_toNat (W : Nat) (a b : BitVec W) : (mul W a b).toNat = a.toNat * b.toNat"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Arithmetic/Multiplier.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}

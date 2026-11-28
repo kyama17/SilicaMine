@@ -90,8 +90,8 @@ bound $\eps/(1-\alpha)$ for $0\le\alpha<1$.  We instantiate the calculus on a
 bit-level truncated multiplier and then describe a hybrid verification bridge:
 width-generic structural induction supplies the specification of record, while
 Lean~4's verified bit-blasting tactic \texttt{bv\_decide} discharges
-independent fixed-width leaves.  The paper's 8 modules contain 80 theorems
-among 106 indexed declarations; the bridge contributes 20 of them in a
+independent fixed-width leaves.  The paper's 9 modules contain 88 theorems
+among 117 indexed declarations; the bridge contributes 20 of them in a
 four-layer dependency structure with explicit induction/SAT regression pairs.
 A reproducible benchmark shows that isolated \texttt{bv\_decide} proof cost
 grows $7.98\times$ from $W{=}4$ to $W{=}64$, whereas one inductive proof covers
@@ -177,7 +177,12 @@ refine exact multiplication at every cycle with a uniform real budget
 (\lean{truncMul\_approxRefines}).  That instance is proved directly from the
 bit-level error lemma rather than by composing the rules, because it is one
 combinational block; it validates the relation against a real datapath, not the
-composition machinery.
+composition machinery.  A second, exact instance is the width-generic
+shift-add multiplier of \S\ref{sec:multiplier}: eight theorems, including
+\lean{mul\_toNat} and \lean{mul\_eq\_mul}, with no dependency beyond the
+bit-vector decomposition lemmas.  It provides the exact arithmetic endpoint
+for a future refinement statement, but the two multipliers are not yet
+composed.
 \item \textbf{A hybrid fixed-width/width-generic bridge}
 (\S\ref{sec:bridge}).  The width-generic induction is the specification of
 record, and \texttt{bv\_decide} discharges independent concrete instances, with
@@ -202,9 +207,10 @@ stalls can be encoded as stuttering transitions, but this paper does not reason
 about them.  The error index is a worst-case $L_\infty$ bound, so it is sound
 but may be loose, and budgets add along composition.  Fixed-width leaves
 delegate to \texttt{bv\_decide}~\cite{boving2025bvdecide}, which emits a native
-LRAT trust axiom.  The reference RTL files \file{rtl/rca.sv} and
-\file{rtl/prefix\_adder.sv} are parameterized counterparts of the Lean adders,
-and their correspondence is a manual table, not a proof.
+LRAT trust axiom.  The reference RTL files \file{rtl/rca.sv},
+\file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv} are parameterized
+counterparts of the Lean arithmetic; their correspondence is a manual table,
+not a proof.
 Section~\ref{sec:limits} discusses each threat.
 
 \section{The Circuit Model and Temporal Induction}
@@ -592,7 +598,7 @@ does not bound drift; the correct rule there is the linear one of
 Theorem~\ref{thm:accumlinear}.
 \end{remark}
 
-\section{Circuit Constructors and a Truncated-Multiplier Instance}
+\section{Circuit Constructors and Arithmetic Instances}
 \label{sec:constructors}
 
 The third constructor, \lean{mapOut}, keeps the state and transition of a
@@ -686,6 +692,36 @@ the bit-level lemma straight to the temporal statement, because a truncated
 multiplier is one combinational block.  The rules are validated by their own
 proofs and, in the wider artifact, by a multi-stage systolic development that
 applies the feedback rule to a chain of approximate processing elements.
+
+\subsection{The exact multiplier}
+\label{sec:multiplier}
+
+The same arithmetic layer also supplies a width-generic \emph{exact}
+multiplier, which is the natural target for a refinement statement about a
+truncated or approximate product.  Its datapath is shift-add:
+\lean{mulAcc} consumes the multiplier bits from least significant upward, adds
+the current multiplicand when the bit is set, and doubles the multiplicand for
+the next position.  The public result \lean{mul} is the `2W`-bit word holding
+the natural-number product.  The contract theorem is
+\begin{align*}
+&\lean{mul\_toNat}:\ \forall\,W\,(a\,b:\mathsf{BitVec}\ W),\\
+&\qquad(\mathit{mul}\ W\ a\ b).\mathsf{toNat}=a.\mathsf{toNat}\cdot b.\mathsf{toNat},
+\end{align*}
+which is the exact statement that no truncation occurs: the product of two
+$W$-bit words fits in $2W$ bits.  The companion \lean{mul\_eq\_mul} identifies
+the word with the zero-extended native product,
+$\mathit{mul}\ W\ a\ b=a.\mathsf{setWidth}\ (2W)\cdot
+b.\mathsf{setWidth}\ (2W)$, and \lean{mul\_comm}, \lean{mul\_zero}, and
+\lean{mul\_one} are the expected algebraic laws.  The module has eight
+theorems and no dependency beyond \file{Core/BitVecExt.lean}; the reference RTL
+is \file{rtl/multiplier.sv}.
+
+This is a reformalization, not a new result, and it is deliberately separate
+from the approximate instance: it gives the library an exact arithmetic
+endpoint, while the truncated circuit of \S\ref{sec:constructors} is the
+approximate endpoint.  A refinement theorem connecting the two would be the
+next step, and would instantiate $\mathsf{ApproxRefines}$ with the exact
+multiplier as specification.
 
 \section{Hybrid Verification: Fixed-Width Leaves in a Width-Generic Proof}
 \label{sec:bridge}
@@ -831,11 +867,11 @@ whitelist, but the distinction is real and we do not blur it.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 8 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 80 theorems among 106 indexed
-declarations.  The whole artifact has 509 declarations, of which 285 are
-theorems and 224 definitions, structures, and other declarations, over 21
-modules and 23 registry targets (22 with artifacts); this paper covers 28\% of
+Table~\ref{tab:modules} lists the 9 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 88 theorems among 117 indexed
+declarations.  The whole artifact has 520 declarations, of which 293 are
+theorems and 227 definitions, structures, and other declarations, over 22
+modules and 23 registry targets (all with artifacts); this paper covers 30\% of
 the theorem corpus.  The build is clean: \file{verify.sh} exits zero, with no
 \texttt{sorry}, no \texttt{admit}, and no hand-written axiom.
 
@@ -857,14 +893,15 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/FullAdder}    &  4 &  7 \\
 \texttt{Arithmetic/RippleCarryAdder} & 5 & 6 \\
 \texttt{Arithmetic/PrefixAdder}  & 11 & 17 \\
+\texttt{Arithmetic/Multiplier}   &  8 & 11 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
 \midrule
-\textbf{Total}                   & \textbf{80} & \textbf{106} \\
+\textbf{Total}                   & \textbf{88} & \textbf{117} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The counts show where the work sits.  The bridge is 20 of 80 theorems but only
+The counts show where the work sits.  The bridge is 20 of 88 theorems but only
 20 declarations, because it is all proof and no new definitions.  The calculus
 module is the opposite: 26 theorems among 36 declarations, with the
 definitions of \lean{ApproxRefines} and the constructors carrying the rest.
@@ -1023,8 +1060,9 @@ SilicaMine artifact~\cite{silicamine2026artifact}.
 \label{sec:limits}
 
 \paragraph{The RTL correspondence is manual}
-The two SystemVerilog files in scope, \file{rtl/rca.sv} and
-\file{rtl/prefix\_adder.sv}, are parameterized counterparts of the Lean adders.
+The three SystemVerilog files in scope, \file{rtl/rca.sv},
+\file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv}, are parameterized
+counterparts of the Lean arithmetic.
 The mapping of signals, state, and transitions is a hand-written table, not a
 refinement proof.  A genuine connection needs a one-step co-simulation theorem
 between the RTL transition relation and the Lean \texttt{next} function, plus an
@@ -1052,8 +1090,10 @@ and a stage that is neither Lipschitz nor contractive is outside the calculus.
 
 \paragraph{Composition is proved but thinly instantiated}
 The rules of \S\ref{sec:parallel}--\S\ref{sec:feedback} are theorems, but the
-only worked instance in these 8 modules is a single combinational block.  A
+only worked instance in these 9 modules is a single combinational block.  A
 multi-stage end-to-end composition appears elsewhere in the artifact, not here.
+The exact multiplier of \S\ref{sec:multiplier} is a second arithmetic instance,
+but it is not composed with the approximate one.
 We present the calculus as proved and usable, not as validated on many designs.
 
 \paragraph{Benchmark and audit scope}

@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T17:41:33+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T19:18:04+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `22 / 23` 坑道
+- **Main 検証済み**: `23 / 23` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
-- **未踏（未着手）**: `1` 坑道
-- **観測された定理総数**: `285` 件
+- **未踏（未着手）**: `0` 坑道
+- **観測された定理総数**: `293` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
@@ -16,7 +16,7 @@
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (4/4)"]
-    Root --> V_Arithmetic["Arithmetic (3/4)"]
+    Root --> V_Arithmetic["Arithmetic (4/4)"]
     Root --> V_Protocol["Protocol (6/6)"]
     Root --> V_Approx["Approx (7/7)"]
     Root --> V_Spec["Spec (2/2)"]
@@ -33,8 +33,8 @@ flowchart LR
     class T_arith_rca verified
     V_Arithmetic --> T_arith_prefix_adder["Parallel-Prefix Adder (Kogge-Stone / Brent-Kung)<br/>[VERIFIED] 11 thm / 0 sorry"]
     class T_arith_prefix_adder verified
-    V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[TODO] 0 thm / 0 sorry"]
-    class T_arith_multiplier todo
+    V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[VERIFIED] 8 thm / 0 sorry"]
+    class T_arith_multiplier verified
     V_Protocol --> T_proto_valid_ready["Valid/Ready Handshake Specification<br/>[VERIFIED] 1 thm / 0 sorry"]
     class T_proto_valid_ready verified
     V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry"]
@@ -79,7 +79,7 @@ flowchart LR
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
-| **Arithmetic** | Theme 1 | 3 / 4 | 0 | 20 | 0 |
+| **Arithmetic** | Theme 1 | 4 / 4 | 0 | 28 | 0 |
 | **Protocol** | Theme 2 & 4 | 6 / 6 | 0 | 91 | 0 |
 | **Approx** | Theme 3 | 7 / 7 | 0 | 114 | 0 |
 | **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
@@ -98,7 +98,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Arithmetic | 1-bit Half & Full Adder | [`SilicaMine/Arithmetic/FullAdder.lean`](../SilicaMine/Arithmetic/FullAdder.lean) | 4 | 0 | `main (SilicaMine/Arithmetic/FullAdder.lean)` |
 | `VERIFIED` | Arithmetic | Arbitrary-Width Ripple-Carry Adder | [`SilicaMine/Arithmetic/RippleCarryAdder.lean`](../SilicaMine/Arithmetic/RippleCarryAdder.lean) | 5 | 0 | `main (SilicaMine/Arithmetic/RippleCarryAdder.lean)` |
 | `VERIFIED` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | [`SilicaMine/Arithmetic/PrefixAdder.lean`](../SilicaMine/Arithmetic/PrefixAdder.lean) | 11 | 0 | `main (SilicaMine/Arithmetic/PrefixAdder.lean)` |
-| `UNEXPLORED` | Arithmetic | Parameterized Exact Multiplier | `SilicaMine/Arithmetic/Multiplier.lean` | 0 | 0 | `-` |
+| `VERIFIED` | Arithmetic | Parameterized Exact Multiplier | [`SilicaMine/Arithmetic/Multiplier.lean`](../SilicaMine/Arithmetic/Multiplier.lean) | 8 | 0 | `main (SilicaMine/Arithmetic/Multiplier.lean)` |
 | `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
 | `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
 | `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
@@ -158,6 +158,15 @@ _現在アクティブな worktree はありません。_
   - `prefixAdder_toNat` (L122)
   - `prefixAdder_eq_add` (L129)
   - `prefixAdder_cout_iff` (L135)
+- **SilicaMine.Arithmetic.Multiplier** (`VERIFIED` @ `main (SilicaMine/Arithmetic/Multiplier.lean)`)
+  - `mulAcc_eq` (L34)
+  - `mulAcc_lt` (L51)
+  - `mulNat_eq` (L61)
+  - `mul_toNat` (L67)
+  - `mul_eq_mul` (L74)
+  - `mul_comm` (L86)
+  - `mul_zero` (L91)
+  - `mul_one` (L96)
 - **SilicaMine.Protocol.ValidReady** (`VERIFIED` @ `main (SilicaMine/Protocol/ValidReady.lean)`)
   - `fire_true_iff` (L17)
 - **SilicaMine.Protocol.SkidBuffer** (`VERIFIED` @ `main (SilicaMine/Protocol/SkidBuffer.lean)`)

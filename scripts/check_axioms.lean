@@ -13,6 +13,11 @@ import SilicaMine
 #print axioms SilicaMine.Arithmetic.prefixAdder_toNat
 #print axioms SilicaMine.Arithmetic.prefixAdder_eq_add
 #print axioms SilicaMine.Arithmetic.prefixAdder_cout_iff
+#print axioms SilicaMine.Arithmetic.mul_toNat
+#print axioms SilicaMine.Arithmetic.mul_eq_mul
+#print axioms SilicaMine.Arithmetic.mul_comm
+#print axioms SilicaMine.Arithmetic.mul_zero
+#print axioms SilicaMine.Arithmetic.mul_one
 
 -- Skid buffer
 #print axioms SilicaMine.Protocol.skid_inv_holds
