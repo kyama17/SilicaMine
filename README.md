@@ -42,10 +42,11 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - [SyncFifo.lean](SilicaMine/Protocol/SyncFifo.lean) (depth `N+1`: `fifo_data_integrity`, `fifo_output_stable`, `fifo_bounded_occupancy`, …) · RTL: [sync_fifo.sv](rtl/sync_fifo.sv)
 - [RoundRobinArbiter.lean](SilicaMine/Protocol/RoundRobinArbiter.lean) (`arbiter_onehot0`, `arbiter_work_conserving`, `arbiter_starvation_free`) · RTL: [rr_arbiter.sv](rtl/rr_arbiter.sv)
 
-### 4. AXI4-Lite Slave (arbitrary `AddrW`, `DataW`)
+### 4. Bus Protocols: AXI4-Lite & TileLink-UL (arbitrary `AddrW`, `DataW`, `SourceW`)
 - [Axi4Lite.lean](SilicaMine/Protocol/Axi4Lite.lean): B/R stability under backpressure, no spurious responses, write-then-read, bounded liveness · RTL: [axi4_lite_slave.sv](rtl/axi4_lite_slave.sv) · Mapping: [rtl_correspondence.md](docs/rtl_correspondence.md)
+- [TileLinkUL.lean](SilicaMine/Protocol/TileLinkUL.lean): TL-UL Channel A/D slave (`Get`/`PutFullData`/`PutPartialData` → `AccessAck`/`AccessAckData`), Channel D backpressure stability, opcode/source/size matching, no spurious D, Put-then-Get consistency, bounded liveness · RTL: [tilelink_ul_slave.sv](rtl/tilelink_ul_slave.sv)
 
-### 5. Approximate Arithmetic, MXFP8, Systolic Array & Compositional Refinement (Mathlib)
+### 5. Approximate Arithmetic, MXFP8, Systolic Array, Saturating Accumulator & Compositional Refinement (Mathlib)
 - [UniformQuant.lean](SilicaMine/Approx/UniformQuant.lean): uniform / INT4 / INT8 quantization error ≤ scale/2, dot-product bound for arbitrary length
 - [FP8.lean](SilicaMine/Approx/FP8.lean): FP8 E4M3 bit-level model with sign symmetry and rounding error bound
 - [ApproxMul.lean](SilicaMine/Approx/ApproxMul.lean): truncated multiplier worst-case error bound for arbitrary `W`, `K` · RTL: [approx_mul.sv](rtl/approx_mul.sv)
@@ -53,6 +54,7 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - [SystolicArray.lean](SilicaMine/Approx/SystolicArray.lean): weight-stationary systolic PE/chain over `SeqCircuit` with `valid/ready` stall invariance, end-to-end error decomposition, and tightness witness · RTL: [systolic_pe.sv](rtl/systolic_pe.sv)
 - [ApproxRefinement.lean](SilicaMine/Core/ApproxRefinement.lean): compositional `ApproxRefines ε impl spec` on `SeqCircuit` (serial Lipschitz, parallel max/add, unbounded-cycle contractive feedback `ε / (1 - α)`, truncated multiplier instance)
 - [MXFP8Systolic.lean](SilicaMine/Approx/MXFP8Systolic.lean): unified end-to-end MXFP8 systolic array theorem via `ApproxRefines` (stall invariance, block-coupled + PE error decomposition, contractive `∀ t` uniform bound `stepErr / (1 - α)`, outlier propagation)
+- [SaturatingAccum.lean](SilicaMine/Approx/SaturatingAccum.lean): saturating accumulator on `SeqCircuit` (`satClamp_lipschitz`, stall invariance, no-overflow sufficient condition, rounding + overflow error decomposition, tightness) + stochastic rounding unbiasedness & variance bound `≤ 1/4` over arbitrary length `N` · RTL: [sat_accum.sv](rtl/sat_accum.sv)
 - [BVDecideBridge.lean](SilicaMine/Spec/BVDecideBridge.lean) & [benchmark_scaling.md](docs/benchmark_scaling.md): hybrid `bv_decide` (CaDiCaL + LRAT) fixed-width leaf verification (`W = 4..32`) and scaling benchmark vs `∀ W` structural induction
 - **Paper Draft (IEEE 2-column LaTeX / Overleaf-ready)**: [paper/main.tex](paper/main.tex), [paper/references.bib](paper/references.bib), [paper/README.md](paper/README.md)
 - v2 Research Agent Protocol & Adversarial Audit (Gate G4 vacuity + mutation testing): [AGENTS.md](AGENTS.md), [scripts/audit_runner.py](scripts/audit_runner.py), [scripts/lemma_index.py](scripts/lemma_index.py)

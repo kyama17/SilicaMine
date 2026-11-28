@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-11-28T16:43:39+09:00",
-  "total_entries": 398,
-  "theorem_count": 225,
-  "def_count": 173,
+  "generated_at": "2026-11-28T17:41:33+09:00",
+  "total_entries": 509,
+  "theorem_count": 285,
+  "def_count": 224,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
+    "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
     "SilicaMine/Arithmetic/FullAdder.lean": "b28d5a7ab08d653d",
@@ -21,6 +22,7 @@
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
     "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
+    "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a"
   },
@@ -656,6 +658,462 @@
       "file": "SilicaMine/Approx/MXFP8Systolic.lean",
       "line": 661,
       "signature": "theorem mxfp8_systolic_outlier_impact_mono (N k : Nat) (Sa : ℝ) (s_before s_after : BitVec 8) (Ma Mb εa εb εpe : ℝ) (hSa : 0 ≤ Sa) (hMa : 0 ≤ Ma) (hMb : 0 ≤ Mb)"
+    },
+    {
+      "kind": "def",
+      "name": "satClamp",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 75,
+      "signature": "def satClamp (M x : ℝ) : ℝ := max (-M) (min M x)"
+    },
+    {
+      "kind": "theorem",
+      "name": "satClamp_bounded",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 78,
+      "signature": "theorem satClamp_bounded (M x : ℝ) (hM : 0 ≤ M) : -M ≤ satClamp M x ∧ satClamp M x ≤ M := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satClamp_eq_self",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 85,
+      "signature": "theorem satClamp_eq_self (M x : ℝ) (hlo : -M ≤ x) (hhi : x ≤ M) : satClamp M x = x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satClamp_lipschitz_aux",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 91,
+      "signature": "theorem satClamp_lipschitz_aux (M a b : ℝ) : |min M a - min M b| ≤ |a - b| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satClamp_lipschitz",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 97,
+      "signature": "theorem satClamp_lipschitz (M a b : ℝ) : |satClamp M a - satClamp M b| ≤ |a - b| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satClamp_overflow_penalty",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 107,
+      "signature": "theorem satClamp_overflow_penalty (M x : ℝ) (hM : 0 ≤ M) : |satClamp M x - x| = max 0 (|x| - M) := by"
+    },
+    {
+      "kind": "structure",
+      "name": "SatBeat",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 148,
+      "signature": "structure SatBeat where /-- Upstream valid line. -/ valid : Bool"
+    },
+    {
+      "kind": "def",
+      "name": "satBeatFire",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 159,
+      "signature": "def satBeatFire (b : SatBeat) : Bool := SilicaMine.Protocol.fire b.valid b.ready"
+    },
+    {
+      "kind": "theorem",
+      "name": "satBeatFire_mk",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 162,
+      "signature": "theorem satBeatFire_mk (v rd : Bool) (a e : ℝ) : satBeatFire ⟨v, rd, a, e⟩ = SilicaMine.Protocol.fire v rd := rfl"
+    },
+    {
+      "kind": "structure",
+      "name": "SatAccState",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 166,
+      "signature": "structure SatAccState where /-- The accumulated value. -/ acc : ℝ"
+    },
+    {
+      "kind": "def",
+      "name": "exactAccStep",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 171,
+      "signature": "def exactAccStep (s : SatAccState) (b : SatBeat) : SatAccState := if satBeatFire b then ⟨s.acc + b.x⟩ else s"
+    },
+    {
+      "kind": "def",
+      "name": "rawAccStep",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 175,
+      "signature": "def rawAccStep (s : SatAccState) (b : SatBeat) : SatAccState := if satBeatFire b then ⟨s.acc + b.x + b.r⟩ else s"
+    },
+    {
+      "kind": "def",
+      "name": "satAccStep",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 179,
+      "signature": "def satAccStep (M : ℝ) (s : SatAccState) (b : SatBeat) : SatAccState := if satBeatFire b then ⟨satClamp M (s.acc + b.x + b.r)⟩ else s"
+    },
+    {
+      "kind": "def",
+      "name": "exactAccCircuit",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 183,
+      "signature": "def exactAccCircuit : SeqCircuit SatAccState SatBeat ℝ where init := ⟨0⟩"
+    },
+    {
+      "kind": "def",
+      "name": "rawAccCircuit",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 190,
+      "signature": "def rawAccCircuit : SeqCircuit SatAccState SatBeat ℝ where init := ⟨0⟩"
+    },
+    {
+      "kind": "def",
+      "name": "satAccCircuit",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 196,
+      "signature": "def satAccCircuit (M : ℝ) : SeqCircuit SatAccState SatBeat ℝ where init := ⟨0⟩"
+    },
+    {
+      "kind": "def",
+      "name": "satAccRun",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 202,
+      "signature": "def satAccRun (M : ℝ) (inp : Nat → SatBeat) (t : Nat) : ℝ := ((satAccCircuit M).run inp t).acc"
+    },
+    {
+      "kind": "def",
+      "name": "exactAccRun",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 206,
+      "signature": "def exactAccRun (inp : Nat → SatBeat) (t : Nat) : ℝ := ((exactAccCircuit).run inp t).acc"
+    },
+    {
+      "kind": "def",
+      "name": "rawAccRun",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 210,
+      "signature": "def rawAccRun (inp : Nat → SatBeat) (t : Nat) : ℝ := ((rawAccCircuit).run inp t).acc"
+    },
+    {
+      "kind": "def",
+      "name": "activeFires",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 214,
+      "signature": "def activeFires (inp : Nat → SatBeat) (t : Nat) : ℝ := ∑ k ∈ Finset.range t, (if satBeatFire (inp k) then (1 : ℝ) else 0)"
+    },
+    {
+      "kind": "def",
+      "name": "overflowPenalty",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 220,
+      "signature": "def overflowPenalty (M : ℝ) (inp : Nat → SatBeat) (t : Nat) : ℝ := ∑ k ∈ Finset.range t, (if satBeatFire (inp k) then"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAccRun_zero",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 229,
+      "signature": "theorem satAccRun_zero (M : ℝ) (inp : Nat → SatBeat) : satAccRun M inp 0 = 0 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "exactAccRun_zero",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 232,
+      "signature": "theorem exactAccRun_zero (inp : Nat → SatBeat) : exactAccRun inp 0 = 0 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "rawAccRun_zero",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 235,
+      "signature": "theorem rawAccRun_zero (inp : Nat → SatBeat) : rawAccRun inp 0 = 0 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAccRun_succ",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 237,
+      "signature": "theorem satAccRun_succ (M : ℝ) (inp : Nat → SatBeat) (t : Nat) : satAccRun M inp (t + 1) = (if satBeatFire (inp t) then"
+    },
+    {
+      "kind": "theorem",
+      "name": "exactAccRun_succ",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 245,
+      "signature": "theorem exactAccRun_succ (inp : Nat → SatBeat) (t : Nat) : exactAccRun inp (t + 1) = (if satBeatFire (inp t) then exactAccRun inp t + (inp t).x"
+    },
+    {
+      "kind": "theorem",
+      "name": "rawAccRun_succ",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 252,
+      "signature": "theorem rawAccRun_succ (inp : Nat → SatBeat) (t : Nat) : rawAccRun inp (t + 1) = (if satBeatFire (inp t) then rawAccRun inp t + (inp t).x + (inp t).r"
+    },
+    {
+      "kind": "theorem",
+      "name": "activeFires_zero",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 260,
+      "signature": "theorem activeFires_zero (inp : Nat → SatBeat) : activeFires inp 0 = 0 := by simp [activeFires]"
+    },
+    {
+      "kind": "theorem",
+      "name": "overflowPenalty_zero",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 264,
+      "signature": "theorem overflowPenalty_zero (M : ℝ) (inp : Nat → SatBeat) : overflowPenalty M inp 0 = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "activeFires_succ",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 269,
+      "signature": "theorem activeFires_succ (inp : Nat → SatBeat) (t : Nat) : activeFires inp (t + 1) = activeFires inp t + (if satBeatFire (inp t) then (1 : ℝ) else 0) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "overflowPenalty_succ",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 276,
+      "signature": "theorem overflowPenalty_succ (M : ℝ) (inp : Nat → SatBeat) (t : Nat) : overflowPenalty M inp (t + 1) = overflowPenalty M inp t + (if satBeatFire (inp t) then"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_stall_invariance",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 287,
+      "signature": "theorem satAcc_stall_invariance (M : ℝ) (s : SatAccState) (b : SatBeat) (hstall : satBeatFire b = false) : exactAccStep s b = s ∧ rawAccStep s b = s ∧ satAccStep M s b = s := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_run_stall",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 294,
+      "signature": "theorem satAcc_run_stall (M : ℝ) (inp : Nat → SatBeat) (t : Nat) (hstall : satBeatFire (inp t) = false) : satAccRun M inp (t + 1) = satAccRun M inp t ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "rawAccRun_abs_le",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 305,
+      "signature": "theorem rawAccRun_abs_le (B ε_r : ℝ) (hB : 0 ≤ B) (hε : 0 ≤ ε_r) (inp : Nat → SatBeat) (hx : ∀ k, |(inp k).x| ≤ B) (hr : ∀ k, |(inp k).r| ≤ ε_r) (t : Nat) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "activeFires_nonneg",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 338,
+      "signature": "theorem activeFires_nonneg (inp : Nat → SatBeat) (t : Nat) : 0 ≤ activeFires inp t := by unfold activeFires apply Finset.sum_nonneg"
+    },
+    {
+      "kind": "theorem",
+      "name": "activeFires_mono",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 345,
+      "signature": "theorem activeFires_mono (inp : Nat → SatBeat) {k t : Nat} (h : k ≤ t) : activeFires inp k ≤ activeFires inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rawAccRun_abs_le_fires",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 354,
+      "signature": "theorem rawAccRun_abs_le_fires (B ε_r : ℝ) (hB : 0 ≤ B) (hε : 0 ≤ ε_r) (inp : Nat → SatBeat) (hx : ∀ k, |(inp k).x| ≤ B) (hr : ∀ k, |(inp k).r| ≤ ε_r) (t : Nat) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_no_overflow",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 384,
+      "signature": "theorem satAcc_no_overflow (M B ε_r : ℝ) (_hM : 0 ≤ M) (hB : 0 ≤ B) (hε : 0 ≤ ε_r) (inp : Nat → SatBeat) (t : Nat) (hx : ∀ k, |(inp k).x| ≤ B) (hr : ∀ k, |(inp k).r| ≤ ε_r)"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_error_step",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 426,
+      "signature": "theorem satAcc_error_step (M ε_r a e x r : ℝ) (hM : 0 ≤ M) (hr : |r| ≤ ε_r) : |satClamp M (a + x + r) - (e + x)| ≤ |a - e| + ε_r + max 0 (|a + x + r| - M) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_error_bound",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 443,
+      "signature": "theorem satAcc_error_bound (M ε_r : ℝ) (hM : 0 ≤ M) (inp : Nat → SatBeat) (hr : ∀ k, |(inp k).r| ≤ ε_r) (t : Nat) : |satAccRun M inp t - exactAccRun inp t| ≤"
+    },
+    {
+      "kind": "def",
+      "name": "tightAccInp",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 463,
+      "signature": "def tightAccInp : Nat → SatBeat := fun k => if k = 0 then ⟨true, true, 0, 1 / 2⟩ else ⟨false, false, 0, 0⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "satAcc_error_tight",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 469,
+      "signature": "theorem satAcc_error_tight : ∃ (M ε_r : ℝ) (inp : Nat → SatBeat) (t : Nat), 0 ≤ M ∧ 0 ≤ ε_r ∧ (∀ k, |(inp k).r| ≤ ε_r) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "frac",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 499,
+      "signature": "def frac (x : ℝ) : ℝ := x - ((Int.floor x : ℤ) : ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "frac_nonneg",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 502,
+      "signature": "theorem frac_nonneg (x : ℝ) : 0 ≤ frac x := by unfold frac linarith [Int.floor_le x]"
+    },
+    {
+      "kind": "theorem",
+      "name": "frac_lt_one",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 507,
+      "signature": "theorem frac_lt_one (x : ℝ) : frac x < 1 := by unfold frac linarith [Int.lt_floor_add_one x]"
+    },
+    {
+      "kind": "def",
+      "name": "stochasticRound",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 513,
+      "signature": "def stochasticRound (u : Bool) (x : ℝ) : ℝ := if u then ((Int.floor x : ℤ) : ℝ) + 1 else ((Int.floor x : ℤ) : ℝ)"
+    },
+    {
+      "kind": "def",
+      "name": "bernoulliExpect",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 518,
+      "signature": "def bernoulliExpect (p : ℝ) (f : Bool → ℝ) : ℝ := p * f true + (1 - p) * f false"
+    },
+    {
+      "kind": "def",
+      "name": "bernoulliVariance",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 523,
+      "signature": "def bernoulliVariance (p : ℝ) (f : Bool → ℝ) : ℝ := bernoulliExpect p (fun u => (f u - bernoulliExpect p f) ^ 2)"
+    },
+    {
+      "kind": "theorem",
+      "name": "stochastic_round_unbiased",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 527,
+      "signature": "theorem stochastic_round_unbiased (x : ℝ) : bernoulliExpect (frac x) (fun u => stochasticRound u x) = x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "stochastic_round_variance_eq",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 536,
+      "signature": "theorem stochastic_round_variance_eq (x : ℝ) : bernoulliVariance (frac x) (fun u => stochasticRound u x) = frac x * (1 - frac x) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "stochastic_round_variance_bound",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 547,
+      "signature": "theorem stochastic_round_variance_bound (x : ℝ) : bernoulliVariance (frac x) (fun u => stochasticRound u x) ≤ 1 / 4 := by"
+    },
+    {
+      "kind": "def",
+      "name": "piExpect",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 557,
+      "signature": "noncomputable def piExpect : (N : Nat) → (Fin N → ℝ) → ((Fin N → Bool) → ℝ) → ℝ | 0, _, f => f (fun i => Fin.elim0 i) | N + 1, w, f =>"
+    },
+    {
+      "kind": "theorem",
+      "name": "piExpect_congr",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 565,
+      "signature": "theorem piExpect_congr : ∀ (N : Nat) (w : Fin N → ℝ) (f g : (Fin N → Bool) → ℝ), (∀ u, f u = g u) → piExpect N w f = piExpect N w g | 0, _, _, _, h => h _"
+    },
+    {
+      "kind": "theorem",
+      "name": "piExpect_shift",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 576,
+      "signature": "theorem piExpect_shift : ∀ (N : Nat) (w : Fin N → ℝ) (c : ℝ) (F : (Fin N → Bool) → ℝ), piExpect N w (fun u => c + F u) = c + piExpect N w F | 0, _, c, _ => by simp [piExpect]"
+    },
+    {
+      "kind": "theorem",
+      "name": "piExpect_head",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 587,
+      "signature": "theorem piExpect_head (N : Nat) (w : Fin (N + 1) → ℝ) (h : Bool → ℝ) (F : (Fin N → Bool) → ℝ) : piExpect (N + 1) w (fun u => h (u 0) + F (fun i => u i.succ)) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "piExpect_sum_eval",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 606,
+      "signature": "theorem piExpect_sum_eval : ∀ (N : Nat) (w : Fin N → ℝ) (g : Fin N → Bool → ℝ), piExpect N w (fun u => ∑ i : Fin N, g i (u i)) = ∑ i : Fin N, bernoulliExpect (w i) (g i)"
+    },
+    {
+      "kind": "theorem",
+      "name": "stochastic_round_sum_unbiased",
+      "module": "SilicaMine.Approx.SaturatingAccum",
+      "file": "SilicaMine/Approx/SaturatingAccum.lean",
+      "line": 628,
+      "signature": "theorem stochastic_round_sum_unbiased {N : Nat} (x : Fin N → ℝ) : piExpect N (fun i => frac (x i)) (fun u => ∑ i : Fin N, stochasticRound (u i) (x i)) = ∑ i : Fin N, x i := by"
     },
     {
       "kind": "structure",
@@ -3016,6 +3474,438 @@
       "file": "SilicaMine/Protocol/SyncFifo.lean",
       "line": 233,
       "signature": "theorem fifo_outValid_iff (N : Nat) (s : List α) : (fifoOut N s).outValid = true ↔ 0 < s.length := by"
+    },
+    {
+      "kind": "def",
+      "name": "tlPutFullData",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 31,
+      "signature": "def tlPutFullData : BitVec 3 := 0x0#3"
+    },
+    {
+      "kind": "def",
+      "name": "tlPutPartialData",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 34,
+      "signature": "def tlPutPartialData : BitVec 3 := 0x1#3"
+    },
+    {
+      "kind": "def",
+      "name": "tlGet",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 37,
+      "signature": "def tlGet : BitVec 3 := 0x4#3"
+    },
+    {
+      "kind": "def",
+      "name": "tlAccessAck",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 40,
+      "signature": "def tlAccessAck : BitVec 3 := 0x0#3"
+    },
+    {
+      "kind": "def",
+      "name": "tlAccessAckData",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 43,
+      "signature": "def tlAccessAckData : BitVec 3 := 0x1#3"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlPutFullData_ne_get",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 45,
+      "signature": "@[simp] theorem tlPutFullData_ne_get : tlPutFullData ≠ tlGet := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlPutPartialData_ne_get",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 47,
+      "signature": "@[simp] theorem tlPutPartialData_ne_get : tlPutPartialData ≠ tlGet := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlAccessAck_ne_accessAckData",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 49,
+      "signature": "@[simp] theorem tlAccessAck_ne_accessAckData : tlAccessAck ≠ tlAccessAckData := by decide"
+    },
+    {
+      "kind": "structure",
+      "name": "TLChannelA",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 54,
+      "signature": "structure TLChannelA (AddrW DataW SourceW : Nat) where opcode : BitVec 3 size : BitVec 3"
+    },
+    {
+      "kind": "structure",
+      "name": "TLChannelD",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 65,
+      "signature": "structure TLChannelD (AddrW DataW SourceW : Nat) where opcode : BitVec 3 size : BitVec 3"
+    },
+    {
+      "kind": "structure",
+      "name": "TLSlaveInput",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 75,
+      "signature": "structure TLSlaveInput (AddrW DataW SourceW : Nat) where a : TLChannelA AddrW DataW SourceW dready : Bool"
+    },
+    {
+      "kind": "structure",
+      "name": "TLSlaveOutput",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 81,
+      "signature": "structure TLSlaveOutput (AddrW DataW SourceW : Nat) where aready : Bool d : TLChannelD AddrW DataW SourceW"
+    },
+    {
+      "kind": "structure",
+      "name": "TLSlaveState",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 91,
+      "signature": "structure TLSlaveState (AddrW DataW SourceW : Nat) where mem : BitVec AddrW → BitVec DataW dvalid : Bool"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 105,
+      "signature": "def init : TLSlaveState AddrW DataW SourceW := { mem := fun _ => 0"
+    },
+    {
+      "kind": "def",
+      "name": "aready",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 116,
+      "signature": "def aready (s : TLSlaveState AddrW DataW SourceW) : Bool := !s.dvalid"
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 119,
+      "signature": "def out (s : TLSlaveState AddrW DataW SourceW) : TLSlaveOutput AddrW DataW SourceW := { aready := s.aready"
+    },
+    {
+      "kind": "def",
+      "name": "aAccept",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 129,
+      "signature": "def aAccept (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : Bool :="
+    },
+    {
+      "kind": "def",
+      "name": "inv",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 135,
+      "signature": "def inv (s : TLSlaveState AddrW DataW SourceW) : Prop := (s.dvalid = true → (s.dopcode = tlAccessAck ∨ s.dopcode = tlAccessAckData)) ∧ (s.dvalid = true → s.ddenied = false)"
+    },
+    {
+      "kind": "def",
+      "name": "writeMemMasked",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 147,
+      "signature": "def writeMemMasked {AddrW DataW : Nat} (m : BitVec AddrW → BitVec DataW) (a : BitVec AddrW) (d mask : BitVec DataW) : BitVec AddrW → BitVec DataW :="
+    },
+    {
+      "kind": "theorem",
+      "name": "writeMemMasked_same",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 152,
+      "signature": "theorem writeMemMasked_same {AddrW DataW : Nat} (m : BitVec AddrW → BitVec DataW) (a : BitVec AddrW) (d mask : BitVec DataW) : writeMemMasked m a d mask a = (m a &&& ~~~mask) ||| (d &&& mask) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "writeMemMasked_other",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 158,
+      "signature": "theorem writeMemMasked_other {AddrW DataW : Nat} (m : BitVec AddrW → BitVec DataW) (a x : BitVec AddrW) (d mask : BitVec DataW) (h : x ≠ a) : writeMemMasked m a d mask x = m x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "writeMemMasked_allOnes",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 164,
+      "signature": "theorem writeMemMasked_allOnes {AddrW DataW : Nat} (m : BitVec AddrW → BitVec DataW) (a : BitVec AddrW) (d : BitVec DataW) : writeMemMasked m a d (BitVec.allOnes DataW) a = d := by"
+    },
+    {
+      "kind": "def",
+      "name": "writeMask",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 178,
+      "signature": "def writeMask {AddrW DataW SourceW : Nat} (inp : TLSlaveInput AddrW DataW SourceW) : BitVec DataW :="
+    },
+    {
+      "kind": "def",
+      "name": "memNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 187,
+      "signature": "def memNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : BitVec AddrW → BitVec DataW :="
+    },
+    {
+      "kind": "def",
+      "name": "dvalidNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 195,
+      "signature": "def dvalidNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : Bool :="
+    },
+    {
+      "kind": "def",
+      "name": "dopcodeNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 200,
+      "signature": "def dopcodeNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : BitVec 3 :="
+    },
+    {
+      "kind": "def",
+      "name": "dsizeNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 207,
+      "signature": "def dsizeNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : BitVec 3 :="
+    },
+    {
+      "kind": "def",
+      "name": "dsourceNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 212,
+      "signature": "def dsourceNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : BitVec SourceW :="
+    },
+    {
+      "kind": "def",
+      "name": "ddataNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 217,
+      "signature": "def ddataNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : BitVec DataW :="
+    },
+    {
+      "kind": "def",
+      "name": "ddeniedNext",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 224,
+      "signature": "def ddeniedNext (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : Bool :="
+    },
+    {
+      "kind": "def",
+      "name": "tlulStep",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 231,
+      "signature": "def tlulStep {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : TLSlaveState AddrW DataW SourceW :="
+    },
+    {
+      "kind": "def",
+      "name": "tlulSlaveCircuit",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 242,
+      "signature": "def tlulSlaveCircuit (AddrW DataW SourceW : Nat) : SeqCircuit (TLSlaveState AddrW DataW SourceW) (TLSlaveInput AddrW DataW SourceW) (TLSlaveOutput AddrW DataW SourceW) where"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_commit",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 253,
+      "signature": "theorem tlulStep_commit {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hacc : s.aAccept inp = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_commit_get",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 264,
+      "signature": "theorem tlulStep_commit_get {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hacc : s.aAccept inp = true) (hget : inp.a.opcode = tlGet) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_commit_put",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 274,
+      "signature": "theorem tlulStep_commit_put {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hacc : s.aAccept inp = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_commit_put_mem",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 286,
+      "signature": "theorem tlulStep_commit_put_mem {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hacc : s.aAccept inp = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_commit_get_mem",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 299,
+      "signature": "theorem tlulStep_commit_get_mem {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hacc : s.aAccept inp = true) (hget : inp.a.opcode = tlGet) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_d_stable",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 309,
+      "signature": "theorem tlulStep_d_stable {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hval : s.dvalid = true) (hnr : inp.dready = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_d_stable",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 327,
+      "signature": "theorem tlul_slave_d_stable (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) : StableUnderBackpressure"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_inv",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 353,
+      "signature": "theorem tlulStep_inv {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : s.inv → (tlulStep s inp).inv := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_inv_holds",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 390,
+      "signature": "theorem tlul_slave_inv_holds (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) : ∀ t, ((tlulSlaveCircuit AddrW DataW SourceW).run inp t).inv :="
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_reset_safe",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 399,
+      "signature": "theorem tlul_slave_reset_safe (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) : ((tlulSlaveCircuit AddrW DataW SourceW).eval inp 0).d.valid = false ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_opcode_match",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 413,
+      "signature": "theorem tlul_slave_opcode_match (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) (t : Nat) (hacc : ((tlulSlaveCircuit AddrW DataW SourceW).run inp t).aAccept (inp t) = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "dvalidNext_eq_true_iff",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 458,
+      "signature": "theorem dvalidNext_eq_true_iff {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) : s.dvalidNext inp = true ↔"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_no_spurious_d",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 467,
+      "signature": "theorem tlul_slave_no_spurious_d (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) (t : Nat) : ((tlulSlaveCircuit AddrW DataW SourceW).eval inp (t + 1)).d.valid = true →"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_d_liveness",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 489,
+      "signature": "theorem tlul_slave_d_liveness (AddrW DataW SourceW : Nat) (inp : Nat → TLSlaveInput AddrW DataW SourceW) (t : Nat) (hacc : ((tlulSlaveCircuit AddrW DataW SourceW).run inp t).aAccept (inp t) = true) :"
+    },
+    {
+      "kind": "def",
+      "name": "putFullReq",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 507,
+      "signature": "def putFullReq {AddrW DataW SourceW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (src : BitVec SourceW) : TLSlaveInput AddrW DataW SourceW :="
+    },
+    {
+      "kind": "def",
+      "name": "getReq",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 514,
+      "signature": "def getReq {AddrW DataW SourceW : Nat} (a : BitVec AddrW) (src : BitVec SourceW) : TLSlaveInput AddrW DataW SourceW :="
+    },
+    {
+      "kind": "def",
+      "name": "idleInput",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 521,
+      "signature": "def idleInput (AddrW DataW SourceW : Nat) : TLSlaveInput AddrW DataW SourceW := { a := { opcode := tlPutFullData, size := 0, source := 0, address := 0,"
+    },
+    {
+      "kind": "def",
+      "name": "putThenGetStream",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 527,
+      "signature": "def putThenGetStream {AddrW DataW SourceW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (src : BitVec SourceW) : Nat → TLSlaveInput AddrW DataW SourceW | 0 => putFullReq a d src"
+    },
+    {
+      "kind": "theorem",
+      "name": "writeMask_putFullReq",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 535,
+      "signature": "theorem writeMask_putFullReq {AddrW DataW SourceW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (src : BitVec SourceW) : writeMask (putFullReq a d src) = BitVec.allOnes DataW := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_putFull_mem",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 541,
+      "signature": "theorem tlulStep_putFull_mem {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (a : BitVec AddrW) (d : BitVec DataW) (src : BitVec SourceW) (hdv : s.dvalid = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlulStep_idle",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 552,
+      "signature": "theorem tlulStep_idle {AddrW DataW SourceW : Nat} (s : TLSlaveState AddrW DataW SourceW) (inp : TLSlaveInput AddrW DataW SourceW) (hv : inp.a.valid = false) (hdr : inp.dready = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "tlul_slave_put_then_get",
+      "module": "SilicaMine.Protocol.TileLinkUL",
+      "file": "SilicaMine/Protocol/TileLinkUL.lean",
+      "line": 563,
+      "signature": "theorem tlul_slave_put_then_get (AddrW DataW SourceW : Nat) (a : BitVec AddrW) (d : BitVec DataW) (src : BitVec SourceW) : ((tlulSlaveCircuit AddrW DataW SourceW).eval (putThenGetStream a d src) 3).d.valid ="
     },
     {
       "kind": "def",

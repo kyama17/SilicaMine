@@ -94,3 +94,23 @@ import SilicaMine
 #print axioms SilicaMine.Spec.prefixAdder_bv_decide_16
 #print axioms SilicaMine.Spec.rca_at_16_via_induction
 #print axioms SilicaMine.Spec.prefixAdder_eq_rca_at_16_via_induction
+
+-- Saturating accumulator & stochastic rounding
+#print axioms SilicaMine.Approx.satClamp_lipschitz
+#print axioms SilicaMine.Approx.satClamp_overflow_penalty
+#print axioms SilicaMine.Approx.satAcc_stall_invariance
+#print axioms SilicaMine.Approx.satAcc_no_overflow
+#print axioms SilicaMine.Approx.satAcc_error_bound
+#print axioms SilicaMine.Approx.satAcc_error_tight
+#print axioms SilicaMine.Approx.stochastic_round_unbiased
+#print axioms SilicaMine.Approx.stochastic_round_variance_bound
+#print axioms SilicaMine.Approx.stochastic_round_sum_unbiased
+
+-- TileLink-UL protocol & slave
+#print axioms SilicaMine.Protocol.tlul_slave_inv_holds
+#print axioms SilicaMine.Protocol.tlul_slave_reset_safe
+#print axioms SilicaMine.Protocol.tlul_slave_d_stable
+#print axioms SilicaMine.Protocol.tlul_slave_opcode_match
+#print axioms SilicaMine.Protocol.tlul_slave_no_spurious_d
+#print axioms SilicaMine.Protocol.tlul_slave_put_then_get
+#print axioms SilicaMine.Protocol.tlul_slave_d_liveness

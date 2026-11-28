@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T16:43:39+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T17:41:33+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `20 / 22` 坑道
+- **Main 検証済み**: `22 / 23` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
-- **未踏（未着手）**: `2` 坑道
-- **観測された定理総数**: `225` 件
+- **未踏（未着手）**: `1` 坑道
+- **観測された定理総数**: `285` 件
 
 ## 2. 鉱脈マップ (Mermaid)
 
@@ -17,8 +17,8 @@ flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (4/4)"]
     Root --> V_Arithmetic["Arithmetic (3/4)"]
-    Root --> V_Protocol["Protocol (5/6)"]
-    Root --> V_Approx["Approx (6/6)"]
+    Root --> V_Protocol["Protocol (6/6)"]
+    Root --> V_Approx["Approx (7/7)"]
     Root --> V_Spec["Spec (2/2)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry"]
@@ -45,8 +45,8 @@ flowchart LR
     class T_proto_rr_arbiter verified
     V_Protocol --> T_proto_axi4_lite["AXI4-Lite 5-Channel Slave<br/>[VERIFIED] 22 thm / 0 sorry"]
     class T_proto_axi4_lite verified
-    V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol<br/>[TODO] 0 thm / 0 sorry"]
-    class T_proto_tilelink_ul todo
+    V_Protocol --> T_proto_tilelink_ul["TileLink-UL Bus Protocol & Slave<br/>[VERIFIED] 24 thm / 0 sorry"]
+    class T_proto_tilelink_ul verified
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry"]
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry"]
@@ -59,6 +59,8 @@ flowchart LR
     class T_approx_systolic verified
     V_Approx --> T_approx_mxfp8_systolic["Unified MXFP8 Systolic Array via ApproxRefines<br/>[VERIFIED] 19 thm / 0 sorry"]
     class T_approx_mxfp8_systolic verified
+    V_Approx --> T_approx_sat_accum["Saturating Accumulator & Stochastic Rounding<br/>[VERIFIED] 36 thm / 0 sorry"]
+    class T_approx_sat_accum verified
     V_Core --> T_core_approx_refinement["Compositional Approximate Refinement (ApproxRefines)<br/>[VERIFIED] 26 thm / 0 sorry"]
     class T_core_approx_refinement verified
     V_Spec --> T_spec_bv_decide_bridge["Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark<br/>[VERIFIED] 20 thm / 0 sorry"]
@@ -78,8 +80,8 @@ flowchart LR
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
 | **Arithmetic** | Theme 1 | 3 / 4 | 0 | 20 | 0 |
-| **Protocol** | Theme 2 & 4 | 5 / 6 | 0 | 67 | 0 |
-| **Approx** | Theme 3 | 6 / 6 | 0 | 78 | 0 |
+| **Protocol** | Theme 2 & 4 | 6 / 6 | 0 | 91 | 0 |
+| **Approx** | Theme 3 | 7 / 7 | 0 | 114 | 0 |
 | **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
 
 ## 4. 稼働中マイナー & Worktree
@@ -102,13 +104,14 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
 | `VERIFIED` | Protocol | N-Port Round-Robin Arbiter | [`SilicaMine/Protocol/RoundRobinArbiter.lean`](../SilicaMine/Protocol/RoundRobinArbiter.lean) | 21 | 0 | `main (SilicaMine/Protocol/RoundRobinArbiter.lean)` |
 | `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
-| `UNEXPLORED` | Protocol | TileLink-UL Bus Protocol | `SilicaMine/Protocol/TileLinkUL.lean` | 0 | 0 | `-` |
+| `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
 | `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
 | `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
 | `VERIFIED` | Approx | Unified MXFP8 Systolic Array via ApproxRefines | [`SilicaMine/Approx/MXFP8Systolic.lean`](../SilicaMine/Approx/MXFP8Systolic.lean) | 19 | 0 | `main (SilicaMine/Approx/MXFP8Systolic.lean)` |
+| `VERIFIED` | Approx | Saturating Accumulator & Stochastic Rounding | [`SilicaMine/Approx/SaturatingAccum.lean`](../SilicaMine/Approx/SaturatingAccum.lean) | 36 | 0 | `main (SilicaMine/Approx/SaturatingAccum.lean)` |
 | `VERIFIED` | Core | Compositional Approximate Refinement (ApproxRefines) | [`SilicaMine/Core/ApproxRefinement.lean`](../SilicaMine/Core/ApproxRefinement.lean) | 26 | 0 | `main (SilicaMine/Core/ApproxRefinement.lean)` |
 | `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
@@ -227,6 +230,31 @@ _現在アクティブな worktree はありません。_
   - `axiStep_writeReq` (L542)
   - `axiStep_readReq` (L568)
   - `axi_slave_write_then_read` (L586)
+- **SilicaMine.Protocol.TileLinkUL** (`VERIFIED` @ `main (SilicaMine/Protocol/TileLinkUL.lean)`)
+  - `tlPutFullData_ne_get` (L45)
+  - `tlPutPartialData_ne_get` (L47)
+  - `tlAccessAck_ne_accessAckData` (L49)
+  - `writeMemMasked_same` (L152)
+  - `writeMemMasked_other` (L158)
+  - `writeMemMasked_allOnes` (L164)
+  - `tlulStep_commit` (L253)
+  - `tlulStep_commit_get` (L264)
+  - `tlulStep_commit_put` (L274)
+  - `tlulStep_commit_put_mem` (L286)
+  - `tlulStep_commit_get_mem` (L299)
+  - `tlulStep_d_stable` (L309)
+  - `tlul_slave_d_stable` (L327)
+  - `tlulStep_inv` (L353)
+  - `tlul_slave_inv_holds` (L390)
+  - `tlul_slave_reset_safe` (L399)
+  - `tlul_slave_opcode_match` (L413)
+  - `dvalidNext_eq_true_iff` (L458)
+  - `tlul_slave_no_spurious_d` (L467)
+  - `tlul_slave_d_liveness` (L489)
+  - `writeMask_putFullReq` (L535)
+  - `tlulStep_putFull_mem` (L541)
+  - `tlulStep_idle` (L552)
+  - `tlul_slave_put_then_get` (L563)
 - **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
   - `roundToInt_error` (L32)
   - `roundToInt_mem` (L43)
@@ -311,6 +339,43 @@ _現在アクティブな worktree はありません。_
   - `mxfp8_systolic_leaky_approxRefines` (L610)
   - `mxfp8_systolic_outlier_impact` (L641)
   - `mxfp8_systolic_outlier_impact_mono` (L661)
+- **SilicaMine.Approx.SaturatingAccum** (`VERIFIED` @ `main (SilicaMine/Approx/SaturatingAccum.lean)`)
+  - `satClamp_bounded` (L78)
+  - `satClamp_eq_self` (L85)
+  - `satClamp_lipschitz_aux` (L91)
+  - `satClamp_lipschitz` (L97)
+  - `satClamp_overflow_penalty` (L107)
+  - `satBeatFire_mk` (L162)
+  - `satAccRun_zero` (L229)
+  - `exactAccRun_zero` (L232)
+  - `rawAccRun_zero` (L235)
+  - `satAccRun_succ` (L237)
+  - `exactAccRun_succ` (L245)
+  - `rawAccRun_succ` (L252)
+  - `activeFires_zero` (L260)
+  - `overflowPenalty_zero` (L264)
+  - `activeFires_succ` (L269)
+  - `overflowPenalty_succ` (L276)
+  - `satAcc_stall_invariance` (L287)
+  - `satAcc_run_stall` (L294)
+  - `rawAccRun_abs_le` (L305)
+  - `activeFires_nonneg` (L338)
+  - `activeFires_mono` (L345)
+  - `rawAccRun_abs_le_fires` (L354)
+  - `satAcc_no_overflow` (L384)
+  - `satAcc_error_step` (L426)
+  - `satAcc_error_bound` (L443)
+  - `satAcc_error_tight` (L469)
+  - `frac_nonneg` (L502)
+  - `frac_lt_one` (L507)
+  - `stochastic_round_unbiased` (L527)
+  - `stochastic_round_variance_eq` (L536)
+  - `stochastic_round_variance_bound` (L547)
+  - `piExpect_congr` (L565)
+  - `piExpect_shift` (L576)
+  - `piExpect_head` (L587)
+  - `piExpect_sum_eval` (L606)
+  - `stochastic_round_sum_unbiased` (L628)
 - **SilicaMine.Core.ApproxRefinement** (`VERIFIED` @ `main (SilicaMine/Core/ApproxRefinement.lean)`)
   - `par_run` (L70)
   - `par_eval` (L81)
