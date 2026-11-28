@@ -1,0 +1,26 @@
+{
+  "task_id": "mx-scale-gap",
+  "title": "The E8M0 Step Bound Is Not an Error Bound",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For every natural number n there is a block and an admissible E8M0 ceil-scale S whose quantization step is strictly below twice the ideal aligned step, yet whose realized subnormal quantization error is more than n times the aligned-scale error. The construction takes S = 1, aligned scale Sstar = 1/(2 - t^2) with t = 1/(n+3), and the element x = (1/2 - t^2)/512, which lies just below half of the coarse subnormal step. The aligned grid rounds x up to one fine step while the E8M0 grid rounds it down to zero, so the error ratio grows without bound as t tends to zero even though the step ratio stays below two.",
+  "formal": {
+    "module": "SilicaMine.Approx.MXScaleGap",
+    "theorem": "error_ratio_unbounded",
+    "statement": "theorem error_ratio_unbounded (n : Nat) : ∃ (amax S x : Real), 0 < amax ∧ CeilScale amax S ∧ 0 < x ∧ x ≤ 7 * alignedScale amax / 512 ∧ (n : Real) * |subnormalQuantize (alignedScale amax) x - x| < |subnormalQuantize S x - x|"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/MXScaleGap.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60
+  }
+}
