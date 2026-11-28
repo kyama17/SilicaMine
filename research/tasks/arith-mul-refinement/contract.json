@@ -1,0 +1,26 @@
+{
+  "task_id": "arith-mul-refinement",
+  "title": "Approximate-to-Exact Multiplier Refinement via ApproxRefines",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For every width W and truncation amount K, the registered truncated multiplier circuit approximately refines the width-generic exact multiplier circuit, in the pointwise real-valued toNat observation, with the uniform budget truncMulErrorBound W K; the exact product word of ApproxMul agrees with the Arithmetic mul word, and the exact circuit refines itself with zero error.",
+  "formal": {
+    "module": "SilicaMine.Arithmetic.MulRefinement",
+    "theorem": "truncMul_approxRefines_mul",
+    "statement": "theorem truncMul_approxRefines_mul (W K : Nat) : ApproxRefines (fun x : BitVec (2 * W) => (x.toNat : Real)) (fun x : BitVec (2 * W) => (x.toNat : Real)) (truncMulErrorBound W K) (truncMulCircuit W K) (mulCircuit W)"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Arithmetic/MulRefinement.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 6,
+    "max_wall_min": 20
+  }
+}

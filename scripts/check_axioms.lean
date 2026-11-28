@@ -18,6 +18,8 @@ import SilicaMine
 #print axioms SilicaMine.Arithmetic.mul_comm
 #print axioms SilicaMine.Arithmetic.mul_zero
 #print axioms SilicaMine.Arithmetic.mul_one
+#print axioms SilicaMine.Arithmetic.exactMul_eq_mul
+#print axioms SilicaMine.Arithmetic.truncMul_approxRefines_mul
 
 -- Skid buffer
 #print axioms SilicaMine.Protocol.skid_inv_holds

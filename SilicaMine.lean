@@ -6,6 +6,7 @@ import SilicaMine.Arithmetic.FullAdder
 import SilicaMine.Arithmetic.RippleCarryAdder
 import SilicaMine.Arithmetic.PrefixAdder
 import SilicaMine.Arithmetic.Multiplier
+import SilicaMine.Arithmetic.MulRefinement
 import SilicaMine.Protocol.ValidReady
 import SilicaMine.Protocol.SkidBuffer
 import SilicaMine.Protocol.SyncFifo

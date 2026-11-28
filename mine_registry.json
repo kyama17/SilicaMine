@@ -137,6 +137,18 @@
       "keywords": ["exact multiplier", "array multiplier", "booth multiplier", "wallace tree"],
       "expected_theorems": ["mul_toNat", "mul_eq_mul"]
     },
+
+    {
+      "id": "arith_mul_refinement",
+      "paper": "approx-refinement",
+      "vein": "Arithmetic",
+      "name": "Approximate-to-Exact Multiplier Refinement",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "lean_path": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "rtl_path": null,
+      "keywords": ["approximate refinement", "truncated multiplier", "exact multiplier"],
+      "expected_theorems": ["exactMul_eq_mul", "truncMul_approxRefines_mul"]
+    },
     {
       "id": "proto_valid_ready",
       "paper": "protocol-library",

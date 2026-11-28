@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T19:17:58+09:00",
-  "total_entries": 520,
-  "theorem_count": 293,
-  "def_count": 227,
+  "generated_at": "2026-11-28T19:40:08+09:00",
+  "total_entries": 526,
+  "theorem_count": 298,
+  "def_count": 228,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -12,6 +12,7 @@
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
     "SilicaMine/Arithmetic/FullAdder.lean": "b28d5a7ab08d653d",
+    "SilicaMine/Arithmetic/MulRefinement.lean": "3e59d6230b88d87c",
     "SilicaMine/Arithmetic/Multiplier.lean": "30f830f68e25998e",
     "SilicaMine/Arithmetic/PrefixAdder.lean": "950460ac633c3f6f",
     "SilicaMine/Arithmetic/RippleCarryAdder.lean": "cd6d575aa3ec9099",
@@ -1675,6 +1676,54 @@
       "file": "SilicaMine/Arithmetic/FullAdder.lean",
       "line": 30,
       "signature": "theorem fullAdder_comm (a b cin : Bool) : fullAdder a b cin = fullAdder b a cin := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "exactMul_eq_mul",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 22,
+      "signature": "theorem exactMul_eq_mul (W : Nat) (a b : BitVec W) : exactMul W a b = mul W a b := by"
+    },
+    {
+      "kind": "def",
+      "name": "mulCircuit",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 30,
+      "signature": "def mulCircuit (W : Nat) : SeqCircuit (BitVec W × BitVec W) (BitVec W × BitVec W) (BitVec (2 * W)) where init := (0, 0)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mulCircuit_eval_zero",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 37,
+      "signature": "theorem mulCircuit_eval_zero (W : Nat) (inp : Nat → BitVec W × BitVec W) : (mulCircuit W).eval inp 0 = mul W (0 : BitVec W) (0 : BitVec W) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "mulCircuit_eval_succ",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 43,
+      "signature": "theorem mulCircuit_eval_succ (W : Nat) (inp : Nat → BitVec W × BitVec W) (t : Nat) : (mulCircuit W).eval inp (t + 1) = mul W (inp t).1 (inp t).2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "truncMul_approxRefines_mul",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 51,
+      "signature": "theorem truncMul_approxRefines_mul (W K : Nat) : ApproxRefines (fun x : BitVec (2 * W) => (x.toNat : ℝ))"
+    },
+    {
+      "kind": "theorem",
+      "name": "mulCircuit_approxRefines_refl",
+      "module": "SilicaMine.Arithmetic.MulRefinement",
+      "file": "SilicaMine/Arithmetic/MulRefinement.lean",
+      "line": 67,
+      "signature": "theorem mulCircuit_approxRefines_refl (W : Nat) : ApproxRefines (fun x : BitVec (2 * W) => (x.toNat : ℝ))"
     },
     {
       "kind": "def",

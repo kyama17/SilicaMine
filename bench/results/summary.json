@@ -1,0 +1,223 @@
+{
+  "generated_at": "2026-11-28T20:09:42+09:00",
+  "root": "/home/yamamoto/SilicaMine",
+  "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "timeout_s": 600.0,
+  "discovery_errors": [],
+  "specs": [
+    {
+      "id": "arith-multiplier",
+      "module": "SilicaMine.Arithmetic.Multiplier",
+      "theorem": "mul_toNat",
+      "nl_spec": "For every bit width W and all W-bit unsigned operands a and b, the parameterized exact multiplier produces a 2W-bit product word whose unsigned integer value is exactly a.toNat * b.toNat; equivalently, the model equals the zero-extended native BitVec product at width 2W. The definition is the serial shift-add datapath: consume the multiplier bits from least significant upward, add the current multiplicand when the bit is set, then double the multiplicand.",
+      "spec_file": "bench/specs/arith-multiplier.json",
+      "theorem_index": {
+        "ok": true,
+        "found": true,
+        "kind": "theorem",
+        "index_module": "SilicaMine.Arithmetic.Multiplier",
+        "file": "SilicaMine/Arithmetic/Multiplier.lean",
+        "line": 67,
+        "signature": "theorem mul_toNat (W : Nat) (a b : BitVec W) : (mul W a b).toNat = a.toNat * b.toNat := by",
+        "reason": ""
+      },
+      "vacuity": [
+        {
+          "file": "bench/results/arith-multiplier/vacuity_artifact_witness.lean",
+          "exit_code": 0,
+          "wall_s": 3.02,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/vacuity_artifact_witness.lean",
+          "output_tail": "",
+          "pass": true,
+          "name": "artifact_witness",
+          "retained": false
+        }
+      ],
+      "mutants": [
+        {
+          "file": "bench/results/arith-multiplier/mutant_drops_msb.lean",
+          "exit_code": 1,
+          "wall_s": 3.13,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_drops_msb.lean",
+          "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_drops_msb.lean:22:2: error: Tactic `decide` proved that the proposition\n  mul 4 3#4 5#4 = buggyMul 4 3#4 5#4\nis false",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_drops_msb.lean:22:2: error: Tactic `decide` proved that the proposition",
+          "id": "mutant_drops_msb",
+          "claim": "The shift-add product must use the full multiplicand; halving it (computing a * (b / 2)) is rejected at width 4 where 3 * 5 = 15 but 3 * 2 = 6.",
+          "retained": false
+        },
+        {
+          "file": "bench/results/arith-multiplier/mutant_ignores_lsb.lean",
+          "exit_code": 1,
+          "wall_s": 2.8,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_ignores_lsb.lean",
+          "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_ignores_lsb.lean:28:2: error: Tactic `decide` proved that the proposition\n  mul 4 2#4 5#4 = buggyMul 4 2#4 5#4\nis false",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_ignores_lsb.lean:28:2: error: Tactic `decide` proved that the proposition",
+          "id": "mutant_ignores_lsb",
+          "claim": "The accumulator may only add the multiplicand when the current multiplier bit is set; an ungated datapath is rejected at 2 * 5.",
+          "retained": false
+        },
+        {
+          "file": "bench/results/arith-multiplier/mutant_no_double.lean",
+          "exit_code": 1,
+          "wall_s": 2.76,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_no_double.lean",
+          "output_tail": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_no_double.lean:28:2: error: Tactic `decide` proved that the proposition\n  mul 4 3#4 5#4 = buggyMul 4 3#4 5#4\nis false",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/arith-multiplier/mutant_no_double.lean:28:2: error: Tactic `decide` proved that the proposition",
+          "id": "mutant_no_double",
+          "claim": "The multiplicand must be doubled between multiplier bit positions; an unshifted datapath is rejected at 3 * 5.",
+          "retained": false
+        }
+      ],
+      "vacuity_ok": true,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "mutants_ok": true,
+      "wall_s": 11.71,
+      "pass": true,
+      "lint_errors": []
+    },
+    {
+      "id": "bv-decide-bridge",
+      "module": "SilicaMine.Spec.BVDecideBridge",
+      "theorem": "rca_bv_decide_16",
+      "nl_spec": "Bridge SilicaMine's arbitrary-width inductive proofs with Lean 4's verified bit-blasting SAT tactic at fixed widths: for 16-bit operands, the ripple-carry adder sum equals a + b + carry-in, and the concrete truncation-mask and adder obligations are discharged by the SAT prover rather than by induction.",
+      "spec_file": "bench/specs/bv-decide-bridge.json",
+      "theorem_index": {
+        "ok": true,
+        "found": true,
+        "kind": "theorem",
+        "index_module": "SilicaMine.Spec.BVDecideBridge",
+        "file": "SilicaMine/Spec/BVDecideBridge.lean",
+        "line": 148,
+        "signature": "theorem rca_bv_decide_16 (a b : BitVec 16) (cin : Bool) : (rca 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat := by",
+        "reason": ""
+      },
+      "vacuity": [
+        {
+          "file": "bench/results/bv-decide-bridge/vacuity_artifact_witness.lean",
+          "exit_code": 0,
+          "wall_s": 2.81,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/vacuity_artifact_witness.lean",
+          "output_tail": "",
+          "pass": true,
+          "name": "artifact_witness",
+          "retained": false
+        }
+      ],
+      "mutants": [
+        {
+          "file": "bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean",
+          "exit_code": 1,
+          "wall_s": 2.93,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean",
+          "output_tail": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean:21:2: error: The prover found a counterexample, consider the following assignment:\nb = 15#4\na = 15#4",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_rca_ignores_carry_in.lean:21:2: error: The prover found a counterexample, consider the following assignment:",
+          "id": "mutant_rca_ignores_carry_in",
+          "claim": "The 4-bit ripple-carry sum must include the carry-in; a claim that it equals a + b alone is rejected by the SAT prover.",
+          "retained": false
+        },
+        {
+          "file": "bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean",
+          "exit_code": 1,
+          "wall_s": 2.7,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean",
+          "output_tail": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean:17:2: error: The prover found a counterexample, consider the following assignment:\na = 248#8",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/bv-decide-bridge/mutant_wrong_trunc_mask.lean:17:2: error: The prover found a counterexample, consider the following assignment:",
+          "id": "mutant_wrong_trunc_mask",
+          "claim": "Nibble truncation must keep four bits; a claim that masking with 0x0F and 0x07 agree is rejected.",
+          "retained": false
+        }
+      ],
+      "vacuity_ok": true,
+      "mutants_killed": 2,
+      "mutants_total": 2,
+      "mutants_ok": true,
+      "wall_s": 8.44,
+      "pass": true,
+      "lint_errors": []
+    },
+    {
+      "id": "mxfp8-block-dot",
+      "module": "SilicaMine.Approx.MXFP8",
+      "theorem": "mxBlockDot_eq_factored",
+      "nl_spec": "For any block length k and two OCP Microscaling MXFP8 blocks (E8M0 shared 8-bit exponent scale plus k FP8 E4M3 elements), the real-valued block dot product equals the product of the two shared scales multiplied by the unscaled FP8 inner dot product, and increasing the shared exponent strictly increases the quantization step size.",
+      "spec_file": "bench/specs/mxfp8-block-dot.json",
+      "theorem_index": {
+        "ok": true,
+        "found": true,
+        "kind": "theorem",
+        "index_module": "SilicaMine.Approx.MXFP8",
+        "file": "SilicaMine/Approx/MXFP8.lean",
+        "line": 100,
+        "signature": "theorem mxBlockDot_eq_factored {k : Nat} (a b : MXBlock k) : mxBlockDot a b = mxFactoredDot a b := by",
+        "reason": ""
+      },
+      "vacuity": [
+        {
+          "file": "bench/results/mxfp8-block-dot/vacuity_artifact_witness.lean",
+          "exit_code": 0,
+          "wall_s": 4.21,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/vacuity_artifact_witness.lean",
+          "output_tail": "",
+          "pass": true,
+          "name": "artifact_witness",
+          "retained": false
+        },
+        {
+          "file": "bench/results/mxfp8-block-dot/vacuity_inline_scale_positivity.lean",
+          "exit_code": 0,
+          "wall_s": 3.71,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/vacuity_inline_scale_positivity.lean",
+          "output_tail": "",
+          "pass": true,
+          "name": "inline_scale_positivity",
+          "retained": false
+        }
+      ],
+      "mutants": [
+        {
+          "file": "bench/results/mxfp8-block-dot/mutant_dropped_scale.lean",
+          "exit_code": 1,
+          "wall_s": 3.57,
+          "timed_out": false,
+          "command": "/home/yamamoto/.elan/bin/lake env lean /home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/mutant_dropped_scale.lean",
+          "output_tail": "Try this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\n/home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/mutant_dropped_scale.lean:15:45: error: unsolved goals\nk : ℕ\na b : MXBlock k\n⊢ e8m0ToReal a.scale * e8m0ToReal b.scale * fp8Dot a.elems b.elems = e8m0ToReal a.scale * fp8Dot a.elems b.elems",
+          "killed": true,
+          "first_error": "/home/yamamoto/SilicaMine/bench/results/mxfp8-block-dot/mutant_dropped_scale.lean:15:45: error: unsolved goals",
+          "id": "mutant_dropped_scale",
+          "claim": "The factored block dot product must keep both shared E8M0 scales; a version that drops one scale is rejected.",
+          "retained": false
+        }
+      ],
+      "vacuity_ok": true,
+      "mutants_killed": 1,
+      "mutants_total": 1,
+      "mutants_ok": true,
+      "wall_s": 11.49,
+      "pass": true,
+      "lint_errors": []
+    }
+  ],
+  "totals": {
+    "specs": 3,
+    "specs_passed": 3,
+    "vacuity_ok": 3,
+    "mutants_killed": 6,
+    "mutants_total": 6
+  },
+  "pass": true
+}

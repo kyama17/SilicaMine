@@ -59,6 +59,9 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - [BVDecideBridge.lean](SilicaMine/Spec/BVDecideBridge.lean) & [benchmark_scaling.md](docs/benchmark_scaling.md): hybrid `bv_decide` (CaDiCaL + LRAT) fixed-width leaf verification (`W = 4..32`) and scaling benchmark vs `∀ W` structural induction
 - **Papers (IEEE 2-column LaTeX / Overleaf-ready)**: four focused manuscripts under [papers/](papers/) — [mxfp8-accelerator](papers/mxfp8-accelerator/) (DAC/ICCAD), [approx-refinement](papers/approx-refinement/) (CPP/FMCAD/ITP), [protocol-library](papers/protocol-library/) (FMCAD/CAV tool), [agent-audit](papers/agent-audit/) (CAV/NeurIPS D&B). The pre-split unified draft is archived at [paper/main.tex](paper/main.tex).
 - v2 Research Agent Protocol & Adversarial Audit (Gate G4 vacuity + mutation testing): [AGENTS.md](AGENTS.md), [scripts/audit_runner.py](scripts/audit_runner.py), [scripts/lemma_index.py](scripts/lemma_index.py)
+- **SilicaMineBench** (quantitative-error spec + mutant adequacy harness): [bench/](bench/), [docs/silicamine_bench.md](docs/silicamine_bench.md)
+- **RTL co-simulation** (self-checking testbenches, Icarus Verilog): [scripts/rtl_cosim.py](scripts/rtl_cosim.py), [rtl/tb/](rtl/tb/), [docs/rtl_cosim.md](docs/rtl_cosim.md)
+- **Next-theme survey** (14 ranked candidates): [docs/survey_next_themes.md](docs/survey_next_themes.md)
 - Literature & research-agent surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md), [survey_research_agents.md](docs/survey_research_agents.md)
 
 > Note: `rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry` anywhere. The first build fetches the prebuilt Mathlib cache (`lake exe cache get`).

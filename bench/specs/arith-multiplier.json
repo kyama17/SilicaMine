@@ -1,0 +1,29 @@
+{
+  "id": "arith-multiplier",
+  "module": "SilicaMine.Arithmetic.Multiplier",
+  "theorem": "mul_toNat",
+  "nl_spec": "For every bit width W and all W-bit unsigned operands a and b, the parameterized exact multiplier produces a 2W-bit product word whose unsigned integer value is exactly a.toNat * b.toNat; equivalently, the model equals the zero-extended native BitVec product at width 2W. The definition is the serial shift-add datapath: consume the multiplier bits from least significant upward, add the current multiplicand when the bit is set, then double the multiplicand.",
+  "vacuity": [
+    {
+      "name": "artifact_witness",
+      "source": "research/tasks/arith-multiplier/audit/vacuity.lean"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "mutant_drops_msb",
+      "claim": "The shift-add product must use the full multiplicand; halving it (computing a * (b / 2)) is rejected at width 4 where 3 * 5 = 15 but 3 * 2 = 6.",
+      "source": "research/tasks/arith-multiplier/audit/mutants/mutant_drops_msb.lean"
+    },
+    {
+      "id": "mutant_ignores_lsb",
+      "claim": "The accumulator may only add the multiplicand when the current multiplier bit is set; an ungated datapath is rejected at 2 * 5.",
+      "source": "research/tasks/arith-multiplier/audit/mutants/mutant_ignores_lsb.lean"
+    },
+    {
+      "id": "mutant_no_double",
+      "claim": "The multiplicand must be doubled between multiplier bit positions; an unshifted datapath is rejected at 3 * 5.",
+      "source": "research/tasks/arith-multiplier/audit/mutants/mutant_no_double.lean"
+    }
+  ]
+}

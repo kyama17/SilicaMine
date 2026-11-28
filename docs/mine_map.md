@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-28T19:30:16+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-28T20:09:43+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `23 / 23` 坑道
+- **Main 検証済み**: `24 / 24` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `293` 件
+- **観測された定理総数**: `298` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -17,7 +17,7 @@
 | Paper | Venue | Targets | Theorems | Source |
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 7 / 7 | 114 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
-| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 9 / 9 | 88 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
+| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 10 / 10 | 93 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
 | **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 7 / 7 | 91 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 
@@ -27,7 +27,7 @@
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (4/4)"]
-    Root --> V_Arithmetic["Arithmetic (4/4)"]
+    Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (6/6)"]
     Root --> V_Approx["Approx (7/7)"]
     Root --> V_Spec["Spec (2/2)"]
@@ -46,6 +46,8 @@ flowchart LR
     class T_arith_prefix_adder verified
     V_Arithmetic --> T_arith_multiplier["Parameterized Exact Multiplier<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_arith_multiplier verified
+    V_Arithmetic --> T_arith_mul_refinement["Approximate-to-Exact Multiplier Refinement<br/>[VERIFIED] 5 thm / 0 sorry<br/>paper: approx-refinement"]
+    class T_arith_mul_refinement verified
     V_Protocol --> T_proto_valid_ready["Valid/Ready Handshake Specification<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_valid_ready verified
     V_Protocol --> T_proto_skid_buffer["Registered 2-Entry Skid Buffer<br/>[VERIFIED] 11 thm / 0 sorry<br/>paper: protocol-library"]
@@ -90,7 +92,7 @@ flowchart LR
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 4 / 4 | 0 | 40 | 0 |
-| **Arithmetic** | Theme 1 | 4 / 4 | 0 | 28 | 0 |
+| **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 6 / 6 | 0 | 91 | 0 |
 | **Approx** | Theme 3 | 7 / 7 | 0 | 114 | 0 |
 | **Spec** | Theme 2 | 2 / 2 | 0 | 20 | 0 |
@@ -110,6 +112,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Arithmetic | Arbitrary-Width Ripple-Carry Adder | [`SilicaMine/Arithmetic/RippleCarryAdder.lean`](../SilicaMine/Arithmetic/RippleCarryAdder.lean) | [`approx-refinement`](../papers/approx-refinement/) | 5 | 0 | `main (SilicaMine/Arithmetic/RippleCarryAdder.lean)` |
 | `VERIFIED` | Arithmetic | Parallel-Prefix Adder (Kogge-Stone / Brent-Kung) | [`SilicaMine/Arithmetic/PrefixAdder.lean`](../SilicaMine/Arithmetic/PrefixAdder.lean) | [`approx-refinement`](../papers/approx-refinement/) | 11 | 0 | `main (SilicaMine/Arithmetic/PrefixAdder.lean)` |
 | `VERIFIED` | Arithmetic | Parameterized Exact Multiplier | [`SilicaMine/Arithmetic/Multiplier.lean`](../SilicaMine/Arithmetic/Multiplier.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Arithmetic/Multiplier.lean)` |
+| `VERIFIED` | Arithmetic | Approximate-to-Exact Multiplier Refinement | [`SilicaMine/Arithmetic/MulRefinement.lean`](../SilicaMine/Arithmetic/MulRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 5 | 0 | `main (SilicaMine/Arithmetic/MulRefinement.lean)` |
 | `VERIFIED` | Protocol | Valid/Ready Handshake Specification | [`SilicaMine/Protocol/ValidReady.lean`](../SilicaMine/Protocol/ValidReady.lean) | [`protocol-library`](../papers/protocol-library/) | 1 | 0 | `main (SilicaMine/Protocol/ValidReady.lean)` |
 | `VERIFIED` | Protocol | Registered 2-Entry Skid Buffer | [`SilicaMine/Protocol/SkidBuffer.lean`](../SilicaMine/Protocol/SkidBuffer.lean) | [`protocol-library`](../papers/protocol-library/) | 11 | 0 | `main (SilicaMine/Protocol/SkidBuffer.lean)` |
 | `VERIFIED` | Protocol | Arbitrary-Depth Synchronous FIFO | [`SilicaMine/Protocol/SyncFifo.lean`](../SilicaMine/Protocol/SyncFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 12 | 0 | `main (SilicaMine/Protocol/SyncFifo.lean)` |
@@ -178,6 +181,12 @@ _現在アクティブな worktree はありません。_
   - `mul_comm` (L86)
   - `mul_zero` (L91)
   - `mul_one` (L96)
+- **SilicaMine.Arithmetic.MulRefinement** (`VERIFIED` @ `main (SilicaMine/Arithmetic/MulRefinement.lean)`)
+  - `exactMul_eq_mul` (L22)
+  - `mulCircuit_eval_zero` (L37)
+  - `mulCircuit_eval_succ` (L43)
+  - `truncMul_approxRefines_mul` (L51)
+  - `mulCircuit_approxRefines_refl` (L67)
 - **SilicaMine.Protocol.ValidReady** (`VERIFIED` @ `main (SilicaMine/Protocol/ValidReady.lean)`)
   - `fire_true_iff` (L17)
 - **SilicaMine.Protocol.SkidBuffer** (`VERIFIED` @ `main (SilicaMine/Protocol/SkidBuffer.lean)`)

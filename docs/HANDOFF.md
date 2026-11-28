@@ -45,18 +45,21 @@
 
 ## 3. 現在の達成状況（2026-11-28 時点）
 
-- **全体進捗**: **23 / 23 ターゲット検証済み（100%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **520 宣言（293 検証済み定理 / 227 定義）**
+- **全体進捗**: **24 / 24 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **526 宣言（298 検証済み定理 / 228 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **6 タスク累計 15/15 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3)
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **7 タスク累計 18/18 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3)
+- **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
+- **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
+- **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位は C01（飽和分散リダクションツリー）、C07（MXFP8↔BF16/FP16 変換誤差）、C12（レイテンシ／スループット付き定量 refinement）。
 
 ### 鉱脈別の検証済みモジュール一覧
 
 | 鉱脈 | 進捗 | モジュール（定理数） / 参照 RTL |
 | --- | :---: | --- |
 | **Core** | 4/4 (100%) | `Tactics` (3), `BitVecExt` (8), `Circuit` (3), `ApproxRefinement` (26) |
-| **Arithmetic** | 4/4 (100%) | `FullAdder` (4), `RippleCarryAdder` (5, `rtl/rca.sv`), `PrefixAdder` (11, `rtl/prefix_adder.sv`), `Multiplier` (8, `rtl/multiplier.sv`) |
+| **Arithmetic** | 5/5 (100%) | `FullAdder` (4), `RippleCarryAdder` (5, `rtl/rca.sv`), `PrefixAdder` (11, `rtl/prefix_adder.sv`), `Multiplier` (8, `rtl/multiplier.sv`), `MulRefinement` (5) |
 | **Protocol** | 6/6 (100%) | `ValidReady` (1), `SkidBuffer` (11, `rtl/skid_buffer.sv`), `SyncFifo` (12, `rtl/sync_fifo.sv`), `RoundRobinArbiter` (21, `rtl/rr_arbiter.sv`), `Axi4Lite` (22, `rtl/axi4_lite_slave.sv`), `TileLinkUL` (24, `rtl/tilelink_ul_slave.sv`) |
 | **Approx** | 7/7 (100%) | `UniformQuant` (10), `FP8` (9), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`) |
 | **Spec** | 2/2 (100%) | `docs/rtl_correspondence.md`, `BVDecideBridge` (20) + `docs/benchmark_scaling.md` |
@@ -70,10 +73,10 @@
 - `bv_decide` 固定幅スイート純粋証明時間: `W = 4` (`0.2790s`) → `W = 64` (`2.226s`)（**7.98× 増加**）
 - 任意幅 `∀ W` 構造帰納法: `RippleCarryAdder.lean` (`2.511s`) / `PrefixAdder.lean` (`2.559s`) で全ビット幅を一括証明
 
-### 現行の統合版論文ドラフト（`paper/`）
-- [`paper/main.tex`](../paper/main.tex)（IEEE 2段組、8 セクション、ディスプレイ数式の 2段組折り返し修正済み）
-- [`paper/references.bib`](../paper/references.bib)（裏取り済み 29 文献、未使用 0 件）
-- [`.github/workflows/paper.yml`](../.github/workflows/paper.yml)（GitHub Actions で `main.pdf` 自動ビルド＆Artifact 出力）
+### 論文（`papers/`、4 本）
+- `papers/{mxfp8-accelerator,approx-refinement,protocol-library,agent-audit}/`（各 `main.tex` / `references.bib` / `Makefile` / `README.md`）
+- 圧縮後の行数: mxfp8 900、approx-refinement 1038、protocol 1010、agent-audit 797。
+- 旧統合稿 `paper/` はアーカイブ。CI は `.github/workflows/paper.yml` の matrix で 4 PDF を独立 Artifact 出力。
 
 ---
 
@@ -86,11 +89,11 @@
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
 | `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, systolic, 飽和アキュムレータ, 確率的丸め） | 114 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証＋厳密乗算器 | 88 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）と `bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 93 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, RR Arbiter, AXI4-Lite, TileLink-UL | 91 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 
-- 定理数は全体 293 本を重複なく分割: `114 + 88 + 91 = 293`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 298 本を重複なく分割: `114 + 93 + 91 = 298`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -110,17 +113,20 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「293 theorems / 23 targets（全 23 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「298 theorems / 24 targets（全 24 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3, 3 = 15）。vacuity は 6/6、mutant は 15/15 kill。
+  （1, 2, 2, 4, 3, 3, 3 = 18）。vacuity は 7/7、mutant は 18/18 kill。
 
 ### その他の残タスク（論文分割後または並行）
-- 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）を追加し 23/23 (100%)。次は
-  `ApproxRefines` で近似乗算器と厳密乗算器を接続する refinement 定理。
-- Rank 4 深化: `SilicaMineBench`（定量誤差仕様の自動形式化＋変異体 adequacy 評価ハーネス）を
-  `papers/agent-audit/` の評価実験と合わせて整備する。
-- RTL 接地強化: Verilator / Icarus Verilog 導入環境での小幅 co-simulation テスト追加。
-- 原稿のページ数調整: 各原稿は現在 6–10 ページ相当。投稿先の頁制限に合わせて圧縮する
-  （特に `papers/protocol-library/main.tex` は 1194 行と長い）。
+- 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`
+  （近似→厳密の `ApproxRefines` 接続, 5 定理）を追加し 24/24 (100%)。
+- 完了: `SilicaMineBench`（`bench/run_bench.py`, 3 spec / 6 mutants）と
+  RTL co-simulation（`scripts/rtl_cosim.py`, Icarus 12.0, 6 cases）。
+- 完了: 次期テーマ調査 `docs/survey_next_themes.md`（14 候補、上位 3 件を推奨）。
+- 次: `bench/specs/` に `arith-mul-refinement` を追加して 4 spec / 9 mutants に拡張する。
+- 次: co-simulation を AXI4-Lite / TileLink-UL / sat_accum へ拡張する（Icarus は
+  `~/.local/iverilog/bin` に展開済み。`scripts/rtl_cosim.py` が自動検出）。
+- 次: `docs/survey_next_themes.md` の上位 C01 / C07 / C12 のいずれかを G0–G2 まで立ち上げる。
+- 原稿: 圧縮済み（p1 900 / p2 1038 / p3 1010 / p4 797 行）。投稿先の頁制限に合わせた最終調整は残る。

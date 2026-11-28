@@ -1,0 +1,24 @@
+{
+  "id": "bv-decide-bridge",
+  "module": "SilicaMine.Spec.BVDecideBridge",
+  "theorem": "rca_bv_decide_16",
+  "nl_spec": "Bridge SilicaMine's arbitrary-width inductive proofs with Lean 4's verified bit-blasting SAT tactic at fixed widths: for 16-bit operands, the ripple-carry adder sum equals a + b + carry-in, and the concrete truncation-mask and adder obligations are discharged by the SAT prover rather than by induction.",
+  "vacuity": [
+    {
+      "name": "artifact_witness",
+      "source": "research/tasks/bv-decide-bridge/audit/vacuity.lean"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "mutant_rca_ignores_carry_in",
+      "claim": "The 4-bit ripple-carry sum must include the carry-in; a claim that it equals a + b alone is rejected by the SAT prover.",
+      "source": "research/tasks/bv-decide-bridge/audit/mutants/mutant_rca_ignores_carry_in.lean"
+    },
+    {
+      "id": "mutant_wrong_trunc_mask",
+      "claim": "Nibble truncation must keep four bits; a claim that masking with 0x0F and 0x07 agree is rejected.",
+      "source": "research/tasks/bv-decide-bridge/audit/mutants/mutant_wrong_trunc_mask.lean"
+    }
+  ]
+}
