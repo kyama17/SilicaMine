@@ -23,6 +23,7 @@ monotone penalty 補題にある。DAC/ICCAD の既存論文に 1 節追加で�
 `|satAdd (a+b) - (a+b)| ≤ satPenalty a b` かつ誤差上界が段を跨いで加算的であること。
 
 **2位 C07 — ブロックスケール付きフォーマット変換の誤差**（`SilicaMine/Approx/FormatConvert.lean`）
+（2026-11-28 G0 で再スコープ済み。`research/tasks/mx-format-convert/G0_novelty.md`）
 MXFP8（E8M0 共有指数 + E4M3 要素）から BF16/FP16 への変換は、実際のアクセラレータの出口で必ず起きるが、
 「要素丸め」と「共有指数の再選択」が**二重丸め**になるため、既存の `mx_block_dot_error_bound` を
 そのまま流用できない。ここは Lean 4 側に前例が無く（確認範囲、§5）、しかも証明は
@@ -137,6 +138,13 @@ backpressure しない）を明示しないと定理が空虚になる。`AGENTS
 全要素の実効スケールが変わる。この分岐を「跨がない」と仮定すると定理の意味が消える。
 **kill criterion**: binade 跨ぎの case を仮定で排除しないと通らないなら、要素単位変換のみに縮退し、
 「ブロック変換」の主張を撤回する（その場合は C07 を C10 と同じ小粒扱いにする）。
+
+**G0 結果（2026-11-28）**: `research/tasks/mx-format-convert/G0_novelty.md`。
+二重丸めの一般定理は arXiv 2610.09005 が **Lean 4 で形式化済み**、BF16 の要素変換は
+P39（ARCH HDL）が Lean 4 モデル付きで検証済み。したがって「二重丸めが新しい」という
+framing は撤回し、**max-abs 共有指数選択を含む変換パイプラインの誤差**と
+**block-dot 誤差との合成**に再スコープする。wide 方向（MXFP8→BF16/FP16）は
+有意桁が増えるため丸めではなく **範囲依存の exactness/overflow** として扱う。
 
 ### C08 確率的丸めの集中不等式
 **新規性**: 中。解析側の近接は存在（`stochastic rounding` の誤差解析、§5）。Lean 4 で
@@ -258,7 +266,7 @@ faithfulness score を比較する（Lean 定理ではなく統計）。
 | C04 | `prior-art-unchecked` | NoC/fabric の deadlock freedom は古典的に研究が厚いが、今回のクエリは 429 で確認できず。**新規性を主張しない**。 |
 | C05 | `engineering` | CDC FIFO・Gray code は教科書的。数学的新規性なし。モデル（2 クロック半順序）の提供が貢献。 |
 | C06 | `reformalization` | 近似除算器は `[LLM:P44]` FARAD。Crossref に整数平方根の形式検証（2019）等。 |
-| C07 | `verified-novel-candidate` | arXiv "microscaling block scale conversion error" は VisionMX（PTQ 実務）1 件のみ。**変換誤差の形式定理**は見つからず。ただし IEEE 変換一般は `[LLM:P39]` 等が近接。 |
+| C07 | `reformalization`（全体）/ `verified-novel-candidate`（MX scale-selection 部分） | G0 で arXiv 2610.09005（double rounding を Lean 4 で形式化）と P39 を確認。二重丸め自体は既存。MX の max-abs 共有指数選択を含む変換誤差と block-dot 合成は形式化が見つからない。 |
 | C08 | `verified-novel-candidate` | OpenAlex で stochastic rounding の誤差解析（2022–2026）を確認。解析は存在するが、**Lean 4 で非有界サイクルの裾確率**を与えた例は確認できず。主張は artifact に限定。 |
 | C09 | `prior-art-unchecked` | arXiv に "Efficiently Approximating Attention Is Hard" があり理論側の近接は確認。softmax 誤差の**形式検証**は未確認（429 のため）。 |
 | C10 | `prior-art-unchecked` | 量子化 NN の形式検証 `[LLM:P49][LLM:P50]` はあるが、2:4 mask 最適性の定理は未確認。 |

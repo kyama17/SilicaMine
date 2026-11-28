@@ -1,0 +1,160 @@
+# G0 novelty check: C07 — block-scaled format conversion
+
+- **Task id (proposed)**: `mx-format-convert`
+- **Date**: 2026-11-28
+- **Geologist**: SilicaMine session
+- **Source candidate**: `docs/survey_next_themes.md` C07
+- **Original candidate claim**: "MXFP8 ↔ BF16/FP16 conversion error: element
+  rounding + shared-exponent re-selection is a double rounding; bound the
+  conversion error and compose it with the block-dot error."
+
+## 1. Verdict
+
+| Field | Value |
+| --- | --- |
+| Classification | **REFORMALIZATION** (library/engineering contribution), with one `verified-novel-candidate` sub-claim |
+| Duplicate? | **No** — the local `ALREADY_MINED` hit is a false positive (see §3) |
+| Proceed to G1? | **Yes, but only with the re-scoped claim in §5** |
+| Original framing ("double rounding is the new result") | **Rejected**: the core double-rounding theorem is already mechanized in Lean 4 |
+
+## 2. Query log
+
+Local registry:
+
+```
+python3 scripts/mine_map.py check "MXFP8 BF16 format conversion error" --external
+Verdict: ALREADY_MINED (exit 10)
+  - [VERIFIED] approx_mxfp8 (MXFP8 Block-Scale Error Theory (E8M0 + E4M3))
+  - related: approx_mxfp8_systolic
+```
+
+Live APIs (2026-11-28):
+
+| API | Queries | Result |
+| --- | --- | --- |
+| arXiv API | `"BF16" AND "format conversion"`, `"bfloat16" AND "double rounding"`, `"microscaling" AND "conversion"`, `"FP8" AND "BF16" AND "error"`, `"bfloat16" AND "Lean"`, `"double rounding" AND (Lean OR Coq OR Isabelle)`, `"BF16" AND "verification"` | Worked; key hits below |
+| OpenAlex | `BF16 format conversion error`, `bfloat16 double rounding`, `microscaling format conversion verification`, `FP8 BF16 conversion error`, `formal verification floating point format conversion`, `bfloat16 Lean formalization` | Partially rate-limited (HTTP 429 on 3 of 6); successful hits below |
+| GitHub REST | repository search `lean floating point format`, `bf16 lean`, `mxfp8 lean`, `fp8 lean`, `microscaling formal` | Worked; only FloatLib is relevant |
+| Semantic Scholar | not queried (previous session hit 429) | — |
+| Web search | unavailable in this session | — |
+
+The G0 is **not** a claim of exhaustive prior art.  Items marked
+`prior-art-unchecked` below need a second pass before any novelty sentence is
+written.
+
+## 3. Why the local verdict is not a duplicate
+
+`approx_mxfp8` is the block **dot-product** error theory: exact scale
+factoring, per-element rounding, block-coupled dot error, outlier coupling.
+It takes the FP8 element values and the E8M0 scale as given.  C07 is about the
+**conversion pipeline that produces those values**: selecting the shared
+exponent, quantizing elements, and changing format.  Different module,
+different theorem, different failure mode.  The local checker matches on the
+shared token "MXFP8"; the verdict is therefore `SIMILAR_EXISTS` in substance,
+not `DUPLICATE`.
+
+## 4. Prior art that changes the scope
+
+| Work | Identification | What it establishes | Why it does not close the gap |
+| --- | --- | --- | --- |
+| Formally Verified Synthesizable Floating-Point Data Types in ARCH HDL (P39) | arXiv 2607.23715 (verified via arXiv API) | FP32/BF16 arithmetic and conversions verified end-to-end: bit-vector IR -> SystemVerilog + SMT + Lean 4 proof model; Yosys-to-SMT miter for 24 operators | Covers BF16 **elements**, not a block of values with a shared E8M0 exponent, max-abs scale selection, or composition with the block-dot bound |
+| When Double Rounding is Correct | arXiv 2610.09005 (verified abstract) | A precise, efficiently checkable criterion for when double rounding is correct, via format containment, **mechanized in Lean 4**; format-inference algorithm; MPFX library | This pre-empts the mathematical core of "double rounding".  It does not model the MX scale-selection pipeline, hardware conversion order, or compose with block-dot error |
+| FloatLib (P35) | GitHub `lean-dojo/FloatLib`; arXiv 2609.19352 | Verified arbitrary-precision floating-point arithmetic and rounding in Lean 4 | Provides primitives; no MX block format, no shared exponent, no conversion-error theorem |
+| FLoPS (P36) | arXiv 2602.15965 | Lean 4 semantics and properties of P3109 low-precision formats | Element-format semantics; no block scale selection or MX conversion pipeline |
+| Hardware for converting floating-point to the MX format | arXiv 2411.03149 (verified abstract) | FPGA converters for FP32 -> MX (E5M2/E4M3/E3M2/E2M3/E2M1/INT8): max-abs over 32 inputs, shared scale, 32 outputs | Hardware/experimental; no formal error bound, no proof of the scale-selection interaction |
+| Golden Ruler | arXiv 2606.09686 | 109-format catalog and bit-exact conformance vectors incl. BF16, FP8 E4M3/E5M2, E8M0 | Testing/reference data, not a proof |
+| VisionMX | arXiv 2601.09555 / 2506.08027 | Empirical analysis of MX post-training quantization error sources | Empirical; no machine-checked bounds |
+
+**Consequence.** Any sentence of the form "double rounding for format
+conversion is new" is false and must not appear.  The Lean 4 double-rounding
+paper is the baseline to cite and build on.
+
+## 5. Technical correction and re-scoped claim
+
+The original C07 text treats "MXFP8 <-> BF16/FP16" symmetrically.  It is not
+symmetric:
+
+- **MXFP8 -> BF16/FP16 (widening).**  An E4M3 element has a 4-bit significand;
+  BF16 has 8 and FP16 has 11.  Within the target's normal exponent range the
+  conversion is **exact** — there is no element rounding to double.  The real
+  issues are **range**: E8M0 scales can push the value above the BF16/FP16
+  maximum (overflow to infinity) or into the subnormal range (loss of the low
+  significand bits).
+- **BF16/FP16 -> MXFP8 (narrowing).**  This is the direction with rounding:
+  choose the shared scale (max-abs over the block), divide, round to E4M3,
+  and multiply back.  This is the pipeline of the FPGA converter above, and it
+  is where scale selection and element rounding interact.
+
+**Re-scoped claim (for G1).**
+
+> For a block of `k` BF16 (or FP16) values, the verified MXFP8 conversion
+> pipeline — max-abs exponent selection, E8M0 shared scale, round-to-nearest
+> E4M3 elements — satisfies a block-uniform error bound in terms of the block
+> scale and the element binade, and that bound composes with the existing
+> block-dot error.  In the widening direction, MXFP8 -> BF16/FP16 is exact
+> within the target's normal range, with an explicit overflow/subnormal
+> characterization and witnesses outside it.
+
+This is a **reformalization** of a known hardware pipeline with a new
+machine-checked error/composition theorem; it is not a new double-rounding
+theory.
+
+## 6. Residual gap (what is actually missing)
+
+1. A machine-checked error theory for the **max-abs scale-selection**
+   pipeline, including the interaction between the selected scale and the
+   per-element E4M3 rounding.  No formal prior art found.
+2. A **composition** theorem: conversion error + `mx_block_dot_error_bound`
+   (and, if cheap, the systolic stage), so a kernel-level budget can be
+   derived from a conversion budget.
+3. A **range-aware exactness** theorem for the widening direction with E8M0
+   scales, which the existing MXFP8 module does not state (it treats the
+   scale as an arbitrary positive real).
+
+## 7. G0 decision
+
+- **Do not** pursue the original "double rounding is the contribution" framing.
+- **Proceed to G1** with the re-scoped claim in §5, under the working title
+  *"Verified range-aware conversion for block-scaled FP8"*.
+- Target venue: DAC/ICCAD short paper, or a new section in paper 1
+  (`papers/mxfp8-accelerator/`).  A standalone paper is justified only if the
+  conversion theorem composes end-to-end with the systolic bound and has a
+  tightness witness.
+
+### Proposed G1 contract skeleton
+
+- Module: `SilicaMine/Approx/MXConvert.lean`
+- Frozen definitions: `mxSelectExp` (max-abs E8M0 selection),
+  `mxQuantizeElem` (round-to-nearest E4M3), `mxConvertBlock`,
+  `bf16Round`/`fp16Round` total surrogates.
+- Contract theorem (narrowing):
+  `mx_convert_error_bound : |mxConvertBlock x i - x i| ≤
+   scale * (2^-4) * |x i| + ...` for all `i < k`, with the block-scale
+  selection hypothesis.
+- Contract theorem (widening):
+  `mx_to_bf16_exact` (normal range) and `mx_to_bf16_overflow_witness`.
+- Composition: `mx_convert_dot_error_bound` combining the conversion bound
+  with `mx_block_dot_error_bound`.
+- Acceptance: vacuity witness at `k = 4`, 3 semantic mutants (drop the scale,
+  select the wrong exponent, skip element rounding), axiom whitelist
+  `{propext, Classical.choice, Quot.sound}`.
+- Budget: 10 rounds / 60 minutes.
+
+### Kill criteria
+
+- If the conversion bound needs a hypothesis that makes it vacuous for
+  realistic blocks (e.g. only the all-equal block), stop and re-scope.
+- If the widening exactness theorem is already in FloatLib/FLoPS/P39 with the
+  same statement, cite it and drop that half.
+- If the composition theorem is only a restatement of the existing block-dot
+  bound with a larger constant and no tightness witness, it is not paper-worthy.
+
+## 8. Novelty labels
+
+| Claim | Label |
+| --- | --- |
+| Double rounding across formats | `reformalization` (pre-empted by arXiv 2610.09005, Lean 4) |
+| BF16 element conversion correctness | `reformalization` (P39, arXiv 2607.23715) |
+| Max-abs MX scale-selection error bound | `verified-novel-candidate` (no formal prior art found; needs a second API pass at G1) |
+| Conversion + block-dot composition | `verified-novel-candidate` |
+| MX -> BF16/FP16 range-aware exactness | `verified-novel-candidate` |
