@@ -105,10 +105,11 @@ python3 scripts/workflow.py check anytime-refinement  # タスクのゲート検
 `tick` は以下を優先して 1 件選ぶ:
 
 1. `status:blocked` / `status:needs-human` / `status:in-progress` を除外
-2. ステージ番号が小さいもの
-3. 同じステージ内では `priority:high` → `priority:normal` → `priority:low`
-4. それでも同じなら issue 番号が小さいもの
-5. issue がなければ `stage:4-review` の PR
+2. **stage 1–4 を先、stage 0（長期の方向性）は最後**
+3. ステージ番号が小さいもの
+4. 同じステージ内では `priority:high` → `priority:normal` → `priority:low`
+5. それでも同じなら issue 番号が小さいもの
+6. issue がなければ `stage:4-review` の PR
 
 ### 自動監視（OpenCode automation）
 

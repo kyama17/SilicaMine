@@ -209,10 +209,16 @@ def selectable(item: dict) -> bool:
     return not ({"status:blocked", "status:needs-human", "status:in-progress"} & set(labels))
 
 
+def stage_order(stage: str | None) -> tuple[int, int]:
+    """Active stages (1-4) come before long-term stage-0 directions."""
+    idx = STAGE_INDEX.get(stage or "stage:1-survey", 1)
+    return (1 if idx == 0 else 0, idx)
+
+
 def choose_next(issues: list[dict], prs: list[dict]) -> dict | None:
     candidates = [i for i in issues if selectable(i)]
     candidates.sort(key=lambda i: (
-        STAGE_INDEX.get(stage_of(labels_of(i)) or "stage:0-direction", 0),
+        *stage_order(stage_of(labels_of(i))),
         priority_key(labels_of(i)),
         i["number"],
     ))
