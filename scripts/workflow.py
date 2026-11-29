@@ -37,6 +37,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -105,9 +106,15 @@ def token() -> str | None:
         if value:
             return value
     # Fall back to an authenticated `gh` CLI, if present.
+    gh = shutil.which("gh")
+    if gh is None:
+        candidate = Path.home() / ".local" / "bin" / "gh"
+        gh = str(candidate) if candidate.exists() else None
+    if gh is None:
+        return None
     try:
         out = subprocess.run(
-            ["gh", "auth", "token"], capture_output=True, text=True, timeout=10
+            [gh, "auth", "token"], capture_output=True, text=True, timeout=10
         )
         if out.returncode == 0 and out.stdout.strip():
             return out.stdout.strip()
