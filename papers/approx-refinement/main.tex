@@ -87,12 +87,12 @@ $k+1$ and error at most the sum of its per-stage errors.  We instantiate it on a
 bit-level truncated multiplier and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 11 modules contain 101 theorems among 137
+fixed-width leaves.  The paper's 12 modules contain 111 theorems among 153
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
-inductive proof covers every width, and an adversarial audit kills two bridge
-mutants and three latency mutants.
+inductive proof covers every width, and an adversarial audit kills two bridge,
+three latency and three anytime mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -549,6 +549,47 @@ backpressure are handled by the valid/ready protocol theory elsewhere in the
 artifact.  Section~\ref{sec:limits} records the consequences, including the
 constant-$L$ case that is left unproved.
 
+\section{Deadline-Indexed Anytime Refinement}
+\label{sec:anytime}
+
+Latency-indexed refinement fixes the latency before the run.  An anytime
+implementation does the opposite: it stops when a residual test fires, so its
+latency is a function of the input and of the numerical trajectory.  This
+matters for early-exit networks, iterative solvers and incremental refinement,
+where the deadline is fixed but the amount of work is not.
+
+We model a budget-indexed implementation $C:\Nat\to I\to O$ and the relation
+$\mathsf{DeadlineRefines}\ \mathit{obs}\ F\ C\ \eps$, which states that the
+budget-$D$ output is within $\eps\,D$ of the specification for every $D$.  It is
+monotone in the budget (\lean{deadlineRefines\_mono}), stable under a
+specification perturbation (\lean{deadlineRefines\_weaken}), and composes
+horizontally: an upstream budget $D_1$ and a downstream budget $D_2$ give error
+$L\,\eps_1 D_1+\eps_2 D_2$ (\lean{deadlineRefines\_seq}), as in the
+latency-indexed serial rule but with budgets instead of latencies.
+
+The data-dependent stopping rule is analysed through a contraction $f$ with
+modulus $\alpha$ and fixed point $x^\ast$.  \lean{iterate\_error} is the
+geometric bound $\alpha^k|x-x^\ast|$, and \lean{residual\_error} is the a
+posteriori certificate: if one step moves by at most $(1-\alpha)\delta$, the new
+iterate is within $\delta$ of $x^\ast$.  The latter is the key: it converts an
+observable step size into a bound on the unobservable distance to the fixed
+point.
+
+The early-exit loop \lean{runResidual} computes $f$ until the residual test
+fires and returns both the value and the number of steps used.
+\lean{runResidual\_error} bounds the value by
+$\max(\alpha^{k+1}|x-x^\ast|,\delta)$ for any stopping time, and
+\lean{earlyExit\_deadline} combines that with the step count: if
+$c\,(k+1)\le D$ and the certified tolerance is below $\eps\,D$, the loop fits the
+deadline and meets $\eps\,D$, whatever its data-dependent stopping time.  The
+affine instance (\lean{affine\_contraction}, \lean{affine\_fixedPoint}) shows the
+hypotheses are satisfiable; the audit runs it at $\alpha=1/2$, $c=1$, where the
+loop stops after three of five possible steps.
+
+Scope: the iteration is over the reals, the cost is uniform per step, and
+deadlines are deterministic; floating-point rounding and probabilistic deadlines
+are not modelled.
+
 \section{Accumulation and Contractive Feedback}
 \label{sec:feedback}
 
@@ -909,11 +950,11 @@ appears, but the distinction is real.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 11 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 101 theorems among 137 indexed
-declarations.  The artifact has 572 declarations (325 theorems, 247
-non-theorem) over 27 modules and 28 registry targets, all with artifacts; this
-paper covers 24\% of the indexed declarations and 31\% of the theorems.
+Table~\ref{tab:modules} lists the 12 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 111 theorems among 153 indexed
+declarations.  The artifact has 679 declarations (396 theorems, 283
+non-theorem) over 30 modules and 31 registry targets, all with artifacts; this
+paper covers 23\% of the indexed declarations and 28\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -939,15 +980,17 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/Multiplier}   &  8 & 11 \\
 \texttt{Arithmetic/MulRefinement}&  5 &  6 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
+\texttt{Approx/AnytimeRefinement} & 10 & 16 \\
 \midrule
-\textbf{Total}                   & \textbf{101} & \textbf{137} \\
+\textbf{Total}                   & \textbf{111} & \textbf{153} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 101 theorems but only 20 declarations, being all proof; the
-calculus module is 26 theorems among 36 declarations and the latency module 8
-among 14, with the definitions carrying the rest; the arithmetic modules are
+The bridge is 20 of 111 theorems but only 20 declarations, being all proof; the
+calculus module is 26 theorems among 36 declarations, the latency module 8
+among 14 and the anytime module 10 among 16, with the definitions carrying the
+rest; the arithmetic modules are
 small in count but large in proof effort.
 
 \subsection{Benchmark: fixed-width automation versus width-generic induction}

@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-29T09:08:10+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-29T09:34:18+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `30 / 30` 坑道
+- **Main 検証済み**: `31 / 31` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `386` 件
+- **観測された定理総数**: `396` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -17,7 +17,7 @@
 | Paper | Venue | Targets | Theorems | Source |
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 10 / 10 | 133 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
-| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 11 / 11 | 101 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
+| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 12 / 12 | 111 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
 | **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 9 / 9 | 152 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 
@@ -29,7 +29,7 @@ flowchart LR
     Root --> V_Core["Core (5/5)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (7/7)"]
-    Root --> V_Approx["Approx (10/10)"]
+    Root --> V_Approx["Approx (11/11)"]
     Root --> V_Spec["Spec (3/3)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
@@ -92,6 +92,8 @@ flowchart LR
     class T_spec_rtl_correspondence verified
     V_Spec --> T_spec_onfi_timing["ONFI 6.0 Timing Contract for NAND Controllers<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_onfi_timing verified
+    V_Approx --> T_approx_anytime_refinement["Deadline-Indexed Anytime Refinement with a Certified Early Exit<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
+    class T_approx_anytime_refinement verified
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -106,7 +108,7 @@ flowchart LR
 | **Core** | Foundation | 5 / 5 | 0 | 48 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 7 / 7 | 0 | 130 | 0 |
-| **Approx** | Theme 3 | 10 / 10 | 0 | 133 | 0 |
+| **Approx** | Theme 3 | 11 / 11 | 0 | 143 | 0 |
 | **Spec** | Theme 2 | 3 / 3 | 0 | 42 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
@@ -147,6 +149,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | [`approx-refinement`](../papers/approx-refinement/) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`protocol-library`](../papers/protocol-library/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 | `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
+| `VERIFIED` | Approx | Deadline-Indexed Anytime Refinement with a Certified Early Exit | [`SilicaMine/Approx/AnytimeRefinement.lean`](../SilicaMine/Approx/AnytimeRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/AnytimeRefinement.lean)` |
 
 ### 確認済み定理一覧
 
@@ -565,3 +568,14 @@ _現在アクティブな worktree はありません。_
   - `program_retry_wcet` (L288)
   - `readBound_mono_tR` (L301)
   - `programBound_mono_tPROG` (L311)
+- **SilicaMine.Approx.AnytimeRefinement** (`VERIFIED` @ `main (SilicaMine/Approx/AnytimeRefinement.lean)`)
+  - `deadlineRefines_mono` (L57)
+  - `deadlineRefines_weaken` (L66)
+  - `deadlineRefines_seq` (L81)
+  - `iterate_error` (L118)
+  - `residual_error` (L137)
+  - `runResidual_snd_le` (L180)
+  - `runResidual_error` (L193)
+  - `earlyExit_deadline` (L231)
+  - `affine_contraction` (L247)
+  - `affine_fixedPoint` (L255)

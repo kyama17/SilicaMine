@@ -47,6 +47,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Core.Circuit": 3,
         "SilicaMine.Core.ApproxRefinement": 26,
         "SilicaMine.Core.LatencyRefinement": 8,
+        "SilicaMine.Approx.AnytimeRefinement": 10,
         "SilicaMine.Core.BitVecExt": 8,
         "SilicaMine.Core.Tactics": 3,
         "SilicaMine.Arithmetic.FullAdder": 4,

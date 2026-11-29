@@ -36,6 +36,9 @@ MXFP8（E8M0 共有指数 + E4M3 要素）から BF16/FP16 への変換は、実
 `docs/survey_timing_verification.md` の調査から派生。NAND コントローラの worst-case 読み出し/書き込み/消去
 レイテンシを、データシートの `tR/tPROG/tERS` をパラメータとして証明する。ポーリング量子化は 1 周期未満、
 タイマ・タイムアウト・リトライ上限、データシート改訂に対する単調性を含む。分類は REFORMALIZATION（工学）。
+**C16（2026-11-29 追加・G0–G4 完了）— 期限付き anytime / early-exit 近似（`SilicaMine/Approx/AnytimeRefinement.lean`）**
+`DeadlineRefines` と収縮写像の残差停止則を組み合わせ、データ依存の潜時でも期限と誤差予算を
+同時に満たすことを証明。分類は REFORMALIZATION ＋ 新規候補（a posteriori 停止則の合成）。
 **3位 C12 — レイテンシ／スループット付き定量 refinement**（`SilicaMine/Core/LatencyRefinement.lean`）
 `ApproxRefines ε` は「観測値の差」しか持たず、パイプライン段数・スループット・stall の**時間コスト**を
 表現できない。`(ε, latency, period)` の 3 添字に拡張すると、`approxRefines_seq_lipschitz` 系の合成定理が

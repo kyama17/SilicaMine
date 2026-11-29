@@ -144,6 +144,15 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.pops_prefix
 #print axioms SilicaMine.Protocol.kth_pop
 
+-- Deadline-indexed anytime refinement
+#print axioms SilicaMine.Approx.iterate_error
+#print axioms SilicaMine.Approx.residual_error
+#print axioms SilicaMine.Approx.runResidual_error
+#print axioms SilicaMine.Approx.earlyExit_deadline
+#print axioms SilicaMine.Approx.deadlineRefines_seq
+#print axioms SilicaMine.Approx.affine_contraction
+#print axioms SilicaMine.Approx.affine_fixedPoint
+
 -- ONFI 6.0 timing contract
 #print axioms SilicaMine.Spec.pollWait_ge
 #print axioms SilicaMine.Spec.pollWait_lt

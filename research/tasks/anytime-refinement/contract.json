@@ -1,0 +1,26 @@
+{
+  "task_id": "anytime-refinement",
+  "title": "Deadline-Indexed Anytime Refinement with a Certified Early Exit",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "An anytime implementation returns an approximation after a variable amount of work, and a residual test decides when to stop. For a contraction f with modulus alpha, a fixed point xstar and a residual threshold thr <= (1 - alpha) * delta, the early-exit loop computes f repeatedly until one step moves by at most thr. Any such output is within delta of the fixed point (a posteriori certificate), and the loop uses at most its fuel k+1. Consequently, if the full fuel costs c * (k+1) <= D and max (alpha^(k+1) * |x - xstar|) delta <= eps D, the early-exit loop fits the deadline D and returns a value within eps D of the fixed point, whatever its data-dependent stopping time. Deadline-indexed refinement composes horizontally with Lipschitz error addition, is monotone in the budget and in the specification, and the affine map has a concrete fixed point.",
+  "formal": {
+    "module": "SilicaMine.Approx.AnytimeRefinement",
+    "theorem": "earlyExit_deadline",
+    "statement": "theorem earlyExit_deadline {f : Real -> Real} {alpha : Real} (h : Contraction f alpha) {xstar : Real} (hfix : f xstar = xstar) {thr delta : Real} (hthr : thr <= (1 - alpha) * delta) (eps : Nat -> Real) (k D c : Nat) (x : Real) (hD : c * (k + 1) <= D) (heps : max (alpha ^ (k + 1) * |x - xstar|) delta <= eps D) : c * (runResidual f thr k x).2 <= D /\\ |(runResidual f thr k x).1 - xstar| <= eps D"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/AnytimeRefinement.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}

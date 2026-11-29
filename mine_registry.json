@@ -752,6 +752,35 @@
         "readBound_mono_tR",
         "programBound_mono_tPROG"
       ]
+    },
+    {
+      "id": "approx_anytime_refinement",
+      "paper": "approx-refinement",
+      "vein": "Approx",
+      "name": "Deadline-Indexed Anytime Refinement with a Certified Early Exit",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "lean_path": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "rtl_path": null,
+      "keywords": [
+        "anytime",
+        "early exit",
+        "deadline",
+        "deadline-indexed refinement",
+        "contraction",
+        "residual test",
+        "error budget",
+        "data-dependent latency"
+      ],
+      "expected_theorems": [
+        "deadlineRefines_seq",
+        "iterate_error",
+        "residual_error",
+        "runResidual_snd_le",
+        "runResidual_error",
+        "earlyExit_deadline",
+        "affine_contraction",
+        "affine_fixedPoint"
+      ]
     }
   ],
   "claims": {}

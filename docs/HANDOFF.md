@@ -45,16 +45,17 @@
 
 ## 3. 現在の達成状況（2026-11-29 時点）
 
-- **全体進捗**: **30 / 30 ターゲット検証済み（100%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **663 宣言（386 検証済み定理 / 277 定義）**
+- **全体進捗**: **31 / 31 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **679 宣言（396 検証済み定理 / 283 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **13 タスク累計 36/36 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3)
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **14 タスク累計 39/39 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3)
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位 C01 / C07 / C12 と Wave 2 の C05 はすべて G0–G5 完了。次候補は C08（確率的丸めの集中不等式）、C09（softmax 誤差）、C06/C10（小粒）。
 - **C12 G0–G4（2026-11-28）**: LID は機能的等価で ε を持たず、retiming も関数保存のみ。`SeqCircuit` は Moore 型なので `LatencyRefines ε l C F`（F はストリーム仕様）に再スコープ。throughput は protocol library に委譲し、standalone ではなく paper 2 の1節にする。実装は `SilicaMine/Core/LatencyRefinement.lean`（8 定理。register 挿入、直列合成 `L·ε₁+ε₂`、k+1 段パイプライン `Σ eᵢ`）。G4 は vacuity 3.81s、mutant 3/3。レポート: `research/tasks/latency-refinement/G0_novelty.md`。
 - **C01 G0（2026-11-28）**: 飽和加算の非結合性は FPT 2005 が既存。加法的 penalty 界は三角不等式なので主結果にせず、「最終 clamp が全木の中で最適」「exact sum が範囲内でも分散飽和が strict に悪化」に再スコープし、G3 まで完了（`SilicaMine/Approx/SatTree.lean`, 9 定理、G4 3/3）。レポート: `research/tasks/sat-tree/G0_novelty.md`。
+- **C16 / anytime-refinement G0–G4（2026-11-29）**: 期限付き anytime 近似。`DeadlineRefines obs F C ε` に加え、収縮写像 `f`（modulus α）の残差停止則 `|f x − x| ≤ (1−α)δ → |f x − x*| ≤ δ` を証明。early-exit ループは燃料 k+1 とデータ依存の停止回数を持ち、`c(k+1) ≤ D` かつ `max(α^{k+1}|x−x*|, δ) ≤ ε D` なら期限と誤差予算の両方を満たす（`earlyExit_deadline`）。実装 `SilicaMine/Approx/AnytimeRefinement.lean`（10 定理）。G4 は vacuity 6.15s、mutant 3/3。レポート: `research/tasks/anytime-refinement/G0_novelty.md`。
 - **C15 / nand-onfi G0–G4（2026-11-29）**: ONFI 6.0（2025-12-18, 309 頁）の conventional protocol を基点に、NAND コントローラのタイミング契約を形式化。アナログ時間 `tR/tPROG/tERS` はデータシート上界として仮定し、デジタル側の待ち方（ポーリング量子化・固定タイマ・タイムアウト・リトライ）が観測レイテンシを決める、という分担を定理化。`pollWait` の上界・最小性、`read_poll_wcet`（`issue + tR + (poll-1) + data`）、`program_retry_wcet`、データシート改訂に対する単調性。実装 `SilicaMine/Spec/OnfiTiming.lean`（22 定理）。G4 は vacuity 3.99s、mutant 3/3。レポート: `research/tasks/nand-onfi/G0_novelty.md`、調査: `docs/survey_timing_verification.md`。
 - **C05 G0–G4（2026-11-29）**: CDC / 非同期 FIFO。2 クロックドメインを `Nat → Clock` の任意スケジュールで模型化（同期比・固定有理比を仮定しないので survey の kill criterion を満たす）。Gray code の単射性（`[0,2^W)`）、連続コードの 1 bit 変化、メタステーブル標本が旧/新ポインタのいずれかに復号されること、標本が真のポインタを追い越さないことを証明。FIFO は任意スケジュールで occupancy ≤ depth、空 pop なし、出力が受理列の prefix、k 番目の出力 = `inp k`。実装 `SilicaMine/Protocol/CdcFifo.lean`（39 定理）、参照 RTL `rtl/cdc_fifo.sv`（co-sim 未実施）。G4 は vacuity 6.22s、mutant 3/3。レポート: `research/tasks/cdc-fifo/G0_novelty.md`。
 - **C07 G0（2026-11-28）**: 二重丸めの一般定理は Lean 4 で形式化済み（arXiv 2610.09005）と判明。C07 は「スケール選択ポリシーごとの誤差界＋ポリシー分離定理＋block-dot 合成」に再スコープし、G3 まで完了。実装は `SilicaMine/Approx/MXScale.lean`（6 定理）と `MXScaleGap.lean`（4 定理、step bound ≠ error bound の非有界族）。Web 追補で `mx-conformance` の Gap C（scale selection 未規定、0.0000 vs 0.1892）を確認。G0 レポート: `research/tasks/mx-format-convert/G0_novelty.md`、契約: `research/tasks/mx-scale-policy/`。
@@ -66,7 +67,7 @@
 | **Core** | 5/5 (100%) | `Tactics` (3), `BitVecExt` (8), `Circuit` (3), `ApproxRefinement` (26), `LatencyRefinement` (8) |
 | **Arithmetic** | 5/5 (100%) | `FullAdder` (4), `RippleCarryAdder` (5, `rtl/rca.sv`), `PrefixAdder` (11, `rtl/prefix_adder.sv`), `Multiplier` (8, `rtl/multiplier.sv`), `MulRefinement` (5) |
 | **Protocol** | 7/7 (100%) | `ValidReady` (1), `SkidBuffer` (11, `rtl/skid_buffer.sv`), `SyncFifo` (12, `rtl/sync_fifo.sv`), `RoundRobinArbiter` (21, `rtl/rr_arbiter.sv`), `Axi4Lite` (22, `rtl/axi4_lite_slave.sv`), `TileLinkUL` (24, `rtl/tilelink_ul_slave.sv`), `CdcFifo` (39, `rtl/cdc_fifo.sv`) |
-| **Approx** | 10/10 (100%) | `UniformQuant` (10), `FP8` (9), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`), `MXScale` (6), `MXScaleGap` (4), `SatTree` (9) |
+| **Approx** | 11/11 (100%) | `UniformQuant` (10), `FP8` (9), `ApproxMul` (5, `rtl/approx_mul.sv`), `MXFP8` (10, `rtl/mxfp8_dot.sv`), `SystolicArray` (25, `rtl/systolic_pe.sv`), `MXFP8Systolic` (19), `SaturatingAccum` (36, `rtl/sat_accum.sv`), `MXScale` (6), `MXScaleGap` (4), `SatTree` (9), `AnytimeRefinement` (10) |
 | **Spec** | 3/3 (100%) | `OnfiTiming` (22), `docs/rtl_correspondence.md`, `BVDecideBridge` (20) + `docs/benchmark_scaling.md` |
 
 ### 実API裏取り済みサーベイ（計 173 文献・リポジトリ）
@@ -95,13 +96,13 @@
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
 | `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め） | 133 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 101 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 111 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO, ONFI 6.0 timing, RR Arbiter, AXI4-Lite, TileLink-UL | 152 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
 
-- 定理数は全体 386 本を重複なく分割: `133 + 101 + 152 = 386`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 396 本を重複なく分割: `133 + 111 + 152 = 396`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -124,11 +125,11 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「386 theorems / 30 targets（全 30 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「396 theorems / 31 targets（全 31 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3 = 36）。vacuity は 13/13、mutant は 36/36 kill。
+  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 = 39）。vacuity は 14/14、mutant は 39/39 kill。
 
 ### その他の残タスク（論文分割後または並行）
 - 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`

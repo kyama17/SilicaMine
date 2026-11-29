@@ -1,9 +1,10 @@
 {
-  "generated_at": "2026-11-29T09:07:06+09:00",
-  "total_entries": 663,
-  "theorem_count": 386,
-  "def_count": 277,
+  "generated_at": "2026-11-29T09:33:26+09:00",
+  "total_entries": 679,
+  "theorem_count": 396,
+  "def_count": 283,
   "file_hashes": {
+    "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
@@ -35,6 +36,134 @@
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472"
   },
   "entries": [
+    {
+      "kind": "abbrev",
+      "name": "Budgeted",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 48,
+      "signature": "abbrev Budgeted (I O : Type) := Nat → I → O"
+    },
+    {
+      "kind": "def",
+      "name": "DeadlineRefines",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 52,
+      "signature": "def DeadlineRefines {I O : Type} (obs : O → ℝ) (F : I → O) (C : Budgeted I O) (ε : Nat → ℝ) : Prop :="
+    },
+    {
+      "kind": "theorem",
+      "name": "deadlineRefines_mono",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 57,
+      "signature": "theorem deadlineRefines_mono {I O : Type} {obs : O → ℝ} {F : I → O} {C : Budgeted I O} {ε ε' : Nat → ℝ} (h : DeadlineRefines obs F C ε) (hε : ∀ D, ε D ≤ ε' D) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "deadlineRefines_weaken",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 66,
+      "signature": "theorem deadlineRefines_weaken {I O : Type} {obs : O → ℝ} {F G : I → O} {C : Budgeted I O} {ε : Nat → ℝ} {δ : ℝ} (h : DeadlineRefines obs F C ε) (hFG : ∀ i, |obs (F i) - obs (G i)| ≤ δ) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "deadlineRefines_seq",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 81,
+      "signature": "theorem deadlineRefines_seq {I M O : Type} {obsM : M → ℝ} {obsO : O → ℝ} {F₁ : I → M} {C₁ : Budgeted I M} {ε₁ : Nat → ℝ} {f₂ : M → O} {C₂ : Budgeted M O} {ε₂ : Nat → ℝ} {L : ℝ}"
+    },
+    {
+      "kind": "structure",
+      "name": "Contraction",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 107,
+      "signature": "structure Contraction (f : ℝ → ℝ) (α : ℝ) : Prop where nonneg : 0 ≤ α lt_one : α < 1"
+    },
+    {
+      "kind": "def",
+      "name": "iterate",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 113,
+      "signature": "def iterate (f : ℝ → ℝ) : Nat → ℝ → ℝ | 0, x => x | k + 1, x => f (iterate f k x)"
+    },
+    {
+      "kind": "theorem",
+      "name": "iterate_error",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 118,
+      "signature": "theorem iterate_error {f : ℝ → ℝ} {α : ℝ} (h : Contraction f α) {xstar : ℝ} (hfix : f xstar = xstar) (x : ℝ) : ∀ k, |iterate f k x - xstar| ≤ α ^ k * |x - xstar| := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "residual_error",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 137,
+      "signature": "theorem residual_error {f : ℝ → ℝ} {α : ℝ} (h : Contraction f α) {xstar : ℝ} (hfix : f xstar = xstar) {x δ : ℝ} (hres : |f x - x| ≤ (1 - α) * δ) : |f x - xstar| ≤ δ := by"
+    },
+    {
+      "kind": "def",
+      "name": "runResidual",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 170,
+      "signature": "noncomputable def runResidual (f : ℝ → ℝ) (thr : ℝ) : Nat → ℝ → ℝ × Nat | 0, x => (f x, 1) | k + 1, x =>"
+    },
+    {
+      "kind": "theorem",
+      "name": "runResidual_snd_le",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 180,
+      "signature": "theorem runResidual_snd_le (f : ℝ → ℝ) (thr : ℝ) (k : Nat) (x : ℝ) : (runResidual f thr k x).2 ≤ k + 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "runResidual_error",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 193,
+      "signature": "theorem runResidual_error {f : ℝ → ℝ} {α : ℝ} (h : Contraction f α) {xstar : ℝ} (hfix : f xstar = xstar) {thr δ : ℝ} (hthr : thr ≤ (1 - α) * δ) (k : Nat) (x : ℝ) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "earlyExit_deadline",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 231,
+      "signature": "theorem earlyExit_deadline {f : ℝ → ℝ} {α : ℝ} (h : Contraction f α) {xstar : ℝ} (hfix : f xstar = xstar) {thr δ : ℝ} (hthr : thr ≤ (1 - α) * δ) (ε : Nat → ℝ) (k D c : Nat) (x : ℝ) (hD : c * (k + 1) ≤ D)"
+    },
+    {
+      "kind": "def",
+      "name": "affine",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 245,
+      "signature": "def affine (α c : ℝ) (x : ℝ) : ℝ := α * x + c"
+    },
+    {
+      "kind": "theorem",
+      "name": "affine_contraction",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 247,
+      "signature": "theorem affine_contraction {α c : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) : Contraction (affine α c) α := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "affine_fixedPoint",
+      "module": "SilicaMine.Approx.AnytimeRefinement",
+      "file": "SilicaMine/Approx/AnytimeRefinement.lean",
+      "line": 255,
+      "signature": "theorem affine_fixedPoint {α c : ℝ} (h1 : α < 1) : affine α c (c / (1 - α)) = c / (1 - α) := by"
+    },
     {
       "kind": "def",
       "name": "truncLow",
