@@ -1273,7 +1273,17 @@ initial register rather than the cycle-$0$ input.
 \texttt{mutant\_first\_stage\_only} bounds a two-stage pipeline's error by the
 first stage's $1/4$ alone, but the two stages contribute $1/2$ at cycle $2$.
 Each failure is an unsolved goal from the intended counterexample, not a broken
-import.  Five mutants over two tasks remain a smoke test, not a mutation score.
+import.
+
+A third task (\texttt{width-div}, \S\ref{sec:widthdiv}) runs the same gate: the
+vacuity witness compiles in 3.95\,s and exhibits the three regimes at $W=8$,
+$k=4$ (inside with residue $1/56<1/16$; exact; the boundary $16/17>1/16$), and
+five mutants are rejected --- the untruncated datapath, the weakened threshold
+at $a\cdot2^k=2^W$, the dropped wrap term, the claim that the $2^{-k}$ bound is
+attained inside the region, and the converse without $b\le2^W$.  The last two
+were written by the reviewer from the frozen contract alone, and the task's own
+exact-rational cross-check passes 131{,}040 cases.  Eighteen mutants over five
+tasks remain a smoke test, not a mutation score.
 
 \section{Related Work}
 \label{sec:related}
