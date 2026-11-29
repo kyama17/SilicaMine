@@ -158,6 +158,8 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlSkid_trace
 #print axioms SilicaMine.Spec.rtlSkid_inv
 #print axioms SilicaMine.Spec.rtlSkid_output
+#print axioms SilicaMine.Spec.skid_latency_one
+#print axioms SilicaMine.Spec.rtlSkid_latency_one
 
 -- ONFI 6.0 timing contract
 #print axioms SilicaMine.Spec.pollWait_ge

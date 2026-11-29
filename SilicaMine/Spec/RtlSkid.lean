@@ -124,6 +124,20 @@ theorem rtlSkid_inv [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) :
   rw [rtlSkid_trace]
   exact skid_inv_holds inp t
 
+/-- **One-cycle latency (abstract).**  If the buffer is empty at cycle `t` and
+the input is valid, the accepted beat is presented at cycle `t + 1`. -/
+theorem skid_latency_one {α : Type} (inp : Nat → SkidInput α) (t : Nat)
+    (hempty : (skidCircuit α).run inp t = SkidState.init)
+    (hvalid : (inp t).inValid = true) :
+    (skidCircuit α).eval inp (t + 1) =
+      { outValid := true, outData := some (inp t).inData, inReady := true } := by
+  have hstep : (skidCircuit α).run inp (t + 1) =
+      { main := some (inp t).inData, skid := none } := by
+    rw [SeqCircuit.run_succ, hempty]
+    simp [skidCircuit, skidStep, SkidState.init, hvalid]
+  rw [SeqCircuit.eval, hstep]
+  simp [skidCircuit, SkidState.out, SkidState.outValid, SkidState.inReady]
+
 /-- **Output transfer.**  The RTL output at cycle `t` equals the abstract
 output of the abstract trajectory. -/
 theorem rtlSkid_output [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) :
@@ -131,5 +145,16 @@ theorem rtlSkid_output [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) :
       (skidCircuit α).eval inp t := by
   rw [SeqCircuit.eval, rtlSkid_out_eq, rtlSkid_trace]
   rfl
+
+/-- **One-cycle latency (RTL).**  The RTL output at `t + 1` is the beat accepted
+at `t`, whenever the abstract state at `t` is empty. -/
+theorem rtlSkid_latency_one [Inhabited α] (inp : Nat → SkidInput α) (t : Nat)
+    (hempty : rtlSkidAbs (rtlSkidRun inp t) = SkidState.init)
+    (hvalid : (inp t).inValid = true) :
+    rtlSkidOut (rtlSkidRun inp (t + 1)) =
+      { outValid := true, outData := some (inp t).inData, inReady := true } := by
+  rw [rtlSkid_output]
+  apply skid_latency_one inp t _ hvalid
+  rwa [rtlSkid_trace] at hempty
 
 end SilicaMine.Spec
