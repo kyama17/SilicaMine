@@ -203,6 +203,29 @@ Verilog のパーサをフルスクラッチで書くのは非現実的。**既�
 - パーサの正しさは翻訳検証に委ね、フロントエンド自体は trusted とする（明記する）
 - 合成可能性（synthesizability）の証明は別問題として切り離す
 
+### 8.6 現行スライスと issue 対応（この節が roadmap の正本）
+
+Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの」として主張すると
+2025 年の 2 本（λV `10.1145/3622805`、Rocq `10.1145/3763084`）でほぼ埋まるため、
+差別化は **(a) 抽象モデルへの移送、(b) コスト/潜時/誤差の添字、(c) 4-state→2-state、
+(d) multi-clock** に限定する。
+
+| スライス | 主張 | 状態 | issue |
+| --- | --- | --- | --- |
+| V0 skid_buffer | one-step + trace + 性質移送 | merged | #10 / PR #12 |
+| V1-b `sync_fifo` | メモリ + パラメータ + 幅演算の trace を `fifoCircuit` に移送 | 進行中 | #17 |
+| V2-a 4-state | `XFree` の下で 4-state trace が 2-state に refine、逆は反例 | 進行中 | #14 |
+| V1-a 階層 | instantiation を含む合成性 | **未起票**（`rtl/` に top が無く、新規 RTL が前提） | — |
+| V5-a コスト代数 | 直列=和・並列=max の `CostRefines` 合成 | **未起票**（#9 の結果待ち。加法だけなら自明） | — |
+| CDC-a multi-clock | 2 段同期の定理化、#7 の `sampleLag 0` を反例で否定 | **未起票**（**#7 merged をトリガに起票**） | — |
+| V3 決定性 / V4 coherence / V6 conformance | — | **見送り**（Rocq 2025 の Thm 4.4 + confluence + race-free 述語、λV の Icarus スイートで既存） | — |
+
+補足（V1-b の falsifier 訂正）: `rtl/sync_fifo.sv` は `ptr == PTR_W'(DEPTH-1)` の
+**比較**でラップするため、非 2 冪 `DEPTH` でも `mem[tail_q]` は範囲外にならない
+（iverilog 12.0、`DEPTH=3` で 40 サイクル乱択を確認）。範囲外になるのは
+`(ptr+1) % 2^PTR_W` という素朴モデル側であり、`rtlFifo_ptrWrap` は
+「比較ラップ = `DEPTH` を法とするラップ」と定式化する。
+
 ---
 
 ## 9. External RTL references (unmodified)
