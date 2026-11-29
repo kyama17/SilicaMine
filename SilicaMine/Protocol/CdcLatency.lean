@@ -350,7 +350,12 @@ theorem occ_reader_zero (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
   · simp only [List.length_append, List.length_singleton]
     have := no_underflow depth sched inp t
     omega
-  · exact Nat.sub_eq_zero_of_le (no_underflow depth sched inp t)
+  · rename_i hnone
+    have hle : (cdcRun depth sched inp t).pushed.length ≤
+        (cdcRun depth sched inp t).pops.length := by
+      rw [List.getElem?_eq_none] at hnone
+      exact hnone
+    exact Nat.sub_eq_zero_of_le hle
 
 /-- A writer tick that starts from an empty queue leaves at most one value. -/
 theorem occ_writer_le (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
@@ -553,6 +558,7 @@ theorem cdc_delay_P2 (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
     (occ_le_one_of_gap_two depth sched inp hgap t).2 hsched
   have hpops : (cdcRun depth sched inp t).pops.length = k := by
     unfold occupancy at hz
+    have h1 := no_underflow depth sched inp t
     omega
   have hreader : sched (t + 1) = Clock.reader := next_reader_of_writer hgap hsched
   -- the accepted write lands in the empty queue
