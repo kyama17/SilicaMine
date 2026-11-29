@@ -20,12 +20,12 @@
 | #1 stochastic tail | **DUPLICATE**（kill） | **FloatLib** `Numerics/Quantization/Stochastic/Tail.lean`（Lean 4, arXiv:2609.19352）、Higham–Mary 2019、Ipsen–Zhou 2020 | 裾上界・逐次 SR・限定ビット・MGF まで既出。**単独の集中不等式はもう新規ではない** |
 | #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**（数値探索で最良定数 1）。**sharp 定数 1** と **MXFP8 内積誤差との合成**が残る |
 | #3 近似除算器 | REFORMALIZATION（re-scope） | **FloatLib** `Kernels/FixedWord/Quotient/Proof.lean`（無界 Nat の restoring division）、Flocq `div_round_residual_flx` | 無界モデルは既出。**W ビット切り詰めの feasible region**（`a·2^k < 2^W`）が残る。issue の `|q_k−a/b| ≤ 2^{-k}|a/b|` は正規化なしでは偽（`a=1,b=3,k=1`） |
+| #4 2:4 mask | REFORMALIZATION + artifact | OBS（Hassibi–Stork, NIPS 1993）の恒等 Hessian、2:4 proximal operator（TMLR 2025, arXiv:2501.18015）。FloatLib に sparsity 0 件 | 数学は教科書。**タイ定理**と**量子化との非可換性**（`roundToInt` の符号非対称で 1 vs 4）が残る。形式化は未確認 |
 
 ## 2. 調査中
 
 | Theme | 状態 | 最初に見るべき点 |
 | --- | --- | --- |
-| #4 2:4 sparsity | Stage 1 | mask 最適性の形式化が見つかるか。タイブレークの扱い |
 | #5 SR × latency | Stage 1 | FloatLib の tail bound を仮定した**期限契約**が既存か。PROSA との差分 |
 
 ## 3. 現時点の一般則（テーマ選定に使う）
@@ -47,7 +47,7 @@
 | Issue | 層のペア | インターフェース候補 | 規模 |
 | --- | --- | --- | --- |
 | [#3](https://github.com/kyama17/SilicaMine/issues/3) | 近似除算 × 量子化 | W ビット切り詰めの feasible region（再スコープ済み） | S |
-| [#4](https://github.com/kyama17/SilicaMine/issues/4) | スパース mask × 量子化誤差 | top-2 mask の最適性（二乗誤差） | S |
+| [#4](https://github.com/kyama17/SilicaMine/issues/4) | スパース mask × 量子化誤差 | top-2 mask の最適性（二乗誤差、タイ方策を凍結） | S |
 | [#5](https://github.com/kyama17/SilicaMine/issues/5) | SR の裾 × パイプライン潜時 | FloatLib の tail bound を仮定した期限契約 | M |
 | [#6](https://github.com/kyama17/SilicaMine/issues/6) | 飽和 × 2 の補数ラップ | オーバーフロー検出と再飽和の非拡大性 | S–M |
 | [#7](https://github.com/kyama17/SilicaMine/issues/7) | CDC 同期 × FIFO スループット | backlog 不変量と end-to-end 潜時 | M |
