@@ -1,0 +1,118 @@
+{
+  "task_id": "sync-fifo-rtl",
+  "title": "Comparison-Wrapped Synchronous FIFO RTL to fifoCircuit: One-Step Simulation, Trace and Property Transfer",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "The reference SystemVerilog rtl/sync_fifo.sv has parameters DEPTH and DATA_W, registers head_q, tail_q (PTR_W = max 1 ($clog2 DEPTH) bits), count_q (COUNT_W = $clog2 (DEPTH+1) bits) and a memory mem : DEPTH x DATA_W. Its combinational outputs are out_valid = (count_q != 0), in_ready = (count_q < DEPTH) and out_data = mem[head_q]; on a clock edge with reset deasserted, push = in_valid && in_ready writes mem[tail_q], advances tail_q by the comparison wrap if tail_q == PTR_W'(DEPTH-1) then 0 else tail_q+1, pop = out_ready && out_valid advances head_q by the same comparison wrap, and the occupancy count_q is incremented on push-only, decremented on pop-only and held on simultaneous push+pop or idle. The shallow Lean model is parameterized by N with D = fifoDepth N = N+1 (Lean N corresponds to RTL DEPTH-1), state (head, tail, count, mem : Fin D -> alpha), and mirrors the always_ff block with nonblocking semantics: the memory write, the pointer wraps and the count update all read the old state. Because the RTL wraps by comparing the pointer with DEPTH-1 rather than by truncating (ptr+1) mod 2^PTR_W, no power-of-two assumption on DEPTH is made; the comparison wrap is proved equal to (p+1) mod D for 0 < D and p < D, and the only width facts used are D-1 < 2^(max 1 (clog 2 D)) and D < 2^(clog 2 (D+1)). The abstraction abs maps an RTL state to the list [mem head, mem (head+1), ..., mem (head+count-1)] with indices reduced mod D; it is total and is the empty list when count = 0. The reachability invariant inv requires head < D, tail < D, count <= D and tail = (head + count) mod D. Under inv the one-step transition commutes with abs into Protocol.SyncFifo.fifoStep for every RTL state and every input, hence the abstraction of the RTL trajectory equals (fifoCircuit N alpha).run for every cycle and every input stream. The output is Mealy-shaped but input-independent (a Moore instance): out_valid = count != 0, in_ready = count < D, and out_data is some (mem head) when count > 0 and none when count = 0; the RTL value mem[head_q] on an empty FIFO is a don't-care because out_valid = 0, so the none gate is part of the specified interface, not a weakening of an equality. Ten of the twelve interface theorems of Protocol.SyncFifo are transported to the RTL trajectory: inv_init, inv_step, inv_holds, reset_safe, step_output_stable, output_stable, step_queue_eq, data_integrity, bounded_occupancy and outValid_iff; fifoCircuit_next is definitional (rfl) and fifoStep_length_le is an internal step bound subsumed by the RTL invariant step. The SystemVerilog-to-model transcription is a trusted base: Icarus co-simulation (41/41 checks at DEPTH=4, plus the DEPTH=3 randomized run recorded in docs/rtl_link_plan.md section 8.6) detects transcription errors but is not a proof of the correspondence. No reset sequence, no timing or latency, no FWFT/bypass, no synthesis semantics and no $clog2 implementation claim beyond the two width lemmas is made.",
+  "formal": {
+    "module": "SilicaMine.Spec.RtlSyncFifo",
+    "supporting_module": "SilicaMine.Spec.Rtl",
+    "theorem": "rtlFifo_one_step",
+    "statement": "theorem rtlFifo_one_step (N : Nat) (s : RtlFifoState alpha N) (i : FifoInput alpha) (h : rtlFifoInv N s) : rtlFifoAbs N (rtlFifoStep N s i) = fifoStep N (rtlFifoAbs N s) i",
+    "trace_theorem": "rtlFifo_trace",
+    "trace_statement": "theorem rtlFifo_trace [Inhabited alpha] (N : Nat) (inp : Nat -> FifoInput alpha) (t : Nat) : rtlFifoAbs N (rtlFifoRun N inp t) = (fifoCircuit N alpha).run inp t",
+    "output_theorem": "rtlFifo_out_eq",
+    "output_statement": "theorem rtlFifo_out_eq (N : Nat) (s : RtlFifoState alpha N) (i : FifoInput alpha) (h : rtlFifoInv N s) : rtlFifoOut N s i = fifoOut N (rtlFifoAbs N s)",
+    "supporting_theorems": [
+      "rtlFifo_wrap_eq",
+      "rtlFifo_wrap_lt",
+      "rtlFifo_ptrW_spec",
+      "rtlFifo_countW_spec",
+      "rtlFifo_inv_init",
+      "rtlFifo_inv_step",
+      "rtlFifo_inv_holds",
+      "rtlFifoAbs_init",
+      "rtlFifoAbs_length",
+      "rtlFifoAbs_get",
+      "rtlFifoAbs_inj",
+      "rtlFifoAbs_tail",
+      "rtlFifoAbs_snoc",
+      "rtlFifoAbs_both",
+      "rtlFifo_push_eq",
+      "rtlFifo_pop_eq",
+      "rtlFifo_obs_eq"
+    ],
+    "transferred": [
+      {"abstract": "fifo_inv_init", "rtl": "rtlFifo_inv_init"},
+      {"abstract": "fifo_inv_step", "rtl": "rtlFifo_inv_step"},
+      {"abstract": "fifo_inv_holds", "rtl": "rtlFifo_inv_holds"},
+      {"abstract": "fifo_reset_safe", "rtl": "rtlFifo_reset_safe"},
+      {"abstract": "fifoStep_output_stable", "rtl": "rtlFifoStep_output_stable"},
+      {"abstract": "fifo_output_stable", "rtl": "rtlFifo_output_stable"},
+      {"abstract": "fifo_step_queue_eq", "rtl": "rtlFifo_step_queue_eq"},
+      {"abstract": "fifo_data_integrity", "rtl": "rtlFifo_data_integrity"},
+      {"abstract": "fifo_bounded_occupancy", "rtl": "rtlFifo_bounded_occupancy"},
+      {"abstract": "fifo_outValid_iff", "rtl": "rtlFifo_outValid_iff"}
+    ],
+    "out_of_scope_of_the_12": [
+      "fifoCircuit_next (definitional rfl, no interface content)",
+      "fifoStep_length_le (internal bound used by fifo_inv_step; its RTL counterpart is rtlFifo_inv_step)"
+    ]
+  },
+  "definitions_frozen": [
+    "rtl/sync_fifo.sv",
+    "SilicaMine/Spec/Rtl.lean",
+    "SilicaMine/Spec/RtlSyncFifo.lean",
+    "SilicaMine/Protocol/SyncFifo.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean"
+  ],
+  "frozen_hashes": {
+    "rtl/sync_fifo.sv": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+    "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+    "SilicaMine/Spec/Rtl.lean": "created at Stage 3; frozen at G3 exit",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "created at Stage 3; frozen at G3 exit"
+  },
+  "frozen_definitions": [
+    "fifoDepth, FifoInput, FifoOutput, fifoStep, fifoOut, fifoCircuit, FifoInv (Protocol/SyncFifo.lean) may not be modified; Lean N = RTL DEPTH - 1",
+    "Rtl, Rtl.run, Rtl.obs (Spec/Rtl.lean), out : sigma -> iota -> omicron (Mealy)",
+    "RtlFifoState, rtlFifoWrap, rtlFifoPush, rtlFifoPop, rtlFifoStep, rtlFifoAbs, rtlFifoInv, rtlFifoOut, rtlFifoInit, rtlFifoRun, rtlFifoCircuit (Spec/RtlSyncFifo.lean)"
+  ],
+  "transcription_obligations": [
+    "PTR_W'(DEPTH-1) is an exact cast because D-1 < 2^(max 1 (clog 2 D)) (rtlFifo_ptrW_spec); the comparison wrap is therefore Nat equality with D-1",
+    "on the non-wrap branch p < D and p != D-1 give p+1 < D <= 2^PTR_W, so the PTR_W-bit increment does not truncate",
+    "with count < D and D < 2^(clog 2 (D+1)) (rtlFifo_countW_spec), count+1 does not wrap in COUNT_W bits; count-1 only occurs when pop holds, i.e. count > 0",
+    "D = 1 is the PTR_W = 1, D-1 = 0 corner; both wrap lemmas cover it without a separate case"
+  ],
+  "invariants": {
+    "rtlFifoInv": "s.head < fifoDepth N /\\ s.tail < fifoDepth N /\\ s.count <= fifoDepth N /\\ s.tail = (s.head + s.count) % fifoDepth N",
+    "notes": [
+      "tail = (head + count) % D is the only correct form; the reverse count = (tail + D - head) % D is false when full",
+      "count <= D is the interface occupancy clause; it is not load-bearing for one_step/inv_step because rtlFifoPush gates on count < D, but it makes rtlFifo_bounded_occupancy immediate",
+      "out_data is none exactly when count = 0 (the RTL mem[head_q] value is a don't-care there because out_valid = 0)"
+    ]
+  },
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_content": "N = 2 (D = 3), alpha = Bool, mem k = (k.val == 0), full state head = 2, tail = 2, count = 3: rtlFifoInv holds and rtlFifoAbs is [mem 2, mem 0, mem 1]; a pop then gives abs = [mem 0, mem 1] and the init state gives outData = none, so both hypotheses and conclusions are non-trivial",
+    "mutants": 3,
+    "mutant_targets": [
+      "rtlFifoWrap uses (p+1) % 2^(max 1 (clog 2 D)) instead of the comparison wrap; killed by rtlFifo_inv_step at N = 2, head = 2, count = 2 with a pop (head becomes 3, violating head < D)",
+      "rtlFifoPush uses count <= D instead of count < D; killed by rtlFifo_one_step at N = 1, full state head = 0, tail = 0, count = 2, in_valid = true, out_ready = false (the mutant accepts a beat and abs has length 3 while fifoStep does not push)",
+      "rtlFifoOut returns some (mem head) when count = 0 instead of none; killed by rtlFifo_out_eq at the init state (fifoOut gives outData = none)"
+    ],
+    "mutant_note": "dropping count <= D is rejected, not because it is unprovable, but because every theorem is invariant-relative and therefore remains true under the weaker predicate (one_step even holds for count > D; trajectory theorems see only reachable states, which the push gate bounds); see G0_novelty.md section 4 item 5",
+    "independent_mutants": 2,
+    "crosscheck": "scripts/crosscheck/sync-fifo-rtl.py",
+    "crosscheck_content": "exact-integer Python model of the comparison wrap and count update versus a list queue for N in {0,1,2,3,4,7}, randomized inputs; checks abs(rtl) == queue and inv on every cycle",
+    "cosim": "python3 scripts/rtl_cosim.py --case sync_fifo (41/41 at DEPTH=4); add a DEPTH=3 case to the testbench at Stage 3"
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 240
+  },
+  "non_claims": [
+    "no $clog2 semantics beyond rtlFifo_ptrW_spec and rtlFifo_countW_spec",
+    "no reset sequence (rtlFifoInit is the post-reset state; rst_n timing is outside the model)",
+    "no timing or latency claim (no LatencyRefines, no cycle count)",
+    "no FWFT/bypass claim (the model has no in_data -> out_data path)",
+    "non-power-of-two DEPTH is covered by the trace theorem; the only depth-specific claim is that the comparison wrap equals % DEPTH (no $clog2 rounding or synthesis claim)",
+    "no synthesis-correctness claim for rtl/sync_fifo.sv",
+    "SystemVerilog <-> Lean correspondence remains a manual transcription plus Icarus co-simulation (TCB stated explicitly; co-sim is not a proof)"
+  ]
+}
