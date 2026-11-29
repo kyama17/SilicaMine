@@ -30,6 +30,7 @@
 | --- | --- | --- |
 | #5 SR × latency | Stage 1 完了 → Stage 2（re-scope） | FloatLib の T 添字裾（`Schedule.subgaussian_error`）は既出。非正規化の期限契約は連言に退化し、単調性も逆。**正規化出力 `X_T/T`** の期限添字裾に再スコープ。PROSA pWCET が契約形を持つ点に注意 |
 | [#7](https://github.com/kyama17/SilicaMine/issues/7) | Stage 1 完了 → Stage 2（re-scope） | **平均速度仮定は無効**（W 回 writer → W 回 reader の繰り返しで遅延 ∝ W）。最小の仮定は bounded gap `ReaderGap` で、その下で `delay ≤ depth·P − 1`（sharp）。`cdcStep` の reader は `s.pushed` を直接見る＝**同期段ゼロ**なので 2FF 同期は `sampleLag` のモデル拡張に分離。Sparkle `CDCProps.lean` / `QueueProps.lean` に latency 定理なし、Mabille ITP 2013 は連続時間 NC |
+| [#8](https://github.com/kyama17/SilicaMine/issues/8) | Stage 1 完了 → Stage 2（re-scope） | 素の `p^{R+1}`＋`(R+1)tR` は R の 2 単調関数の連言で kill criterion に該当。`Pr[success ∧ latency ≤ D]` の **deadline-indexed 和**（per-level `p_i`, 累積 `C_k`）に再スコープ。`R* = Nat.findGreatest (fun k => C_k ≤ D)` の cutoff 選択則。infotheo は単発復号のみ（`CodeErrRate`, `ML_smallest_err_rate`, `mdd_err_cor`）。**非算術的成分（busy time の CDF or `CodeErrRate` からの `p_i`）が無ければ Stage 2 で kill** |
 
 ## 3. 現時点の一般則（テーマ選定に使う）
 
