@@ -38,6 +38,14 @@ noncomputable def fairCoin : Measure Bool :=
 noncomputable def streamModel : Measure (ℕ → Bool) :=
   Measure.infinitePi (fun _ : ℕ => fairCoin)
 
+instance fairCoin_isProbability : IsProbabilityMeasure fairCoin := by
+  unfold fairCoin
+  infer_instance
+
+instance streamModel_isProbability : IsProbabilityMeasure streamModel := by
+  unfold streamModel
+  infer_instance
+
 /-- The stochastic-rounding error of round `i` reads coin `i`. -/
 def err (i : ℕ) (ω : ℕ → Bool) : ℝ := step (ω i)
 
