@@ -57,6 +57,20 @@
       "venue": "CAV / NeurIPS D&B",
       "path": "papers/agent-audit",
       "meta": true
+    },
+    {
+      "id": "mx-scale-gap",
+      "title": "The E8M0 Step Bound Is Not an Error Bound",
+      "venue": "DAC / ICCAD (short)",
+      "path": "papers/mx-scale-gap",
+      "companion": "mxfp8-accelerator"
+    },
+    {
+      "id": "sat-tree",
+      "title": "Saturate Once: Verified Optimality of a Single Final Clamp",
+      "venue": "DAC / ICCAD (short)",
+      "path": "papers/sat-tree",
+      "companion": "mxfp8-accelerator"
     }
   ],
   "targets": [

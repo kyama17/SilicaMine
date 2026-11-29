@@ -530,6 +530,7 @@ def compute_paper_summary(snap: dict[str, Any]) -> list[dict[str, Any]]:
                 "theorems": sum(t["stats"]["theorem_count"] for t in items),
                 "modules": sum(1 for t in items if t.get("lean_path")),
                 "meta": bool(p.get("meta")),
+                "companion": p.get("companion"),
             }
         )
 
@@ -595,7 +596,9 @@ def cmd_status(args: argparse.Namespace) -> int:
 
     print("--- 論文カバレッジ (Papers) ---")
     for ps in compute_paper_summary(snap):
-        if ps["meta"]:
+        if ps.get("companion"):
+            print(f"  {ps['id']:<20} companion of {ps['companion']} ({ps['venue']})")
+        elif ps["meta"]:
             print(f"  {ps['id']:<20} meta-paper ({ps['venue']})")
         else:
             print(
@@ -898,7 +901,9 @@ def render_markdown(snap: dict[str, Any]) -> str:
     ]
 
     for ps in compute_paper_summary(snap):
-        if ps["meta"]:
+        if ps.get("companion"):
+            targets_cell = f"_companion of {ps['companion']}_"
+        elif ps["meta"]:
             targets_cell = "_meta-paper_"
         else:
             targets_cell = f"{ps['verified']} / {ps['targets']}"
@@ -1211,13 +1216,19 @@ def render_html(snap: dict[str, Any]) -> str:
     document.getElementById("papers").innerHTML =
       `<table><thead><tr><th>Paper</th><th>Venue</th><th>Targets</th><th>Coverage</th><th>Source</th></tr></thead><tbody>` +
       DATA.paper_summary.map(p => {{
-        const targetsCell = p.meta
-          ? `<span class="meta">meta-paper</span>`
-          : `<span class="badge b-${{p.verified === p.targets && p.targets > 0 ? "VERIFIED" : "UNEXPLORED"}}">${{p.verified}} / ${{p.targets}}</span>`;
+        const targetsCell = p.companion
+          ? `<span class="meta">companion short</span>`
+          : p.meta
+            ? `<span class="meta">meta-paper</span>`
+            : `<span class="badge b-${{p.verified === p.targets && p.targets > 0 ? "VERIFIED" : "UNEXPLORED"}}">${{p.verified}} / ${{p.targets}}</span>`;
         const src = p.path
           ? `<a href="${{repoUrl}}/blob/main/${{esc(p.path)}}/main.tex" target="_blank" rel="noopener"><code>${{esc(p.path)}}/main.tex</code></a>`
           : "-";
-        const coverage = p.meta ? `<span class="meta">no modules (meta-paper)</span>` : `${{p.theorems}} thm · ${{p.modules}} modules`;
+        const coverage = p.companion
+          ? `<span class="meta">reuses ${{esc(p.companion)}}</span>`
+          : p.meta
+            ? `<span class="meta">no modules (meta-paper)</span>`
+            : `${{p.theorems}} thm · ${{p.modules}} modules`;
         return `<tr>
           <td><strong>${{esc(p.id)}}</strong><br/><span class="meta">${{esc(p.title)}}</span></td>
           <td>${{esc(p.venue)}}</td>
