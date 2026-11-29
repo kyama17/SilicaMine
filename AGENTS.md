@@ -21,8 +21,8 @@ from the *certainty* of novelty, not its size).
 | `stage:4-review` | independent review | approval + merge |
 | `stage:done` | merged / closed | issue closed |
 
-Auxiliary labels: `status:blocked`, `status:needs-human`, `kind:theme`,
-`kind:task`, `area:*`, `priority:*`.
+Auxiliary labels: `status:blocked`, `status:needs-human`, `status:in-progress`
+(claim/release), `kind:theme`, `kind:task`, `area:*`, `priority:*`.
 
 Agent dispatch per stage: 0 `general`, 1 `explore`, 2 `general`, 3 `general`
 (Geologist/Foreman/Miner roles below), 4 `general` in a **fresh context** (never
@@ -34,7 +34,8 @@ Controller:
 python3 scripts/workflow.py board        # what is where
 python3 scripts/workflow.py next --json  # next item + agent prompt
 python3 scripts/workflow.py tick         # persist next item for the monitor
-python3 scripts/workflow.py set 12 3     # move #12 to stage 3
+python3 scripts/workflow.py claim 12     # status:in-progress (no double dispatch)
+python3 scripts/workflow.py set 12 3     # move #12 to stage 3 (clears in-progress)
 python3 scripts/workflow.py check <task_id>
 ```
 

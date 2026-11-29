@@ -44,6 +44,7 @@
 | --- | --- |
 | `status:blocked` | 自動ディスパッチを止める |
 | `status:needs-human` | 人間の判断待ち |
+| `status:in-progress` | エージェントが着手済み。監視の二重ディスパッチを防ぐ（`claim`/`release`） |
 | `kind:theme` / `kind:task` | issue 種別 |
 | `area:core` / `area:arith` / `area:protocol` / `area:approx` / `area:spec` / `area:tooling` | 領域 |
 | `priority:high` / `priority:normal` / `priority:low` | 優先度 |
@@ -95,13 +96,15 @@ python3 scripts/workflow.py board       # ステージごとの一覧
 python3 scripts/workflow.py next        # 次の 1 件 + エージェント用プロンプト
 python3 scripts/workflow.py tick        # next を research/workflow/next.json に保存
 python3 scripts/workflow.py dispatch 12 # issue #12 のプロンプトを表示
-python3 scripts/workflow.py set 12 3    # #12 を stage:3-mining に移動
+python3 scripts/workflow.py set 12 3    # #12 を stage:3-mining に移動（in-progress も解除）
+python3 scripts/workflow.py claim 12    # 着手宣言（status:in-progress）
+python3 scripts/workflow.py release 12  # 着手取り消し
 python3 scripts/workflow.py check anytime-refinement  # タスクのゲート検査
 ```
 
 `tick` は以下を優先して 1 件選ぶ:
 
-1. `status:blocked` / `status:needs-human` を除外
+1. `status:blocked` / `status:needs-human` / `status:in-progress` を除外
 2. ステージ番号が小さいもの
 3. 同じステージ内では `priority:high` → `priority:normal` → `priority:low`
 4. それでも同じなら issue 番号が小さいもの
@@ -114,8 +117,9 @@ python3 scripts/workflow.py check anytime-refinement  # タスクのゲート検
 
 - 名前: `SilicaMine workflow monitor`
 - 間隔: 30 分（cron `*/30 * * * *`）
-- 動作: `tick` → `next.json` が `idle: false` なら、その stage の
-  エージェントを起動して作業を進める。`idle: true` なら 1 行で終了。
+- 動作: `tick` → `next.json` が `idle: false` なら `claim` してから
+  その stage のエージェントを起動する。`idle: true` なら 1 行で終了。
+  ステージ移動時に `set` が `status:in-progress` を外す。
 - 停止: automation を削除するか、issue に `status:blocked` を付ける。
 
 > 監視は **読み取りだけならトークン不要**（公開リポジトリ）。ラベル変更・

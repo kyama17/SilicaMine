@@ -70,6 +70,7 @@ LABELS = [
     ("stage:done", "6a737d", "Done: merged / closed"),
     # status
     ("status:blocked", "d93f0b", "Blocked; do not dispatch"),
+    ("status:in-progress", "1d76db", "Claimed by an agent; do not dispatch again"),
     ("status:needs-human", "e99695", "Needs a human decision"),
     # kind
     ("kind:theme", "c5def5", "Theme candidate"),
@@ -205,7 +206,7 @@ def priority_key(labels: list[str]) -> int:
 
 def selectable(item: dict) -> bool:
     labels = labels_of(item)
-    return not ({"status:blocked", "status:needs-human"} & set(labels))
+    return not ({"status:blocked", "status:needs-human", "status:in-progress"} & set(labels))
 
 
 def choose_next(issues: list[dict], prs: list[dict]) -> dict | None:
@@ -248,6 +249,11 @@ Work the item according to `docs/workflow.md` and `AGENTS.md`.  The label
 move the label with:
 
     python3 scripts/workflow.py set {num} <stage-number>
+
+Before starting any work, claim the item so the monitor does not dispatch it
+twice:
+
+    python3 scripts/workflow.py claim {num}
 
 If you are blocked, add `status:blocked` (and `status:needs-human` when a
 decision is required) and post the reason as a comment.
@@ -416,7 +422,7 @@ def cmd_set(args: argparse.Namespace) -> None:
     need_write(False)
     current = labels_of(api("GET", f"/repos/{repo()}/issues/{args.number}"))
     for old in current:
-        if old in STAGE_NAMES:
+        if old in STAGE_NAMES or old == "status:in-progress":
             api("DELETE", f"/repos/{repo()}/issues/{args.number}/labels/{urllib.parse.quote(old)}")
     api("POST", f"/repos/{repo()}/issues/{args.number}/labels", payload)
     print(f"#{args.number} -> {stage}")
@@ -444,6 +450,25 @@ def cmd_create(args: argparse.Namespace) -> None:
     need_write(False)
     item = api("POST", f"/repos/{repo()}/issues", payload)
     print(item["html_url"])
+
+
+def cmd_claim(args: argparse.Namespace) -> None:
+    if args.dry_run:
+        print(f"would claim #{args.number}")
+        return
+    need_write(False)
+    api("POST", f"/repos/{repo()}/issues/{args.number}/labels",
+        {"labels": ["status:in-progress"]})
+    print(f"#{args.number} claimed")
+
+
+def cmd_release(args: argparse.Namespace) -> None:
+    if args.dry_run:
+        print(f"would release #{args.number}")
+        return
+    need_write(False)
+    api("DELETE", f"/repos/{repo()}/issues/{args.number}/labels/{urllib.parse.quote('status:in-progress')}")
+    print(f"#{args.number} released")
 
 
 def cmd_dispatch(args: argparse.Namespace) -> None:
@@ -546,6 +571,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--label", action="append")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=cmd_create)
+
+    p = sub.add_parser("claim")
+    p.add_argument("number", type=int)
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=cmd_claim)
+
+    p = sub.add_parser("release")
+    p.add_argument("number", type=int)
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=cmd_release)
 
     p = sub.add_parser("dispatch")
     p.add_argument("number", type=int)
