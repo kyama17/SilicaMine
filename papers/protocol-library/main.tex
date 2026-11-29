@@ -83,20 +83,24 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: eight
+present a Lean~4 library that proves such properties uniformly: nine
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
 synchronous FIFO, a two-clock FIFO with Gray-coded pointers, an ONFI~6.0 timing
 contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
-single-outstanding AXI4-Lite register-file slave, and a TileLink-UL
-register-file slave---contain 152 theorems among 295 declarations, all stated for arbitrary payload types or bit widths and for all
+single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
+slave, and an RTL refinement link for the skid buffer---contain 167 theorems
+among 320 declarations, all stated for arbitrary payload types or bit widths and for all
 cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 386 theorems across 29 modules, builds
+conservation lemmas.  The artifact holds 411 theorems across 31 modules, builds
 with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
-and no hand-written axioms; an adversarial audit of the TileLink-UL, two-clock-FIFO and
-ONFI-timing tasks compiles concrete vacuity witnesses and kills nine mutants.  The link to the
-reference SystemVerilog is a manual correspondence table, not a machine-checked
-refinement, and we scope every claim accordingly.
+and no hand-written axioms; an adversarial audit of the TileLink-UL,
+two-clock-FIFO, ONFI-timing and RTL-link tasks compiles concrete vacuity
+witnesses and kills twelve mutants.  For the skid buffer the link to the
+reference SystemVerilog is a machine-checked one-step refinement, while the
+remaining blocks have a manual table (two blocks) or only a reference RTL file
+(four blocks); we scope every other claim
+accordingly.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -141,27 +145,29 @@ system with trajectory \lean{run}, observation \lean{eval}, handshake predicate
 \lean{fire}, and contracts \lean{StableUnderBackpressure} and
 \lean{ResetInactive}.  Payloads are type parameters, so one proof serves every
 data type and bit width.
-\item \textbf{Seven protocol blocks with unbounded-time guarantees}
+\item \textbf{Seven protocol blocks and an RTL refinement link}
 (\S\ref{sec:vr}--\S\ref{sec:onfi}): a registered skid buffer (11 theorems), an
 arbitrary-depth FIFO (12), a two-clock Gray-pointer FIFO (39), an ONFI~6.0
 timing contract (22), an $(N{+}1)$-way round-robin arbiter (21), an AXI4-Lite
-slave (22), and a TileLink-UL slave (24), plus handshake primitives (1), for
-exactly 152 theorems over 8 modules.  Properties include
+slave (22), and a TileLink-UL slave (24), plus handshake primitives (1) and the
+skid-buffer RTL link (15), for exactly 167 theorems over 9 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
 consistency.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
-eight modules share one invariant principle and one stability predicate, and the two
+nine modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL, CDC and ONFI audits: vacuity witnesses at concrete
-widths and nine mutants the specifications kill.
+purity, and the TileLink-UL, CDC, ONFI and RTL-link audits: vacuity witnesses at
+concrete
+widths and twelve mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
-datapath block has a reference SystemVerilog implementation, the skid buffer and
-AXI4-Lite slave additionally a manual signal/state/transition table in
-\file{docs/rtl\_correspondence.md}.  This correspondence is \emph{not}
-machine-checked and we claim no RTL equivalence.
+datapath block has a reference SystemVerilog implementation.  The skid buffer
+has a machine-checked one-step refinement link and property transfer
+(\S\ref{sec:eval}); the other blocks have a manual signal/state/transition
+table (\file{docs/rtl\_correspondence.md}) or only a reference RTL file, and
+for them we claim no RTL equivalence.
 \end{enumerate}
 
 \subsection{Scope}
@@ -860,16 +866,16 @@ statements.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the eight modules: 295 declarations, of which 152
+Table~\ref{tab:blocks} lists the nine modules: 320 declarations, of which 167
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 663 declarations---386 theorems over 29 modules---so this paper
-owns roughly one third of the corpus and eight of the 29 modules; all 30 registry
+artifact has 704 declarations---411 theorems over 31 modules---so this paper
+owns roughly one third of the corpus and nine of the 31 modules; all 32 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The eight protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The nine protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -890,15 +896,16 @@ AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$        
 TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
 CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
 ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
+RTL link         & RtlSkid           & main/skid valid+data   & $\alpha$             & \lean{rtlSkid\_trace}              & 15 & 25 \\
 \midrule
-\textbf{Total}   & 8 modules         &                        &                      &                                    & \textbf{152} & \textbf{295} \\
+\textbf{Total}   & 9 modules         &                        &                      &                                    & \textbf{167} & \textbf{320} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 152 theorems are in the two bus
-slaves and the arbiter, the CDC FIFO contributes 39 and the ONFI timing contract
-22.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
+Three observations follow.  First, 67 of the 167 theorems are in the two bus
+slaves and the arbiter, the CDC FIFO contributes 39, the ONFI timing contract 22
+and the RTL link 15.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
 record and helper gets a name.  Third, the handshake module is tiny (one
 theorem, three definitions) yet imported by all seven blocks.
 
@@ -918,7 +925,7 @@ every theorem.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the TileLink-UL, CDC-FIFO and ONFI-timing tasks.  A mutant is a semantically broken
+\caption{G4 audit for the TileLink-UL, CDC-FIFO, ONFI-timing and RTL-link tasks.  A mutant is a semantically broken
 implementation paired with the original claim; it is \emph{killed} when Lean
 rejects the file.  Wall times are single runs on the artifact host.}
 \label{tab:audit}
@@ -943,7 +950,12 @@ ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
 \texttt{mutant\_retry\_off\_by\_one}  & killed (3.87\,s) \\
 \texttt{mutant\_timeout\_never\_fires} & killed (4.13\,s) \\
 \midrule
-Mutants killed & 9/9 (100\%) \\
+RTL-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.92\,s) \\
+\texttt{mutant\_in\_ready\_polarity}  & killed (1.92\,s) \\
+\texttt{mutant\_out\_data\_from\_skid} & killed (1.75\,s) \\
+\texttt{mutant\_keep\_skid}           & killed (1.91\,s) \\
+\midrule
+Mutants killed & 12/12 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -966,15 +978,28 @@ costs $r$ attempts, and that a timeout never fires.
 
 \subsection{RTL anchoring}
 
-Each of the five datapath blocks has a reference SystemVerilog implementation:
+Each of the six datapath blocks has a reference SystemVerilog implementation:
 \file{rtl/skid\_buffer.sv}, \file{rtl/sync\_fifo.sv}, \file{rtl/rr\_arbiter.sv},
-\file{rtl/axi4\_lite\_slave.sv}, \file{rtl/tilelink\_ul\_slave.sv}.  The skid
-buffer and AXI4-Lite slave have a manual table in
-\file{docs/rtl\_correspondence.md}; the other three have no table.
-This is a reading guide, not a refinement proof, co-simulation, or anything
-machine-checked: no theorem says ``the SystemVerilog module implements this Lean
-model''.  Closing that gap needs an RTL semantics and a simulation relation;
-\S\ref{sec:limits} treats this as the main threat.
+\file{rtl/axi4\_lite\_slave.sv}, \file{rtl/tilelink\_ul\_slave.sv} and
+\file{rtl/cdc\_fifo.sv}.  The skid buffer and AXI4-Lite slave have a manual table
+in \file{docs/rtl\_correspondence.md}; the others have no table.
+
+For the skid buffer we now have a machine-checked link, not only a table.
+\file{Spec/RtlSkid.lean} defines the shallow one-clock RTL semantics (two
+valid/data register pairs), an abstraction map into the frozen
+\lean{SkidState}, and proves \lean{rtlSkid\_one\_step} for every RTL state
+(including the unreachable \texttt{2'b01} pattern) and \lean{rtlSkid\_trace}
+for every input stream and cycle.  The structural invariant, output function,
+backpressure stability, data integrity and occupancy bound transfer
+(\lean{rtlSkid\_inv}, \lean{rtlSkid\_output},
+\lean{rtlSkid\_output\_stable}, \lean{rtlSkid\_data\_integrity},
+\lean{rtlSkid\_bounded\_occupancy}), and an empty buffer presents an accepted
+beat at the next cycle (\lean{rtlSkid\_latency\_one}).  The
+SystemVerilog-to-model transcription remains a trusted base;
+\file{scripts/rtl\_cosim.py} (Icarus, 6/6 cases) is evidence against
+transcription errors, not a proof.  This is a template for the remaining
+blocks, not a full Verilog semantics; \S\ref{sec:limits} keeps the threat
+explicit.
 
 \subsection{Reuse and proof engineering}
 
@@ -1056,18 +1081,20 @@ are partial.
 \section{Limitations and Threats to Validity}
 \label{sec:limits}
 
-\paragraph{No machine-checked RTL link}
-This is the largest gap.  Every theorem is about a Lean model.  The
-correspondence to the SystemVerilog is a manual table for two of the six datapath
-blocks and only a reference RTL file for the rest.  A transcription error in the
-model would survive all 152 proofs.  The vacuity and mutation audits reduce the risk of a
-vacuous or too-weak specification, but they do not compare the model to RTL;
-closing that gap needs a semantics for the RTL and a simulation relation, which
-we do not have.
+\paragraph{RTL link except the skid buffer}
+For the skid buffer we now have a shallow one-clock Lean semantics, a
+machine-checked one-step simulation and trace theorem, and the transfer of
+stability, data integrity, occupancy and one-cycle latency
+(\S\ref{sec:eval}).  The SystemVerilog-to-model transcription remains a trusted
+base: co-simulation checks it but does not prove it.  For the other blocks the
+correspondence is a manual table (two blocks) or only a reference RTL file, and
+a transcription error there would survive all 167 proofs.  A full Verilog
+semantics (multi-clock, X/Z, synthesis) and the remaining links are the largest
+open gap.
 
 \paragraph{Moore-style model}
 Because \texttt{out} is a function of state alone, the model cannot express a
-combinational path from an input to an output in the same cycle.  All five
+combinational path from an input to an output in the same cycle.  All six
 datapath blocks satisfy the restriction---their ready and valid signals are
 decoded from registers---but a design whose \texttt{ready} depends on
 \texttt{valid} would need to be re-encoded.  We do not claim coverage of such
@@ -1099,8 +1126,8 @@ $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers three of the eight modules (TileLink-UL, the CDC
-FIFO and the ONFI timing contract) and nine mutants.  The vacuity witness is a file of concrete instantiations, not a
+The adversarial audit covers four of the nine modules (TileLink-UL, the CDC
+FIFO, the ONFI timing contract and the RTL link) and twelve mutants.  The vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
 re-run the full build in the environment where this manuscript was prepared.
@@ -1112,21 +1139,22 @@ new protocol theory, and there is no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of eight parameterized protocol blocks---a
-valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
-Gray-pointer FIFO, an ONFI timing contract for NAND controllers, a round-robin
-arbiter, an AXI4-Lite slave, and a TileLink-UL slave---with 152 theorems among
-295 declarations, all quantified over payload type or bit width and over every
+We have presented a Lean~4 library of eight parameterized protocol blocks and an
+RTL refinement link---a valid/ready contract, a skid buffer, an arbitrary-depth
+FIFO, a two-clock Gray-pointer FIFO, an ONFI timing contract for NAND
+controllers, a round-robin arbiter, an AXI4-Lite slave, a TileLink-UL slave, and
+the skid-buffer RTL link---with 167 theorems among 320 declarations, all quantified over payload type or bit width and over every
 cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 386 theorems over 29 modules, builds cleanly, is free of proof holes and
-custom axioms, and its TileLink-UL, CDC-FIFO and ONFI tasks pass vacuity checks
-and kill all nine mutants.
+has 411 theorems over 31 modules, builds cleanly, is free of proof holes and
+custom axioms, and its TileLink-UL, CDC-FIFO, ONFI and RTL-link tasks pass
+vacuity checks and kill all twelve mutants.
 
-The limitations point to the next steps: replace the manual RTL table with a
-machine-checked one-step co-simulation obligation, so that ``verified'' can mean
-``verified against the RTL''; extend the audit to all eight modules with larger
+The limitations point to the next steps: extend the skid-buffer RTL link to the
+remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
+that ``verified'' can increasingly mean ``verified against the RTL''; extend the
+audit to all nine modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 
