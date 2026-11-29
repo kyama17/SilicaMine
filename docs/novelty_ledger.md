@@ -18,7 +18,7 @@
 | C15 `nand-onfi` | REFORMALIZATION / engineering | Tripathy ICCD 2019（ONFI 3.2 の LTL）、Yoo TC 2012（FTL の parametric WCET）、CoqDRAM 2024 | **タイミングを定理にした** ONFI モデル。パラメトリック上界と単調性が隙間 |
 | C16 `anytime-refinement` | REFORMALIZATION + candidate | ApproxRefines / LatencyRefines、anytime NN（実測） | **データ依存の停止則**と a posteriori 証明。合成契約は未確認 |
 | #1 stochastic tail | **DUPLICATE**（kill） | **FloatLib** `Numerics/Quantization/Stochastic/Tail.lean`（Lean 4, arXiv:2609.19352）、Higham–Mary 2019、Ipsen–Zhou 2020 | 裾上界・逐次 SR・限定ビット・MGF まで既出。**単独の集中不等式はもう新規ではない** |
-| #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**（数値探索で最良定数 1）。**sharp 定数 1** と **MXFP8 内積誤差との合成**が残る |
+| #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**。ℓ∞ 球全体の摂動では sharp 定数は **1**（n=2, `x=(−r/2,r/2)`, `δ=(r,−r)` で比 `2tanh(r/2)/r → 1`）。一様シフトなら 0、単一座標なら 1/2。**norm と摂動クラスを固定**してから witness を証明する。MXFP8 内積誤差との合成が残る |
 | #3 近似除算器 | REFORMALIZATION（re-scope） | **FloatLib** `Kernels/FixedWord/Quotient/Proof.lean`（無界 Nat の restoring division）、Flocq `div_round_residual_flx` | 無界モデルは既出。**W ビット切り詰めの feasible region**（`a·2^k < 2^W`）が残る。issue の `|q_k−a/b| ≤ 2^{-k}|a/b|` は正規化なしでは偽（`a=1,b=3,k=1`） |
 | #4 2:4 mask | REFORMALIZATION + artifact | OBS（Hassibi–Stork, NIPS 1993）の恒等 Hessian、2:4 proximal operator（TMLR 2025, arXiv:2501.18015）。FloatLib に sparsity 0 件 | 数学は教科書。**タイ定理**と**量子化との非可換性**（`roundToInt` の符号非対称で 1 vs 4）が残る。形式化は未確認 |
 
@@ -38,7 +38,9 @@
    - **公開仕様に固定した artifact**（ONFI のように、仕様の版と表を明示できるもの）
 3. **「Lean 4 でやった」は新規性ではない**。FloatLib のような大規模ライブラリが既にある。
 4. **Falsifier を先に書く**と kill が早い（#1 は 1 時間で kill できた）。
-5. **主張する定数は数値探索で確認してから** issue に書く（#2 の `2δ` は 2 倍緩かった）。
+5. **主張する定数は数値探索で確認してから** issue に書く（#2 の `2δ` は緩かった）。
+6. **sharp 定数は norm と摂動クラスの関数**。(i) どの norm か、(ii) 摂動集合は何か（球全体か単一座標か一様シフトか）、(iii) 有限か無限小か、を固定しないと定数は意味を持たない。
+7. **自前の定数も疑う**: `residual_error` の閾値 `(1−α)δ` は sharp ではなく、`((1−α)/α)δ` まで締められる（affine で比 `α/(1−α)`）。``AnytimeRefinement`` の改善候補。
 
 ## 4. 次の候補（調査待ち）
 
