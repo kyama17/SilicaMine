@@ -42,7 +42,16 @@
 
 ## 4. 次の候補（調査待ち）
 
-- #3 近似除算器（S–M、REFORMALIZATION 見込み）
-- #4 2:4 mask 最適性（S、未確認）
-- #5 SR × latency 期限契約（M、candidate）
-- 追加候補: ラップアラウンド再飽和の補正（#1 の代替案）、FloatLib と RTL の接続
+層をまたぐ合成の観点で、次の issue を起票済み。
+
+| Issue | 層のペア | インターフェース候補 | 規模 |
+| --- | --- | --- | --- |
+| [#3](https://github.com/kyama17/SilicaMine/issues/3) | 近似除算 × 量子化 | 相対誤差 `2^{-k}` と `UniformQuant` の合成 | S–M |
+| [#4](https://github.com/kyama17/SilicaMine/issues/4) | スパース mask × 量子化誤差 | top-2 mask の最適性（二乗誤差） | S |
+| [#5](https://github.com/kyama17/SilicaMine/issues/5) | SR の裾 × パイプライン潜時 | FloatLib の tail bound を仮定した期限契約 | M |
+| [#6](https://github.com/kyama17/SilicaMine/issues/6) | 飽和 × 2 の補数ラップ | オーバーフロー検出と再飽和の非拡大性 | S–M |
+| [#7](https://github.com/kyama17/SilicaMine/issues/7) | CDC 同期 × FIFO スループット | backlog 不変量と end-to-end 潜時 | M |
+| [#8](https://github.com/kyama17/SilicaMine/issues/8) | ECC 失敗確率 × リトライ潜時 | `p^{R+1}` と期限 `D` の同時契約 | M |
+| [#9](https://github.com/kyama17/SilicaMine/issues/9) | RTL サイクル × コストモデル | RTL 遷移からの WCET 抽出 | L |
+
+優先度の目安: #4 → #6 → #3 → #7 → #5 → #8 → #9（小さい順）。
