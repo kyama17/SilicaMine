@@ -39,7 +39,7 @@ The paper presents eleven Lean 4 modules that together own **194 theorems among
   refinement against the cycle-local write specification.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 736 declarations (438 theorems, 33 modules); this
+cycle. The whole artifact has 780 declarations (473 theorems, 35 modules); this
 paper owns eleven modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
@@ -69,8 +69,8 @@ The RTL-link task compiles its witness (1.92 s) and kills
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
 | X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
-| X (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
-| X (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
+| XI (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
+| XII (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
 | **Total** | **11 modules** | **194** | **352** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,

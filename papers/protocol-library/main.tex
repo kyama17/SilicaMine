@@ -97,11 +97,11 @@ conservation lemmas.  The cost pair is the quantitative half: an AXI4-Lite
 write whose W beat trails AW by $c$ cycles completes in exactly $1+c$ cycles,
 so the certified WCET is sharp (two cycles under the one-cycle-skew contract),
 and no constant-latency refinement can state this cost at all, while a
-deadline-indexed relation can.  The artifact holds 438 theorems across 33
+deadline-indexed relation can.  The artifact holds 473 theorems across 35
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO, ONFI-timing, RTL-link and write-cost tasks compiles
-concrete vacuity witnesses and kills fifteen mutants.  For the skid buffer the link to the
+concrete vacuity witnesses and kills seventeen mutants.  For the skid buffer the link to the
 reference SystemVerilog is a machine-checked one-step refinement (in addition to
 its manual table); the AXI4-Lite slave has a manual table, and the other four
 blocks have only a reference RTL file.  We scope every other claim accordingly.
@@ -166,7 +166,7 @@ eleven modules share one invariant principle and one stability predicate, and th
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
 purity, and the TileLink-UL, CDC, ONFI, RTL-link and write-cost audits: vacuity
-witnesses at concrete widths and fifteen mutants the specifications kill.
+witnesses at concrete widths and seventeen mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation.  The skid buffer
 has a machine-checked one-step refinement link and property transfer
@@ -937,8 +937,8 @@ statements.
 Table~\ref{tab:blocks} lists the eleven modules: 352 declarations, of which 194
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 736 declarations---438 theorems over 33 modules---so this paper
-owns roughly half of the corpus and eleven of the 33 modules; all 34 registry
+artifact has 780 declarations---473 theorems over 35 modules---so this paper
+owns roughly half of the corpus and eleven of the 35 modules; all 36 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1033,8 +1033,10 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
 \texttt{mutant\_cost\_one}            & killed \\
 \texttt{mutant\_const\_shift\_one}    & killed \\
 \texttt{mutant\_wcet\_one}            & killed \\
+\texttt{indep\_cost\_is\_skew}       & killed (reviewer) \\
+\texttt{indep\_wcet\_bound\_skew}     & killed (reviewer) \\
 \midrule
-Mutants killed & 15/15 (100\%) \\
+Mutants killed & 17/17 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1056,11 +1058,14 @@ cost; the mutants claim that polling adds no quantisation, that the retry loop
 costs $r$ attempts, and that a timeout never fires.  The write-cost witness
 evaluates the canonical stream at $u=3$ with $c=0,1,3$, exhibits both values of
 the observation and of the specification, shows a deadline-zero refinement that
-holds and one that fails, and instantiates the impossibility at $arepsilon=0$
+holds and one that fails, and instantiates the impossibility at $\varepsilon=0$
 for $l=0,1,2$; the mutants claim a constant cost one cycle after AW
 (\texttt{mutant\_cost\_one}), a zero-error shift of one
 (\texttt{mutant\_const\_shift\_one}) and a one-cycle WCET
-(\texttt{mutant\_wcet\_one}), all refuted by the exact-cost theorem.
+(\texttt{mutant\_wcet\_one}), all refuted by the exact-cost theorem; two further
+mutants (\texttt{indep\_cost\_is\_skew}, \texttt{indep\_wcet\_bound\_skew}) were
+written at review time from the contract alone and are killed by the same
+statements.
 
 \subsection{RTL anchoring}
 
@@ -1132,8 +1137,8 @@ semantics-and-rewrite proofs for compiler IRs; neither addresses protocol time.
 \paragraph{Cost and timing models}
 Timing-model derivation from HDL by abstract interpretation (Schlickling, 2012)
 and worst-case-execution-time extraction from HLS IR (DATE and ECRTS 2026)
-produce quantitative models without a machine-checked refinement against an
-independent specification, and without a composition rule; the latency-
+produce quantitative models that are not a machine-checked refinement against an
+independent specification, and give no composition rule; the latency-
 insensitive-design line establishes that stalling preserves values but not
 latency, which is the folklore behind our impossibility theorem.  The Lean~4
 RTL translation work above mentions no cost, cycle count or timing quantity at
@@ -1236,8 +1241,9 @@ outside the cost contract, and the ONFI byte-cost profile remains handwritten.
 
 \paragraph{Audit and count scope}
 The adversarial audit covers five of the eleven modules (TileLink-UL, the CDC
-FIFO, the ONFI timing contract, the RTL link and the write cost) and fifteen
-mutants.  The vacuity witness is a file of concrete instantiations, not a
+FIFO, the ONFI timing contract, the RTL link and the write cost) and seventeen
+mutants (two of them authored by the reviewer from the contract alone).  The
+vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
 re-run the full build in the environment where this manuscript was prepared.
@@ -1258,9 +1264,9 @@ AXI4-Lite write cost---with 194 theorems among 352 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 438 theorems over 33 modules, builds cleanly, is free of proof holes and
+has 473 theorems over 35 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO, ONFI, RTL-link and write-cost
-tasks pass vacuity checks and kill all fifteen mutants.
+tasks pass vacuity checks and kill all seventeen mutants.
 
 The limitations point to the next steps: extend the skid-buffer RTL link to the
 remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
