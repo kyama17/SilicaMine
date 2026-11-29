@@ -3,6 +3,7 @@ import SilicaMine.Core.BitVecExt
 import SilicaMine.Core.Circuit
 import SilicaMine.Core.ApproxRefinement
 import SilicaMine.Core.LatencyRefinement
+import SilicaMine.Core.CostRefinement
 import SilicaMine.Arithmetic.FullAdder
 import SilicaMine.Arithmetic.RippleCarryAdder
 import SilicaMine.Arithmetic.PrefixAdder
@@ -32,3 +33,4 @@ import SilicaMine.Approx.StochasticDeadline
 import SilicaMine.Spec.BVDecideBridge
 import SilicaMine.Spec.OnfiTiming
 import SilicaMine.Spec.RtlSkid
+import SilicaMine.Spec.RtlCost

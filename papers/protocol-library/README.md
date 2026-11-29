@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents nine Lean 4 modules that together own **167 theorems among
-320 declarations**:
+The paper presents eleven Lean 4 modules that together own **194 theorems among
+352 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -31,11 +31,16 @@ The paper presents nine Lean 4 modules that together own **167 theorems among
   no-spurious-response, one-cycle liveness, and write-then-read theorems;
 - a TileLink-UL (uncached lightweight, Channels A/D) register-file slave with
   opcode/source/size matching, masked writes, D-channel stability, no spurious
-  D, one-cycle liveness, and put-then-get.
+  D, one-cycle liveness, and put-then-get;
+- a deadline-indexed cost relation `CostRefines` (event predicate plus a bound
+  `exists k <= D`) with monotonicity and an embedding of the constant-shift
+  relation, and, on the RTL-corresponded AXI4-Lite slave, the exact write cost
+  `1 + skew`, a sharp WCET, and the impossibility of any constant-shift
+  refinement against the cycle-local write specification.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 704 declarations (411 theorems, 31 modules); this
-paper owns nine modules. `verify.sh` exits 0 and the sources contain no `sorry`,
+cycle. The whole artifact has 789 declarations (481 theorems, 36 modules); this
+paper owns eleven modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
@@ -64,7 +69,9 @@ The RTL-link task compiles its witness (1.92 s) and kills
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
 | X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
-| **Total** | **9 modules** | **167** | **320** |
+| XI (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
+| XII (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
+| **Total** | **11 modules** | **194** | **352** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The
@@ -85,8 +92,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (167 theorems,
-9 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (194 theorems,
+11 modules) match the index.
 
 ## Build
 

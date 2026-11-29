@@ -45,12 +45,12 @@
 
 ## 3. 現在の達成状況（2026-11-30 時点）
 
-- **全体進捗**: **35 / 35 ターゲット検証済み（100%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **757 宣言（454 検証済み定理 / 303 定義）**
+- **全体進捗**: **37 / 37 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **789 宣言（481 検証済み定理 / 308 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **18 タスク累計 57/57 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5)
-- **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **19 タスク累計 62/62 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5), `rtl-cost` (5/5)
+- **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 / `rtl-cost` 733 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位 C01 / C07 / C12 と Wave 2 の C05 はすべて G0–G5 完了。次候補は C08（確率的丸めの集中不等式）、C09（softmax 誤差）、C06/C10（小粒）。
@@ -62,6 +62,7 @@
 - **C15 / nand-onfi G0–G4（2026-11-29）**: ONFI 6.0（2025-12-18, 309 頁）の conventional protocol を基点に、NAND コントローラのタイミング契約を形式化。アナログ時間 `tR/tPROG/tERS` はデータシート上界として仮定し、デジタル側の待ち方（ポーリング量子化・固定タイマ・タイムアウト・リトライ）が観測レイテンシを決める、という分担を定理化。`pollWait` の上界・最小性、`read_poll_wcet`（`issue + tR + (poll-1) + data`）、`program_retry_wcet`、データシート改訂に対する単調性。実装 `SilicaMine/Spec/OnfiTiming.lean`（22 定理）。G4 は vacuity 3.99s、mutant 3/3。レポート: `research/tasks/nand-onfi/G0_novelty.md`、調査: `docs/survey_timing_verification.md`。
 - **C05 G0–G4（2026-11-29）**: CDC / 非同期 FIFO。2 クロックドメインを `Nat → Clock` の任意スケジュールで模型化（同期比・固定有理比を仮定しないので survey の kill criterion を満たす）。Gray code の単射性（`[0,2^W)`）、連続コードの 1 bit 変化、メタステーブル標本が旧/新ポインタのいずれかに復号されること、標本が真のポインタを追い越さないことを証明。FIFO は任意スケジュールで occupancy ≤ depth、空 pop なし、出力が受理列の prefix、k 番目の出力 = `inp k`。実装 `SilicaMine/Protocol/CdcFifo.lean`（39 定理）、参照 RTL `rtl/cdc_fifo.sv`（co-sim 未実施）。G4 は vacuity 6.22s、mutant 3/3。レポート: `research/tasks/cdc-fifo/G0_novelty.md`。
 - **C07 G0（2026-11-28）**: 二重丸めの一般定理は Lean 4 で形式化済み（arXiv 2610.09005）と判明。C07 は「スケール選択ポリシーごとの誤差界＋ポリシー分離定理＋block-dot 合成」に再スコープし、G3 まで完了。実装は `SilicaMine/Approx/MXScale.lean`（6 定理）と `MXScaleGap.lean`（4 定理、step bound ≠ error bound の非有界族）。Web 追補で `mx-conformance` の Gap C（scale selection 未規定、0.0000 vs 0.1892）を確認。G0 レポート: `research/tasks/mx-format-convert/G0_novelty.md`、契約: `research/tasks/mx-scale-policy/`。
+- **rtl-cost G0–G5（2026-11-30）**: AXI4-Lite 書き込みの厳密コスト。RTL 対応済み `axi4LiteSlaveCircuit` 上で、AW@`u` / W@`u+c` の応答がちょうど 1 サイクル `u+c+1` に現れる（`axi_write_cost_eq`、コスト `1+c`）。skew `≤ S` で WCET `S+1`、`c=1` で `D=1` が反例・`D=2` が exact（`axi_write_wcet`, `axi_write_cost_two_attained`）。期限添字 `CostRefines`（`Core/CostRefinement.lean`）は単調・shift 形式の埋め込みを持ち `D=S+1` で成立（`axi_write_costRefines`）。一方、任意の `l` と `ε<1` で `LatencyRefines` は偽（`axi_write_no_const_latency`: AW@3 / W@3+`l` / `t=4` が witness）＝**負の結果**。実装 27 定理（`Core/CostRefinement.lean` 2 + `Spec/RtlCost.lean` 25）、G4 は vacuity 5 義務・mutant 5/5（実装者 3 + レビュア 2）・crosscheck 733 checks。RTL→Lean 転記は trusted、Icarus co-sim は証拠であって証明ではない。レポート: `research/tasks/rtl-cost/`。
 
 ### 鉱脈別の検証済みモジュール一覧
 
@@ -128,7 +129,7 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「454 theorems / 35 targets（全 35 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「481 theorems / 37 targets（全 37 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数

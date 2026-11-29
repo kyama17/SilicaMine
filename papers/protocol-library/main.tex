@@ -83,20 +83,25 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: nine
+present a Lean~4 library that proves such properties uniformly: eleven
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
 synchronous FIFO, a two-clock FIFO with Gray-coded pointers, an ONFI~6.0 timing
 contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
 single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
-slave, and an RTL refinement link for the skid buffer---contain 167 theorems
-among 320 declarations, all stated for arbitrary payload types or bit widths and for all
-cycles.  Every block instantiates one Moore-style
+slave, an RTL refinement link for the skid buffer, a deadline-indexed cost
+relation, and the exact write cost of the RTL-corresponded AXI4-Lite
+slave---contain 194 theorems among 352 declarations, all stated for arbitrary
+payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 411 theorems across 31 modules, builds
-with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
-and no hand-written axioms; an adversarial audit of the TileLink-UL,
-two-clock-FIFO, ONFI-timing and RTL-link tasks compiles concrete vacuity
-witnesses and kills twelve mutants.  For the skid buffer the link to the
+conservation lemmas.  The cost pair is the quantitative half: an AXI4-Lite
+write whose W beat trails AW by $c$ cycles completes in exactly $1+c$ cycles,
+so the certified WCET is sharp (two cycles under the one-cycle-skew contract),
+and no constant-latency refinement can state this cost at all, while a
+deadline-indexed relation can.  The artifact holds 481 theorems across 36
+modules, builds with a clean verification script, and has no \texttt{sorry}, no
+\texttt{admit}, and no hand-written axioms; an adversarial audit of the
+TileLink-UL, two-clock-FIFO, ONFI-timing, RTL-link and write-cost tasks compiles
+concrete vacuity witnesses and kills seventeen mutants.  For the skid buffer the link to the
 reference SystemVerilog is a machine-checked one-step refinement (in addition to
 its manual table); the AXI4-Lite slave has a manual table, and the other four
 blocks have only a reference RTL file.  We scope every other claim accordingly.
@@ -144,23 +149,24 @@ system with trajectory \lean{run}, observation \lean{eval}, handshake predicate
 \lean{fire}, and contracts \lean{StableUnderBackpressure} and
 \lean{ResetInactive}.  Payloads are type parameters, so one proof serves every
 data type and bit width.
-\item \textbf{Seven protocol blocks and an RTL refinement link}
-(\S\ref{sec:vr}--\S\ref{sec:onfi}): a registered skid buffer (11 theorems), an
-arbitrary-depth FIFO (12), a two-clock Gray-pointer FIFO (39), an ONFI~6.0
-timing contract (22), an $(N{+}1)$-way round-robin arbiter (21), an AXI4-Lite
-slave (22), and a TileLink-UL slave (24), plus handshake primitives (1) and the
-skid-buffer RTL link (15), for exactly 167 theorems over 9 modules.  Properties include
+\item \textbf{Seven protocol blocks, an RTL refinement link, and a cost
+contract} (\S\ref{sec:vr}--\S\ref{sec:onfi}, \S\ref{sec:cost}): a registered
+skid buffer (11 theorems), an arbitrary-depth FIFO (12), a two-clock
+Gray-pointer FIFO (39), an ONFI~6.0 timing contract (22), an $(N{+}1)$-way
+round-robin arbiter (21), an AXI4-Lite slave (22), and a TileLink-UL slave (24),
+plus handshake primitives (1), the skid-buffer RTL link (15), the deadline
+relation \lean{CostRefines} (2) and the AXI4-Lite write cost (25), for exactly
+194 theorems over 11 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
 consistency.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
-nine modules share one invariant principle and one stability predicate, and the two
+eleven modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL, CDC, ONFI and RTL-link audits: vacuity witnesses at
-concrete
-widths and twelve mutants the specifications kill.
+purity, and the TileLink-UL, CDC, ONFI, RTL-link and write-cost audits: vacuity
+witnesses at concrete widths and seventeen mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation.  The skid buffer
 has a machine-checked one-step refinement link and property transfer
@@ -642,6 +648,69 @@ simultaneous AW/W write, stores $d$ via \lean{writeMem\_allOnes}, and raises B;
 \lean{axiStep\_readReq} then latches $\mathit{mem}(a)$ with \texttt{OKAY};
 the read is accepted at cycle~1, so the R beat at cycle~2 is one cycle later.
 
+\subsection{Write-transaction cost: exact, sharp, and not shift-expressible}
+\label{sec:cost}
+
+The properties above are qualitative.  A \emph{cost} statement prices a
+transaction in cycles, and the existing latency relation cannot express one
+whose completion time depends on the input: \lean{LatencyRefines} fixes a single
+shift $l$ for the whole relation.  The AXI4-Lite write path is the smallest
+witness.  The slave latches whichever of AW and W arrives first and commits when
+the second is available, so a write whose W beat trails the AW beat by $c$
+cycles completes $1+c$ cycles after the AW issue.
+
+\begin{definition}[Canonical skew-$c$ stream, \lean{awFirstStream}]
+AW is offered at cycle $u$ and nowhere else, W at cycle $u+c$ and nowhere else,
+\texttt{bready} is high and no read is issued.  The B-valid observation is
+\lean{bObs}, and the cycle-local request specification \lean{axiWriteSpec}
+demands a response in the cycle in which AW and W are both offered.
+\end{definition}
+
+\begin{theorem}[Exact write cost, \lean{axi\_write\_cost\_eq}]
+For every width pair, address $a$, data $d$, issue cycle $u$ and skew $c$, the
+B-valid bit of the trajectory on the skew-$c$ stream is true in exactly one
+cycle, namely $u+c+1$.  The write issued at $u$ therefore costs $1+c$ cycles: a
+function of the handshake skew, not a constant of the design.
+\end{theorem}
+
+This is the only sizeable proof of the pair.  It tracks the three flags
+(\texttt{awpend}, \texttt{wpend}, \texttt{bvalid}) through the five phases of
+the run---idle, capture, waiting, commit, drain---with the case $c=0$ merging
+capture and commit; it needs no hypothesis beyond the stream, and it is not
+\lean{axi\_slave\_b\_liveness} restated: that theorem starts from
+\texttt{writeAvailable}, whereas here the captured address must be shown to
+survive $c$ cycles.
+
+\begin{theorem}[Sharp WCET, \lean{axi\_write\_wcet},
+\lean{axi\_write\_cost\_two\_attained}]
+If the W beat is at most $S$ cycles late, the response is observed with cost
+$k \le S+1$.  At $c=1$ the response is absent one cycle after the AW issue, so
+cost $2$ is attained: for the AXI4-Lite obligation ``W within one cycle of AW''
+the bound $D=1$ is false and $D=2$ is exact.
+\end{theorem}
+
+\begin{theorem}[No constant shift, \lean{axi\_write\_no\_const\_latency}]
+For every shift $l$ and every $\varepsilon<1$ the shift relation fails against
+the cycle-local specification:
+$\neg\,\lean{LatencyRefines}\ \lean{bObs}\ \varepsilon\ l\ C\
+\lean{axiWriteSpec}$ for the slave $C$.  Witness: AW at cycle~3, W at cycle
+$3+l$, compared at cycle~4.  The implementation's response is on the wire at
+cycle $4+l$, while the specification's cycle~4 is empty because only a W beat is
+offered there, so the error is $1$ for every $l$.
+\end{theorem}
+
+The positive counterpart is the deadline relation \lean{CostRefines}
+(\file{Core/CostRefinement.lean}): from a cycle $t$ at which an event predicate
+holds, the observation is reached at some $t+k$ with $k \le D$, and the witness
+$k$ may depend on the stream and on $t$.  \lean{costRefines\_mono} relaxes the
+deadline, and \lean{costRefines\_of\_latencyRefines} embeds the shift form at
+$D=l$, so the deadline form is a genuine weakening; \lean{axi\_write\_costRefines}
+instantiates it on the slave with $D=S+1$.  The pair of theorems is the
+separation: the write cost is provable in the deadline relation and impossible
+in the shift relation, for the same observation and the same specification.
+The cost is proved about the transition system; nothing is extracted from
+SystemVerilog (see \S\ref{sec:limits}).
+
 % =====================================================================
 \section{A TileLink-UL Register-File Slave}
 \label{sec:tl}
@@ -865,16 +934,16 @@ statements.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the nine modules: 320 declarations, of which 167
+Table~\ref{tab:blocks} lists the eleven modules: 352 declarations, of which 194
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 704 declarations---411 theorems over 31 modules---so this paper
-owns roughly one third of the corpus and nine of the 31 modules; all 32 registry
+artifact has 789 declarations---481 theorems over 36 modules---so this paper
+owns roughly half of the corpus and eleven of the 36 modules; all 37 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The nine protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The eleven protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -896,24 +965,30 @@ TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$   
 CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
 ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 RTL link         & RtlSkid           & main/skid valid+data   & $\alpha$             & \lean{rtlSkid\_trace}              & 15 & 25 \\
+Cost relation    & CostRefinement    & (none)                 & --                   & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
+Write cost       & RtlCost           & mem, 10 registers      & $A$, $D$             & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 9 modules         &                        &                      &                                    & \textbf{167} & \textbf{320} \\
+\textbf{Total}   & 11 modules        &                        &                      &                                    & \textbf{194} & \textbf{352} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 167 theorems are in the two bus
-slaves and the arbiter, the CDC FIFO contributes 39, the ONFI timing contract 22
-and the RTL link 15.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
+Three observations follow.  First, 67 of the 194 theorems are in the two bus
+slaves and the arbiter, the CDC FIFO contributes 39, the ONFI timing contract
+22, the RTL link 15 and the write-cost pair 27.  Of the cost module's 25
+theorems, 12 are exported statements and 13 are the one-step and phase lemmas
+of the exact-cost proof.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
 record and helper gets a name.  Third, the handshake module is tiny (one
-theorem, three definitions) yet imported by all seven blocks.
+theorem, three definitions) yet imported by all seven blocks.  The two cost
+modules are the first quantitative entries: their theorems are inequalities or
+equalities over cycles, not Boolean safety properties.
 
 \subsection{What was actually checked}
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers three tasks, TileLink-UL, the CDC FIFO and the ONFI timing
-contract (Table~\ref{tab:audit}).  The vacuity
+The G4 audit covers five tasks: TileLink-UL, the CDC FIFO, the ONFI timing
+contract, the RTL link and the AXI4-Lite write cost (Table~\ref{tab:audit}).  The vacuity
 witness instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
 back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
@@ -954,7 +1029,14 @@ RTL-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.92\,s) \\
 \texttt{mutant\_out\_data\_from\_skid} & killed (1.75\,s) \\
 \texttt{mutant\_keep\_skid}           & killed (1.91\,s) \\
 \midrule
-Mutants killed & 12/12 (100\%) \\
+Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
+\texttt{mutant\_cost\_one}            & killed \\
+\texttt{mutant\_const\_shift\_one}    & killed \\
+\texttt{mutant\_wcet\_one}            & killed \\
+\texttt{indep\_cost\_is\_skew}       & killed (reviewer) \\
+\texttt{indep\_wcet\_bound\_skew}     & killed (reviewer) \\
+\midrule
+Mutants killed & 17/17 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -973,7 +1055,17 @@ delivers the old pointer.  The ONFI witness instantiates a concrete datasheet
 profile ($t_R=40$, $t_{\mathit{PROG}}=600$, $t_{\mathit{ERS}}=4000$, eight-byte
 pages) and checks the polling quantisation, the timer condition and the retry
 cost; the mutants claim that polling adds no quantisation, that the retry loop
-costs $r$ attempts, and that a timeout never fires.
+costs $r$ attempts, and that a timeout never fires.  The write-cost witness
+evaluates the canonical stream at $u=3$ with $c=0,1,3$, exhibits both values of
+the observation and of the specification, shows a deadline-zero refinement that
+holds and one that fails, and instantiates the impossibility at $\varepsilon=0$
+for $l=0,1,2$; the mutants claim a constant cost one cycle after AW
+(\texttt{mutant\_cost\_one}), a zero-error shift of one
+(\texttt{mutant\_const\_shift\_one}) and a one-cycle WCET
+(\texttt{mutant\_wcet\_one}), all refuted by the exact-cost theorem; two further
+mutants (\texttt{indep\_cost\_is\_skew}, \texttt{indep\_wcet\_bound\_skew}) were
+written at review time from the contract alone and are killed by the same
+statements.
 
 \subsection{RTL anchoring}
 
@@ -1041,6 +1133,19 @@ parametric protocol-level statements such a flow could target.
 \texttt{bv\_decide}~\cite{boving2025bvdecide} supplies verified bit-blasting for
 fixed-width leaves, and \texttt{lean-mlir}~\cite{bhat2024peephole} gives Lean~4
 semantics-and-rewrite proofs for compiler IRs; neither addresses protocol time.
+
+\paragraph{Cost and timing models}
+Timing-model derivation from HDL by abstract interpretation (Schlickling, 2012)
+and worst-case-execution-time extraction from HLS IR (DATE and ECRTS 2026)
+produce quantitative models that are not a machine-checked refinement against an
+independent specification, and give no composition rule; the latency-
+insensitive-design line establishes that stalling preserves values but not
+latency, which is the folklore behind our impossibility theorem.  The Lean~4
+RTL translation work above mentions no cost, cycle count or timing quantity at
+all.  The task record \file{research/tasks/rtl-cost/G0\_novelty.md} lists the
+queries and identifiers.  Our cost pair is the machine-checked counterpart for
+one channel: an exact cost proved from the transition, and a proof that the
+fixed-shift form cannot state it.
 Table~\ref{tab:related} places the approaches along the axes that matter; the
 assessments rest on public information surveyed in November~2026 and are not
 vendor capability claims.
@@ -1087,7 +1192,7 @@ stability, data integrity, occupancy and one-cycle latency
 (\S\ref{sec:eval}).  The SystemVerilog-to-model transcription remains a trusted
 base: co-simulation checks it but does not prove it.  For the other blocks the
 correspondence is a manual table (two blocks) or only a reference RTL file, and
-a transcription error there would survive all 167 proofs.  A full Verilog
+a transcription error there would survive all 194 proofs.  A full Verilog
 semantics (multi-clock, X/Z, synthesis) and the remaining links are the largest
 open gap.
 
@@ -1124,9 +1229,21 @@ vectors are functions over all natural numbers with a validity side condition
 $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
+\paragraph{Cost scope}
+The write cost is a theorem about the Lean transition system, not an extraction
+from SystemVerilog: the transcription of \file{rtl/axi4\_lite\_slave.sv} into
+\lean{axiStep} is trusted as for the other blocks.  The impossibility is stated
+for the pointwise B-valid observation and the cycle-local specification; it does
+not claim that no stream specification whatsoever can be shifted, nor anything
+for coarse observations such as cumulative response counts or final memory
+contents.  Reads, multi-outstanding writes, ordering and backpressure on B are
+outside the cost contract, and the ONFI byte-cost profile remains handwritten.
+
 \paragraph{Audit and count scope}
-The adversarial audit covers four of the nine modules (TileLink-UL, the CDC
-FIFO, the ONFI timing contract and the RTL link) and twelve mutants.  The vacuity witness is a file of concrete instantiations, not a
+The adversarial audit covers five of the eleven modules (TileLink-UL, the CDC
+FIFO, the ONFI timing contract, the RTL link and the write cost) and seventeen
+mutants (two of them authored by the reviewer from the contract alone).  The
+vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
 re-run the full build in the environment where this manuscript was prepared.
@@ -1138,22 +1255,23 @@ new protocol theory, and there is no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of eight parameterized protocol blocks and an
-RTL refinement link---a valid/ready contract, a skid buffer, an arbitrary-depth
-FIFO, a two-clock Gray-pointer FIFO, an ONFI timing contract for NAND
-controllers, a round-robin arbiter, an AXI4-Lite slave, a TileLink-UL slave, and
-the skid-buffer RTL link---with 167 theorems among 320 declarations, all quantified over payload type or bit width and over every
-cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
+We have presented a Lean~4 library of eight parameterized protocol blocks, an
+RTL refinement link, and a cost contract---a valid/ready contract, a skid
+buffer, an arbitrary-depth FIFO, a two-clock Gray-pointer FIFO, an ONFI timing
+contract for NAND controllers, a round-robin arbiter, an AXI4-Lite slave, a
+TileLink-UL slave, the skid-buffer RTL link, the deadline relation and the exact
+AXI4-Lite write cost---with 194 theorems among 352 declarations, all quantified
+over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 411 theorems over 31 modules, builds cleanly, is free of proof holes and
-custom axioms, and its TileLink-UL, CDC-FIFO, ONFI and RTL-link tasks pass
-vacuity checks and kill all twelve mutants.
+has 481 theorems over 36 modules, builds cleanly, is free of proof holes and
+custom axioms, and its TileLink-UL, CDC-FIFO, ONFI, RTL-link and write-cost
+tasks pass vacuity checks and kill all seventeen mutants.
 
 The limitations point to the next steps: extend the skid-buffer RTL link to the
 remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
 that ``verified'' can increasingly mean ``verified against the RTL''; extend the
-audit to all nine modules with larger
+audit to all eleven modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 
