@@ -87,7 +87,7 @@ $k+1$ and error at most the sum of its per-stage errors.  We instantiate it on a
 bit-level truncated multiplier and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 13 modules contain 121 theorems among 167
+fixed-width leaves.  The paper's 14 modules contain 146 theorems among 197
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
@@ -991,16 +991,81 @@ bridge is therefore \emph{not} axiom-free: 15 of the 20 theorems call
 corollaries are proved by arithmetic and rewriting.  No hand-written axiom
 appears, but the distinction is real.
 
+
+\section{Sharp $\ell^\infty\to\ell^1$ Sensitivity of Softmax}
+\label{sec:softmax}
+
+The refinement calculus is real-valued, so a numerical datapath can be composed
+with a continuous nonlinearity by proving a Lipschitz statement once.  We
+instantiate this at the output stage of an attention block: a quantised score
+vector $\hat s$ enters a softmax, and the quantity that matters is the
+$\ell^1$ error of the resulting weight vector,
+$\sum_i|\mathrm{softmax}(\hat s)_i-\mathrm{softmax}(s)_i|$.  For a finite
+nonempty class set $\iota$ and logits $x:\iota\to\mathbb R$ define
+$\mathrm{softmax}(x)_i=e^{x_i}/\sum_j e^{x_j}$ and
+$\|x\|_\infty=\max_i|x_i|$.
+
+\begin{theorem}[sharp mixed-norm bound, \lean{softmax\_l1\_lipschitz}]
+\label{thm:softmax}
+For every $x,\delta:\iota\to\mathbb R$,
+\[
+\sum_i \bigl|\mathrm{softmax}(x+\delta)_i-\mathrm{softmax}(x)_i\bigr|
+\;\le\; \|\delta\|_\infty .
+\]
+\end{theorem}
+
+No factor $2$, no exponential, and no smallness assumption on $\delta$ appears:
+the inequality is global in the perturbation and the constant is the exact
+operator norm of the map.  The proof is the subset/sigmoid route of
+\lean{subset\_sum\_softmax\_eq\_sigmoid}: for any $A\subseteq\iota$, the mass
+$\sum_{i\in A}\mathrm{softmax}(x)_i$ equals
+$\sigma(\mathrm{lseOn}(x,A)-\mathrm{lseOn}(x,A^{\mathsf c}))$, where
+$\mathrm{lseOn}(x,A)=\log\sum_{i\in A}e^{x_i}$ and $\sigma$ is the logistic
+function.  The log-sum-exp is $1$-Lipschitz in the sup norm
+(\lean{lseOn\_lipschitz}), the logistic function is $1/4$-Lipschitz
+(\lean{sigmoid\_lipschitz}), and total variation is twice the maximum positive
+mass difference (\lean{l1\_eq\_two\_mul\_posPart}).  Combining these gives a
+$1/2$ bound on every subset mass (\lean{subset\_mass\_diff\_le}) and hence the
+theorem.
+
+The constant is a supremum, not a maximum.  On $n=2$ with
+$x=(-r/2,r/2)$ and $\delta=(r,-r)$ one has
+$\|\mathrm{softmax}(x+\delta)-\mathrm{softmax}(x)\|_1=2\tanh(r/2)<r$ for
+$r>0$, and $2\tanh(r/2)/r\to 1$ as $r\to 0^+$
+(\lean{softmax\_l1\_ratio\_tendsto}).  Consequently no $c<1$ works
+(\lean{softmax\_l1\_bound\_is\_sharp}).
+
+For the quantisation interface, the closed-ball form
+(\lean{softmax\_l1\_lipschitz\_ball}) takes a pointwise score certificate
+$|\hat s_i-s_i|\le d$; composed with the MXFP8 single-beat score error it
+yields \lean{attention\_weights\_l1\_le\_mxfp8}: if every score of one row is
+certified to within \texttt{peStepErr}, the attention weights are within the
+same $\ell^1$ budget, with no extra factor.  This is the cross-layer step that
+the approximate-arithmetic library alone does not provide.
+
+\paragraph{Scope and prior art.}  The statement is the standard dual-norm pair
+for the smoothness of log-sum-exp, equivalently Hoeffding's lemma plus Pinsker,
+and no mathematical novelty is claimed.  Nair (arXiv:2510.23012, 2025) proves
+the matched-norm constant $1/2$; Luo et al.\ (\emph{Optimization Letters},
+2026) sharpen the Euclidean smoothness modulus.  The mixed-norm statement is
+machine-checked with constant $2$ in the \texttt{rlib} library and with
+multiplicative constants $2(e^{2r}-1)$ and $8r$ in a transformer development;
+the contribution here is the sharp constant, on a general finite softmax, with
+the MXFP8 interface.  The theorem concerns the real-valued map: it does not
+model floating-point evaluation, overflow, or the max-shift, and it bounds one
+softmax row (masking is a subset and is covered) rather than an end-to-end
+transformer.
+
 \section{Evaluation}
 \label{sec:eval}
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 13 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 121 theorems among 167 indexed
-declarations.  The artifact has 718 declarations (421 theorems, 297
-non-theorem) over 32 modules and 33 registry targets, all with artifacts; this
-paper covers 23\% of the indexed declarations and 29\% of the theorems.
+Table~\ref{tab:modules} lists the 14 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 146 theorems among 197 indexed
+declarations.  The artifact has 748 declarations (446 theorems, 302
+non-theorem) over 33 modules and 34 registry targets, all with artifacts; this
+paper covers 26\% of the indexed declarations and 33\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -1027,17 +1092,18 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/MulRefinement}&  5 &  6 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
 \texttt{Approx/AnytimeRefinement} & 10 & 16 \\
+\texttt{Approx/SoftmaxSensitivity} & 25 & 30 \\
 \texttt{Approx/StochasticDeadline} & 10 & 14 \\
 \midrule
-\textbf{Total}                   & \textbf{121} & \textbf{167} \\
+\textbf{Total}                   & \textbf{146} & \textbf{197} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 121 theorems but only 20 declarations, being all proof; the
+The bridge is 20 of 146 theorems but only 20 declarations, being all proof; the
 calculus module is 26 theorems among 36 declarations, the latency module 8
-among 14, the anytime module 10 among 16 and the stochastic-rounding module 10
-among 14, with the definitions carrying the
+among 14 and the anytime module 10 among 16 and the stochastic-rounding module 10 among 14,
+with the definitions carrying the
 rest; the arithmetic modules are
 small in count but large in proof effort.
 
@@ -1276,7 +1342,7 @@ the error index to a standard floating-point semantics.
 \section*{Artifact Availability}
 The Lean development, RTL counterparts, benchmark script, audit runner,
 contracts, and logs are at \url{https://github.com/kyama17/SilicaMine} under the
-MIT license.  The counts in Table~\ref{tab:modules} come from
+MIT license for code and CC BY 4.0 for the manuscripts.  The counts in Table~\ref{tab:modules} come from
 \file{research/memory/lemma\_index.json}; the timings in Table~\ref{tab:bench}
 from \file{scripts/benchmark\_scaling.py} and
 \file{docs/benchmark\_scaling.md}; the audit rows from

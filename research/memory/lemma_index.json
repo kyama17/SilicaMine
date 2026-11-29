@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-29T23:20:26+09:00",
-  "total_entries": 718,
-  "theorem_count": 421,
-  "def_count": 297,
+  "generated_at": "2026-11-29T23:25:59+09:00",
+  "total_entries": 748,
+  "theorem_count": 446,
+  "def_count": 302,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -13,6 +13,7 @@
     "SilicaMine/Approx/MXScaleGap.lean": "72e119e658ec6787",
     "SilicaMine/Approx/SatTree.lean": "fea0a4ea820b5e6f",
     "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
+    "SilicaMine/Approx/SoftmaxSensitivity.lean": "a3a99ef8913b82f2",
     "SilicaMine/Approx/StochasticDeadline.lean": "b89f8a67ffe81cf8",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
@@ -1509,6 +1510,246 @@
       "file": "SilicaMine/Approx/SaturatingAccum.lean",
       "line": 628,
       "signature": "theorem stochastic_round_sum_unbiased {N : Nat} (x : Fin N → ℝ) : piExpect N (fun i => frac (x i)) (fun u => ∑ i : Fin N, stochasticRound (u i) (x i)) = ∑ i : Fin N, x i := by"
+    },
+    {
+      "kind": "def",
+      "name": "softmax",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 45,
+      "signature": "noncomputable def softmax (x : ι → ℝ) (i : ι) : ℝ := Real.exp (x i) / ∑ j, Real.exp (x j)"
+    },
+    {
+      "kind": "def",
+      "name": "linfNorm",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 49,
+      "signature": "noncomputable def linfNorm (x : ι → ℝ) : ℝ := Finset.univ.sup' Finset.univ_nonempty (fun i => |x i|)"
+    },
+    {
+      "kind": "def",
+      "name": "lseOn",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 53,
+      "signature": "noncomputable def lseOn (x : ι → ℝ) (A : Finset ι) : ℝ := Real.log (∑ i ∈ A, Real.exp (x i))"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_pos",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 58,
+      "signature": "theorem softmax_pos (x : ι → ℝ) (i : ι) : 0 < softmax x i := by unfold softmax exact div_pos (Real.exp_pos _)"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_nonneg",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 63,
+      "signature": "theorem softmax_nonneg (x : ι → ℝ) (i : ι) : 0 ≤ softmax x i := (softmax_pos x i).le"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_sum_one",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 65,
+      "signature": "theorem softmax_sum_one (x : ι → ℝ) : ∑ i, softmax x i = 1 := by have hpos : 0 < ∑ j, Real.exp (x j) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "linfNorm_nonneg",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 73,
+      "signature": "theorem linfNorm_nonneg (x : ι → ℝ) : 0 ≤ linfNorm x := by classical unfold linfNorm"
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_le_linfNorm",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 79,
+      "signature": "theorem abs_le_linfNorm (x : ι → ℝ) (i : ι) : |x i| ≤ linfNorm x := by classical unfold linfNorm"
+    },
+    {
+      "kind": "theorem",
+      "name": "linfNorm_le",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 84,
+      "signature": "theorem linfNorm_le {x : ι → ℝ} {d : ℝ} (h : ∀ i, |x i| ≤ d) : linfNorm x ≤ d := by unfold linfNorm exact Finset.sup'_le Finset.univ_nonempty _ (fun i _ => h i)"
+    },
+    {
+      "kind": "theorem",
+      "name": "sum_exp_pos",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 89,
+      "signature": "theorem sum_exp_pos {A : Finset ι} (hA : A.Nonempty) (x : ι → ℝ) : 0 < ∑ i ∈ A, Real.exp (x i) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "lseOn_lipschitz",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 95,
+      "signature": "theorem lseOn_lipschitz {A : Finset ι} (hA : A.Nonempty) {x y : ι → ℝ} {d : ℝ} (h : ∀ i ∈ A, |y i - x i| ≤ d) : |lseOn y A - lseOn x A| ≤ d := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sigmoid_lipschitz",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 132,
+      "signature": "theorem sigmoid_lipschitz (a b : ℝ) : |Real.sigmoid a - Real.sigmoid b| ≤ |a - b| / 4 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "subset_sum_softmax_eq_sigmoid",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 156,
+      "signature": "theorem subset_sum_softmax_eq_sigmoid [DecidableEq ι] {A : Finset ι} (hA : A.Nonempty) (hAc : (Finset.univ \\ A).Nonempty) (x : ι → ℝ) : (∑ i ∈ A, softmax x i) = Real.sigmoid (lseOn x A - lseOn x (Finset.univ \\ A)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "l1_eq_two_mul_posPart",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 183,
+      "signature": "theorem l1_eq_two_mul_posPart (p q : ι → ℝ) (hp : ∑ i, p i = 1) (hq : ∑ i, q i = 1) : (∑ i, |q i - p i|) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "subset_mass_diff_le",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 227,
+      "signature": "theorem subset_mass_diff_le {A : Finset ι} (x δ : ι → ℝ) : |(∑ i ∈ A, softmax (x + δ) i) - (∑ i ∈ A, softmax x i)| ≤ linfNorm δ / 2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_l1_lipschitz",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 279,
+      "signature": "theorem softmax_l1_lipschitz (x δ : ι → ℝ) : ∑ i, |softmax (x + δ) i - softmax x i| ≤ linfNorm δ := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_l1_lipschitz_ball",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 302,
+      "signature": "theorem softmax_l1_lipschitz_ball (x δ : ι → ℝ) {d : ℝ} (h : ∀ i, |δ i| ≤ d) : ∑ i, |softmax (x + δ) i - softmax x i| ≤ d :="
+    },
+    {
+      "kind": "theorem",
+      "name": "attention_weights_l1_le_mxfp8",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 306,
+      "signature": "theorem attention_weights_l1_le_mxfp8 {s s' : ι → ℝ} {k : Nat} {Sa Sb Ma Mb εa εb εpe : ℝ} (h : ∀ i, |s' i - s i| ≤ peStepErr k Sa Sb Ma Mb εa εb εpe) :"
+    },
+    {
+      "kind": "def",
+      "name": "xOf",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 323,
+      "signature": "def xOf (r : ℝ) : Fin 2 → ℝ := ![-r / 2, r / 2]"
+    },
+    {
+      "kind": "def",
+      "name": "dOf",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 326,
+      "signature": "def dOf (r : ℝ) : Fin 2 → ℝ := ![r, -r]"
+    },
+    {
+      "kind": "theorem",
+      "name": "linfNorm_dOf",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 328,
+      "signature": "theorem linfNorm_dOf (r : ℝ) : linfNorm (dOf r) = |r| := by apply le_antisymm · apply linfNorm_le"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_pair_zero",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 336,
+      "signature": "theorem softmax_pair_zero (a b : ℝ) : softmax ![a, b] 0 = Real.sigmoid (a - b) := by unfold softmax rw [Fin.sum_univ_two]"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_pair_one",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 346,
+      "signature": "theorem softmax_pair_one (a b : ℝ) : softmax ![a, b] 1 = Real.sigmoid (b - a) := by unfold softmax rw [Fin.sum_univ_two]"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_xOf_zero",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 357,
+      "signature": "theorem softmax_xOf_zero (r : ℝ) : softmax (xOf r) 0 = Real.sigmoid (-r) := by have h := softmax_pair_zero (-r / 2) (r / 2)"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_xOf_one",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 362,
+      "signature": "theorem softmax_xOf_one (r : ℝ) : softmax (xOf r) 1 = Real.sigmoid r := by have h := softmax_pair_one (-r / 2) (r / 2)"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_xOfd_zero",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 367,
+      "signature": "theorem softmax_xOfd_zero (r : ℝ) : softmax (xOf r + dOf r) 0 = Real.sigmoid r := by have hvec : xOf r + dOf r = ![-r / 2 + r, r / 2 + -r] := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_xOfd_one",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 375,
+      "signature": "theorem softmax_xOfd_one (r : ℝ) : softmax (xOf r + dOf r) 1 = Real.sigmoid (-r) := by have hvec : xOf r + dOf r = ![-r / 2 + r, r / 2 + -r] := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_l1_pair",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 384,
+      "signature": "theorem softmax_l1_pair (r : ℝ) (hr : 0 < r) : (∑ i : Fin 2, |softmax (xOf r + dOf r) i - softmax (xOf r) i|) = 4 * Real.sigmoid r - 2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_l1_ratio_tendsto",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 401,
+      "signature": "theorem softmax_l1_ratio_tendsto : Filter.Tendsto (fun r : ℝ =>"
+    },
+    {
+      "kind": "theorem",
+      "name": "softmax_l1_bound_is_sharp",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "line": 423,
+      "signature": "theorem softmax_l1_bound_is_sharp (c : ℝ) (hc : c < 1) : ∃ (x δ : Fin 2 → ℝ), 0 < linfNorm δ ∧ c * linfNorm δ < ∑ i, |softmax (x + δ) i - softmax x i| := by"
     },
     {
       "kind": "def",

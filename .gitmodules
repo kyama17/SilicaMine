@@ -1,0 +1,3 @@
+[submodule "external/nand_controller"]
+	path = external/nand_controller
+	url = https://github.com/thesourcerer8/nand_controller

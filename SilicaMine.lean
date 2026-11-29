@@ -21,6 +21,7 @@ import SilicaMine.Approx.ApproxMul
 import SilicaMine.Approx.MXFP8
 import SilicaMine.Approx.SystolicArray
 import SilicaMine.Approx.MXFP8Systolic
+import SilicaMine.Approx.SoftmaxSensitivity
 import SilicaMine.Approx.SaturatingAccum
 import SilicaMine.Approx.SatTree
 import SilicaMine.Approx.MXScale

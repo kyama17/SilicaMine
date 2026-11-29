@@ -57,6 +57,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Arithmetic.Multiplier": 8,
         "SilicaMine.Arithmetic.MulRefinement": 5,
         "SilicaMine.Spec.BVDecideBridge": 20,
+        "SilicaMine.Approx.SoftmaxSensitivity": 25,
     },
     "protocol-library": {
         "SilicaMine.Protocol.ValidReady": 1,

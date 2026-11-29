@@ -191,3 +191,9 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.tlul_slave_no_spurious_d
 #print axioms SilicaMine.Protocol.tlul_slave_put_then_get
 #print axioms SilicaMine.Protocol.tlul_slave_d_liveness
+
+-- Softmax ℓ1 sensitivity (task softmax-l1)
+#print axioms SilicaMine.Approx.softmax_l1_lipschitz
+#print axioms SilicaMine.Approx.attention_weights_l1_le_mxfp8
+#print axioms SilicaMine.Approx.softmax_l1_ratio_tendsto
+#print axioms SilicaMine.Approx.softmax_l1_bound_is_sharp
