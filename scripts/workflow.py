@@ -395,6 +395,8 @@ def cmd_tick(args: argparse.Namespace) -> None:
 
 def cmd_board(args: argparse.Namespace) -> None:
     issues = fetch_issues()
+    done = [i for i in fetch_issues("closed") if "stage:done" in labels_of(i)][:10]
+    issues = issues + done
     prs = fetch_prs()
     by_stage: dict[str, list[dict]] = {name: [] for name in STAGE_NAMES}
     for item in issues:
