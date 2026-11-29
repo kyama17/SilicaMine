@@ -345,17 +345,18 @@ theorem occ_reader_zero (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
   unfold occupancy at h1 ⊢
   show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length -
       (cdcStep depth sched inp t (cdcRun depth sched inp t)).pops.length = 0
-  simp only [cdcStep, h]
-  split
-  · simp only [List.length_append, List.length_singleton]
+  by_cases hlt : (cdcRun depth sched inp t).pops.length <
+      (cdcRun depth sched inp t).pushed.length
+  · rw [show (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? =
+        some ((cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length])
+        from List.getElem?_eq_getElem hlt]
+    simp only [cdcStep, h, List.length_append, List.length_singleton]
     have := no_underflow depth sched inp t
     omega
-  · rename_i hnone
-    have hle : (cdcRun depth sched inp t).pushed.length ≤
-        (cdcRun depth sched inp t).pops.length := by
-      rw [List.getElem?_eq_none] at hnone
-      exact hnone
-    exact Nat.sub_eq_zero_of_le hle
+  · rw [show (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? = none
+        from List.getElem?_eq_none.mpr (by omega)]
+    simp only [cdcStep, h]
+    exact Nat.sub_eq_zero_of_le (by omega)
 
 /-- A writer tick that starts from an empty queue leaves at most one value. -/
 theorem occ_writer_le (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
