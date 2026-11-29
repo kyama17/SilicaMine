@@ -250,6 +250,9 @@ Stage: {stage or "(unlabeled; treat as stage 0/1 triage)"}
 Suggested agent: {agent}
 URL: {item.get('html_url','')}
 
+Git hygiene: for stage 0-2 work, run `git switch main` first and never commit
+to another task's branch; stage-3 work uses its own `task/<id>` branch.
+
 Work the item according to `docs/workflow.md` and `AGENTS.md`.  The label
 `stage:*` is the source of truth; when the stage's exit criteria are met,
 move the label with:
