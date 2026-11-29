@@ -1,0 +1,38 @@
+{
+  "task_id": "xfree-refinement",
+  "title": "Four-State to Two-State RTL Refinement with a Scoped X-Free Predicate and an X-Optimism Witness",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "Model a one-bit four-state (0/1/X/Z) Verilog subset. Expression gates use the LRM tables with X-masking (0 & X = 0, 1 | X = 1, X ?: X = X); procedural if in the RTL step follows simulation semantics, where X and Z are falsey. The two-state abstraction alpha maps 0/1 to some false/true and X/Z to none. For the skid-buffer RTL state, define a four-state transition rtlSkidStep4 and an abstraction rtlSkidAbs4 that is defined only when both valid bits are known and every register with valid = 1 holds a known bit; data in a valid = 0 register may be X. If every sampled input has known inValid and outReady, and known inData whenever inValid = 1, and inp2 is its two-state image, then for every cycle t the abstraction of the four-state run is the two-state run: rtlSkidAbs4 (rtlSkidRun4 inp t) = some (rtlSkidRun inp2 t). The XFree hypothesis cannot be dropped: a concrete stream with inData = X under inValid = 1 makes rtlSkidAbs4 none at t = 1 and the observed outData unknown, while the two total collapses X -> 0 and X -> 1 produce outData some false and some true at the same cycle, so no single two-state trace agrees with both. The expression-level homomorphism alpha (eval4 e rho) = eval2 e (alpha after rho) is unconditional because the two-state operators are masking-aware. No parser, no vector words, no tri-state resolution, and no synthesis semantics are claimed; Z is treated as undriven and is out of scope beyond alpha.",
+  "formal": {
+    "module": "SilicaMine.Spec.XFreeRefinement",
+    "theorem": "rtlSkid_xfree_trace",
+    "statement": "theorem rtlSkid_xfree_trace (inp : Nat -> SkidInput4) (inp2 : Nat -> SkidInput Bool) (hinp : forall t, (inp t).to2 = some (inp2 t)) : forall t, rtlSkidAbs4 (rtlSkidRun4 inp t) = some (rtlSkidRun inp2 t)",
+    "supporting_theorems": [
+      "alpha_eval4",
+      "rtlSkid_xfree_step",
+      "rtlSkid_xfree_necessary"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Spec/RtlSkid.lean",
+    "SilicaMine/Protocol/SkidBuffer.lean",
+    "SilicaMine/Spec/XFreeRefinement.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3,
+    "mutant_targets": [
+      "alpha collapses X to some false, breaking alpha_eval4 and the necessity witness",
+      "rtlSkidAbs4 ignores the valid = 1 data guard, breaking the necessity witness",
+      "rtlSkidInit4 starts with an unknown valid bit, breaking the trace base case"
+    ]
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}
