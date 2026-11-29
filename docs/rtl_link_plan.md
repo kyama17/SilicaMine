@@ -44,26 +44,34 @@
 ## 3. 定理スタック
 
 ```lean
-/-- RTL の浅い意味論（1 クロック） -/
+/-- RTL の浅い意味論（1 クロック）。出力は Mealy 型（Moore は `ι` を無視する特殊ケース）。 -/
 structure Rtl (σ ι ο : Type) where
   init : σ
   step : σ → ι → σ
-  out  : σ → ο
+  out  : σ → ι → ο
+  /-- 到達可能状態の不変条件（`skid_buffer` では `True`） -/
+  inv  : σ → Prop
 
 namespace Rtl
 def run (R : Rtl σ ι ο) (inp : Nat → ι) : Nat → σ
   | 0 => R.init
   | t + 1 => R.step (run inp t) (inp t)
+/-- 観測は入力にも依存する（Mealy）。 -/
+def obs (R : Rtl σ ι ο) (inp : Nat → ι) (t : Nat) : ο := R.out (R.run inp t) (inp t)
 end Rtl
 
-/-- 抽象化写像 -/
+/-- 抽象化写像（全域） -/
 def abs : σ → SkidState
 
-/-- 1 サイクル一致 -/
-theorem skid_one_step :
-    ∀ s i, abs (R.step s i) = SkidBuffer.skidStep (abs s) i
+/-- 不変条件の初期化と保存 -/
+theorem inv_init : R.inv R.init
+theorem inv_step : R.inv s → R.inv (R.step s i)
 
-/-- trace 一致（one-step の帰納法） -/
+/-- 1 サイクル一致（到達可能状態・全入力） -/
+theorem skid_one_step :
+    R.inv s → abs (R.step s i) = SkidBuffer.skidStep (abs s) i
+
+/-- trace 一致（one-step + `inv_init` + `inv_step` の帰納法） -/
 theorem skid_trace :
     ∀ inp t, abs (R.run inp t) = SkidBuffer.skidRun (abs R.init) inp t
 
@@ -78,7 +86,12 @@ theorem rtl_skid_latency :
 
 ポイント:
 - `abs` は**全域**で、`init` の対応（リセット）を含める
-- one-step は**全状態・全入力**で量化する（テストではない）
+- one-step は **`inv` の下で全入力**。`skid_buffer` は RTL の `default` 分岐が未到達状態を吸収するので
+  `inv := True` で全状態定理と一致する。`sync_fifo` の `head/tail/count` 整合性や `ptr < DEPTH`、
+  `rr_arbiter` の one-hot 制約はここに入れる（全状態量化だと未到達状態で破綻する）
+- **`out` は Mealy 型**（`σ → ι → ο`）にしておく。Moore 型は `fun s _ => o s` で吸収できる。
+  FWFT / bypass FIFO、ready/valid の組み合わせ伝播、（register しない）arbiter の `grant` は
+  入力依存の出力を持つため、後から Moore → Mealy に変えると全インスタンスの書き直しになる
 - コストは `step` に「何サイクルか」を持たせるか、`toSeqCircuit` の 1 ステップ = 1 と定義する
 
 ---
@@ -91,6 +104,7 @@ theorem rtl_skid_latency :
 | **M1** | `Rtl` モデル + `abs` + one-step + trace | `lake env lean` 通過、`#print axioms` が whitelist 内 |
 | **M2** | コスト付き（1 サイクル） | `LatencyRefines` の 1 インスタンス、または通過潜時の上界 |
 | **M3** | 既存定理の移送 | `skid_data_integrity` などの RTL 版 |
+| **M3.5** | 最小トランスレータ（SV → Yosys JSON → Lean `Rtl`） | `rtl/*.sv` の 2-state 同期サブセットで、生成した `Rtl` が手書きモデルと一致（sim または `rfl`） |
 | **M4** | 横展開 | `rr_arbiter` → `sync_fifo` → `sat_accum` → `cdc_fifo` |
 
 ### M0 の現状（2026-11-29 完了）
@@ -132,8 +146,9 @@ rtl/tb/tb_skid_buffer.sv            -- co-sim testbench（既存があれば拡�
 | リセット/初期状態の対応漏れ | `abs R.init = C.init` を独立定理にする |
 | メモリ初期化（sync_fifo） | まず skid_buffer、次に FIFO で `mem` の初期値を明示 |
 | blocking / nonblocking の差 | 浅い意味論では「次状態 = 関数」に固定し、RTL 側は `always_ff` のみ |
-| X/Z | v1 では扱わない（合成可能サブセットのみ） |
+| X/Z | v1 では扱わない（合成可能サブセットのみ）。V2 では `if (X)` の意味論を契約で明示する（下記 §8.6 補足） |
 | Icarus が動かない | M0 を分離し、M1 はシミュレーション無しでも進める |
+| **手動転記の TCB**（`rtl/*.sv` ↔ `SilicaMine/Spec/*.lean`） | co-sim は転記ミス検出のみで証明ではない。M3.5 の最小トランスレータで置き換える。それまでは論文・PR で TCB と明記する（`claim_guard` の RTL_OVERCLAIM が未修飾の主張を検出） |
 
 ---
 
@@ -189,6 +204,12 @@ Verilog のパーサをフルスクラッチで書くのは非現実的。**既�
 - Lean 側は IR の意味論に集中し、フロントエンドの翻訳は **translation validation**（インスタンスごとの証明）で担保する
 - conformance は Icarus を oracle にした差分テスト（`scripts/rtl_cosim.py` を拡張）
 
+**TCB を縮める順序（M3.5）**: V5/V6 を待たず、2-state 同期サブセットに限った
+`SV → Yosys JSON → Lean Rtl` を V1-b の直後に置く。yosys は未導入なので、まず
+`read_verilog` + `write_json` の出力（`always_ff` と組み合わせ式のみ）を Lean の
+`Rtl` に落とす最小実装から始める。パーサは書かずに、「手動対応表を Lean に写した
+だけでは？」という査読指摘に答えるための第一歩になる。
+
 ### 8.4 研究課題（full Verilog で新規性が出る場所）
 
 1. **simulation / synthesis coherence**: event-driven 意味論と同期更新意味論がいつ一致するか
@@ -216,8 +237,9 @@ Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの
 | V1-b `sync_fifo` | メモリ + パラメータ + 幅演算の trace を `fifoCircuit` に移送 | 進行中 | #17 |
 | V2-a 4-state | `XFree` の下で 4-state trace が 2-state に refine、逆は反例 | 進行中 | #14 |
 | V1-a 階層 | instantiation を含む合成性 | **未起票**（`rtl/` に top が無く、新規 RTL が前提） | — |
-| V5-a コスト代数 | 直列=和・並列=max の `CostRefines` 合成 | **未起票**（#9 の結果待ち。加法だけなら自明） | — |
+| V5-a ストール下の潜時 | `skid_buffer` + `sync_fifo` + `rr_arbiter` を繋いだときの **backpressure 伝播**（下流 `ready` が $k$ サイクル以内に立つ ⇒ 上流通過潜時 $\le L(k)$） | **未起票**（#9 の結果待ち。固定潜時の和だけでは自明） | — |
 | CDC-a multi-clock | 2 段同期の定理化、#7 の `sampleLag 0` を反例で否定 | **未起票**（**#7 merged をトリガに起票**） | — |
+| M3.5 トランスレータ | `SV → Yosys JSON → Lean Rtl`（2-state 同期サブセット） | **未起票**（yosys 未導入。**#17 の G0 で TCB を書くときに起票**） | — |
 | V3 決定性 / V4 coherence / V6 conformance | — | **見送り**（Rocq 2025 の Thm 4.4 + confluence + race-free 述語、λV の Icarus スイートで既存） | — |
 
 補足（V1-b の falsifier 訂正）: `rtl/sync_fifo.sv` は `ptr == PTR_W'(DEPTH-1)` の
@@ -225,6 +247,14 @@ Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの
 （iverilog 12.0、`DEPTH=3` で 40 サイクル乱択を確認）。範囲外になるのは
 `(ptr+1) % 2^PTR_W` という素朴モデル側であり、`rtlFifo_ptrWrap` は
 「比較ラップ = `DEPTH` を法とするラップ」と定式化する。
+
+補足（V2-a の `if (X)` 意味論）: IEEE 1800 の simulation semantics では `if (X)` は
+**else 側**を取る（X を falsey とみなす）ため、「X を 0/1 に具体化した結果が元の X の
+結果に含まれる」という単調性は成り立たない。V2-a は simulation 準拠を採用し
+（`research/tasks/xfree-refinement/blueprint.md`）、`XFree` を制御入力
+（`inValid` / `outReady`）に要求することで `if` に X が到達しないようにしている。
+式レベルの `?:` は LRM の merge 規則（両分岐が等しければその値、異なれば X）を使い、
+procedural `if` とは**別物**として扱う。合成的な単調 3 値論理版が要るなら別契約にする。
 
 ---
 
