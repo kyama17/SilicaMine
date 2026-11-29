@@ -35,12 +35,15 @@ namespace SilicaMine.Approx
 
 /-- Checked refuting instance for the mutant below: `r(200) < r(100)`. -/
 example : ¬ (srRadius (1 / 4) (1 / 10) 100 ≤ srRadius (1 / 4) (1 / 10) 200) := by
+  have hlog : 0 < Real.log 20 := Real.log_pos (by norm_num)
   rw [not_le]
   unfold srRadius
   rw [show (2 : ℝ) / (1 / 10) = 20 by norm_num]
   refine Real.sqrt_lt_sqrt (by positivity) ?_
-  have hlog : 0 < Real.log 20 := Real.log_pos (by norm_num)
-  nlinarith
+  have e1 : 2 * (1 / 4 : ℝ) * Real.log 20 / 200 = Real.log 20 / 400 := by ring
+  have e2 : 2 * (1 / 4 : ℝ) * Real.log 20 / 100 = Real.log 20 / 200 := by ring
+  rw [e1, e2]
+  linarith
 
 /-- Mutant: the radius is monotone *increasing* in the deadline. -/
 theorem indep_monotone_direction {v : ℝ≥0} {η : ℝ} (hv : 0 < v) (hη0 : 0 < η)
