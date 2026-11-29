@@ -128,6 +128,13 @@ import SilicaMine
 #print axioms SilicaMine.Approx.stochastic_round_variance_bound
 #print axioms SilicaMine.Approx.stochastic_round_sum_unbiased
 
+-- W-bit truncated divider (issue #3)
+#print axioms SilicaMine.Approx.width_div_error_eq
+#print axioms SilicaMine.Approx.width_div_feasible
+#print axioms SilicaMine.Approx.width_div_sharp
+#print axioms SilicaMine.Approx.width_div_error_le_one
+#print axioms SilicaMine.Approx.width_div_worst
+
 -- Saturating reduction trees
 #print axioms SilicaMine.Approx.SatTree.final_clamp_optimal
 #print axioms SilicaMine.Approx.SatTree.distributed_strictly_worse

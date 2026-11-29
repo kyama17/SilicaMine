@@ -45,9 +45,9 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 `lsb`/`tail`/`snocLsb` into the bit-blasting fragment, generic bit-vector
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
-Counts: this paper owns **14 modules** with **146 theorems among 197 indexed
-declarations**.  The whole artifact has 748 declarations (446 theorems,
-33 modules) over 34 registry targets, all of which have artifacts.  `verify.sh`
+Counts: this paper owns **15 modules** with **154 theorems among 206 indexed
+declarations**.  The whole artifact has 757 declarations (454 theorems,
+34 modules) over 35 registry targets, all of which have artifacts.  `verify.sh`
 exits 0; the sources contain no `sorry`, no `admit`, and no hand-written axiom.
 
 The G4 audit for the bridge task (`bv-decide-bridge`) compiles a vacuity
@@ -77,7 +77,8 @@ counterexample.
 | X (deadline-indexed anytime refinement) | `Approx/AnytimeRefinement.lean` | 10 | 16 |
 | XI (sharp softmax sensitivity, MXFP8 interface) | `Approx/SoftmaxSensitivity.lean` | 25 | 30 |
 | XII (deadline-indexed stochastic rounding) | `Approx/StochasticDeadline.lean` | 10 | 14 |
-| **Total** | **14 modules** | **146** | **197** |
+| VIII (W-bit truncated divider feasible region) | `Approx/WidthDivider.lean` | 8 | 9 |
+| **Total** | **15 modules** | **154** | **206** |
 
 Reference RTL: `rtl/rca.sv`, `rtl/prefix_adder.sv`, and `rtl/multiplier.sv`.
 The correspondence is a
@@ -97,8 +98,8 @@ python3 papers/check_papers.py approx-refinement
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (146 theorems,
-14 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (154 theorems,
+15 modules) match the index.
 
 ## Build
 

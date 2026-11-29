@@ -152,18 +152,20 @@ theorem width_div_error_le_one {W k a b : Nat} (hb : 0 < b) (hab : a ≤ b) :
     exact_mod_cast hab
   linarith
 
-/-- Worst case: at `k = W` with `a = b = 2^W - 1` the self-dividing numerator
-wraps to zero, so the truncated divider returns `0` instead of `1`. -/
-theorem width_div_worst (W : Nat) (_hW : 0 < W) :
+/-- Worst case, integer form: at `k = W` with `a = b = 2^W - 1` the
+self-dividing numerator wraps to zero, so the truncated divider returns `0`
+instead of `1`. -/
+theorem width_div_worst_eq_zero (W : Nat) (_hW : 0 < W) :
     widthShiftDiv W W (2 ^ W - 1) (2 ^ W - 1) = 0 := by
   have hmod : (2 ^ W - 1) * 2 ^ W % 2 ^ W = 0 := by
     rw [Nat.mul_comm, Nat.mul_mod_right]
   simp only [widthShiftDiv, hmod, Nat.zero_div]
 
-/-- The worst case attains error exactly `1`. -/
-theorem width_div_worst_error (W : Nat) (hW : 0 < W) :
+/-- The worst case attains error exactly `1` (the frozen statement of
+`width_div_worst` in `contract.json`). -/
+theorem width_div_worst (W : Nat) (hW : 0 < W) :
     |(widthShiftDiv W W (2 ^ W - 1) (2 ^ W - 1) : ℝ) / 2 ^ W - 1| = 1 := by
-  rw [width_div_worst W hW]
+  rw [width_div_worst_eq_zero W hW]
   simp
 
 /-- Relative-error corollary (needs the normalisation `b ≤ a`, as Stage 1 noted). -/

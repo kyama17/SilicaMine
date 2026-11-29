@@ -99,13 +99,13 @@
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
 | `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め） | 133 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 111 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続、W ビット切り詰め除算器の feasible region | 144 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO, ONFI 6.0 timing, RTL link, RR Arbiter, AXI4-Lite, TileLink-UL | 167 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
 
-- 定理数は全体 411 本を重複なく分割: `133 + 111 + 167 = 411`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 444 本を重複なく分割: `133 + 144 + 167 = 444`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -132,7 +132,7 @@
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 = 42）。vacuity は 15/15、mutant は 42/42 kill。
+  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 = 48）。vacuity は 17/17、mutant は 48/48 kill。
 
 ### その他の残タスク（論文分割後または並行）
 - 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`

@@ -26,6 +26,7 @@ import SilicaMine.Approx.SaturatingAccum
 import SilicaMine.Approx.SatTree
 import SilicaMine.Approx.MXScale
 import SilicaMine.Approx.MXScaleGap
+import SilicaMine.Approx.WidthDivider
 import SilicaMine.Approx.AnytimeRefinement
 import SilicaMine.Approx.StochasticDeadline
 import SilicaMine.Spec.BVDecideBridge

@@ -84,10 +84,12 @@ $\eps/(1-\alpha)$ for $0\le\alpha<1$.  A latency index compares the
 implementation at cycle $t+l$ with the specification at cycle $t$, so a register
 costs one cycle and no budget, and a $k+1$-stage 1-Lipschitz pipeline has latency
 $k+1$ and error at most the sum of its per-stage errors.  We instantiate it on a
-bit-level truncated multiplier and describe a hybrid bridge: width-generic
+bit-level truncated multiplier and on a W-bit truncated restoring divider, whose
+$2^{-k}$ guarantee is proved to hold exactly on the operands whose shifted
+dividend fits the datapath, and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 14 modules contain 146 theorems among 197
+fixed-width leaves.  The paper's 15 modules contain 154 theorems among 206
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
@@ -867,6 +869,72 @@ library proves.  \lean{mulCircuit\_approxRefines\_refl} is the zero-error
 self-refinement: an approximate leaf and an exact specification, both checked,
 related by one budget.
 
+\subsection{The W-bit truncated divider}
+\label{sec:widthdiv}
+
+A restoring divider that runs for $k$ steps computes the integer part of
+$a\cdot 2^k/b$; on unbounded naturals the recurrence is exact, a fact that is
+cited from FloatLib rather than re-proved.  On a $W$-bit datapath the shifter
+keeps only the low $W$ bits of the shifted dividend \emph{before} the division
+starts, so the reported $k$-bit quotient is
+\begin{equation}
+\label{eq:widthdiv}
+\mathit{widthShiftDiv}\ W\ k\ a\ b
+ =\bigl((a\cdot 2^k)\bmod 2^W\bigr)\big/ b,
+\end{equation}
+read as the fixed-point value $\hat q/2^k$ against the exact value $a/b$.  The
+model is an integer datapath: it makes no claim about rounding (the divider
+truncates), about SystemVerilog, timing or synthesis, and the underlying
+$k$-step invariant is the cited FloatLib theorem, not a dependency of this
+development.
+
+The analysis follows from one exact decomposition, in
+\file{Approx/WidthDivider.lean}.  With $X=a\cdot 2^k$, $m=X/2^W$ and
+$s=(X\bmod 2^W)\bmod b$, applying the division algorithm twice gives
+$X=b\hat q+(m\cdot2^W+s)$, hence
+\begin{equation}
+\label{eq:widthdiverr}
+\frac{a}{b}-\frac{\hat q}{2^k}
+ =\frac{m\cdot 2^W+s}{b\cdot 2^k},
+\end{equation}
+which is \lean{width\_div\_error\_eq}: the discarded high bits and the division
+residue add.  If the shifted dividend fits in the datapath, $m=0$ and $s<b$, so
+the error is nonnegative and strictly below $2^{-k}$:
+\begin{align*}
+&\lean{width\_div\_feasible}:\ \forall\,W\,k\,a\,b,\ 0<b\ \wedge\
+a\cdot2^k<2^W\\
+&\qquad\Longrightarrow\
+\Bigl|\frac{\hat q}{2^k}-\frac{a}{b}\Bigr|<\frac{1}{2^k}.
+\end{align*}
+The converse holds too.  When $m\ge1$ the numerator of
+\eqref{eq:widthdiverr} is at least $2^W$, so for a $W$-bit divisor $b\le2^W$
+the error is at least $2^{-k}$.  Therefore
+\begin{align*}
+&\lean{width\_div\_sharp}:\ \forall\,W\,k\,a\,b,\ 0<b\ \wedge\ b\le2^W\\
+&\qquad\Longrightarrow\
+\Bigl(\Bigl|\frac{\hat q}{2^k}-\frac{a}{b}\Bigr|<\frac{1}{2^k}
+\iff a\cdot2^k<2^W\Bigr),
+\end{align*}
+a genuine if-and-only-if: the feasible region of the $2^{-k}$ guarantee is
+exactly the operands whose shifted dividend fits, i.e.\ $a<2^{W-k}$ when $k<W$.
+
+Outside that region the bound fails, but the error is still controlled: since
+$m\cdot2^W+s\le X$, it is at most $a/b$
+(\lean{width\_div\_error\_le\_ratio}), so $a\le b$ gives error at most one
+(\lean{width\_div\_error\_le\_one}).  That bound is attained: at $k=W$ and
+$a=b=2^W-1$ the numerator wraps to zero, the divider returns $\hat q=0$
+instead of $1$, and \lean{width\_div\_worst} states
+$|\hat q/2^W-1|=1$, three orders of magnitude above the in-region bound.  The
+gap is the content of the sharp threshold.  The relative form
+$|\hat q/2^k-a/b|<2^{-k}(a/b)$ additionally needs the normalisation $b\le a$
+(\lean{width\_div\_rel}); without it the relative claim is false, as
+$a=1,b=3,k=1$ shows.
+
+The model choice is load-bearing: a datapath that truncates the \emph{quotient
+register} instead, $\hat q=(a\cdot2^k/b)\bmod2^W$, has the weaker exact
+threshold $a\cdot2^k<b\cdot2^W$.  Only the shifter model of
+\eqref{eq:widthdiv} is formalized here.
+
 \section{Hybrid Verification: Fixed-Width Leaves in a Width-Generic Proof}
 \label{sec:bridge}
 
@@ -1061,11 +1129,11 @@ transformer.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 14 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 146 theorems among 197 indexed
-declarations.  The artifact has 748 declarations (446 theorems, 302
-non-theorem) over 33 modules and 34 registry targets, all with artifacts; this
-paper covers 26\% of the indexed declarations and 33\% of the theorems.
+Table~\ref{tab:modules} lists the 15 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 154 theorems among 206 indexed
+declarations.  The artifact has 757 declarations (454 theorems, 303
+non-theorem) over 34 modules and 35 registry targets, all with artifacts; this
+paper covers 27\% of the indexed declarations and 34\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -1094,13 +1162,14 @@ declaration; ``Thm'' only theorems.}
 \texttt{Approx/AnytimeRefinement} & 10 & 16 \\
 \texttt{Approx/SoftmaxSensitivity} & 25 & 30 \\
 \texttt{Approx/StochasticDeadline} & 10 & 14 \\
+\texttt{Approx/WidthDivider}     &  8 &  9 \\
 \midrule
-\textbf{Total}                   & \textbf{146} & \textbf{197} \\
+\textbf{Total}                   & \textbf{154} & \textbf{206} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 146 theorems but only 20 declarations, being all proof; the
+The bridge is 20 of 154 theorems but only 20 declarations, being all proof; the
 calculus module is 26 theorems among 36 declarations, the latency module 8
 among 14 and the anytime module 10 among 16 and the stochastic-rounding module 10 among 14,
 with the definitions carrying the
