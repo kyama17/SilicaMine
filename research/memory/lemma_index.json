@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-29T09:33:26+09:00",
-  "total_entries": 679,
-  "theorem_count": 396,
-  "def_count": 283,
+  "generated_at": "2026-11-29T12:37:47+09:00",
+  "total_entries": 704,
+  "theorem_count": 411,
+  "def_count": 293,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -33,7 +33,8 @@
     "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
-    "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472"
+    "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652"
   },
   "entries": [
     {
@@ -5467,6 +5468,206 @@
       "file": "SilicaMine/Spec/OnfiTiming.lean",
       "line": 311,
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
+    },
+    {
+      "kind": "structure",
+      "name": "RtlSkidState",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 38,
+      "signature": "structure RtlSkidState (α : Type) where mainValid : Bool mainData : α"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidInit",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 46,
+      "signature": "def rtlSkidInit [Inhabited α] : RtlSkidState α where mainValid := false"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidStep",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 53,
+      "signature": "def rtlSkidStep [Inhabited α] (s : RtlSkidState α) (i : SkidInput α) : RtlSkidState α :="
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidAbs",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 75,
+      "signature": "def rtlSkidAbs (s : RtlSkidState α) : SkidState α where main := if s.mainValid then some s.mainData else none"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidOut",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 80,
+      "signature": "def rtlSkidOut (s : RtlSkidState α) : SkidOutput α where outValid := s.mainValid"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_one_step",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 87,
+      "signature": "theorem rtlSkid_one_step [Inhabited α] (s : RtlSkidState α) (i : SkidInput α) : rtlSkidAbs (rtlSkidStep s i) = skidStep (rtlSkidAbs s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_out_eq",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 94,
+      "signature": "theorem rtlSkid_out_eq (s : RtlSkidState α) : rtlSkidOut s = SkidState.out (rtlSkidAbs s) := by"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidRun",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 101,
+      "signature": "def rtlSkidRun [Inhabited α] (inp : Nat → SkidInput α) : Nat → RtlSkidState α | 0 => rtlSkidInit | t + 1 => rtlSkidStep (rtlSkidRun inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkidAbs_init",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 106,
+      "signature": "theorem rtlSkidAbs_init [Inhabited α] : rtlSkidAbs (rtlSkidInit (α := α)) = SkidState.init := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_trace",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 112,
+      "signature": "theorem rtlSkid_trace [Inhabited α] (inp : Nat → SkidInput α) : ∀ t, rtlSkidAbs (rtlSkidRun inp t) = (skidCircuit α).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_inv",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 122,
+      "signature": "theorem rtlSkid_inv [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) : (rtlSkidAbs (rtlSkidRun inp t)).inv := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "skid_latency_one",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 129,
+      "signature": "theorem skid_latency_one {α : Type} (inp : Nat → SkidInput α) (t : Nat) (hempty : (skidCircuit α).run inp t = SkidState.init) (hvalid : (inp t).inValid = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_output",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 143,
+      "signature": "theorem rtlSkid_output [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) : rtlSkidOut (rtlSkidRun inp t) = (skidCircuit α).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_latency_one",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 151,
+      "signature": "theorem rtlSkid_latency_one [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) (hempty : rtlSkidAbs (rtlSkidRun inp t) = SkidState.init) (hvalid : (inp t).inValid = true) :"
+    },
+    {
+      "kind": "def",
+      "name": "rtlInStepList",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 164,
+      "signature": "def rtlInStepList (s : RtlSkidState α) (i : SkidInput α) : List α := if fire i.inValid (!s.skidValid) then [i.inData] else []"
+    },
+    {
+      "kind": "def",
+      "name": "rtlOutStepList",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 168,
+      "signature": "def rtlOutStepList (s : RtlSkidState α) (i : SkidInput α) : List α := if s.mainValid && i.outReady then [s.mainData] else []"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlInStepList_eq",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 171,
+      "signature": "theorem rtlInStepList_eq (s : RtlSkidState α) (i : SkidInput α) : rtlInStepList s i = inStepList (rtlSkidAbs s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlOutStepList_eq",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 176,
+      "signature": "theorem rtlOutStepList_eq (s : RtlSkidState α) (i : SkidInput α) : rtlOutStepList s i = outStepList (rtlSkidAbs s) i := by"
+    },
+    {
+      "kind": "def",
+      "name": "rtlAcceptedTrace",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 183,
+      "signature": "def rtlAcceptedTrace [Inhabited α] (inp : Nat → SkidInput α) : Nat → List α | 0 => [] | t + 1 => rtlAcceptedTrace inp t ++ rtlInStepList (rtlSkidRun inp t) (inp t)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlEmittedTrace",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 188,
+      "signature": "def rtlEmittedTrace [Inhabited α] (inp : Nat → SkidInput α) : Nat → List α | 0 => [] | t + 1 => rtlEmittedTrace inp t ++ rtlOutStepList (rtlSkidRun inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlAcceptedTrace_eq",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 192,
+      "signature": "theorem rtlAcceptedTrace_eq [Inhabited α] (inp : Nat → SkidInput α) : ∀ t, rtlAcceptedTrace inp t = acceptedTrace inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlEmittedTrace_eq",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 200,
+      "signature": "theorem rtlEmittedTrace_eq [Inhabited α] (inp : Nat → SkidInput α) : ∀ t, rtlEmittedTrace inp t = emittedTrace inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_output_stable",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 210,
+      "signature": "theorem rtlSkid_output_stable [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) (hval : (rtlSkidOut (rtlSkidRun inp t)).outValid = true) (hnr : (inp t).outReady = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_data_integrity",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 224,
+      "signature": "theorem rtlSkid_data_integrity [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) : rtlEmittedTrace inp t ++ (rtlSkidAbs (rtlSkidRun inp t)).queue = rtlAcceptedTrace inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_bounded_occupancy",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "file": "SilicaMine/Spec/RtlSkid.lean",
+      "line": 232,
+      "signature": "theorem rtlSkid_bounded_occupancy [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) : (rtlSkidAbs (rtlSkidRun inp t)).queue.length ≤ 2 := by"
     }
   ]
 }

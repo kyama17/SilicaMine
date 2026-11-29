@@ -781,6 +781,33 @@
         "affine_contraction",
         "affine_fixedPoint"
       ]
+    },
+    {
+      "id": "spec_rtl_skid",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "RTL Refinement Link for the Skid Buffer",
+      "module": "SilicaMine.Spec.RtlSkid",
+      "lean_path": "SilicaMine/Spec/RtlSkid.lean",
+      "rtl_path": "rtl/skid_buffer.sv",
+      "keywords": [
+        "rtl link",
+        "refinement",
+        "one-step simulation",
+        "skid buffer",
+        "property transfer",
+        "rtl semantics"
+      ],
+      "expected_theorems": [
+        "rtlSkid_one_step",
+        "rtlSkid_trace",
+        "rtlSkid_inv",
+        "rtlSkid_output",
+        "rtlSkid_output_stable",
+        "rtlSkid_data_integrity",
+        "rtlSkid_bounded_occupancy",
+        "rtlSkid_latency_one"
+      ]
     }
   ],
   "claims": {}

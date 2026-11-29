@@ -66,6 +66,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Protocol.TileLinkUL": 24,
         "SilicaMine.Protocol.CdcFifo": 39,
         "SilicaMine.Spec.OnfiTiming": 22,
+        "SilicaMine.Spec.RtlSkid": 15,
     },
 }
 

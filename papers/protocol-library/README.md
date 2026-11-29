@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents eight Lean 4 modules that together own **152 theorems among
-295 declarations**:
+The paper presents nine Lean 4 modules that together own **167 theorems among
+320 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -21,6 +21,10 @@ The paper presents eight Lean 4 modules that together own **152 theorems among
 - an ONFI 6.0 timing contract for NAND controllers: polling quantisation,
   open-loop timers, timeouts, read/program/erase worst-case bounds and program
   retry bounds, all parametric in the datasheet times;
+- an RTL refinement link for the skid buffer: one-step simulation, trace
+  equivalence, and the transfer of stability, data integrity, occupancy and
+  one-cycle latency, with the SystemVerilog transcription kept as a trusted
+  base;
 - an `(N+1)`-way round-robin arbiter with one-hot grants, work conservation, and
   starvation freedom within `N+2` cycles;
 - a single-outstanding AXI4-Lite register-file slave with safety, stability,
@@ -30,8 +34,8 @@ The paper presents eight Lean 4 modules that together own **152 theorems among
   D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 663 declarations (386 theorems, 29 modules); this
-paper owns eight modules. `verify.sh` exits 0 and the sources contain no `sorry`,
+cycle. The whole artifact has 704 declarations (411 theorems, 30 modules); this
+paper owns nine modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
@@ -42,6 +46,9 @@ CDC-FIFO task compiles its witness (6.22 s) and kills
 and `mutant_sample_is_old` (6.12 s).  The ONFI-timing task compiles its witness
 (3.99 s) and kills `mutant_poll_no_quantisation` (4.03 s),
 `mutant_retry_off_by_one` (3.87 s), and `mutant_timeout_never_fires` (4.13 s).
+The RTL-link task compiles its witness (1.92 s) and kills
+`mutant_in_ready_polarity` (1.92 s), `mutant_out_data_from_skid` (1.75 s), and
+`mutant_keep_skid` (1.91 s).
 
 ## Section-to-module table
 
@@ -56,7 +63,8 @@ and `mutant_sample_is_old` (6.12 s).  The ONFI-timing task compiles its witness
 | VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
-| **Total** | **8 modules** | **152** | **295** |
+| X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
+| **Total** | **9 modules** | **167** | **320** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The correspondence is
@@ -76,8 +84,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (152 theorems,
-8 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (167 theorems,
+9 modules) match the index.
 
 ## Build
 
