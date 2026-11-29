@@ -428,6 +428,43 @@
       ]
     },
     {
+      "id": "proto_cdc_latency",
+      "paper": "protocol-library",
+      "vein": "Protocol",
+      "name": "Bounded-Gap End-to-End Latency of the Two-Clock FIFO",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "lean_path": "SilicaMine/Protocol/CdcLatency.lean",
+      "rtl_path": "rtl/cdc_fifo.sv",
+      "keywords": [
+        "cdc",
+        "latency",
+        "end-to-end latency",
+        "bounded reader gap",
+        "reader gap",
+        "rate latency",
+        "fifo service",
+        "clock domain crossing",
+        "throughput",
+        "sharp bound",
+        "delay bound",
+        "scheduler"
+      ],
+      "expected_theorems": [
+        "cdc_delay_bound",
+        "service_within_window",
+        "first_pop_within",
+        "pops_advance_while_pending",
+        "cdc_delay_attained_d1_p2",
+        "cdc_delay_attained_d2_p3",
+        "cdc_delay_P2",
+        "cdc_delay_unbounded",
+        "cdc_depth_sizing",
+        "delay_eq_natFind",
+        "blockSched_gap",
+        "no_sync_stage"
+      ]
+    },
+    {
       "id": "approx_uniform_quant",
       "paper": "mxfp8-accelerator",
       "vein": "Approx",

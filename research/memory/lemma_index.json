@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-30T07:01:11+09:00",
-  "total_entries": 858,
-  "theorem_count": 530,
-  "def_count": 328,
+  "generated_at": "2026-11-30T09:02:50+09:00",
+  "total_entries": 886,
+  "theorem_count": 553,
+  "def_count": 333,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -32,6 +32,7 @@
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
     "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
+    "SilicaMine/Protocol/CdcLatency.lean": "e19e9cdfcf95190b",
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
     "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
@@ -4364,6 +4365,230 @@
       "file": "SilicaMine/Protocol/CdcFifo.lean",
       "line": 582,
       "signature": "theorem stale_pointer_nonempty {w r q : Nat} (hq : q ≤ w) (h : r < q) : r < w := by"
+    },
+    {
+      "kind": "def",
+      "name": "ReaderGap",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 68,
+      "signature": "def ReaderGap (sched : Nat → Clock) (P : Nat) : Prop := ∀ s, ∃ t', s ≤ t' ∧ t' < s + P ∧ sched t' = Clock.reader"
+    },
+    {
+      "kind": "def",
+      "name": "occupancy",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 72,
+      "signature": "def occupancy {α : Type} (s : CdcState α) : Nat := s.pushed.length - s.pops.length"
+    },
+    {
+      "kind": "def",
+      "name": "DelayLe",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 78,
+      "signature": "def DelayLe {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k Δ : Nat) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "delay",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 84,
+      "signature": "noncomputable def delay {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k : Nat) (h : ∃ Δ, DelayLe depth sched inp t k Δ) : Nat :="
+    },
+    {
+      "kind": "def",
+      "name": "blockSched",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 89,
+      "signature": "def blockSched (k : Nat) : Nat → Clock := fun t => if t % (k + 1) = k then Clock.reader else Clock.writer"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_len_succ_le",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 97,
+      "signature": "theorem pops_len_succ_le (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp (t + 1)).pops.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_len_step",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 108,
+      "signature": "theorem pops_len_step (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pops.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "pushed_len_step",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 119,
+      "signature": "theorem pushed_len_step (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pushed.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_len_succ_of_not_reader",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 130,
+      "signature": "theorem pops_len_succ_of_not_reader (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) (h : sched t ≠ Clock.reader) : (cdcRun depth sched inp (t + 1)).pops.length ="
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_len_mono",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 141,
+      "signature": "theorem pops_len_mono (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) {s t : Nat} (h : s ≤ t) : (cdcRun depth sched inp s).pops.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "pushed_len_mono",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 149,
+      "signature": "theorem pushed_len_mono (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) {s t : Nat} (h : s ≤ t) : (cdcRun depth sched inp s).pushed.length ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_len_eq_of_no_reader",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 158,
+      "signature": "theorem pops_len_eq_of_no_reader (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) {s t : Nat} (hst : s ≤ t) (h : ∀ j, s ≤ j → j < t → sched j ≠ Clock.reader) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "exists_first_reader",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 181,
+      "signature": "theorem exists_first_reader {sched : Nat → Clock} {P : Nat} (hP : 1 ≤ P) (hgap : ReaderGap sched P) (t : Nat) : ∃ t', t ≤ t' ∧ t' < t + P ∧ sched t' = Clock.reader ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "service_within_window",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 196,
+      "signature": "theorem service_within_window (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 1 ≤ P) (hgap : ReaderGap sched P) (t : Nat) (hne : (cdcRun depth sched inp t).pops.length <"
+    },
+    {
+      "kind": "theorem",
+      "name": "first_pop_within",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 232,
+      "signature": "theorem first_pop_within (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer)"
+    },
+    {
+      "kind": "theorem",
+      "name": "min_succ_le",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 293,
+      "signature": "theorem min_succ_le (a b : Nat) : min (a + 1) b ≤ min a b + 1 := by rcases le_total a b with h | h · rw [Nat.min_eq_left h]"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_ge_min_accepted",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 305,
+      "signature": "theorem pops_ge_min_accepted (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer)"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_advance_while_pending",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 365,
+      "signature": "theorem pops_advance_while_pending (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer)"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_delay_bound",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 394,
+      "signature": "theorem cdc_delay_bound (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer)"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_delay_P2",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 432,
+      "signature": "theorem cdc_delay_P2 (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hgap : ReaderGap sched 2) (t k : Nat) (hsched : sched t = Clock.writer)"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_delay_unbounded",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 453,
+      "signature": "theorem cdc_delay_unbounded (depth : Nat) (hd : 1 ≤ depth) (B : Nat) : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched (B + 2) ∧ sched 0 = Clock.writer ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "pops_length_le_rTime",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 487,
+      "signature": "theorem pops_length_le_rTime (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t : Nat) : (cdcRun depth sched inp t).pops.length ≤ rTime sched t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_depth_sizing",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 511,
+      "signature": "theorem cdc_depth_sizing (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (W t : Nat) (hW : W ≤ (cdcRun depth sched inp t).pushed.length) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "delay_eq_natFind",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 521,
+      "signature": "theorem delay_eq_natFind (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k Δ : Nat) (h : DelayLe depth sched inp t k Δ) : delay depth sched inp t k ⟨Δ, h⟩ ≤ Δ :="
+    },
+    {
+      "kind": "theorem",
+      "name": "blockSched_gap",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 530,
+      "signature": "theorem blockSched_gap (k : Nat) : ReaderGap (blockSched k) (k + 1) := by intro s refine ⟨s + (k - s % (k + 1)), by omega, ?_, ?_⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_delay_attained_d1_p2",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 548,
+      "signature": "theorem cdc_delay_attained_d1_p2 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 2 ∧ sched 0 = Clock.writer ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "cdc_delay_attained_d2_p3",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 561,
+      "signature": "theorem cdc_delay_attained_d2_p3 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 3 ∧ sched 3 = Clock.writer ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "no_sync_stage",
+      "module": "SilicaMine.Protocol.CdcLatency",
+      "file": "SilicaMine/Protocol/CdcLatency.lean",
+      "line": 580,
+      "signature": "theorem no_sync_stage : (cdcRun 1 (blockSched 1) (fun _ => ()) 2).pops.length = 1 ∧ (cdcRun 1 (blockSched 1) (fun _ => ()) 2).pushed.length = 1 := by"
     },
     {
       "kind": "structure",
