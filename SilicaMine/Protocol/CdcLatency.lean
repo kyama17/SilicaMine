@@ -343,19 +343,18 @@ theorem occ_reader_zero (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
     (h1 : occupancy (cdcRun depth sched inp t) ≤ 1) :
     occupancy (cdcRun depth sched inp (t + 1)) = 0 := by
   unfold occupancy at h1 ⊢
-  show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length -
-      (cdcStep depth sched inp t (cdcRun depth sched inp t)).pops.length = 0
   by_cases hlt : (cdcRun depth sched inp t).pops.length <
       (cdcRun depth sched inp t).pushed.length
-  · rw [show (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? =
-        some ((cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length])
-        from List.getElem?_eq_getElem hlt]
-    simp only [cdcStep, h, List.length_append, List.length_singleton]
+  · have hsome : (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? =
+        some ((cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]) :=
+      List.getElem?_eq_getElem hlt
+    simp only [cdcRun, cdcStep, h, hsome, List.length_append, List.length_singleton]
     have := no_underflow depth sched inp t
     omega
-  · rw [show (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? = none
-        from List.getElem?_eq_none (by omega)]
-    simp only [cdcStep, h]
+  · have hnone : (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? =
+        none :=
+      List.getElem?_eq_none (by omega)
+    simp only [cdcRun, cdcStep, h, hnone]
     exact Nat.sub_eq_zero_of_le (by omega)
 
 /-- A writer tick that starts from an empty queue leaves at most one value. -/
