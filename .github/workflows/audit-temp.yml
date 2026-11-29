@@ -1,6 +1,9 @@
 name: Task audit (temporary)
 
 on:
+  push:
+    paths:
+      - 'audit-trigger.txt'
   workflow_dispatch:
 
 jobs:
