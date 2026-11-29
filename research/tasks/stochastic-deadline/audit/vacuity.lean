@@ -28,7 +28,7 @@ open scoped NNReal
 namespace SilicaMine.Approx
 
 /-- One round error: `+1/2` on `true`, `-1/2` on `false`. -/
-def step (b : Bool) : ℝ := if b then 1 / 2 else -(1 / 2)
+noncomputable def step (b : Bool) : ℝ := if b then 1 / 2 else -(1 / 2)
 
 /-- The fair coin on `Bool`. -/
 noncomputable def fairCoin : Measure Bool :=
@@ -47,7 +47,7 @@ instance streamModel_isProbability : IsProbabilityMeasure streamModel := by
   infer_instance
 
 /-- The stochastic-rounding error of round `i` reads coin `i`. -/
-def err (i : ℕ) (ω : ℕ → Bool) : ℝ := step (ω i)
+noncomputable def err (i : ℕ) (ω : ℕ → Bool) : ℝ := step (ω i)
 
 /-- The all-true stream. -/
 def allTrue : ℕ → Bool := fun _ => true
@@ -72,6 +72,7 @@ lemma integral_err (i : ℕ) : ∫ ω, err i ω ∂streamModel = 0 := by
         rfl
     _ = ∫ b, step b ∂fairCoin := by rw [hmarg]
     _ = 0 := by
+        unfold fairCoin
         rw [ProbabilityTheory.integral_bernoulliMeasure]
         norm_num [step]
 
@@ -94,7 +95,8 @@ lemma hasSubgaussian_err (i : ℕ) :
 lemma iIndepFun_err : iIndepFun err streamModel := by
   have h := iIndepFun_infinitePi (P := fun _ : ℕ => fairCoin) (X := fun _ : ℕ => step)
     (fun _ => measurable_step)
-  simpa [err] using h
+  show iIndepFun (fun i ω => step (ω i)) streamModel
+  exact h
 
 /-- The concrete deadline contract at `T = 100`, `D = 203`, `v = 1/4`, `η = 1/10`. -/
 theorem contract_100 :
@@ -125,11 +127,11 @@ lemma mean_balanced :
       simp [err, step, balanced, hi']
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_range]
     norm_num
-  have hsecond : ∑ i ∈ Finset.range 50, err (i + 50) balanced = 50 * (-(1 / 2)) := by
-    have hconst : ∀ i ∈ Finset.range 50, err (i + 50) balanced = -(1 / 2) := by
+  have hsecond : ∑ i ∈ Finset.range 50, err (50 + i) balanced = 50 * (-(1 / 2)) := by
+    have hconst : ∀ i ∈ Finset.range 50, err (50 + i) balanced = -(1 / 2) := by
       intro i hi
       have hi' : i < 50 := Finset.mem_range.1 hi
-      have hge : ¬ i + 50 < 50 := by omega
+      have hge : ¬ 50 + i < 50 := by omega
       simp [err, step, balanced, hge]
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_range]
     norm_num
@@ -179,7 +181,7 @@ theorem tail_complement_nonempty :
   simp only [Set.mem_ofPred_eq, mean_balanced, abs_zero]
   exact not_le.2 radius_100_pos
 
-/-- The counterexample to a naive "radii always grow" reading: the raw sum's
+/- The counterexample to a naive "radii always grow" reading: the raw sum's
 radius at `T = 100` would be `10` times the mean radius.  Recorded as a comment
 only; the Lean statement below is the deadline contract itself. -/
 
