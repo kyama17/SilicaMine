@@ -83,18 +83,18 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: seven
+present a Lean~4 library that proves such properties uniformly: eight
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
-synchronous FIFO, a two-clock FIFO with Gray-coded pointers, an
-$(N{+}1)$-way round-robin arbiter, a single-outstanding AXI4-Lite register-file
-slave, and a TileLink-UL register-file slave---contain 130 theorems among 254
-declarations, all stated for arbitrary payload types or bit widths and for all
+synchronous FIFO, a two-clock FIFO with Gray-coded pointers, an ONFI~6.0 timing
+contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
+single-outstanding AXI4-Lite register-file slave, and a TileLink-UL
+register-file slave---contain 152 theorems among 295 declarations, all stated for arbitrary payload types or bit widths and for all
 cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 364 theorems across 28 modules, builds
+conservation lemmas.  The artifact holds 386 theorems across 29 modules, builds
 with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
-and no hand-written axioms; an adversarial audit of the TileLink-UL and
-two-clock-FIFO tasks compiles concrete vacuity witnesses and kills six mutants.  The link to the
+and no hand-written axioms; an adversarial audit of the TileLink-UL, two-clock-FIFO and
+ONFI-timing tasks compiles concrete vacuity witnesses and kills nine mutants.  The link to the
 reference SystemVerilog is a manual correspondence table, not a machine-checked
 refinement, and we scope every claim accordingly.
 \end{abstract}
@@ -141,22 +141,22 @@ system with trajectory \lean{run}, observation \lean{eval}, handshake predicate
 \lean{fire}, and contracts \lean{StableUnderBackpressure} and
 \lean{ResetInactive}.  Payloads are type parameters, so one proof serves every
 data type and bit width.
-\item \textbf{Six protocol blocks with unbounded-time guarantees}
-(\S\ref{sec:vr}--\S\ref{sec:cdc}): a registered skid buffer (11 theorems), an
-arbitrary-depth FIFO (12), a two-clock Gray-pointer FIFO (39), an
-$(N{+}1)$-way round-robin arbiter (21), an AXI4-Lite slave (22), and a
-TileLink-UL slave (24), plus handshake primitives (1), for exactly 130 theorems
-over 7 modules.  Properties include
+\item \textbf{Seven protocol blocks with unbounded-time guarantees}
+(\S\ref{sec:vr}--\S\ref{sec:onfi}): a registered skid buffer (11 theorems), an
+arbitrary-depth FIFO (12), a two-clock Gray-pointer FIFO (39), an ONFI~6.0
+timing contract (22), an $(N{+}1)$-way round-robin arbiter (21), an AXI4-Lite
+slave (22), and a TileLink-UL slave (24), plus handshake primitives (1), for
+exactly 152 theorems over 8 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
 consistency.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
-seven modules share one invariant principle and one stability predicate, and the two
+eight modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL and CDC audits: vacuity witnesses at concrete
-widths and six mutants the specifications kill.
+purity, and the TileLink-UL, CDC and ONFI audits: vacuity witnesses at concrete
+widths and nine mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation, the skid buffer and
 AXI4-Lite slave additionally a manual signal/state/transition table in
@@ -806,22 +806,70 @@ reference \file{rtl/cdc\_fifo.sv} is a Cummings-style implementation with
 two-flop synchronizers; it is not co-simulated, because the harness drives a
 single clock.
 
+
+% =====================================================================
+\section{An ONFI 6.0 Timing Contract for NAND Controllers}
+\label{sec:onfi}
+
+A storage controller needs a timing budget, not only a protocol: it must know
+how long a page read, a page program and a block erase can take.  The ONFI~6.0
+specification (final revision of 2025-12-18) fixes the commands (Table~6-1),
+the status field (\S6.13) and the array timing parameters (Table~4-29), but the
+numbers are device dependent.  We formalise the timing contract a controller
+relies on, with the datasheet values as parameters.
+
+\paragraph{Analogue time and digital quantisation}
+A controller never observes the array time $t_R$, $t_{\mathit{PROG}}$ or
+$t_{\mathit{ERS}}$ directly.  It observes a busy indication and decides when to
+look again, so the digital side fixes the \emph{quantisation} of the wait while
+the datasheet supplies the \emph{bound} on the busy window.  The module makes
+the split explicit: every theorem quantifies over an actual busy window $b$
+subject to $b \le t_R$ (or $t_{\mathit{PROG}}$, $t_{\mathit{ERS}}$), so a
+faster or slower device changes a hypothesis, not the proof.  This is the
+datasheet-driven design flow, and it is the reason no analogue model is needed.
+
+\paragraph{Polling}
+\lean{pollWait} rounds $b$ up to the next multiple of the poll period:
+\lean{pollWait_ge} shows it never completes early, \lean{pollWait_lt} shows the
+overshoot is strictly less than one period, and \lean{pollWait_least} shows it
+is the earliest safe aligned instant.  The contract theorem
+\lean{read\_poll\_wcet} bounds a whole read by
+$\mathit{issue} + t_R + (\mathit{poll}-1) + \mathit{data}$ cycles.
+
+\paragraph{Open and closed loop}
+An open-loop timer costs exactly its value (\lean{read\_timer\_wcet}) and is
+correct exactly when $t_R \le \mathit{timer}$ (\lean{not\_premature\_iff}); a
+timeout at least as large as the busy window never fires early
+(\lean{timeout\_safe}), and a timed-out controller stops by
+$\mathit{timeout}+\mathit{poll}-1$ (\lean{timeout\_bounded}).  Program retries
+cost at most $(\mathit{maxRetry}+1)$ attempts (\lean{program\_retry\_wcet}), and
+the bounds are monotone in $t_R$ and $t_{\mathit{PROG}}$
+(\lean{readBound\_mono\_tR}, \lean{programBound\_mono\_tPROG}).
+
+\paragraph{Scope}
+Times are controller cycles; the datasheet conversion is a profile boundary.
+The analogue array is an assumption, not a theorem, and multi-plane, cache
+program, SCA and the ECC retry policy are out of scope.  We deliberately anchor
+the model to the public ONFI document rather than a fabricated RTL controller;
+a future RTL can be connected by one-step co-simulation without changing these
+statements.
+
 % =====================================================================
 \section{Evaluation}
 \label{sec:eval}
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the seven modules: 254 declarations, of which 130
+Table~\ref{tab:blocks} lists the eight modules: 295 declarations, of which 152
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 622 declarations---364 theorems over 28 modules---so this paper
-owns roughly one third of the corpus and seven of the 28 modules; all 29 registry
+artifact has 663 declarations---386 theorems over 29 modules---so this paper
+owns roughly one third of the corpus and eight of the 29 modules; all 30 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The seven protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The eight protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -841,24 +889,25 @@ RR arbiter       & RoundRobinArbiter & ptr, grant             & $N$             
 AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$             & \lean{axi\_slave\_write\_then\_read} & 22 & 60 \\
 TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
 CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
+ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 7 modules         &                        &                      &                                    & \textbf{130} & \textbf{254} \\
+\textbf{Total}   & 8 modules         &                        &                      &                                    & \textbf{152} & \textbf{295} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 130 theorems are in the two bus
-slaves and the arbiter, and the CDC FIFO alone contributes 39.  Second, the
-declaration-to-theorem ratio is roughly 2 to 1, because every record and helper
-gets a name.  Third, the handshake module is tiny (one theorem, three
-definitions) yet imported by all six blocks.
+Three observations follow.  First, 67 of the 152 theorems are in the two bus
+slaves and the arbiter, the CDC FIFO contributes 39 and the ONFI timing contract
+22.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
+record and helper gets a name.  Third, the handshake module is tiny (one
+theorem, three definitions) yet imported by all seven blocks.
 
 \subsection{What was actually checked}
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers two tasks, TileLink-UL and the CDC FIFO
-(Table~\ref{tab:audit}).  The vacuity
+The G4 audit covers three tasks, TileLink-UL, the CDC FIFO and the ONFI timing
+contract (Table~\ref{tab:audit}).  The vacuity
 witness instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
 back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
@@ -869,7 +918,7 @@ every theorem.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the TileLink-UL and CDC-FIFO tasks.  A mutant is a semantically broken
+\caption{G4 audit for the TileLink-UL, CDC-FIFO and ONFI-timing tasks.  A mutant is a semantically broken
 implementation paired with the original claim; it is \emph{killed} when Lean
 rejects the file.  Wall times are single runs on the artifact host.}
 \label{tab:audit}
@@ -889,7 +938,12 @@ CDC vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (6.22\,s) \\
 \texttt{mutant\_no\_depth\_guard}      & killed (6.26\,s) \\
 \texttt{mutant\_sample\_is\_old}       & killed (6.12\,s) \\
 \midrule
-Mutants killed & 6/6 (100\%) \\
+ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
+\texttt{mutant\_poll\_no\_quantisation} & killed (4.03\,s) \\
+\texttt{mutant\_retry\_off\_by\_one}  & killed (3.87\,s) \\
+\texttt{mutant\_timeout\_never\_fires} & killed (4.13\,s) \\
+\midrule
+Mutants killed & 9/9 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -904,7 +958,11 @@ witness drives concrete interleavings (write, write, read, write) and checks
 that the emitted word is the first input, that a full writer stalls, and that a
 depth-zero FIFO stores nothing; the mutants claim that every Gray step flips
 bit~0, that the writer needs no depth guard, and that the synchronizer always
-delivers the old pointer.
+delivers the old pointer.  The ONFI witness instantiates a concrete datasheet
+profile ($t_R=40$, $t_{\mathit{PROG}}=600$, $t_{\mathit{ERS}}=4000$, eight-byte
+pages) and checks the polling quantisation, the timer condition and the retry
+cost; the mutants claim that polling adds no quantisation, that the retry loop
+costs $r$ attempts, and that a timeout never fires.
 
 \subsection{RTL anchoring}
 
@@ -1002,7 +1060,7 @@ are partial.
 This is the largest gap.  Every theorem is about a Lean model.  The
 correspondence to the SystemVerilog is a manual table for two of the six datapath
 blocks and only a reference RTL file for the rest.  A transcription error in the
-model would survive all 130 proofs.  The vacuity and mutation audits reduce the risk of a
+model would survive all 152 proofs.  The vacuity and mutation audits reduce the risk of a
 vacuous or too-weak specification, but they do not compare the model to RTL;
 closing that gap needs a semantics for the RTL and a simulation relation, which
 we do not have.
@@ -1041,8 +1099,8 @@ $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers two of the seven modules (TileLink-UL and the CDC
-FIFO) and six mutants.  The vacuity witness is a file of concrete instantiations, not a
+The adversarial audit covers three of the eight modules (TileLink-UL, the CDC
+FIFO and the ONFI timing contract) and nine mutants.  The vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
 re-run the full build in the environment where this manuscript was prepared.
@@ -1054,20 +1112,21 @@ new protocol theory, and there is no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of seven parameterized protocol blocks---a
+We have presented a Lean~4 library of eight parameterized protocol blocks---a
 valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
-Gray-pointer FIFO, a round-robin arbiter, an AXI4-Lite slave, and a
-TileLink-UL slave---with 130 theorems among 254 declarations, all quantified over payload type or bit width and over every
+Gray-pointer FIFO, an ONFI timing contract for NAND controllers, a round-robin
+arbiter, an AXI4-Lite slave, and a TileLink-UL slave---with 152 theorems among
+295 declarations, all quantified over payload type or bit width and over every
 cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 364 theorems over 28 modules, builds cleanly, is free of proof holes and
-custom axioms, and its TileLink-UL and CDC-FIFO tasks pass vacuity checks and
-kill all six mutants.
+has 386 theorems over 29 modules, builds cleanly, is free of proof holes and
+custom axioms, and its TileLink-UL, CDC-FIFO and ONFI tasks pass vacuity checks
+and kill all nine mutants.
 
 The limitations point to the next steps: replace the manual RTL table with a
 machine-checked one-step co-simulation obligation, so that ``verified'' can mean
-``verified against the RTL''; extend the audit to all seven modules with larger
+``verified against the RTL''; extend the audit to all eight modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 

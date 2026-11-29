@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-29T08:24:37+09:00",
-  "total_entries": 622,
-  "theorem_count": 364,
-  "def_count": 258,
+  "generated_at": "2026-11-29T09:07:06+09:00",
+  "total_entries": 663,
+  "theorem_count": 386,
+  "def_count": 277,
   "file_hashes": {
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
@@ -31,7 +31,8 @@
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
     "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
-    "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a"
+    "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
+    "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472"
   },
   "entries": [
     {
@@ -5009,6 +5010,334 @@
       "file": "SilicaMine/Spec/BVDecideBridge.lean",
       "line": 214,
       "signature": "theorem prefixAdder_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
+    },
+    {
+      "kind": "inductive",
+      "name": "OnfiCmd",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 48,
+      "signature": "inductive OnfiCmd where | read | readConfirm"
+    },
+    {
+      "kind": "def",
+      "name": "OnfiCmd.code",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 60,
+      "signature": "def OnfiCmd.code : OnfiCmd → Nat | .read => 0x00 | .readConfirm => 0x30"
+    },
+    {
+      "kind": "def",
+      "name": "readSequence",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 71,
+      "signature": "def readSequence : List OnfiCmd := [.read, .readConfirm]"
+    },
+    {
+      "kind": "def",
+      "name": "programSequence",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 74,
+      "signature": "def programSequence : List OnfiCmd := [.program, .programConfirm]"
+    },
+    {
+      "kind": "def",
+      "name": "eraseSequence",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 77,
+      "signature": "def eraseSequence : List OnfiCmd := [.erase, .eraseConfirm]"
+    },
+    {
+      "kind": "theorem",
+      "name": "readSequence_codes",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 79,
+      "signature": "theorem readSequence_codes : readSequence.map OnfiCmd.code = [0x00, 0x30] := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "programSequence_codes",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 81,
+      "signature": "theorem programSequence_codes : programSequence.map OnfiCmd.code = [0x80, 0x10] := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "eraseSequence_codes",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 83,
+      "signature": "theorem eraseSequence_codes : eraseSequence.map OnfiCmd.code = [0x60, 0xD0] := rfl"
+    },
+    {
+      "kind": "structure",
+      "name": "OnfiProfile",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 91,
+      "signature": "structure OnfiProfile where tR : Nat tPROG : Nat"
+    },
+    {
+      "kind": "def",
+      "name": "dataCycles",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 104,
+      "signature": "def dataCycles (p : OnfiProfile) : Nat := p.pageBytes * p.cyclePerByte"
+    },
+    {
+      "kind": "def",
+      "name": "issueCycles",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 107,
+      "signature": "def issueCycles (p : OnfiProfile) : Nat := p.cmdCycles + p.addrCycles"
+    },
+    {
+      "kind": "def",
+      "name": "readLatency",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 110,
+      "signature": "def readLatency (p : OnfiProfile) (wait : Nat) : Nat := issueCycles p + wait + dataCycles p"
+    },
+    {
+      "kind": "def",
+      "name": "programLatency",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 114,
+      "signature": "def programLatency (p : OnfiProfile) (wait : Nat) : Nat := issueCycles p + dataCycles p + wait + p.statusCycles"
+    },
+    {
+      "kind": "def",
+      "name": "eraseLatency",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 118,
+      "signature": "def eraseLatency (p : OnfiProfile) (wait : Nat) : Nat := issueCycles p + wait + p.statusCycles"
+    },
+    {
+      "kind": "def",
+      "name": "pollWait",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 125,
+      "signature": "def pollWait (busy poll : Nat) : Nat := ((busy + poll - 1) / poll) * poll"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_ge",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 128,
+      "signature": "theorem pollWait_ge {busy poll : Nat} (hp : 0 < poll) : busy ≤ pollWait busy poll := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_lt",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 138,
+      "signature": "theorem pollWait_lt {busy poll : Nat} (hp : 0 < poll) : pollWait busy poll < busy + poll := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_le",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 145,
+      "signature": "theorem pollWait_le {busy poll : Nat} (hp : 0 < poll) : pollWait busy poll ≤ busy + poll - 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_dvd",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 151,
+      "signature": "theorem pollWait_dvd (busy poll : Nat) : poll ∣ pollWait busy poll := ⟨(busy + poll - 1) / poll, by unfold pollWait; rw [Nat.mul_comm]⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_zero",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 155,
+      "signature": "theorem pollWait_zero (poll : Nat) : pollWait 0 poll = 0 := by unfold pollWait by_cases hp : poll = 0"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_mono",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 163,
+      "signature": "theorem pollWait_mono (poll : Nat) {busy busy' : Nat} (h : busy ≤ busy') : pollWait busy poll ≤ pollWait busy' poll := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "pollWait_least",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 173,
+      "signature": "theorem pollWait_least {busy poll w : Nat} (hp : 0 < poll) (hb : busy ≤ w) (hd : poll ∣ w) : pollWait busy poll ≤ w := by"
+    },
+    {
+      "kind": "def",
+      "name": "timerWait",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 191,
+      "signature": "def timerWait (timer : Nat) : Nat := timer"
+    },
+    {
+      "kind": "theorem",
+      "name": "timer_covers",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 194,
+      "signature": "theorem timer_covers (p : OnfiProfile) {timer : Nat} (h : p.tR ≤ timer) : p.tR ≤ timerWait timer := h"
+    },
+    {
+      "kind": "def",
+      "name": "Premature",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 198,
+      "signature": "def Premature (p : OnfiProfile) (timer : Nat) : Prop := timer < p.tR"
+    },
+    {
+      "kind": "theorem",
+      "name": "not_premature_iff",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 201,
+      "signature": "theorem not_premature_iff (p : OnfiProfile) (timer : Nat) : ¬ Premature p timer ↔ p.tR ≤ timer := by"
+    },
+    {
+      "kind": "def",
+      "name": "timeoutWait",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 210,
+      "signature": "def timeoutWait (busy poll timeout : Nat) : Nat := if busy ≤ timeout then pollWait busy poll else timeout"
+    },
+    {
+      "kind": "theorem",
+      "name": "timeout_safe",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 214,
+      "signature": "theorem timeout_safe {busy poll timeout : Nat} (h : busy ≤ timeout) : timeoutWait busy poll timeout = pollWait busy poll := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "timeout_bounded",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 220,
+      "signature": "theorem timeout_bounded {busy poll timeout : Nat} (hp : 0 < poll) : timeoutWait busy poll timeout ≤ timeout + poll - 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "read_poll_wcet",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 233,
+      "signature": "theorem read_poll_wcet (p : OnfiProfile) (poll b : Nat) (hp : 0 < poll) (hb : b ≤ p.tR) : readLatency p (pollWait b poll) ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "read_timer_wcet",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 242,
+      "signature": "theorem read_timer_wcet (p : OnfiProfile) (timer : Nat) : readLatency p (timerWait timer) ≤ issueCycles p + timer + dataCycles p := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "erase_poll_wcet",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 248,
+      "signature": "theorem erase_poll_wcet (p : OnfiProfile) (poll b : Nat) (hp : 0 < poll) (hb : b ≤ p.tERS) : eraseLatency p (pollWait b poll) ≤"
+    },
+    {
+      "kind": "theorem",
+      "name": "program_poll_wcet",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 257,
+      "signature": "theorem program_poll_wcet (p : OnfiProfile) (poll b : Nat) (hp : 0 < poll) (hb : b ≤ p.tPROG) : programLatency p (pollWait b poll) ≤"
+    },
+    {
+      "kind": "def",
+      "name": "programAttempt",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 268,
+      "signature": "def programAttempt (p : OnfiProfile) (wait : Nat) : Nat := programLatency p wait"
+    },
+    {
+      "kind": "def",
+      "name": "programLoop",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 273,
+      "signature": "def programLoop (p : OnfiProfile) (wait : Nat) : Nat → Nat | 0 => programAttempt p wait | r + 1 => programAttempt p wait + programLoop p wait r"
+    },
+    {
+      "kind": "theorem",
+      "name": "programLoop_eq",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 278,
+      "signature": "theorem programLoop_eq (p : OnfiProfile) (wait r : Nat) : programLoop p wait r = (r + 1) * programAttempt p wait := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "program_retry_wcet",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 288,
+      "signature": "theorem program_retry_wcet (p : OnfiProfile) (wait r : Nat) (hr : r ≤ p.maxRetry) : programLoop p wait r ≤ (p.maxRetry + 1) * programAttempt p wait := by"
+    },
+    {
+      "kind": "def",
+      "name": "readBound",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 297,
+      "signature": "def readBound (p : OnfiProfile) (poll : Nat) : Nat := issueCycles p + p.tR + (poll - 1) + dataCycles p"
+    },
+    {
+      "kind": "theorem",
+      "name": "readBound_mono_tR",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 301,
+      "signature": "theorem readBound_mono_tR (p : OnfiProfile) (poll dt : Nat) : readBound p poll ≤ readBound { p with tR := p.tR + dt } poll := by"
+    },
+    {
+      "kind": "def",
+      "name": "programBound",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 307,
+      "signature": "def programBound (p : OnfiProfile) (poll : Nat) : Nat := issueCycles p + dataCycles p + p.tPROG + (poll - 1) + p.statusCycles"
+    },
+    {
+      "kind": "theorem",
+      "name": "programBound_mono_tPROG",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "file": "SilicaMine/Spec/OnfiTiming.lean",
+      "line": 311,
+      "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
     }
   ]
 }

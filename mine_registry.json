@@ -717,6 +717,41 @@
         "signal mapping"
       ],
       "expected_theorems": []
+    },
+    {
+      "id": "spec_onfi_timing",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "ONFI 6.0 Timing Contract for NAND Controllers",
+      "module": "SilicaMine.Spec.OnfiTiming",
+      "lean_path": "SilicaMine/Spec/OnfiTiming.lean",
+      "rtl_path": null,
+      "keywords": [
+        "onfi",
+        "nand",
+        "timing contract",
+        "wcet",
+        "tR",
+        "tPROG",
+        "tERS",
+        "polling",
+        "timeout",
+        "retry"
+      ],
+      "expected_theorems": [
+        "pollWait_ge",
+        "pollWait_lt",
+        "pollWait_least",
+        "timeout_safe",
+        "timeout_bounded",
+        "read_poll_wcet",
+        "read_timer_wcet",
+        "erase_poll_wcet",
+        "program_poll_wcet",
+        "program_retry_wcet",
+        "readBound_mono_tR",
+        "programBound_mono_tPROG"
+      ]
     }
   ],
   "claims": {}

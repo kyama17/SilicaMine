@@ -1,0 +1,26 @@
+{
+  "task_id": "nand-onfi",
+  "title": "ONFI 6.0 Timing Contract: Verified Worst-Case Read, Program and Erase Bounds under Polling, Timers and Retries",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "An ONFI 6.0 conventional-protocol NAND controller issues a command sequence, waits for the array busy window (tR, tPROG, tERS from the datasheet), and transfers or checks status. The controller clock is the unit of time, so command/address/data phases and the status read are digital cycle counts, while the array time is a datasheet upper bound on an otherwise arbitrary busy window. For any poll period poll > 0 and any busy window b <= tR, a polling read completes within issue + tR + (poll - 1) + data cycles: polling adds less than one poll period of quantisation and never completes before the device is ready. The same bound holds for erase (tERS) and program (tPROG), program retries cost at most (maxRetry + 1) attempts, an open-loop timer of at least tR is safe, and a timeout of at least the busy window never fires early. The bounds are monotone in tR and tPROG.",
+  "formal": {
+    "module": "SilicaMine.Spec.OnfiTiming",
+    "theorem": "read_poll_wcet",
+    "statement": "theorem read_poll_wcet (p : OnfiProfile) (poll b : Nat) (hp : 0 < poll) (hb : b <= p.tR) : readLatency p (pollWait b poll) <= issueCycles p + p.tR + (poll - 1) + dataCycles p"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Spec/OnfiTiming.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}

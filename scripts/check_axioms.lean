@@ -144,6 +144,17 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.pops_prefix
 #print axioms SilicaMine.Protocol.kth_pop
 
+-- ONFI 6.0 timing contract
+#print axioms SilicaMine.Spec.pollWait_ge
+#print axioms SilicaMine.Spec.pollWait_lt
+#print axioms SilicaMine.Spec.pollWait_least
+#print axioms SilicaMine.Spec.read_poll_wcet
+#print axioms SilicaMine.Spec.read_timer_wcet
+#print axioms SilicaMine.Spec.program_poll_wcet
+#print axioms SilicaMine.Spec.erase_poll_wcet
+#print axioms SilicaMine.Spec.program_retry_wcet
+#print axioms SilicaMine.Spec.readBound_mono_tR
+
 -- TileLink-UL protocol & slave
 #print axioms SilicaMine.Protocol.tlul_slave_inv_holds
 #print axioms SilicaMine.Protocol.tlul_slave_reset_safe

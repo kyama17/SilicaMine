@@ -32,6 +32,10 @@ MXFP8（E8M0 共有指数 + E4M3 要素）から BF16/FP16 への変換は、実
 **最初の補題**: `bf16Round_rel_error` — `x ≠ 0 → |bf16Round x - x| ≤ 2^(-8) * |x|`
 （`bf16Round` は 8-bit significand の round-to-nearest surrogate。IEEE 準拠は主張しない）。
 
+**C15（2026-11-29 追加・G0–G4 完了）— ONFI 6.0 タイミング契約（`SilicaMine/Spec/OnfiTiming.lean`）**
+`docs/survey_timing_verification.md` の調査から派生。NAND コントローラの worst-case 読み出し/書き込み/消去
+レイテンシを、データシートの `tR/tPROG/tERS` をパラメータとして証明する。ポーリング量子化は 1 周期未満、
+タイマ・タイムアウト・リトライ上限、データシート改訂に対する単調性を含む。分類は REFORMALIZATION（工学）。
 **3位 C12 — レイテンシ／スループット付き定量 refinement**（`SilicaMine/Core/LatencyRefinement.lean`）
 `ApproxRefines ε` は「観測値の差」しか持たず、パイプライン段数・スループット・stall の**時間コスト**を
 表現できない。`(ε, latency, period)` の 3 添字に拡張すると、`approxRefines_seq_lipschitz` 系の合成定理が
