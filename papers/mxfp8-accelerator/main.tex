@@ -74,9 +74,12 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative---how far can the output
 drift, for every block length, array size, and cycle count---rather than whether
 the circuit is functionally equal to a reference.  We present a machine-checked
-error theory for this datapath class in Lean~4, spanning 133 theorems over 10
-modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, and
-a bit-level truncated-operand multiplier bound; (ii) a total finite surrogate
+error theory for this datapath class in Lean~4, spanning 142 theorems over 11
+modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, a
+bit-level truncated-operand multiplier bound, and a 2:4 structured-sparsity
+mask theory whose optimal masks are characterised by a magnitude separator and
+whose selection provably does not commute with ties-up rounding; (ii) a total
+finite surrogate
 for FP8 E4M3 with a $1/16$ binade-relative rounding theorem and bit-level sign
 symmetry; (iii) an MXFP8 block theory in which the shared scale factors out of
 the inner product exactly, the block dot error couples all $k$ elements, and an
@@ -89,7 +92,7 @@ feedback giving a uniform $\mathit{stepErr}/(1-\alpha)$ bound for all $t$; and
 (vi) a saturating accumulator whose error is one rounding term per firing beat
 plus an exact overflow penalty, with unbiasedness and a $1/4$ variance bound for
 stochastic rounding.  All results are kernel-checked, free of placeholders, and
-audited by vacuity witnesses and semantic mutants (7/7 killed across the three
+audited by vacuity witnesses and semantic mutants (21/21 killed across the seven
 relevant tasks).
 \end{abstract}
 
@@ -132,6 +135,14 @@ derived, and the bilinear dot-product error
 $N((s/2)M_y+M_x(t/2)+(s/2)(t/2))$ is proved.  A bit-level truncated-operand
 multiplier is bounded too: dropping the low $K$ bits of both $W$-bit operands
 changes the $2W$-bit product by at most $(a+b)2^K+2^{2K}$.
+\item \textbf{Optimal 2:4 structured-sparsity masks} (\S\ref{sec:sparsity}).
+Every 2-of-4 pruning of a magnitude-sorted group drops at least the two
+smallest squared magnitudes, the bound is attained, and the attaining masks are
+exactly those satisfying the dropped-at-most-kept magnitude separator, so
+magnitude ties are optimal together and the argmin is not unique.  A
+counterexample shows that ties-up rounding is sign-asymmetric and mask
+selection does not commute with quantisation, which is why the contract freezes
+a tie policy instead of claiming a composition theorem.
 \item \textbf{An MXFP8 block-scale algebra} (\S\ref{sec:mxfp8}).  The shared
 E8M0 exponent is interpreted as $2^{s-127}$, never as a wrapping 8-bit add.  We
 prove exact factoring of the shared scales out of the block inner product, a
@@ -298,6 +309,75 @@ intended natural numbers, so \eqref{eq:approxmul} concerns the actual encoding.
 The systolic and accumulator models consume a magnitude bound of this shape as
 their abstract local error; the circuit packaging belongs to the companion
 paper.
+
+\subsection{2:4 structured sparsity: optimal masks, ties, and rounding}
+\label{sec:sparsity}
+
+A 2:4 group is a vector $w : \mathsf{Fin}\ 4 \to \mathbb{R}$ whose four
+coordinates are supplied in non-increasing magnitude order,
+$|w_3| \le |w_2| \le |w_1| \le |w_0|$; nothing is sorted in the proofs.  A mask
+$M$ is the set of \emph{pruned} coordinates with $|M| = 2$, and the retained
+mask is its complement.  Under unit-metric squared error the reconstruction
+error of a group is the dropped squared mass
+\begin{equation}
+\label{eq:pruneerror}
+\mathsf{pruneError}\ w\ M = \sum_{i \in M} w_i^2 ,
+\end{equation}
+which is the $H = 1$ corner of the optimal-brain-surgeon saliency
+$w_q^2$~\cite{hassibi1993obs}.
+
+\textbf{Optimality.}  Every 2-of-4 pruning drops at least the two smallest
+squared magnitudes,
+\begin{equation}
+\label{eq:top2}
+w_2^2 + w_3^2 \le \mathsf{pruneError}\ w\ M
+\end{equation}
+for every two-element $M$ (\lean{top2\_mask\_optimal}), and the bound is
+attained at $M = \{2,3\}$ (\lean{top2\_attained}), so $w_2^2 + w_3^2$ is the
+optimal value of the mask problem.  The complement form keeps the opposite
+inequality: every retained two-set $K$ satisfies
+$\sum_{i \in K} w_i^2 \le w_0^2 + w_1^2$ (\lean{top2\_kept\_le}).  Reading
+\eqref{eq:top2} with $M$ as the \emph{kept} set would be a different and much
+weaker statement, since the worst mask of $w = (4,3,2,1)$ also satisfies it with
+equality.  The value is at most twice the third-largest squared magnitude, with
+equality when the two smallest magnitudes coincide
+(\lean{top2\_error\_le\_two\_thirdsq}).
+
+\textbf{Ties are the only obstruction to uniqueness.}  Attainment is
+characterised exactly, without order statistics:
+\begin{equation}
+\label{eq:separator}
+\mathsf{pruneError}\ w\ M = w_2^2 + w_3^2
+\iff
+\forall i \in M,\ \forall j \notin M,\ |w_i| \le |w_j| ,
+\end{equation}
+which is \lean{top2\_mask\_optimal\_iff}.  The separator is closed in
+magnitude, so tied masks are optimal \emph{together}: for $w = (1,1,1,1)$ all
+six masks attain the value (\lean{argmin\_not\_unique}), and for
+$w = (3,2,2,2)$ the three masks that drop the two tied smallest coordinates do.
+The necessary direction is the exchange lemma \lean{exchange\_strict}: replacing
+a dropped coordinate by a strictly larger surviving magnitude strictly lowers
+the error.  Any deterministic top-2 routine with a fixed index tie-break
+satisfies \eqref{eq:separator}; no uniqueness of the argmin is claimed.
+
+\textbf{Rounding does not commute with the mask.}  The ties-up rule of
+\S\ref{sec:quant} is sign-asymmetric, $\mathsf{roundToInt}(3/2) = 2$ while
+$\mathsf{roundToInt}(-3/2) = -1$ (\lean{roundToInt\_asym}).  For the group
+$w = (2, 3/2, -3/2, 0)$ with step $1$, both $\{2,3\}$ and $\{1,3\}$ are optimal
+dropped sets before quantisation, but the quantised dropped masses are
+$|\mathsf{quantize}\ 1\ (-3/2)|^2 = 1$ and
+$|\mathsf{quantize}\ 1\ (3/2)|^2 = 4$ (\lean{tiebreak\_matters}).  A mask that
+is optimal on the original weights therefore need not be optimal on the
+quantised ones.  We record this as a counterexample, and as the reason to freeze
+a tie policy (select on quantised values, or on pre-quantisation magnitudes
+with a fixed index tie-break, or use a sign-symmetric rounding), never as a
+composition theorem.
+
+\textbf{Scope.}  This is unit-metric squared error for one group of four reals:
+no Hessian-weighted OBS/SparseGPT objective~\cite{frantar2023sparsegpt}, no
+$N{:}M$ beyond 2 of 4, no transposable masks, and no training or hardware claim.
+The mathematics is folklore; the artifact is the tie-explicit machine-checked
+statement, the separator characterisation, and the rounding counterexample.
 
 \section{FP8 E4M3 and MXFP8 Block Scales}
 \label{sec:mxfp8}
@@ -750,14 +830,14 @@ where a probabilistic deadline is needed.
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 10 modules of this paper.  Counts are read from
-\file{research/memory/lemma\_index.json}: 133 theorems among 231 declarations.
-The whole artifact has 325 theorems over 27 modules, so this paper covers 41\%
-of the theorem corpus.  Across all 27 modules the index contains 572
-declarations: 325 theorems, 210 definitions, 31 structures, 4 abbreviations, and
-2 inductive types.  \file{scripts/verify.sh} exits $0$ with zero
+Table~\ref{tab:modules} lists the 11 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 142 theorems among 241 declarations.
+The whole artifact has 420 theorems over 32 modules, so this paper covers 34\%
+of the theorem corpus.  Across all 32 modules the index contains 714
+declarations: 420 theorems and 294 definitions, structures, abbreviations, and
+inductive types.  \file{scripts/verify.sh} exits $0$ with zero
 \texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
-registry lists 28 targets, all with an artifact.
+registry lists 33 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -780,8 +860,9 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \texttt{Approx/MXScale}         &  6 & 13 \\
 \texttt{Approx/MXScaleGap}      &  4 &  4 \\
 \texttt{Approx/SatTree}         &  9 & 15 \\
+\texttt{Approx/SparseMask}      &  9 & 10 \\
 \midrule
-\textbf{Total}                 & \textbf{133} & \textbf{231} \\
+\textbf{Total}                 & \textbf{142} & \textbf{241} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -800,22 +881,31 @@ refinement proof: ``verified'' here means verified against the Lean model.
 
 \subsection{Adversarial audit}
 
-The three tasks have completed Gate~G4: the contract lint passed, the vacuity
-witness compiled, and every semantic mutant failed to compile.  The three
-vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
-(Table~\ref{tab:audit}).  The mutants are semantic:
+The seven tasks that own this paper's modules have completed Gate~G4: the
+contract lint passed, every vacuity witness compiled, and every semantic mutant
+failed to compile.  Twenty-one mutants were killed (Table~\ref{tab:audit}).  The
+mutants are semantic:
 \texttt{mutant\_dropped\_scale} drops one shared E8M0 scale;
 \texttt{mutant\_drop\_stall} accumulates on stalled beats;
 \texttt{mutant\_dropped\_pe\_error} omits $\eps_{pe}$;
 \texttt{mutant\_drop\_rounding\_term} removes the per-beat rounding term;
 \texttt{mutant\_biased\_rounding} biases stochastic rounding;
-\texttt{mutant\_no\_lower\_rail} drops the negative saturation rail; and
-\texttt{mutant\_stall\_ignores\_ready} fires on \texttt{valid} alone.
+\texttt{mutant\_no\_lower\_rail} drops the negative saturation rail;
+\texttt{mutant\_stall\_ignores\_ready} fires on \texttt{valid} alone;
+\texttt{mutant\_strict} weakens the 2:4 mask bound to a strict inequality;
+\texttt{mutant\_drop\_h23} drops the smallest-pair ordering hypothesis; and
+\texttt{mutant\_iff\_orientation} flips the dropped-at-most-kept separator.
+Two further mutants were written at Stage~4 by a reviewer who saw only the
+contract: \texttt{indep\_separator\_no\_notmem} drops the side condition
+$j \notin M$ from the separator (so it excludes genuinely optimal masks), and
+\texttt{indep\_round\_ties\_away} swaps ties-up for ties-away rounding (so the
+quantisation counterexample disappears).
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the six accelerator tasks, as logged in
-\file{research/logs/proof\_log.jsonl}.  Every listed mutant was killed.}
+\caption{Gate G4 results for the seven accelerator tasks, as logged in
+\file{research/logs/proof\_log.jsonl}.  Every listed mutant was killed.
+Wall times are \texttt{lake env lean} on one file with Mathlib cached.}
 \label{tab:audit}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -830,15 +920,20 @@ vacuity witnesses compiled in 3.88--5.76~s, and all seven mutants were killed
 \texttt{mx-scale-policy}    & 4.68 & 3 & 3 & 4.26, 4.32, 4.09 \\
 \texttt{mx-scale-gap}       & 5.57 & 3 & 3 & 5.39, 4.91, 5.60 \\
 \texttt{sat-tree}           & 3.08 & 3 & 3 & 2.91, 2.86, 3.13 \\
+\texttt{top2-mask}          & 423.13 & 5 & 5 & 420.0, 354.0, 444.7, 245.0, 312.5 \\
 \midrule
-\textbf{Total}              & --- & \textbf{16} & \textbf{16} & 2.86--5.60 \\
+\textbf{Total}              & --- & \textbf{21} & \textbf{21} & 2.86--445 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two caveats.  Sixteen mutants over six tasks is a smoke test, not a mutation
-score with statistical content.  And the audit runner implements contract lint,
-vacuity, and mutation; the faithfulness audit (reverse translation plus an
+Three caveats.  Twenty-one mutants over seven tasks is a smoke test, not a
+mutation score with statistical content; two of the \texttt{top2-mask} mutants
+were written at Stage~4 by a reviewer from the contract alone, so the
+implementer's reading is not the only one tested.  The \texttt{top2-mask} row was
+measured while other worktree builds saturated the machine, so its wall times
+are not comparable with the rest.  And the audit runner implements contract
+lint, vacuity, and mutation; the faithfulness audit (reverse translation plus an
 independent judge) is specified by the protocol but not automated, and the axiom
 check lives in a separate purity gate rather than in the audit log.  The axiom
 whitelist is
@@ -933,7 +1028,7 @@ The paper gives a machine-checked, layer-by-layer error theory for a
 low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
 bounds, and a saturating accumulator with exact overflow accounting and unbiased
-stochastic rounding.  The 133 theorems are reusable: each layer exposes a budget
+stochastic rounding.  The 142 theorems are reusable: each layer exposes a budget
 and the nonnegativity facts the composition rules need, so a new datapath variant
 can be composed from existing pieces.  The next steps are a machine-checked RTL
 co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction
