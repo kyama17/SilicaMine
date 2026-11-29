@@ -98,7 +98,8 @@ and no hand-written axioms; an adversarial audit of the TileLink-UL,
 two-clock-FIFO, ONFI-timing and RTL-link tasks compiles concrete vacuity
 witnesses and kills twelve mutants.  For the skid buffer the link to the
 reference SystemVerilog is a machine-checked one-step refinement, while the
-remaining blocks keep a manual correspondence table; we scope every other claim
+remaining blocks have a manual table (two blocks) or only a reference RTL file
+(four blocks); we scope every other claim
 accordingly.
 \end{abstract}
 
@@ -158,7 +159,8 @@ consistency.
 nine modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL, CDC and ONFI audits: vacuity witnesses at concrete
+purity, and the TileLink-UL, CDC, ONFI and RTL-link audits: vacuity witnesses at
+concrete
 widths and twelve mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation.  The skid buffer
@@ -1092,7 +1094,7 @@ open gap.
 
 \paragraph{Moore-style model}
 Because \texttt{out} is a function of state alone, the model cannot express a
-combinational path from an input to an output in the same cycle.  All five
+combinational path from an input to an output in the same cycle.  All six
 datapath blocks satisfy the restriction---their ready and valid signals are
 decoded from registers---but a design whose \texttt{ready} depends on
 \texttt{valid} would need to be re-encoded.  We do not claim coverage of such
