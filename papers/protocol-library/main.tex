@@ -92,13 +92,14 @@ slave, and an RTL refinement link for the skid buffer---contain 167 theorems
 among 320 declarations, all stated for arbitrary payload types or bit widths and for all
 cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 411 theorems across 30 modules, builds
+conservation lemmas.  The artifact holds 411 theorems across 31 modules, builds
 with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
-and no hand-written axioms; an adversarial audit of the TileLink-UL, two-clock-FIFO and
-ONFI-timing and RTL-link tasks compiles concrete vacuity witnesses and kills
-twelve mutants.  The link to the
-reference SystemVerilog is a manual correspondence table, not a machine-checked
-refinement, and we scope every claim accordingly.
+and no hand-written axioms; an adversarial audit of the TileLink-UL,
+two-clock-FIFO, ONFI-timing and RTL-link tasks compiles concrete vacuity
+witnesses and kills twelve mutants.  For the skid buffer the link to the
+reference SystemVerilog is a machine-checked one-step refinement, while the
+remaining blocks keep a manual correspondence table; we scope every other claim
+accordingly.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -160,10 +161,11 @@ the first's structure.  We report declaration and theorem counts, artifact-wide
 purity, and the TileLink-UL, CDC and ONFI audits: vacuity witnesses at concrete
 widths and twelve mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
-datapath block has a reference SystemVerilog implementation, the skid buffer and
-AXI4-Lite slave additionally a manual signal/state/transition table in
-\file{docs/rtl\_correspondence.md}.  This correspondence is \emph{not}
-machine-checked and we claim no RTL equivalence.
+datapath block has a reference SystemVerilog implementation.  The skid buffer
+has a machine-checked one-step refinement link and property transfer
+(\S\ref{sec:eval}); the other blocks have a manual signal/state/transition
+table (\file{docs/rtl\_correspondence.md}) or only a reference RTL file, and
+for them we claim no RTL equivalence.
 \end{enumerate}
 
 \subsection{Scope}
@@ -865,8 +867,8 @@ statements.
 Table~\ref{tab:blocks} lists the nine modules: 320 declarations, of which 167
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 704 declarations---411 theorems over 30 modules---so this paper
-owns roughly one third of the corpus and nine of the 30 modules; all 32 registry
+artifact has 704 declarations---411 theorems over 31 modules---so this paper
+owns roughly one third of the corpus and nine of the 31 modules; all 32 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1077,14 +1079,16 @@ are partial.
 \section{Limitations and Threats to Validity}
 \label{sec:limits}
 
-\paragraph{No machine-checked RTL link}
-This is the largest gap.  Every theorem is about a Lean model.  The
-correspondence to the SystemVerilog is a manual table for two of the six datapath
-blocks and only a reference RTL file for the rest.  A transcription error in the
-model would survive all 167 proofs.  The vacuity and mutation audits reduce the risk of a
-vacuous or too-weak specification, but they do not compare the model to RTL;
-closing that gap needs a semantics for the RTL and a simulation relation, which
-we do not have.
+\paragraph{RTL link except the skid buffer}
+For the skid buffer we now have a shallow one-clock Lean semantics, a
+machine-checked one-step simulation and trace theorem, and the transfer of
+stability, data integrity, occupancy and one-cycle latency
+(\S\ref{sec:eval}).  The SystemVerilog-to-model transcription remains a trusted
+base: co-simulation checks it but does not prove it.  For the other blocks the
+correspondence is a manual table (two blocks) or only a reference RTL file, and
+a transcription error there would survive all 167 proofs.  A full Verilog
+semantics (multi-clock, X/Z, synthesis) and the remaining links are the largest
+open gap.
 
 \paragraph{Moore-style model}
 Because \texttt{out} is a function of state alone, the model cannot express a
@@ -1141,13 +1145,14 @@ the skid-buffer RTL link---with 167 theorems among 320 declarations, all quantif
 cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 411 theorems over 30 modules, builds cleanly, is free of proof holes and
+has 411 theorems over 31 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO, ONFI and RTL-link tasks pass
 vacuity checks and kill all twelve mutants.
 
-The limitations point to the next steps: replace the manual RTL table with a
-machine-checked one-step co-simulation obligation, so that ``verified'' can mean
-``verified against the RTL''; extend the audit to all nine modules with larger
+The limitations point to the next steps: extend the skid-buffer RTL link to the
+remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
+that ``verified'' can increasingly mean ``verified against the RTL''; extend the
+audit to all nine modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 

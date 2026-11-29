@@ -34,7 +34,7 @@ The paper presents nine Lean 4 modules that together own **167 theorems among
   D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 704 declarations (411 theorems, 30 modules); this
+cycle. The whole artifact has 704 declarations (411 theorems, 31 modules); this
 paper owns nine modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
@@ -67,8 +67,9 @@ The RTL-link task compiles its witness (1.92 s) and kills
 | **Total** | **9 modules** | **167** | **320** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
-`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The correspondence is
-manual, not machine-checked.  `docs/rtl_correspondence.md` contains
+`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The
+correspondence is manual except for the skid buffer, which has a machine-checked
+one-step refinement link (`Spec/RtlSkid.lean`).  `docs/rtl_correspondence.md` contains
 signal/state/transition tables for the skid buffer and the AXI4-Lite slave (and
 an unrelated adder); the other blocks have a reference RTL file but no
 correspondence table.
@@ -119,11 +120,13 @@ TikZ, or external figure is required.
   need a wrapper.
 - The FIFO state is a list, not a circular buffer, so the proofs say nothing
   about pointer wrap or the specific `sync_fifo.sv` encoding.
-- The RTL correspondence is manual and not machine-checked.  No theorem in the
-  paper states that a SystemVerilog module implements the Lean model.
-- The adversarial audit covers one module (TileLink-UL) and three mutants; the
-  vacuity witness is a file of concrete instantiations, not a per-theorem
-  non-vacuity proof.
+- Except for the skid buffer (`Spec/RtlSkid.lean`), the RTL correspondence is
+  manual and not machine-checked.  No theorem in the paper states that a
+  SystemVerilog module implements the Lean model, apart from the skid-buffer
+  link.
+- The adversarial audit covers four modules (TileLink-UL, CDC FIFO, ONFI timing,
+  RTL link) and twelve mutants; the vacuity witness is a file of concrete
+  instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.
