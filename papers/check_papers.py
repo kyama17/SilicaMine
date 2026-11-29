@@ -129,6 +129,9 @@ def check_paper(paper: Path, names: set[str], thm_by_module: dict[str, int]) -> 
         errors.append(f"{paper.name}: unclosed \\begin{{{name}}} at main.tex:{line}")
 
     # (d) Lean identifiers
+    for raw in re.findall(r"\\lean\{([^}]*)\}", tex):
+        if re.search(r"(?<!\\)_", raw):
+            errors.append(f"{paper.name}: unescaped '_' in \\lean{{{raw}}}")
     lean = [c.replace("\\_", "_").strip() for c in re.findall(r"\\lean\{([^}]*)\}", tex)]
     for c in sorted(set(lean)):
         if c not in names:
