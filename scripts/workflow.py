@@ -100,7 +100,20 @@ AGENTS = {
 # ---------------------------------------------------------------------------
 
 def token() -> str | None:
-    return os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    for var in ("GITHUB_TOKEN", "GH_TOKEN"):
+        value = os.environ.get(var)
+        if value:
+            return value
+    # Fall back to an authenticated `gh` CLI, if present.
+    try:
+        out = subprocess.run(
+            ["gh", "auth", "token"], capture_output=True, text=True, timeout=10
+        )
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    except (FileNotFoundError, subprocess.SubprocessError):
+        pass
+    return None
 
 
 def repo() -> str:
