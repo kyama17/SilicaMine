@@ -97,10 +97,9 @@ with a clean verification script, and has no \texttt{sorry}, no \texttt{admit},
 and no hand-written axioms; an adversarial audit of the TileLink-UL,
 two-clock-FIFO, ONFI-timing and RTL-link tasks compiles concrete vacuity
 witnesses and kills twelve mutants.  For the skid buffer the link to the
-reference SystemVerilog is a machine-checked one-step refinement, while the
-remaining blocks have a manual table (two blocks) or only a reference RTL file
-(four blocks); we scope every other claim
-accordingly.
+reference SystemVerilog is a machine-checked one-step refinement (in addition to
+its manual table); the AXI4-Lite slave has a manual table, and the other four
+blocks have only a reference RTL file.  We scope every other claim accordingly.
 \end{abstract}
 
 \begin{IEEEkeywords}
