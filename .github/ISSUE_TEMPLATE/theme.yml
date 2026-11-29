@@ -1,0 +1,113 @@
+name: テーマ候補（Stage 0/1）
+description: 研究方向の候補。背景・技術的課題・着想・先行研究を埋めて issue として登録する。
+title: "[theme] "
+labels: ["kind:theme", "stage:1-survey"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `docs/workflow.md` の Stage 0/1 に対応します。研究は「新規性のある結果を公知にすること」であり、
+        価値は新規性の**大きさ**より**確実さ**で決まります（森畑研メモ）。
+        この issue では「何が新しく、なぜ確実に新しいと言えるか」を書ける状態を目標にします。
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景（Background）
+      description: 想定読者が知っていることから始め、なぜこの研究方向に至ったかを書く。
+      placeholder: "例: NAND コントローラのタイミングはデータシート依存で、形式検証の対象になっていない。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: challenge
+    attributes:
+      label: 技術的課題・リサーチクエスチョン
+      description: この研究で解く課題を 1〜3 文で。解決策が公知でないこと、規模が適切であることを確認。
+      placeholder: "例: 任意の interleaving に対して、ポーリング量子化込みの読み出し WCET を証明できるか。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: 着想（Idea）
+      description: 課題を解くための中心的なアイデア。八割は既存手法で、最後の一歩に何が必要か。
+    validations:
+      required: true
+
+  - type: textarea
+    id: prior_art
+    attributes:
+      label: 先行研究（直接の比較対象）
+      description: 著者・年・会場・DOI/arXiv を明記。API で裏取りしたものを書く。
+      placeholder: "例: Maroneze et al., WCET 2014, 10.4230/OASIcs.WCET.2014.11"
+    validations:
+      required: true
+
+  - type: textarea
+    id: related_work
+    attributes:
+      label: 関連研究（新規性の傍証）
+      description: 周辺領域を網羅的に。なぜ誰もこの組み合わせをやっていないかの説明に使う。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: novelty_certainty
+    attributes:
+      label: 新規性の確実さ（現時点の見立て）
+      options:
+        - verified-novel-candidate（ライブ検索で直接一致なし）
+        - REFORMALIZATION（既存結果の形式化・移植）
+        - engineering（ライブラリ・artifact 貢献）
+        - prior-art-unchecked（未確認）
+        - DUPLICATE（既存）
+    validations:
+      required: true
+
+  - type: textarea
+    id: falsifier
+    attributes:
+      label: 何が分かれば「新規でない」と判断するか（Falsifier）
+      description: 新規性の確実さを上げるために、どの検索・比較で崩れるかを先に書く。
+    validations:
+      required: true
+
+  - type: textarea
+    id: kill_criterion
+    attributes:
+      label: Kill criterion
+      description: どの条件が満たせなければ中止するか（モデル化不能、既存と同一、等）。
+    validations:
+      required: true
+
+  - type: textarea
+    id: first_lemma
+    attributes:
+      label: 最初の補題（Feasibility probe）
+      description: 1 週間で Skeleton が通るかを判断するための最小の定理。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: venue
+    attributes:
+      label: 想定会場
+      options:
+        - DAC / ICCAD
+        - FMCAD / CAV
+        - CPP / ITP
+        - DATE / MEMSYS
+        - workshop / arXiv
+        - 未定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: 規模
+      options: ["S（〜1週）", "M（2〜4週）", "L（1〜2か月以上）"]
+    validations:
+      required: true

@@ -4,6 +4,50 @@ This document defines the upgraded operational workflow for **SilicaMine (真理
 
 ---
 
+## 0. Workflow v3: issue-label state machine
+
+Work is tracked as GitHub issues and pull requests, and **labels are the single
+source of truth for state**.  The full design, templates and review checklist
+are in [`docs/workflow.md`](docs/workflow.md); the research-method principles
+follow the Morihata lab memo (novelty = publicly known and valuable; value comes
+from the *certainty* of novelty, not its size).
+
+| Stage label | Meaning | Exit criterion |
+| --- | --- | --- |
+| `stage:0-direction` | direction / background | 3–5 candidates, each with a first lemma |
+| `stage:1-survey` | theme survey, issue registered | template filled, prior art API-verified |
+| `stage:2-novelty` | novelty check (G0) | `G0_novelty.md`, classification, falsifier, contract, blueprint |
+| `stage:3-mining` | G0–G5 execution | `verify.sh` 0, G4 3/3, PR opened |
+| `stage:4-review` | independent review | approval + merge |
+| `stage:done` | merged / closed | issue closed |
+
+Auxiliary labels: `status:blocked`, `status:needs-human`, `kind:theme`,
+`kind:task`, `area:*`, `priority:*`.
+
+Agent dispatch per stage: 0 `general`, 1 `explore`, 2 `general`, 3 `general`
+(Geologist/Foreman/Miner roles below), 4 `general` in a **fresh context** (never
+the agent that wrote the proofs).
+
+Controller:
+
+```bash
+python3 scripts/workflow.py board        # what is where
+python3 scripts/workflow.py next --json  # next item + agent prompt
+python3 scripts/workflow.py tick         # persist next item for the monitor
+python3 scripts/workflow.py set 12 3     # move #12 to stage 3
+python3 scripts/workflow.py check <task_id>
+```
+
+An OpenCode automation runs `tick` every 30 minutes and sends the selected item
+to the session; `status:blocked` stops dispatch.  Reads work without a token;
+label/issue/PR writes need `GITHUB_TOKEN` (repo scope).
+
+The six-phase pipeline below is the **execution protocol inside
+`stage:3-mining`**; it is unchanged.
+
+
+---
+
 ## 1. Roles & Separation of Concerns
 
 | Role | Executor | Owns | Strictly Forbidden |

@@ -22,3 +22,4 @@ __pycache__/
 # Large regenerable evaluation outputs
 eval/mx_scale/results/raw_*.csv
 eval/mx_scale/.tmp_test/
+research/workflow/next.json

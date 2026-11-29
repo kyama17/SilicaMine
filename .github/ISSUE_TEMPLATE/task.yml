@@ -1,0 +1,64 @@
+name: 実装タスク（Stage 2/3/4）
+description: 新規性確認済みのテーマを G0–G5 で実装し、PR を作る。
+title: "[task] "
+labels: ["kind:task", "stage:2-novelty"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Stage 2（新規性確認）→ Stage 3（G0–G5、PR）→ Stage 4（査読）で使います。
+        実行プロトコルは `AGENTS.md` の G0–G5、ラベル運用は `docs/workflow.md`。
+
+  - type: input
+    id: task_id
+    attributes:
+      label: task_id
+      description: `research/tasks/<task_id>/` と registry の id に使う。
+      placeholder: "例: anytime-refinement"
+    validations:
+      required: true
+
+  - type: input
+    id: contract
+    attributes:
+      label: contract.json
+      description: 契約ファイルのパス。
+      placeholder: "research/tasks/<task_id>/contract.json"
+    validations:
+      required: true
+
+  - type: input
+    id: module
+    attributes:
+      label: 実装モジュール
+      description: Lean のモジュール名。
+      placeholder: "SilicaMine.Approx.AnytimeRefinement"
+    validations:
+      required: true
+
+  - type: input
+    id: branch
+    attributes:
+      label: ブランチ / worktree
+      description: 作業ブランチ名（`task/<task_id>` 推奨）。
+      placeholder: "task/<task_id>"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: ゲート（PR 前に埋める）
+      options:
+        - label: "G0: 新規性レポート（API 裏取り、falsifier、分類）"
+        - label: "G1: contract.json / blueprint.md（凍結定義）"
+        - label: "G2: Skeleton.lean が autoImplicit false で型検査"
+        - label: "G3: lake build / verify.sh が exit 0"
+        - label: "G4: vacuity + 3/3 mutants kill（audit_runner）"
+        - label: "G5: registry / lemma_index / paper / dashboard 更新"
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: メモ
+      description: 既知のリスク、依存する issue、レビューで見てほしい点。
