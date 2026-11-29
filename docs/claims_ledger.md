@@ -41,6 +41,18 @@ Status:
 | `merged` | module on main and registered; G4 pass required |
 | `killed` | contract records `KILL`/`DUPLICATE` |
 
+`g4` also records the two newer audit channels:
+
+```json
+"g4": {"pass": true, "vacuity_ok": true, "mutants": "3/3",
+       "independent_mutants": "2/2",
+       "crosscheck": {"pass": true, "checks": 52,
+                      "script": "scripts/crosscheck/softmax-l1.py"}}
+```
+
+`checks.crosscheck` is `null` when the task has no cross-check script; `check`
+then only requires that any existing script passed in the latest G4 run.
+
 ## Commands
 
 ```bash

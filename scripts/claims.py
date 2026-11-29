@@ -83,6 +83,16 @@ def module_path(module: str) -> Path:
     return ROOT / (module.replace(".", "/") + ".lean")
 
 
+def crosscheck_script(task_id: str) -> Path | None:
+    local = TASKS / task_id / "audit" / "crosscheck.py"
+    if local.exists():
+        return local
+    shared = ROOT / "scripts" / "crosscheck" / f"{task_id}.py"
+    if shared.exists():
+        return shared
+    return None
+
+
 def build_record(task_dir: Path, old: dict, audits: dict[str, dict],
                  registry: dict[str, dict]) -> dict:
     contract_path = task_dir / "contract.json"
@@ -96,6 +106,15 @@ def build_record(task_dir: Path, old: dict, audits: dict[str, dict],
     has_module = bool(mod_path and mod_path.exists())
     target = registry.get(module) if module else None
     audit = audits.get(task_id, {})
+    crosscheck = audit.get("crosscheck") or {}
+    crosscheck_pass = crosscheck.get("pass") if crosscheck.get("ran") else None
+    crosscheck_summary = None
+    if crosscheck.get("ran"):
+        crosscheck_summary = {
+            "pass": bool(crosscheck.get("pass")),
+            "checks": crosscheck.get("checks", 0),
+            "script": crosscheck.get("script"),
+        }
     g0 = task_dir / "G0_novelty.md"
     skeleton = task_dir / "sketches" / "Skeleton.lean"
     blueprint = task_dir / "blueprint.md"
@@ -116,6 +135,7 @@ def build_record(task_dir: Path, old: dict, audits: dict[str, dict],
         "g3": has_module,
         "g4": bool(audit.get("pass")),
         "registry": target is not None,
+        "crosscheck": crosscheck_pass,
     }
     record = {
         "id": task_id,
@@ -133,6 +153,10 @@ def build_record(task_dir: Path, old: dict, audits: dict[str, dict],
             "pass": bool(audit.get("pass")),
             "vacuity_ok": bool(audit.get("vacuity_ok")),
             "mutants": f"{audit.get('mutants_killed', 0)}/{audit.get('mutants_total', 0)}",
+            "independent_mutants": (f"{audit.get('independent_mutants_killed', 0)}"
+                                    f"/{audit.get('independent_mutants_total', 0)}"
+                                    if audit.get("independent_mutants_total") else None),
+            "crosscheck": crosscheck_summary,
         },
         "prior_art": old.get("prior_art", []),
         "tcb": old.get("tcb", []),
@@ -244,6 +268,12 @@ def cmd_check(args: argparse.Namespace) -> None:
                 errors.append(f"{rid}: merged but no registry target")
             if not audits.get(rid, {}).get("pass"):
                 errors.append(f"{rid}: merged but no passing G4 audit")
+            script = crosscheck_script(rid)
+            if script is not None:
+                cc = audits.get(rid, {}).get("crosscheck") or {}
+                if not cc.get("pass"):
+                    errors.append(f"{rid}: crosscheck {script.name} exists but the "
+                                  f"latest G4 audit did not pass it")
         if r.get("status") == "killed" and r.get("module") and module_path(r["module"]).exists():
             errors.append(f"{rid}: killed but module exists ({r['module']})")
     print(f"claims: {len(records)}")

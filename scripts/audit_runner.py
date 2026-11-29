@@ -5,7 +5,14 @@ Runs:
   1. Contract lint (forbidden vacuous patterns, required fields, frozen file existence)
   2. Vacuity witness check (audit/vacuity.lean MUST pass `lake env lean`)
   3. Mutation adequacy check (audit/mutants/*.lean MUST FAIL `lake env lean`)
-  4. Telemetry logging to research/logs/proof_log.jsonl
+  4. Independent Verifier cross-check (audit/crosscheck.py or
+     scripts/crosscheck/<task_id>.py), a contract-derived second implementation
+     in exact arithmetic that must pass
+  5. Telemetry logging to research/logs/proof_log.jsonl
+
+Mutant authorship: files named `indep_*.lean` are written at Stage 4 by a
+reviewer who has only the contract, not the Miner's proof.  They are counted
+separately so that a task can require at least one (`--require-independent-mutants`).
 """
 
 from __future__ import annotations
@@ -68,10 +75,57 @@ def lint_contract(contract_path: Path) -> list[str]:
     return errs
 
 
+def find_crosscheck(task_dir: Path, task_id: str) -> Path | None:
+    """Task-local `audit/crosscheck.py` wins over the shared copy."""
+    local = task_dir / "audit" / "crosscheck.py"
+    if local.exists():
+        return local
+    shared = ROOT_DIR / "scripts" / "crosscheck" / f"{task_id}.py"
+    if shared.exists():
+        return shared
+    return None
+
+
+def run_crosscheck(script: Path) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(ROOT_DIR),
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "ran": True, "pass": False, "exit_code": None, "checks": 0,
+            "failures": ["crosscheck timed out after 300 s"],
+            "script": str(script.relative_to(ROOT_DIR)) if script.is_relative_to(ROOT_DIR) else str(script),
+        }
+    lines = (proc.stdout or "").strip().splitlines()
+    report: dict[str, Any] | None = None
+    if lines:
+        try:
+            report = json.loads(lines[-1])
+        except json.JSONDecodeError:
+            report = None
+    return {
+        "ran": True,
+        "pass": proc.returncode == 0 and bool(report and report.get("pass")),
+        "exit_code": proc.returncode,
+        "checks": (report or {}).get("checks", 0),
+        "failures": (report or {}).get("failures", ["no JSON report on stdout"])[:5],
+        "script": str(script.relative_to(ROOT_DIR)) if script.is_relative_to(ROOT_DIR) else str(script),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run Phase 4 adversarial audit for a SilicaMine task")
     ap.add_argument("task_dir", help="Path to research/tasks/<task_id>")
     ap.add_argument("--no-log", action="store_true", help="Do not append to research/logs/proof_log.jsonl")
+    ap.add_argument("--no-crosscheck", action="store_true",
+                    help="Skip the Independent Verifier cross-check")
+    ap.add_argument("--require-independent-mutants", type=int, default=0, metavar="N",
+                    help="Require at least N `indep_*.lean` mutants written by the reviewer")
     args = ap.parse_args()
 
     task_dir = Path(args.task_dir).resolve()
@@ -102,6 +156,7 @@ def main() -> int:
             mutant_results.append(
                 {
                     "file": mpath.name,
+                    "author": "independent" if mpath.name.startswith("indep_") else "implementer",
                     "killed": killed,
                     "exit_code": rc,
                     "wall_s": ms,
@@ -112,8 +167,24 @@ def main() -> int:
     killed_count = sum(1 for m in mutant_results if m["killed"])
     total_mutants = len(mutant_results)
     mutants_ok = total_mutants > 0 and killed_count == total_mutants
+    indep_total = sum(1 for m in mutant_results if m["author"] == "independent")
+    indep_killed = sum(1 for m in mutant_results
+                       if m["author"] == "independent" and m["killed"])
+    indep_ok = indep_killed >= args.require_independent_mutants
 
-    overall_pass = (not contract_errs) and vacuity_ok and mutants_ok
+    # 4. Independent Verifier cross-check
+    crosscheck: dict[str, Any] = {
+        "ran": False, "pass": None, "exit_code": None,
+        "checks": 0, "failures": [], "script": None,
+    }
+    if not args.no_crosscheck:
+        script = find_crosscheck(task_dir, task_id)
+        if script is not None:
+            crosscheck = run_crosscheck(script)
+    crosscheck_ok = crosscheck["pass"] is not False
+
+    overall_pass = ((not contract_errs) and vacuity_ok and mutants_ok
+                    and crosscheck_ok and indep_ok)
     report = {
         "timestamp": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "task_id": task_id,
@@ -124,6 +195,9 @@ def main() -> int:
         "vacuity_wall_s": vacuity_s,
         "mutants_killed": killed_count,
         "mutants_total": total_mutants,
+        "independent_mutants_killed": indep_killed,
+        "independent_mutants_total": indep_total,
+        "crosscheck": crosscheck,
         "mutants": mutant_results,
     }
 
@@ -135,8 +209,20 @@ def main() -> int:
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if not overall_pass:
         print("FAIL: Gate G4 adversarial audit did not pass.", file=sys.stderr)
+        if not crosscheck_ok:
+            print(f"  crosscheck failed: {crosscheck['script']} "
+                  f"{crosscheck['failures']}", file=sys.stderr)
+        if not indep_ok:
+            print(f"  required {args.require_independent_mutants} independent "
+                  f"mutant(s), got {indep_killed}", file=sys.stderr)
         return 1
-    print(f"PASS: Gate G4 audit passed for '{task_id}' (vacuity=OK, mutants={killed_count}/{total_mutants} killed).")
+    extra = ""
+    if crosscheck["ran"]:
+        extra += f", crosscheck={crosscheck['checks']} checks"
+    if indep_total:
+        extra += f", indep mutants={indep_killed}/{indep_total}"
+    print(f"PASS: Gate G4 audit passed for '{task_id}' "
+          f"(vacuity=OK, mutants={killed_count}/{total_mutants} killed{extra}).")
     return 0
 
 

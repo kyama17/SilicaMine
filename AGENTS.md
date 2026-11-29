@@ -56,7 +56,7 @@ The six-phase pipeline below is the **execution protocol inside
 | **Geologist** | Antigravity (Frontier) | Problem selection, novelty gate, `SPEC.md`, error decomposition, hard-lemma breakthrough | Claiming novelty without API-verified prior-art check |
 | **Foreman** | Antigravity (Planner) | `contract.json`, `blueprint.md` (lemma DAG), `sketches/Skeleton.lean`, budget & worktree isolation, integration | Letting Miners edit frozen definitions or theorem statements |
 | **Miner** | OpenCode Go (`deepseek-v4.1-flash`) | Leaf-first lemma proving, `lake build` retry loop, tactic exploration (`simp`/`omega`/`linarith`/`ring`) | Weakening theorem signatures, modifying frozen `def`s, leaving `sorry`/`admit`/custom `axiom`, spawning child agents |
-| **Auditor** | Independent review / `scripts/audit_runner.py` | Vacuity witnesses (`audit/vacuity.lean`), mutation testing (`audit/mutants/*.lean`), axiom audit, faithfulness check | Writing the proofs being audited |
+| **Auditor** | Independent review / `scripts/audit_runner.py` | Vacuity witnesses (`audit/vacuity.lean`), mutation testing (`audit/mutants/*.lean`, incl. reviewer-authored `indep_*`), independent cross-checks (`scripts/crosscheck/`), axiom audit, faithfulness check | Writing the proofs being audited |
 | **Scribe** | `scripts/mine_map.py` + `scripts/lemma_index.py` + `scripts/claims.py` | `mine_registry.json`, `research/memory/lemma_index.json`, `research/memory/claims.jsonl`, `docs/index.html`, `research/logs/proof_log.jsonl` | Altering proof content |
 
 ---
@@ -99,9 +99,10 @@ python3 scripts/audit_runner.py research/tasks/<task_id>
 ```
 Checks:
 1. **Vacuity Audit**: `audit/vacuity.lean` compiles (`exit 0`), exhibiting concrete witnesses that hypotheses are satisfiable and theorems instantiate to non-trivial facts.
-2. **Mutation Adequacy**: Every buggy mutant in `audit/mutants/*.lean` **MUST FAIL** `lake env lean` (mutant killed), proving the specification actually rejects broken implementations.
-3. **Faithfulness Audit**: Independent reverse-translation review confirming the Lean theorem matches `nl_spec` without silent weakening.
-4. **Gate `G4`**: Vacuity passes, 100% of mutants killed, and axioms are within `[propext, Classical.choice, Quot.sound]`.
+2. **Mutation Adequacy**: Every buggy mutant in `audit/mutants/*.lean` **MUST FAIL** `lake env lean` (mutant killed), proving the specification actually rejects broken implementations. Mutants named `indep_*.lean` are authored at Stage 4 by a reviewer who sees only the contract (`--require-independent-mutants N`), so the Miner's misreading is not the only one tested.
+3. **Independent Verifier**: `scripts/crosscheck/<task_id>.py` (or `audit/crosscheck.py`) re-implements the contract's numeric content in exact arithmetic (`fractions`/`decimal`, no Lean import) and must pass. This catches "the proof is right but the model is not the claim". See [`scripts/crosscheck/README.md`](scripts/crosscheck/README.md).
+4. **Faithfulness Audit**: Independent reverse-translation review confirming the Lean theorem matches `nl_spec` without silent weakening.
+5. **Gate `G4`**: Vacuity passes, 100% of mutants killed, the cross-check passes when one exists, and axioms are within `[propext, Classical.choice, Quot.sound]`.
 
 ### Phase 5 — Integration & Purity Gate (`G5`)
 1. Merge worktree branch into `main`, wire imports in `SilicaMine.lean` and `#print axioms` in `scripts/check_axioms.lean`.

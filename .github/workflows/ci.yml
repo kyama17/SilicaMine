@@ -31,3 +31,12 @@ jobs:
         run: |
           python3 scripts/claims.py check
           python3 scripts/claim_guard.py scan --strict
+
+      - name: Independent cross-checks
+        run: |
+          for f in scripts/crosscheck/*.py; do
+            case "$(basename "$f")" in _*) continue ;; esac
+            echo "::group::$f"
+            python3 "$f"
+            echo "::endgroup::"
+          done

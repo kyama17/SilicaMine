@@ -180,7 +180,9 @@ python3 scripts/workflow.py set <issue-number> 4
 1. **契約**: `contract.json` の `nl_spec` と定理文が一致し、弱化がない
 2. **凍結定義**: `definitions_frozen` が変更されていない
 3. **ビルド**: `lake build` と `verify.sh` が 0、`sorry`/`admit`/独自公理なし
-4. **監査**: vacuity が通り、mutant が 3/3 kill
+4. **監査**: vacuity が通り、mutant が全数 kill され、`indep_*.lean` が 1 つ以上ある
+   （`--require-independent-mutants 1`）。`scripts/crosscheck/<id>.py` があれば
+   `crosscheck` が PASS している
 5. **論文**: 主張した定理数・モジュール数が `lemma_index` と一致
 6. **イントロテスト**（メモ）: 背景 → 技術的課題 → 先行研究 → 着想 → 結果 →
    新規性、が PR 本文と論文節で辿れる
@@ -189,6 +191,20 @@ python3 scripts/workflow.py set <issue-number> 4
 9. **台帳**: `docs/novelty_ledger.md` に判定と残った隙間が追記されている
 10. **Claims / wording**: `python3 scripts/claims.py check` が PASS し、
     `python3 scripts/claim_guard.py pr <n>` に over-claim がない
+
+### 6.1 監査の実行
+
+```bash
+python3 scripts/audit_runner.py research/tasks/<task_id> --require-independent-mutants 1
+```
+
+- `audit/mutants/indep_*.lean` は Stage 4 のレビュアが **契約だけ** を見て書く
+  mutant。実装者と同じ誤解を共有しないための独立標本で、`indep_` 接頭辞で
+  区別され、`--require-independent-mutants` で本数を要求できる
+- `scripts/crosscheck/<task_id>.py` があれば Independent Verifier が走り、
+  G4 の合否に含まれる（数値の独立再実装。`scripts/crosscheck/README.md`）
+- 既存タスクは crosscheck を後から足せる。足した時点で直近の G4 ログに
+  PASS が記録されるまで `claims.py check` は落ちる（再監査を強制する）
 
 ---
 

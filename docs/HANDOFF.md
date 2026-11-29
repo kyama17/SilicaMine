@@ -15,8 +15,8 @@
 | --- | --- | --- |
 | **Geologist / Foreman**（地質学者・現場監督） | Antigravity | 問題選定、新規性チェック（G0）、契約・補題 DAG 設計（G1/G2）、難所突破、統合・最終レビュー（G5） |
 | **Miner**（採掘作業員） | OpenCode Go (`opencode-go/deepseek-v4.1-flash`) | 分割された補題の証明実装、`lake build` リトライループ、タクティク探索、参照 RTL・監査ファイル作成 |
-| **Auditor**（独立監査） | `scripts/audit_runner.py` | Gate G4（契約 lint・Vacuity witness・Mutation testing 全 kill・公理監査） |
-| **Scribe**（記録・可視化） | `scripts/mine_map.py`, `scripts/lemma_index.py` | `mine_registry.json`, `research/memory/lemma_index.json`, `docs/index.html`, `research/logs/proof_log.jsonl` |
+| **Auditor**（独立監査） | `scripts/audit_runner.py` | Gate G4（契約 lint・Vacuity witness・Mutation testing 全 kill・独立 crosscheck・公理監査） |
+| **Scribe**（記録・可視化） | `scripts/mine_map.py`, `scripts/lemma_index.py`, `scripts/claims.py` | `mine_registry.json`, `research/memory/lemma_index.json`, `research/memory/claims.jsonl`, `docs/index.html`, `research/logs/proof_log.jsonl` |
 
 ---
 
@@ -48,8 +48,9 @@
 - **全体進捗**: **34 / 34 ターゲット検証済み（100%）**
 - **補題メモリ（`research/memory/lemma_index.json`）**: **748 宣言（446 検証済み定理 / 302 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **17 タスク累計 50/50 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (3/3), `stochastic-deadline` (5/5)
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **17 タスク累計 52/52 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5)
+- **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位 C01 / C07 / C12 と Wave 2 の C05 はすべて G0–G5 完了。次候補は C08（確率的丸めの集中不等式）、C09（softmax 誤差）、C06/C10（小粒）。
