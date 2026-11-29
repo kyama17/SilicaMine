@@ -822,6 +822,45 @@
         "rtlSkid_bounded_occupancy",
         "rtlSkid_latency_one"
       ]
+    },
+    {
+      "id": "approx_softmax_l1_sensitivity",
+      "paper": "approx-refinement",
+      "vein": "Approx",
+      "name": "Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface",
+      "module": "SilicaMine.Approx.SoftmaxSensitivity",
+      "lean_path": "SilicaMine/Approx/SoftmaxSensitivity.lean",
+      "rtl_path": null,
+      "keywords": [
+        "softmax",
+        "log-sum-exp",
+        "lipschitz",
+        "l1 sensitivity",
+        "mixed norm",
+        "attention weights",
+        "logit perturbation",
+        "sharp constant",
+        "mxfp8",
+        "quantization interface"
+      ],
+      "expected_theorems": [
+        "softmax_pos",
+        "softmax_sum_one",
+        "linfNorm_nonneg",
+        "abs_le_linfNorm",
+        "linfNorm_le",
+        "lseOn_lipschitz",
+        "sigmoid_lipschitz",
+        "subset_sum_softmax_eq_sigmoid",
+        "l1_eq_two_mul_posPart",
+        "subset_mass_diff_le",
+        "softmax_l1_lipschitz",
+        "softmax_l1_lipschitz_ball",
+        "attention_weights_l1_le_mxfp8",
+        "linfNorm_dOf",
+        "softmax_l1_ratio_tendsto",
+        "softmax_l1_bound_is_sharp"
+      ]
     }
   ],
   "claims": {}
