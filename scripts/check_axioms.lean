@@ -78,6 +78,17 @@ import SilicaMine
 #print axioms SilicaMine.Approx.error_ratio_unbounded
 #print axioms SilicaMine.Approx.error_ratio_exceeds_two
 
+-- 2:4 structured-sparsity mask optimality (unit-metric squared error)
+#print axioms SilicaMine.Approx.top2_mask_optimal
+#print axioms SilicaMine.Approx.top2_attained
+#print axioms SilicaMine.Approx.top2_kept_le
+#print axioms SilicaMine.Approx.exchange_strict
+#print axioms SilicaMine.Approx.top2_mask_optimal_iff
+#print axioms SilicaMine.Approx.top2_error_le_two_thirdsq
+#print axioms SilicaMine.Approx.argmin_not_unique
+#print axioms SilicaMine.Approx.roundToInt_asym
+#print axioms SilicaMine.Approx.tiebreak_matters
+
 -- MXFP8 block-scale error theory
 #print axioms SilicaMine.Approx.e8m0ToReal_pos
 #print axioms SilicaMine.Approx.e8m0ToReal_mul

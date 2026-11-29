@@ -10,9 +10,11 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative -- how far can the output
 drift, for every block length, array size, and cycle count -- rather than
 whether the circuit is functionally equal to a reference.  This paper presents
-a machine-checked error theory for this datapath class in Lean 4, spanning 133
-theorems over 10 modules.  It covers a uniform quantizer with INT4/INT8 bounds,
-a dot-product bound, and a bit-level truncated-operand multiplier bound; a
+a machine-checked error theory for this datapath class in Lean 4, spanning 142
+theorems over 11 modules.  It covers a uniform quantizer with INT4/INT8 bounds,
+a dot-product bound, a bit-level truncated-operand multiplier bound, and an
+optimal 2:4 structured-sparsity mask theory with a magnitude separator and a
+ties-up rounding counterexample; a
 total finite surrogate for FP8 E4M3 with a 1/16 binade-relative rounding
 theorem and bit-level sign symmetry; an MXFP8 block theory in which the shared
 scale factors out of the inner product exactly, the block dot error couples all
@@ -25,8 +27,8 @@ accumulator with exact overflow accounting plus unbiased stochastic rounding
 (an independent corroboration of FloatLib's stochastic-rounding development,
 which additionally proves finite-run tail bounds)
 with a 1/4 variance bound.  All results are kernel-checked, free of
-placeholders, and audited by vacuity witnesses and semantic mutants (16/16
-killed across the six relevant tasks).
+placeholders, and audited by vacuity witnesses and semantic mutants (21/21
+killed across the seven relevant tasks).
 
 ## Section-to-module map
 
@@ -37,14 +39,14 @@ killed across the six relevant tasks).
 | FP8 and MXFP8 | E4M3 surrogate, E8M0 scales, block dot, outlier coupling | `SilicaMine.Approx.FP8`, `SilicaMine.Approx.MXFP8` | `fp8_neg_real`, `fp8_e4m3_round_error_bound`, `mxBlockDot_eq_factored`, `mx_block_quant_error_bound`, `mx_block_dot_error_bound`, `mx_outlier_scale_coupling` |
 | Systolic datapath | PEs, stalls, three-term decomposition, tight bound, leaky loop | `SilicaMine.Approx.SystolicArray`, `SilicaMine.Approx.MXFP8Systolic` | `pe_stall_invariance`, `systolic_chain_error_decomposition`, `systolic_chain_error_bound`, `systolic_array_error_tight`, `mxfp8_systolic_leaky_approxRefines` |
 | Saturating accumulation | symmetric clamp, overflow penalty, stall-aware bound, stochastic rounding | `SilicaMine.Approx.SaturatingAccum` | `satClamp_overflow_penalty`, `satAcc_no_overflow`, `satAcc_error_bound`, `satAcc_error_tight`, `stochastic_round_unbiased`, `stochastic_round_variance_bound`, `stochastic_round_sum_unbiased` |
-| Evaluation | module counts, RTL correspondence, Gate G4 audit | `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl`, `rtl/*.sv` | 133 theorems / 231 declarations; 16/16 mutants killed |
+| Evaluation | module counts, RTL correspondence, Gate G4 audit | `research/memory/lemma_index.json`, `research/logs/proof_log.jsonl`, `rtl/*.sv` | 142 theorems / 241 declarations; 21/21 mutants killed |
 
-The 10 modules owned by this paper contribute exactly 133 theorems among 231
+The 11 modules owned by this paper contribute exactly 142 theorems among 241
 indexed declarations: `UniformQuant` 10/19, `FP8` 9/18, `MXFP8` 10/18,
 `ApproxMul` 5/9, `SystolicArray` 25/44, `MXFP8Systolic` 19/34,
-`SaturatingAccum` 36/57, `MXScale` 6/13, `MXScaleGap` 4/4, and `SatTree` 9/15.
-The whole artifact has 572 declarations (325 theorems, 210 definitions, 31
-structures, 4 abbreviations, 2 inductive types) over 27 modules.
+`SaturatingAccum` 36/57, `MXScale` 6/13, `MXScaleGap` 4/4, `SatTree` 9/15, and
+`SparseMask` 9/10.  The whole artifact has 799 declarations (490 theorems, 309
+definitions) over 37 modules.
 
 ## Consistency check
 
@@ -131,8 +133,8 @@ The paper is explicit about what is and is not proved.  In particular:
 - The truncated multiplier is an **unsigned, operand-truncating** datapath
   (it drops the low K bits of both operands), not a Booth or Wallace tree.
   Its circuit packaging belongs to the companion refinement paper.
-- The Gate G4 audit is a **smoke test**: seven semantic mutants across three
-  tasks, all killed.  It is not a statistical mutation score.  The
+- The Gate G4 audit is a **smoke test**: twenty-one semantic mutants across
+  seven tasks, all killed.  It is not a statistical mutation score.  The
   faithfulness audit is specified by the project protocol but not automated,
   and the axiom check lives in a separate purity gate rather than in the audit
   log.

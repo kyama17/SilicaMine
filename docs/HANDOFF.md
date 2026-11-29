@@ -45,12 +45,12 @@
 
 ## 3. 現在の達成状況（2026-11-30 時点）
 
-- **全体進捗**: **37 / 37 ターゲット検証済み（100%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **789 宣言（481 検証済み定理 / 308 定義）**
+- **全体進捗**: **38 / 38 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **799 宣言（490 検証済み定理 / 309 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **19 タスク累計 62/62 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5), `rtl-cost` (5/5)
-- **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 / `rtl-cost` 733 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **20 タスク累計 67/67 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5), `rtl-cost` (5/5), `top2-mask` (5/5, うちレビュア作 `indep_*` 2 件)
+- **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 / `rtl-cost` 733 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。`top2-mask` は `indep_separator_no_notmem` / `indep_round_ties_away` の 2/2 を kill 済み（2026-11-30, Stage 4）。
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位 C01 / C07 / C12 と Wave 2 の C05 はすべて G0–G5 完了。次候補は C08（確率的丸めの集中不等式）、C09（softmax 誤差）、C06/C10（小粒）。
@@ -99,14 +99,14 @@
 
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
-| `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め） | 133 |
+| `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め, 2:4 スパース mask 最適性） | 142 |
 | `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続、W ビット切り詰め除算器の feasible region | 154 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO, ONFI 6.0 timing, RTL link, RR Arbiter, AXI4-Lite, TileLink-UL | 167 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
 
-- 定理数は全体 454 本を重複なく分割: `133 + 154 + 167 = 454`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 463 本を重複なく分割: `142 + 154 + 167 = 463`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -129,11 +129,11 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「481 theorems / 37 targets（全 37 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「490 theorems / 38 targets（全 38 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5 = 57）。vacuity は 18/18、mutant は 57/57 kill。
+  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5 = 67）。vacuity は 20/20、mutant は 67/67 kill。
 
 ### その他の残タスク（論文分割後または並行）
 - 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`

@@ -626,6 +626,34 @@
       ]
     },
     {
+      "id": "approx_top2_mask",
+      "paper": "mxfp8-accelerator",
+      "vein": "Approx",
+      "name": "2:4 Structured-Sparsity Mask Optimality",
+      "module": "SilicaMine.Approx.SparseMask",
+      "lean_path": "SilicaMine/Approx/SparseMask.lean",
+      "rtl_path": null,
+      "keywords": [
+        "2:4 sparsity",
+        "structured pruning",
+        "top-2 magnitude mask",
+        "tie policy",
+        "separator characterisation",
+        "quantisation non-commutation"
+      ],
+      "expected_theorems": [
+        "top2_mask_optimal",
+        "top2_attained",
+        "top2_kept_le",
+        "exchange_strict",
+        "top2_mask_optimal_iff",
+        "top2_error_le_two_thirdsq",
+        "argmin_not_unique",
+        "roundToInt_asym",
+        "tiebreak_matters"
+      ]
+    },
+    {
       "id": "approx_sat_tree",
       "paper": "mxfp8-accelerator",
       "vein": "Approx",

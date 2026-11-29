@@ -42,6 +42,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Approx.MXScale": 6,
         "SilicaMine.Approx.MXScaleGap": 4,
         "SilicaMine.Approx.SatTree": 9,
+        "SilicaMine.Approx.SparseMask": 9,
     },
     "approx-refinement": {
         "SilicaMine.Core.Circuit": 3,
