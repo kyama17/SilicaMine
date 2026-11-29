@@ -4,6 +4,8 @@
 - **関連**: issue #9（RTL→コスト→WCET の umbrella）、#6（ラップアラウンド飽和）、#7（CDC 潜時）
 - **現状**: `rtl/*.sv` は参照実装、`scripts/rtl_cosim.py` は Icarus によるシミュレーション比較、
   `docs/rtl_correspondence.md` は手動の対応表。**機械検証された RTL リンクは無い**。
+- **進捗（2026-11-29）**: skid_buffer pilot は M0–M3 完了（co-sim 6/6、`SilicaMine/Spec/RtlSkid.lean`）。
+  G0/contract/blueprint は `research/tasks/rtl-skid-link/`、Stage 3 で G1–G5（Skeleton/監査/registry）を詰める。
 
 ---
 

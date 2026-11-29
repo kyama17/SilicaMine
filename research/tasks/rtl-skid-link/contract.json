@@ -1,0 +1,27 @@
+{
+  "task_id": "rtl-skid-link",
+  "title": "RTL Refinement Link for the Skid Buffer: One-Step Simulation and Quantitative Property Transfer",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "The reference SystemVerilog skid buffer (rtl/skid_buffer.sv) has two valid/data register pairs, main and skid, with out_valid = main_valid, out_data = main_data, and in_ready = not skid_valid. Its shallow one-clock Lean model is related to the existing abstract Protocol.SkidBuffer state by an abstraction map that keeps the data register only when the corresponding valid bit is high. For every RTL state and every input the transition commutes with the abstraction map, including the unreachable main=0/skid=1 state handled by the RTL default branch. Consequently the abstraction of the RTL trajectory equals the abstract trajectory for every cycle and input stream, and the abstract structural invariant, output function, backpressure stability, data integrity and occupancy bound transfer to the RTL. Latency is transferred separately: if the buffer is empty and accepts a beat at cycle t, the RTL output at t+1 is that beat. The SystemVerilog to model transcription is a trusted base; Icarus co-simulation is evidence, not a proof.",
+  "formal": {
+    "module": "SilicaMine.Spec.RtlSkid",
+    "theorem": "rtlSkid_trace",
+    "statement": "theorem rtlSkid_trace [Inhabited alpha] (inp : Nat -> SkidInput alpha) : forall t, rtlSkidAbs (rtlSkidRun inp t) = (skidCircuit alpha).run inp t"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Spec/RtlSkid.lean",
+    "SilicaMine/Protocol/SkidBuffer.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}
