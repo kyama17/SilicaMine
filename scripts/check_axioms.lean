@@ -160,6 +160,9 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlSkid_output
 #print axioms SilicaMine.Spec.skid_latency_one
 #print axioms SilicaMine.Spec.rtlSkid_latency_one
+#print axioms SilicaMine.Spec.rtlSkid_output_stable
+#print axioms SilicaMine.Spec.rtlSkid_data_integrity
+#print axioms SilicaMine.Spec.rtlSkid_bounded_occupancy
 
 -- ONFI 6.0 timing contract
 #print axioms SilicaMine.Spec.pollWait_ge

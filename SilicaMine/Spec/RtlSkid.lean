@@ -157,4 +157,82 @@ theorem rtlSkid_latency_one [Inhabited α] (inp : Nat → SkidInput α) (t : Nat
   apply skid_latency_one inp t _ hvalid
   rwa [rtlSkid_trace] at hempty
 
+
+/-! ## M3: property transfer (stability, data integrity, occupancy) -/
+
+/-- RTL-level accepted input on a cycle, read directly from the valid bits. -/
+def rtlInStepList (s : RtlSkidState α) (i : SkidInput α) : List α :=
+  if fire i.inValid (!s.skidValid) then [i.inData] else []
+
+/-- RTL-level emitted output on a cycle, read directly from the main register. -/
+def rtlOutStepList (s : RtlSkidState α) (i : SkidInput α) : List α :=
+  if s.mainValid && i.outReady then [s.mainData] else []
+
+theorem rtlInStepList_eq (s : RtlSkidState α) (i : SkidInput α) :
+    rtlInStepList s i = inStepList (rtlSkidAbs s) i := by
+  rcases s with ⟨mv, md, sv, sd⟩
+  cases sv <;> simp [rtlInStepList, inStepList, rtlSkidAbs, SkidState.inReady, fire]
+
+theorem rtlOutStepList_eq (s : RtlSkidState α) (i : SkidInput α) :
+    rtlOutStepList s i = outStepList (rtlSkidAbs s) i := by
+  rcases s with ⟨mv, md, sv, sd⟩
+  cases mv <;> cases hr : i.outReady <;>
+    simp [rtlOutStepList, outStepList, rtlSkidAbs, hr]
+
+/-- Cumulative accepted inputs of the RTL. -/
+def rtlAcceptedTrace [Inhabited α] (inp : Nat → SkidInput α) : Nat → List α
+  | 0 => []
+  | t + 1 => rtlAcceptedTrace inp t ++ rtlInStepList (rtlSkidRun inp t) (inp t)
+
+/-- Cumulative emitted outputs of the RTL. -/
+def rtlEmittedTrace [Inhabited α] (inp : Nat → SkidInput α) : Nat → List α
+  | 0 => []
+  | t + 1 => rtlEmittedTrace inp t ++ rtlOutStepList (rtlSkidRun inp t) (inp t)
+
+theorem rtlAcceptedTrace_eq [Inhabited α] (inp : Nat → SkidInput α) :
+    ∀ t, rtlAcceptedTrace inp t = acceptedTrace inp t := by
+  intro t
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+      simp [rtlAcceptedTrace, acceptedTrace, ih, rtlInStepList_eq, rtlSkid_trace]
+
+theorem rtlEmittedTrace_eq [Inhabited α] (inp : Nat → SkidInput α) :
+    ∀ t, rtlEmittedTrace inp t = emittedTrace inp t := by
+  intro t
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+      simp [rtlEmittedTrace, emittedTrace, ih, rtlOutStepList_eq, rtlSkid_trace]
+
+/-- **Backpressure stability (RTL).**  The RTL output valid and data are stable
+while the downstream is not ready. -/
+theorem rtlSkid_output_stable [Inhabited α] (inp : Nat → SkidInput α) (t : Nat)
+    (hval : (rtlSkidOut (rtlSkidRun inp t)).outValid = true)
+    (hnr : (inp t).outReady = false) :
+    (rtlSkidOut (rtlSkidRun inp (t + 1))).outValid = true ∧
+      (rtlSkidOut (rtlSkidRun inp (t + 1))).outData =
+        (rtlSkidOut (rtlSkidRun inp t)).outData := by
+  have hval' : ((skidCircuit α).eval inp t).outValid = true := by
+    rwa [rtlSkid_output inp t] at hval
+  have h := skid_output_stable inp t hval' hnr
+  rw [rtlSkid_output inp (t + 1), rtlSkid_output inp t]
+  exact h
+
+/-- **Data integrity (RTL).**  Emitted beats are a prefix of accepted beats, with
+the buffered queue in between. -/
+theorem rtlSkid_data_integrity [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) :
+    rtlEmittedTrace inp t ++ (rtlSkidAbs (rtlSkidRun inp t)).queue =
+      rtlAcceptedTrace inp t := by
+  rw [rtlEmittedTrace_eq, rtlAcceptedTrace_eq, rtlSkid_trace]
+  exact skid_data_integrity inp t
+
+/-- **Bounded occupancy (RTL).**  The abstract queue of the RTL trajectory never
+holds more than two beats. -/
+theorem rtlSkid_bounded_occupancy [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) :
+    (rtlSkidAbs (rtlSkidRun inp t)).queue.length ≤ 2 := by
+  rw [rtlSkid_trace]
+  exact skid_bounded_occupancy inp t
+
 end SilicaMine.Spec
+
