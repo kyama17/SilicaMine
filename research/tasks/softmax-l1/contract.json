@@ -1,0 +1,27 @@
+{
+  "task_id": "softmax-l1",
+  "title": "Sharp l-infinity to l-1 sensitivity of softmax, composed with the MXFP8 logit error",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "For a finite nonempty set of classes, let p = softmax x and q = softmax (x + delta), where softmax x i = exp (x i) / sum_j exp (x j). Then the l-1 distance between the two weight vectors is at most the l-infinity norm of the logit perturbation: sum_i |q i - p i| <= max_i |delta i|. The constant 1 is sharp and cannot be improved: on n = 2 with x = (-r/2, r/2) and delta = (r, -r) the ratio tends to 1 as r tends to 0 from above, so for every c < 1 there are x and delta with c * |delta|_inf < |q - p|_1. Consequently, if every score s' i of one attention row is computed with a certified error at most eps (pointwise), then the attention weights built from s' differ from the exact weights by at most eps in l-1; in particular eps may be the MXFP8 single-beat error peStepErr k Sa Sb Ma Mb epsA epsB epsPe of SilicaMine.Approx.MXFP8Systolic. No factor 2, no exponential, and no restriction to infinitesimal perturbations appears in the statement.",
+  "formal": {
+    "module": "SilicaMine.Approx.SoftmaxSensitivity",
+    "theorem": "softmax_l1_lipschitz",
+    "statement": "theorem softmax_l1_lipschitz {ι : Type*} [Fintype ι] [Nonempty ι] (x δ : ι → ℝ) : (∑ i, |softmax (x + δ) i - softmax x i|) ≤ linfNorm δ"
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/SoftmaxSensitivity.lean",
+    "SilicaMine/Approx/MXFP8Systolic.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60
+  }
+}

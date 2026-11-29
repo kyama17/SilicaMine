@@ -18,7 +18,7 @@
 | C15 `nand-onfi` | REFORMALIZATION / engineering | Tripathy ICCD 2019（ONFI 3.2 の LTL）、Yoo TC 2012（FTL の parametric WCET）、CoqDRAM 2024 | **タイミングを定理にした** ONFI モデル。パラメトリック上界と単調性が隙間 |
 | C16 `anytime-refinement` | REFORMALIZATION + candidate | ApproxRefines / LatencyRefines、anytime NN（実測） | **データ依存の停止則**と a posteriori 証明。合成契約は未確認 |
 | #1 stochastic tail | **DUPLICATE**（kill） | **FloatLib** `Numerics/Quantization/Stochastic/Tail.lean`（Lean 4, arXiv:2609.19352）、Higham–Mary 2019、Ipsen–Zhou 2020 | 裾上界・逐次 SR・限定ビット・MGF まで既出。**単独の集中不等式はもう新規ではない** |
-| #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**。ℓ∞ 球全体の摂動では sharp 定数は **1**（n=2, `x=(−r/2,r/2)`, `δ=(r,−r)` で比 `2tanh(r/2)/r → 1`）。一様シフトなら 0、単一座標なら 1/2。**norm と摂動クラスを固定**してから witness を証明する。MXFP8 内積誤差との合成が残る |
+| [#2](https://github.com/kyama17/SilicaMine/issues/2) softmax | REFORMALIZATION（sharp 定数 + 合成）。G0 完了 → Stage 3 | **`Mantissagithub/rlib`** `Rlib/MDP/SoftmaxSmoothness.lean` の `sum_abs_softmaxPolicy_sub_le`（`≤ 2K\|t\|`、**同一の混合ノルム命題が定数 2 で機械検証済み**、2026-11）。`fxeqxmulfx/transformer` の `2(e^{2r}−1)` / `8r`、Nair 2025（整合ノルム 1/2）、Luo et al. 2026（LSE の ℓ2 smoothness 1/2）、TorchLean / tx-verify（丸め・代数） | ℓ∞ 球全体で sharp 定数は **1**（sup、達成されない）。n=2, `x=(−r/2,r/2)`, `δ=(r,−r)` で比 `2tanh(r/2)/r → 1`。正の部分は `d/2`、一様シフトは 0、単一座標は `2(n−1)/n²`（n=2 でのみ 1/2）——**norm と摂動クラスごとに別の定理**。残るのは (i) rlib の 2 → 1 の sharp 化、(ii) MXFP8 `peStepErr` との合成、(iii) Mathlib 非在の softmax/LSE API。数理自体は folklore（LSE の ℓ∞ smoothness ⇔ 双対 ℓ1 の Lipschitz、Pinsker+Hoeffding）で **数学的新規性は主張しない**。G0: `research/tasks/softmax-l1/`、契約定理 `softmax_l1_lipschitz` |
 | #3 近似除算器 | REFORMALIZATION（re-scope） | **FloatLib** `Kernels/FixedWord/Quotient/Proof.lean`（無界 Nat の restoring division）、Flocq `div_round_residual_flx` | 無界モデルは既出。**W ビット切り詰めの feasible region**（`a·2^k < 2^W`）が残る。issue の `|q_k−a/b| ≤ 2^{-k}|a/b|` は正規化なしでは偽（`a=1,b=3,k=1`） |
 | #10 RTL link pilot | REFORMALIZATION（G0 完了、Stage 3 へ） | Rtl2lean / CircuitProver / Sparkle（RTL/HDL の機能検証） | **独立な抽象モデルへの abstraction map + property transfer** が未確認。SV→model は手転記で trusted（co-sim は転記ミス検出まで）。G0: `research/tasks/rtl-skid-link/`、契約定理 `rtlSkid_trace` |
 | #6 wrap×sat | **DUPLICATE**（kill） | FloatLib `FixedInt.Semantics.Arithmetic`（`toInt_saturatingAdd`, `checkedAdd_eq_none_iff`）、`Quantization.Saturating`（`abs_clamp_sub_clamp_le`）、`FixedPoint.Bounded`（`saturatingAdd_refines`）、SilicaMine `SatTree` / `satAcc_error_bound` | 単一ステップの wrap 検出＋飽和補正は FloatLib で**等式**として既出、多段は `SatTree`。issue の `max 0(\|x\|−M)` は非対称レンジの下端で 1 緩い（sharp は `max 0(v−(2^{W−1}−1)) + max 0(−2^{W−1}−v)`）。**符号検出は in-range 前提**。残りは C01 の付録規模 |
@@ -47,6 +47,7 @@
 6. **sharp 定数は norm と摂動クラスの関数**。(i) どの norm か、(ii) 摂動集合は何か（球全体か単一座標か一様シフトか）、(iii) 有限か無限小か、を固定しないと定数は意味を持たない。
 7. **RTL リンクは 2 段に分ける**: `model ↔ abstract` の定理（Lean）と `SV ↔ model` の trusted な転記（co-sim は検証の代わりではない）。論文では両者を混ぜない。
 8. **自前の定数も疑う**: `residual_error` の閾値 `(1−α)δ` は sharp ではなく、`((1−α)/α)δ` まで締められる（affine で比 `α/(1−α)`）。``AnytimeRefinement`` の改善候補。
+9. **同一命題が「緩い定数」で機械検証済みのことがある**（#2 の rlib `2K|t|`）。その場合の gap は「定数だけ」であり、2 倍改善でも Lipschitz 定数は主張の全内容なので REFORMALIZATION として成立する。逆に、sharp 化が 1.01 倍程度なら kill してよい。探索は **定数が違うだけの先行 artifact** を GitHub code search で先に潰す。
 
 ## 4. 次の候補（調査待ち）
 
