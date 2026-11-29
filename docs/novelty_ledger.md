@@ -19,12 +19,12 @@
 | C16 `anytime-refinement` | REFORMALIZATION + candidate | ApproxRefines / LatencyRefines、anytime NN（実測） | **データ依存の停止則**と a posteriori 証明。合成契約は未確認 |
 | #1 stochastic tail | **DUPLICATE**（kill） | **FloatLib** `Numerics/Quantization/Stochastic/Tail.lean`（Lean 4, arXiv:2609.19352）、Higham–Mary 2019、Ipsen–Zhou 2020 | 裾上界・逐次 SR・限定ビット・MGF まで既出。**単独の集中不等式はもう新規ではない** |
 | #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**（数値探索で最良定数 1）。**sharp 定数 1** と **MXFP8 内積誤差との合成**が残る |
+| #3 近似除算器 | REFORMALIZATION（re-scope） | **FloatLib** `Kernels/FixedWord/Quotient/Proof.lean`（無界 Nat の restoring division）、Flocq `div_round_residual_flx` | 無界モデルは既出。**W ビット切り詰めの feasible region**（`a·2^k < 2^W`）が残る。issue の `|q_k−a/b| ≤ 2^{-k}|a/b|` は正規化なしでは偽（`a=1,b=3,k=1`） |
 
 ## 2. 調査中
 
 | Theme | 状態 | 最初に見るべき点 |
 | --- | --- | --- |
-| #3 近似除算器 | Stage 1 | FARAD / 整数平方根の形式化との差分。任意幅の Lean 4 実装が残るか |
 | #4 2:4 sparsity | Stage 1 | mask 最適性の形式化が見つかるか。タイブレークの扱い |
 | #5 SR × latency | Stage 1 | FloatLib の tail bound を仮定した**期限契約**が既存か。PROSA との差分 |
 
@@ -46,7 +46,7 @@
 
 | Issue | 層のペア | インターフェース候補 | 規模 |
 | --- | --- | --- | --- |
-| [#3](https://github.com/kyama17/SilicaMine/issues/3) | 近似除算 × 量子化 | 相対誤差 `2^{-k}` と `UniformQuant` の合成 | S–M |
+| [#3](https://github.com/kyama17/SilicaMine/issues/3) | 近似除算 × 量子化 | W ビット切り詰めの feasible region（再スコープ済み） | S |
 | [#4](https://github.com/kyama17/SilicaMine/issues/4) | スパース mask × 量子化誤差 | top-2 mask の最適性（二乗誤差） | S |
 | [#5](https://github.com/kyama17/SilicaMine/issues/5) | SR の裾 × パイプライン潜時 | FloatLib の tail bound を仮定した期限契約 | M |
 | [#6](https://github.com/kyama17/SilicaMine/issues/6) | 飽和 × 2 の補数ラップ | オーバーフロー検出と再飽和の非拡大性 | S–M |
