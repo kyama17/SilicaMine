@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-29T19:51:26+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-29T23:20:34+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `32 / 35` 坑道
-- **Worktree 採掘完了（未マージ）**: `3` 坑道
+- **Main 検証済み**: `33 / 38` 坑道
+- **Worktree 採掘完了（未マージ）**: `5` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `453` 件
+- **観測された定理総数**: `488` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -17,23 +17,23 @@
 | Paper | Venue | Targets | Theorems | Source |
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 10 / 10 | 133 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
-| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 12 / 12 | 111 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
+| **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 13 / 13 | 121 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
 | **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 10 / 10 | 167 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 3 | 42 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 5 | 67 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
 ```mermaid
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
-    Root --> V_Core["Core (5/5)"]
+    Root --> V_Core["Core (5/6)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
-    Root --> V_Protocol["Protocol (7/7)"]
-    Root --> V_Approx["Approx (11/14)"]
-    Root --> V_Spec["Spec (4/4)"]
+    Root --> V_Protocol["Protocol (7/8)"]
+    Root --> V_Approx["Approx (12/14)"]
+    Root --> V_Spec["Spec (4/5)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -97,10 +97,16 @@ flowchart LR
     class T_spec_onfi_timing verified
     V_Approx --> T_approx_anytime_refinement["Deadline-Indexed Anytime Refinement with a Certified Early Exit<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_anytime_refinement verified
+    V_Approx --> T_approx_stochastic_deadline["Deadline-Indexed Stochastic-Rounding Mean-Error Contract<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
+    class T_approx_stochastic_deadline verified
     V_Spec --> T_spec_rtl_skid["RTL Refinement Link for the Skid Buffer<br/>[VERIFIED] 15 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_skid verified
-    V_Approx --> T_unregistered_SilicaMine_Approx_SoftmaxSensitivity_lean["SoftmaxSensitivity<br/>[READY] 25 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Approx_SoftmaxSensitivity_lean ready
+    V_Protocol --> T_unregistered_SilicaMine_Protocol_CdcLatency_lean["CdcLatency<br/>[READY] 23 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Protocol_CdcLatency_lean ready
+    V_Core --> T_unregistered_SilicaMine_Core_CostRefinement_lean["CostRefinement<br/>[READY] 2 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Core_CostRefinement_lean ready
+    V_Spec --> T_unregistered_SilicaMine_Spec_RtlCost_lean["RtlCost<br/>[READY] 25 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_RtlCost_lean ready
     V_Approx --> T_unregistered_SilicaMine_Approx_SparseMask_lean["SparseMask<br/>[READY] 9 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Approx_SparseMask_lean ready
     V_Approx --> T_unregistered_SilicaMine_Approx_WidthDivider_lean["WidthDivider<br/>[READY] 8 thm / 0 sorry"]
@@ -116,17 +122,19 @@ flowchart LR
 
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
-| **Core** | Foundation | 5 / 5 | 0 | 48 | 0 |
+| **Core** | Foundation | 5 / 6 | 1 | 50 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
-| **Protocol** | Theme 2 & 4 | 7 / 7 | 0 | 130 | 0 |
-| **Approx** | Theme 3 | 11 / 14 | 3 | 185 | 0 |
-| **Spec** | Theme 2 | 4 / 4 | 0 | 57 | 0 |
+| **Protocol** | Theme 2 & 4 | 7 / 8 | 1 | 153 | 0 |
+| **Approx** | Theme 3 | 12 / 14 | 2 | 170 | 0 |
+| **Spec** | Theme 2 | 4 / 5 | 1 | 82 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `task/softmax-l1` | `SilicaMine-wt-softmax` | - | - | `SoftmaxSensitivity.lean` (25 thm, 0 sorry) |
+| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
+| `task/cdc-latency` | `SilicaMine-wt-cdc-latency` | - | - | `CdcLatency.lean` (23 thm, 0 sorry) |
+| `task/rtl-cost` | `SilicaMine-wt-rtl-cost` | - | - | `CostRefinement.lean` (2 thm, 0 sorry), `RtlCost.lean` (25 thm, 0 sorry) |
 | `task/top2-mask` | `SilicaMine-wt-top2` | - | - | `SparseMask.lean` (9 thm, 0 sorry) |
 | `task/width-div` | `SilicaMine-wt-width-div` | - | - | `WidthDivider.lean` (8 thm, 0 sorry) |
 
@@ -165,8 +173,11 @@ flowchart LR
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`protocol-library`](../papers/protocol-library/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
 | `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Anytime Refinement with a Certified Early Exit | [`SilicaMine/Approx/AnytimeRefinement.lean`](../SilicaMine/Approx/AnytimeRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/AnytimeRefinement.lean)` |
+| `VERIFIED` | Approx | Deadline-Indexed Stochastic-Rounding Mean-Error Contract | [`SilicaMine/Approx/StochasticDeadline.lean`](../SilicaMine/Approx/StochasticDeadline.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/StochasticDeadline.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Skid Buffer | [`SilicaMine/Spec/RtlSkid.lean`](../SilicaMine/Spec/RtlSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 15 | 0 | `main (SilicaMine/Spec/RtlSkid.lean)` |
-| `UNMERGED_DONE` | Approx | SoftmaxSensitivity | `SilicaMine/Approx/SoftmaxSensitivity.lean` | - | 25 | 0 | `task/softmax-l1 (SilicaMine-wt-softmax)` |
+| `UNMERGED_DONE` | Protocol | CdcLatency | `SilicaMine/Protocol/CdcLatency.lean` | - | 23 | 0 | `task/cdc-latency (SilicaMine-wt-cdc-latency)` |
+| `UNMERGED_DONE` | Core | CostRefinement | `SilicaMine/Core/CostRefinement.lean` | - | 2 | 0 | `task/rtl-cost (SilicaMine-wt-rtl-cost)` |
+| `UNMERGED_DONE` | Spec | RtlCost | `SilicaMine/Spec/RtlCost.lean` | - | 25 | 0 | `task/rtl-cost (SilicaMine-wt-rtl-cost)` |
 | `UNMERGED_DONE` | Approx | SparseMask | `SilicaMine/Approx/SparseMask.lean` | - | 9 | 0 | `task/top2-mask (SilicaMine-wt-top2)` |
 | `UNMERGED_DONE` | Approx | WidthDivider | `SilicaMine/Approx/WidthDivider.lean` | - | 8 | 0 | `task/width-div (SilicaMine-wt-width-div)` |
 
@@ -598,6 +609,17 @@ flowchart LR
   - `earlyExit_deadline` (L231)
   - `affine_contraction` (L247)
   - `affine_fixedPoint` (L255)
+- **SilicaMine.Approx.StochasticDeadline** (`VERIFIED` @ `main (SilicaMine/Approx/StochasticDeadline.lean)`)
+  - `latency_le` (L71)
+  - `sr_deadline_latency` (L80)
+  - `abs_tail` (L88)
+  - `mean_subgaussian` (L134)
+  - `sr_deadline_mean_tail` (L166)
+  - `sr_deadline_contract` (L184)
+  - `srRadius_antitone` (L201)
+  - `srRadius_le_of` (L222)
+  - `sr_deadline_epsilon` (L233)
+  - `sr_deadline_of_tail` (L252)
 - **SilicaMine.Spec.RtlSkid** (`VERIFIED` @ `main (SilicaMine/Spec/RtlSkid.lean)`)
   - `rtlSkid_one_step` (L87)
   - `rtlSkid_out_eq` (L94)
@@ -614,32 +636,59 @@ flowchart LR
   - `rtlSkid_output_stable` (L210)
   - `rtlSkid_data_integrity` (L224)
   - `rtlSkid_bounded_occupancy` (L232)
-- **SilicaMine.Approx.SoftmaxSensitivity** (`UNMERGED_DONE` @ `task/softmax-l1 (SilicaMine-wt-softmax)`)
-  - `softmax_pos` (L58)
-  - `softmax_nonneg` (L63)
-  - `softmax_sum_one` (L65)
-  - `linfNorm_nonneg` (L73)
-  - `abs_le_linfNorm` (L79)
-  - `linfNorm_le` (L84)
-  - `sum_exp_pos` (L89)
-  - `lseOn_lipschitz` (L95)
-  - `sigmoid_lipschitz` (L132)
-  - `subset_sum_softmax_eq_sigmoid` (L156)
-  - `l1_eq_two_mul_posPart` (L183)
-  - `subset_mass_diff_le` (L227)
-  - `softmax_l1_lipschitz` (L279)
-  - `softmax_l1_lipschitz_ball` (L302)
-  - `attention_weights_l1_le_mxfp8` (L306)
-  - `linfNorm_dOf` (L328)
-  - `softmax_pair_zero` (L336)
-  - `softmax_pair_one` (L346)
-  - `softmax_xOf_zero` (L357)
-  - `softmax_xOf_one` (L362)
-  - `softmax_xOfd_zero` (L367)
-  - `softmax_xOfd_one` (L375)
-  - `softmax_l1_pair` (L384)
-  - `softmax_l1_ratio_tendsto` (L401)
-  - `softmax_l1_bound_is_sharp` (L423)
+- **SilicaMine.Protocol.CdcLatency** (`UNMERGED_DONE` @ `task/cdc-latency (SilicaMine-wt-cdc-latency)`)
+  - `pops_len_succ_le` (L97)
+  - `pops_len_step` (L108)
+  - `pushed_len_step` (L119)
+  - `pops_len_succ_of_not_reader` (L130)
+  - `pops_len_mono` (L141)
+  - `pushed_len_mono` (L149)
+  - `pops_len_eq_of_no_reader` (L158)
+  - `exists_first_reader` (L181)
+  - `service_within_window` (L196)
+  - `first_pop_within` (L232)
+  - `min_succ_le` (L293)
+  - `pops_ge_min_accepted` (L305)
+  - `pops_advance_while_pending` (L365)
+  - `cdc_delay_bound` (L394)
+  - `cdc_delay_P2` (L432)
+  - `cdc_delay_unbounded` (L453)
+  - `pops_length_le_rTime` (L487)
+  - `cdc_depth_sizing` (L511)
+  - `delay_eq_natFind` (L521)
+  - `blockSched_gap` (L530)
+  - `cdc_delay_attained_d1_p2` (L548)
+  - `cdc_delay_attained_d2_p3` (L561)
+  - `no_sync_stage` (L580)
+- **SilicaMine.Core.CostRefinement** (`UNMERGED_DONE` @ `task/rtl-cost (SilicaMine-wt-rtl-cost)`)
+  - `costRefines_mono` (L45)
+  - `costRefines_of_latencyRefines` (L57)
+- **SilicaMine.Spec.RtlCost** (`UNMERGED_DONE` @ `task/rtl-cost (SilicaMine-wt-rtl-cost)`)
+  - `bObs_eq_one_iff` (L53)
+  - `bObs_eq_zero_iff` (L58)
+  - `awFirstStream_aw_valid` (L86)
+  - `awFirstStream_w_valid` (L90)
+  - `awFirstStream_bready` (L94)
+  - `awFirstStream_ar_valid` (L98)
+  - `awFirstStream_rready` (L102)
+  - `decide_true_of` (L113)
+  - `decide_false_of` (L116)
+  - `awv_true` (L120)
+  - `awv_false` (L126)
+  - `wv_true` (L132)
+  - `wv_false` (L138)
+  - `step_quiet` (L150)
+  - `step_aw_only` (L169)
+  - `commit_of_both` (L188)
+  - `commit_of_captured` (L198)
+  - `step_commit` (L206)
+  - `step_drain` (L219)
+  - `flags` (L244)
+  - `axi_write_cost_eq` (L416)
+  - `axi_write_wcet` (L429)
+  - `axi_write_cost_two_attained` (L439)
+  - `axi_write_costRefines` (L455)
+  - `axi_write_no_const_latency` (L475)
 - **SilicaMine.Approx.SparseMask** (`UNMERGED_DONE` @ `task/top2-mask (SilicaMine-wt-top2)`)
   - `top2_mask_optimal` (L64)
   - `top2_attained` (L76)

@@ -87,12 +87,12 @@ $k+1$ and error at most the sum of its per-stage errors.  We instantiate it on a
 bit-level truncated multiplier and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 12 modules contain 111 theorems among 153
+fixed-width leaves.  The paper's 13 modules contain 121 theorems among 167
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
 inductive proof covers every width, and an adversarial audit kills two bridge,
-three latency and three anytime mutants.
+three latency, three anytime and three stochastic-rounding mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -158,7 +158,11 @@ shifts the comparison to cycle $t+l$, so a register costs one cycle and no
 budget (\lean{latencyRefines\_register}), serial latencies add with the same
 Lipschitz gain (\lean{latencyRefines\_seq}), and a $k+1$-stage 1-Lipschitz
 pipeline has latency $k+1$ and error $\sum_{i<k+1}e_i$
-(\lean{pipeApprox\_latency}).  We do not claim new mathematics.
+(\lean{pipeApprox\_latency}).  A deadline-indexed extension
+(\S\ref{sec:anytime}) handles data-dependent stopping, and
+\S\ref{sec:srdeadline} composes the deadline index with a stochastic-rounding
+tail and proves the radius antitone and invertible.  We do not claim new
+mathematics.
 \item \textbf{Circuit constructors and a worked instance}
 (\S\ref{sec:constructors}).  We define parallel, serial, and output-mapping
 constructors (\lean{par}, \lean{seq}, \lean{mapOut}) with their run/eval
@@ -590,6 +594,48 @@ Scope: the iteration is over the reals, the cost is uniform per step, and
 deadlines are deterministic; floating-point rounding and probabilistic deadlines
 are not modelled.
 
+\section{Deadline-Indexed Stochastic Rounding}
+\label{sec:srdeadline}
+
+Stochastic rounding replaces a tie by a fair coin: the rounded value is an
+unbiased random variable, and the accumulated error is random.  The engineering
+question is a deadline question.  Given a pipeline with $k$ startup cycles and
+$c$ cycles per accumulation round, how accurate is the normalized accumulator
+at a fixed deadline $D$?
+
+We fix an affine cost model in
+\file{SilicaMine/Approx/StochasticDeadline.lean}.  \lean{roundsByDeadline}
+maps a deadline to the rounds that fit, $\lfloor(D-k)/c\rfloor$, and
+\lean{pipelineLatency} is $k+cT$.  The companion \lean{sr\_deadline\_latency}
+proves $k + c\,\lfloor(D-k)/c\rfloor \le D$ for $k\le D$.  The floor is
+load-bearing: one extra round overruns the deadline, which is the first audit
+mutant.
+
+For the probabilistic layer, let $X_i$ be the round-$i$ error.  If the $X_i$
+are independent with a common sub-Gaussian proxy $v$, the normalized mean
+$(\sum_{i<T}X_i)/T$ has proxy $v/T$; the two-sided Chernoff bound at
+$r(T)=\sqrt{2v\log(2/\eta)/T}$ gives \lean{sr\_deadline\_mean\_tail}:
+\[
+  \Pr\!\left[\,r(T)\le \left|\frac{1}{T}\sum_{i<T}X_i\right|\,\right]\le\eta
+\]
+with $T=\lfloor(D-k)/c\rfloor$.  The deadline enters twice, through the number
+of summands and through the exponent, so $r$ is antitone in $D$
+(\lean{srRadius\_antitone}).  Its exact inversion is
+\lean{sr\_deadline\_epsilon}: if $2v\log(2/\eta)\le\eps^2 T$ then the
+$\eps$-tail is at most $\eta$.  The FloatLib-compatible entry point
+\lean{sr\_deadline\_of\_tail} takes the fixed-horizon bound as a hypothesis, so
+the deadline layer needs no FloatLib import; \lean{sr\_deadline\_contract}
+packages tail and latency as an explicit conjunction, but that conjunction is
+not the headline.
+
+Normalization is not cosmetic.  For the raw sum the proxy is $Tv$, hence the
+radius $\sqrt{2Tv\log(2/\eta)}$ grows like $\sqrt T$ and the fixed-$\eps$ bound
+tends to one.  The tradeoff ``a longer deadline buys accuracy'' is false before
+normalization and true after it; the raw form is recorded as a negative result.
+The union-bound factor two and the proxy $v$ are not claimed sharp, latency is
+deterministic, and no entropy coupling, random cycle count, bit-level SR law or
+RTL semantics is modelled.
+
 \section{Accumulation and Contractive Feedback}
 \label{sec:feedback}
 
@@ -950,11 +996,11 @@ appears, but the distinction is real.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 12 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 111 theorems among 153 indexed
-declarations.  The artifact has 679 declarations (396 theorems, 283
-non-theorem) over 30 modules and 31 registry targets, all with artifacts; this
-paper covers 23\% of the indexed declarations and 28\% of the theorems.
+Table~\ref{tab:modules} lists the 13 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 121 theorems among 167 indexed
+declarations.  The artifact has 718 declarations (421 theorems, 297
+non-theorem) over 32 modules and 33 registry targets, all with artifacts; this
+paper covers 23\% of the indexed declarations and 29\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -981,15 +1027,17 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/MulRefinement}&  5 &  6 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
 \texttt{Approx/AnytimeRefinement} & 10 & 16 \\
+\texttt{Approx/StochasticDeadline} & 10 & 14 \\
 \midrule
-\textbf{Total}                   & \textbf{111} & \textbf{153} \\
+\textbf{Total}                   & \textbf{121} & \textbf{167} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 111 theorems but only 20 declarations, being all proof; the
+The bridge is 20 of 121 theorems but only 20 declarations, being all proof; the
 calculus module is 26 theorems among 36 declarations, the latency module 8
-among 14 and the anytime module 10 among 16, with the definitions carrying the
+among 14, the anytime module 10 among 16 and the stochastic-rounding module 10
+among 14, with the definitions carrying the
 rest; the arithmetic modules are
 small in count but large in proof effort.
 
