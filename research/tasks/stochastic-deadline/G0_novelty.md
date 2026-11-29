@@ -229,9 +229,10 @@ Companions (all in the contract, §5):
   coordinate independence.  The vacuity file uses `T = 100`.
 - **Small-`T` vacuity**: with `v = 1/4`, the deterministic SR range is
   `|mean| ≤ 1/2`, while `r(T) ≥ 1/2` exactly when `T ≤ 2 log(2/η)`
-  (`r(T)² = log(2/η)/(2T)`).  For `η = 0.05`, `T ≤ 7` makes the tail bound
-  true but weaker than the trivial range bound.  The **informative regime** is
-  `T > 2 log(2/η)`; at `η = 0.05` this is `T ≥ 8`.  The vacuity witness uses
+  (`r(T)² = log(2/η)/(2T)`).  For `η = 0.05`, `2 log(2/η) ≈ 5.99`, so
+  `T ≤ 5` makes the tail bound true but weaker than the trivial range bound.
+  The **informative regime** is `T > 2 log(2/η)`; at `η = 0.05` this is
+  `T ≥ 6` (at `T = 6`, `r ≈ 0.4997 < 1/2`).  The vacuity witness uses
   `T = 100`, `k = 3`, `c = 2`, `D = 203`, `r ≈ 0.122`.
 - `v = 0` is excluded.  `HasSubgaussianMGF Y 0 μ` implies `Y =ᵐ 0`
   (`ae_eq_zero_of_hasSubgaussianMGF_zero`), so `{0 ≤ |Y|}` has measure `1`,

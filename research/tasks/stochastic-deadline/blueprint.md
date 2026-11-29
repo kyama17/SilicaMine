@@ -154,9 +154,10 @@ FloatLib import and no `lakefile` dependency.
 | `∀ i < T, HasSubgaussianMGF (X i) v μ` | per-round proxy; FloatLib `Certificate.mgf` supplies it | fair ±1/2 coins, `v = 1/4` |
 
 **Small-`T` vacuity**: with `v = 1/4`, `r(T)² = log(2/η)/(2T)`, so
-`r(T) ≥ 1/2` exactly when `T ≤ 2 log(2/η)`.  At `η = 0.05`, `T ≤ 7` is
-non-informative (the deterministic range bound `|mean| ≤ 1/2` is stronger).
-The informative regime is `T > 2 log(2/η)` (`T ≥ 8` at `η = 0.05`).  The
+`r(T) ≥ 1/2` exactly when `T ≤ 2 log(2/η)`.  At `η = 0.05`,
+`2 log(2/η) ≈ 5.99`, so `T ≤ 5` is non-informative (the deterministic range
+bound `|mean| ≤ 1/2` is stronger).  The informative regime is
+`T > 2 log(2/η)` (`T ≥ 6` at `η = 0.05`, where `r ≈ 0.4997`).  The
 headline is still true for small `T`, but the audit uses `T = 100` so the
 event is neither empty nor full.
 
