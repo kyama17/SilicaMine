@@ -1,0 +1,66 @@
+{
+  "task_id": "cdc-latency",
+  "title": "End-to-end latency of a two-clock FIFO under a bounded reader gap: sharp bound, sharpness region, and the impossibility without the gap hypothesis",
+  "novelty_status": "REFORMALIZATION",
+  "classification": "engineering / systems contract: machine-checked discrete rate-latency (gap) server bound on the repository's own CDC FIFO model, not a new inequality",
+  "nl_spec": "Fix a depth d >= 1, a gap parameter P >= 2, an arbitrary type of payloads, a schedule sched : Nat -> Clock mapping every global step to the writer or the reader clock, and an input stream. The FIFO is the frozen model of SilicaMine.Protocol.CdcFifo: on a writer step the next input is accepted iff occupancy pushed.length - pops.length is below d; on a reader step the oldest pending value is emitted iff one exists; blocked writes are discarded and the input is indexed by the accepted count, so the accepted writes are exactly inp 0, inp 1, ... and item k is inp k. The schedule satisfies ReaderGap sched P, i.e. every P consecutive global steps contain at least one reader tick; no ratio, average rate, distribution or jitter assumption on the two clocks is made, and no synchroniser stage exists in the model. Then for every step t at which item k is accepted (sched t = writer, pushed.length at t = k, and occupancy at t < d) the item has been emitted by the state after t + d*P - 1 further steps, i.e. DelayLe d sched inp t k (d*P - 1); equivalently its end-to-end delay is at most d*P - 1 global steps. The constant is exactly the worst case for every d >= 1 and every P >= 3: the periodic schedule of P-1 writer ticks followed by one reader tick attains d*P - 1 (witnesses: delay exactly 1 at d=1,P=2, and exactly 5 at d=2,P=3, with the item not yet emitted one step earlier). For P = 2 the sharp value is 1 for every depth, so the headline constant is an upper bound but not sharp there, and this refinement is part of the contract. Without the gap hypothesis no bound depending only on the depth holds: for every B there is a schedule, which itself satisfies ReaderGap with window B+2, whose item accepted at step 0 is not emitted within B steps. A throughput companion states that the number of accepted writes by time t is at most d + rTime sched t, i.e. W <= d + R for accepted writes. No claim is made about offered traffic or dropped items, about two-flop synchroniser latency, about pointer wrap-around or Gray-code width, about probabilistic clock behaviour, or about any RTL implementation.",
+  "formal": {
+    "module": "SilicaMine.Protocol.CdcLatency",
+    "theorem": "cdc_delay_bound",
+    "statement": "theorem cdc_delay_bound {α : Type} (depth P : Nat) (sched : Nat → Clock)\n    (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P)\n    (t k : Nat) (hsched : sched t = Clock.writer)\n    (hpushed : (cdcRun depth sched inp t).pushed.length = k)\n    (hroom : occupancy (cdcRun depth sched inp t) < depth) :\n    DelayLe depth sched inp t k (depth * P - 1)",
+    "definitions": [
+      "def ReaderGap (sched : Nat → Clock) (P : Nat) : Prop := ∀ s, ∃ t', s ≤ t' ∧ t' < s + P ∧ sched t' = Clock.reader",
+      "def occupancy {α : Type} (s : CdcState α) : Nat := s.pushed.length - s.pops.length",
+      "def DelayLe {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k Δ : Nat) : Prop := k + 1 ≤ (cdcRun depth sched inp (t + Δ + 1)).pops.length",
+      "noncomputable def delay {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k : Nat) (h : ∃ Δ, DelayLe depth sched inp t k Δ) : Nat := Nat.find h",
+      "def blockSched (k : Nat) : Nat → Clock := fun t => if t % (k + 1) = k then Clock.reader else Clock.writer"
+    ],
+    "companions": [
+      "theorem service_within_window {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 1 ≤ P) (hgap : ReaderGap sched P) (t : Nat) (hne : (cdcRun depth sched inp t).pops.length < (cdcRun depth sched inp t).pushed.length) : (cdcRun depth sched inp t).pops.length + 1 ≤ (cdcRun depth sched inp (t + P)).pops.length",
+      "theorem first_pop_within {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) : (cdcRun depth sched inp t).pops.length + 1 ≤ (cdcRun depth sched inp (t + P)).pops.length",
+      "theorem pops_advance_while_pending {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) (j : Nat) (hj : j ≤ k + 1 - (cdcRun depth sched inp t).pops.length) : (cdcRun depth sched inp t).pops.length + j ≤ (cdcRun depth sched inp (t + j * P)).pops.length",
+      "theorem cdc_delay_attained_d1_p2 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 2 ∧ sched 0 = Clock.writer ∧ (cdcRun 1 sched inp 0).pushed.length = 0 ∧ occupancy (cdcRun 1 sched inp 0) < 1 ∧ DelayLe 1 sched inp 0 0 1 ∧ ¬ DelayLe 1 sched inp 0 0 0",
+      "theorem cdc_delay_attained_d2_p3 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 3 ∧ sched 3 = Clock.writer ∧ (cdcRun 2 sched inp 3).pushed.length = 2 ∧ occupancy (cdcRun 2 sched inp 3) < 2 ∧ DelayLe 2 sched inp 3 2 5 ∧ ¬ DelayLe 2 sched inp 3 2 4",
+      "theorem cdc_delay_P2 {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hgap : ReaderGap sched 2) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) (hroom : occupancy (cdcRun depth sched inp t) < depth) : DelayLe depth sched inp t k 1",
+      "theorem cdc_delay_unbounded (depth : Nat) (hd : 1 ≤ depth) (B : Nat) : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched (B + 2) ∧ sched 0 = Clock.writer ∧ (cdcRun depth sched inp 0).pushed.length = 0 ∧ ¬ DelayLe depth sched inp 0 0 B",
+      "theorem cdc_depth_sizing {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (W t : Nat) (hW : W ≤ (cdcRun depth sched inp t).pushed.length) : W ≤ depth + rTime sched t",
+      "theorem delay_eq_natFind {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (t k Δ : Nat) (h : DelayLe depth sched inp t k Δ) : delay depth sched inp t k ⟨Δ, h⟩ ≤ Δ"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Protocol/CdcLatency.lean",
+    "SilicaMine/Protocol/CdcFifo.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e55e0a9ad3b14352234e3a13a3ee08a565acf7e974f402be30"
+  },
+  "falsifier": "A machine-checked end-to-end latency bound for a two-clock FIFO with arbitrary interleaving under a bounded-gap or rate-latency scheduler hypothesis, in Lean, Coq or Isabelle (including the AFP); or a proof that the delay bound follows from CdcFifo's safety invariant no_overflow alone. Continuous-time network-calculus theorems (Mabille ITP 2013, WFCS 2008 rate-latency FIFO servers) are not a falsifier: they are the cited analytic layer and do not model the FIFO state machine, the clock schedule or CDC.",
+  "kill_criterion": "Kill if (i) a prior machine-checked CDC FIFO timing theorem is found; (ii) the sharpness witnesses do not reproduce on the frozen cdcRun (delay 1 at depth=1,P=2 or delay 5 at depth=2,P=3), which would make the bound a loose restatement of occupancy <= depth; (iii) the headline is provable without ReaderGap, hence a corollary of no_overflow with no content; (iv) cdc_delay_P2 contradicts the headline (broken model rather than broken proof); or (v) in Stage 3 the headline requires an extra hypothesis that makes the delay independent of depth. Kill criterion (i)-(iv) evaluated at G0 and not triggered: no such theorem found, witnesses reproduce by brute force and by decide, and the schedule 'writer for steps 0..B, then reader' with depth 1 is a counterexample to the gap-free statement.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3,
+    "mutant_list": [
+      "mutant_no_gap: the headline with ReaderGap deleted, instantiated at depth=1 and the schedule 'writer for steps 0..5, reader afterwards', claiming DelayLe 1 sched inp 0 0 1; false because the item accepted at step 0 is emitted at step 6 (delay 6 > 1)",
+      "mutant_bound_minus_one: the d=2,P=3 witness claiming DelayLe 2 sched inp 3 2 4 instead of 5; false because item 2 accepted at step 3 is emitted at step 8, i.e. delay exactly 5, so the -1 in depth*P-1 is necessary",
+      "mutant_sharp_at_P2: the overclaim that the headline constant is attained at depth=2,P=2, i.e. delay 3 on the alternating schedule; false because ReaderGap sched 2 forbids two consecutive writer ticks, so the worst delay there is 1"
+    ]
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 60
+  },
+  "non_claims": [
+    "no mathematical novelty: discrete rate-latency (gap) server bound of network calculus, specialised to a FIFO",
+    "no two-flop synchroniser latency: the frozen cdcStep reads pushed[pops.length]? directly, so sampling lag is zero; a syncLatency theorem is a separate model extension (sampleLag) and a separate contract amendment",
+    "no metastability, MTBF, jitter or probabilistic clock model; ReaderGap is a deterministic worst case",
+    "no offered-load throughput and no drops counter: blocked writes are discarded and inp is indexed by the accepted count, so cdc_depth_sizing concerns accepted writes only (W <= depth + R)",
+    "no sharpness at P=2 beyond delay <= 1; the constant depth*P-1 is claimed sharp only for P >= 3",
+    "no pointer wrap-around, no Gray-code width or bit-level claim",
+    "no RTL or cycle-accurate semantics, no AXI/valid-ready handshake composition, no multiple readers or writers",
+    "no use of LatencyRefines: its latency index is a constant per circuit, whereas the delay here is state-dependent (occupancy * P - 1)"
+  ]
+}
