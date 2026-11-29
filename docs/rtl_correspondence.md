@@ -8,6 +8,7 @@ correspondence.  It covers:
 |---|---|---|
 | `rtl/rca.sv` | `SilicaMine/Arithmetic/RippleCarryAdder.lean` | `SilicaMine.Arithmetic.rca` |
 | `rtl/skid_buffer.sv` | `SilicaMine/Protocol/SkidBuffer.lean` | `SkidState`, `skidStep`, `skidCircuit` |
+| `rtl/sync_fifo.sv` | `SilicaMine/Spec/RtlSyncFifo.lean` | `RtlFifoState`, `rtlFifoStep`, `rtlFifoAbs`, `rtlFifoInv`, `rtlFifoCircuit` |
 | `rtl/axi4_lite_slave.sv` | `SilicaMine/Protocol/Axi4Lite.lean` | `AxiSlaveState`, `axiStep`, `axi4LiteSlaveCircuit` |
 
 The intended reading is: after mapping RTL registers/signals to Lean state and
@@ -117,7 +118,83 @@ combinational feedthrough: `out_valid`/`out_data` come from `main_*_q`, and
 
 ---
 
-## 3. AXI4-Lite register-file slave — `rtl/axi4_lite_slave.sv`
+## 3. Synchronous FIFO — `rtl/sync_fifo.sv`
+
+`sync_fifo.sv` is a `DEPTH`-entry synchronous FIFO with `PTR_W = max 1
+($clog2 DEPTH)`-bit pointers `head_q`/`tail_q`, a `COUNT_W = $clog2 (DEPTH+1)`-bit
+`count_q`, and `mem : DEPTH x DATA_W`.  The Lean model is in
+`SilicaMine/Spec/RtlSyncFifo.lean`; it is packaged as the Mealy-shaped
+`SilicaMine.Spec.Rtl` instance `rtlFifoCircuit` and linked to the abstract
+`Protocol.SyncFifo` (`fifoCircuit`) by `rtlFifo_one_step` and `rtlFifo_trace`.
+Lean `N` is RTL `DEPTH - 1`, so `fifoDepth N = DEPTH`.
+
+### Signal and state correspondence
+
+| RTL signal | Lean term | Notes |
+|---|---|---|
+| `parameter DEPTH` | implicit `N` with `DEPTH = fifoDepth N = N + 1` | universally quantified |
+| `parameters DATA_W` | payload type `α` | no width assumption |
+| `head_q` | `RtlFifoState.head : Nat` | invariant `head < DEPTH` |
+| `tail_q` | `RtlFifoState.tail : Nat` | invariant `tail < DEPTH` |
+| `count_q` | `RtlFifoState.count : Nat` | invariant `count <= DEPTH` |
+| `mem[0:DEPTH-1]` | `RtlFifoState.mem : Fin (fifoDepth N) -> α` | |
+| `in_valid` | `inp.inValid : Bool` | |
+| `in_data` | `inp.inData : α` | |
+| `out_ready` | `inp.outReady : Bool` | |
+| `in_ready` | `(rtlFifoOut N s i).inReady = decide (count < DEPTH)` | combinational |
+| `out_valid` | `(rtlFifoOut N s i).outValid = decide (0 < count)` | combinational |
+| `out_data` | `some (mem head)` when `0 < count`, else `none` | gated on `out_valid` |
+| reset (`rst_n` low) | `rtlFifoInit` (head = tail = count = 0) | post-reset state only |
+| `clk` edge | `rtlFifoStep` applied once per cycle by `Rtl.run` | |
+
+### Transition correspondence
+
+The `always_ff` body is transcribed with nonblocking semantics: `push`, `pop`
+and the memory write all read the old state.  The two pointer updates use the
+**comparison** wrap `(p == DEPTH-1) ? 0 : p+1`; `rtlFifo_wrap_eq` proves it
+equals `(p+1) % DEPTH` for `p < DEPTH`, so no power-of-two assumption is made.
+`rtlFifo_ptrW_spec` and `rtlFifo_countW_spec` are the only width facts (the
+`PTR_W'` cast is exact and `count+1` does not wrap in `COUNT_W` bits); neither
+claims a `$clog2` implementation.  The count update is
+`push && !pop -> count+1`, `pop && !push -> count-1`, and held otherwise.
+
+### Theorem correspondence
+
+| Abstract (`Protocol.SyncFifo`) | RTL (`Spec.RtlSyncFifo`) |
+|---|---|
+| `fifo_inv_init` | `rtlFifo_inv_init` |
+| `fifo_inv_step` | `rtlFifo_inv_step` |
+| `fifo_inv_holds` | `rtlFifo_inv_holds` |
+| `fifo_reset_safe` | `rtlFifo_reset_safe` |
+| `fifoStep_output_stable` | `rtlFifo_step_output_stable` |
+| `fifo_output_stable` | `rtlFifo_output_stable` |
+| `fifo_step_queue_eq` | `rtlFifo_step_queue_eq` |
+| `fifo_data_integrity` | `rtlFifo_data_integrity` |
+| `fifo_bounded_occupancy` | `rtlFifo_bounded_occupancy` |
+| `fifo_outValid_iff` | `rtlFifo_outValid_iff` |
+
+The bridge is `rtlFifoAbs N s = [mem head, mem (head+1), ..., mem
+(head+count-1)]` (indices mod `DEPTH`) under the four-clause invariant
+`head < DEPTH ∧ tail < DEPTH ∧ count <= DEPTH ∧ tail = (head+count) % DEPTH`;
+`rtlFifo_one_step` commutes the step with `rtlFifoAbs` into `fifoStep`, and
+`rtlFifo_trace` lifts it to every cycle and input stream.
+`fifoCircuit_next` (definitional) and `fifoStep_length_le` (subsumed by
+`rtlFifo_inv_step`) are not transported.
+
+### Scope and modelling notes
+
+* No reset sequence: `rtlFifoInit` is the post-reset state; `rst_n` timing is
+  outside the model.  "Reset safety" is the cycle-0 output fact.
+* No FWFT/bypass: there is no input-to-output path; `out_data = mem[head_q]` is
+  registered-state read, not show-ahead.
+* No latency, timing or synthesis claim.
+* The SystemVerilog-to-Lean correspondence is a **manual transcription**.  The
+  Icarus co-simulation (`scripts/rtl_cosim.py --case sync_fifo`) runs the same
+  golden-scoreboard testbench at `DEPTH=4` (41 checks) and `DEPTH=3` (37
+  checks); the latter exercises the non-power-of-two comparison wrap.  This is
+  evidence against transcription errors, not a proof.
+
+## 4. AXI4-Lite register-file slave — `rtl/axi4_lite_slave.sv`
 
 `axi4_lite_slave.sv` implements a single-outstanding-transaction AXI4-Lite
 slave with a bit-strobed register file.  It supports:

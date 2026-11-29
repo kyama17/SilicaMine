@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-30T06:27:58+09:00",
-  "total_entries": 799,
-  "theorem_count": 490,
-  "def_count": 309,
+  "generated_at": "2026-11-30T06:34:49+09:00",
+  "total_entries": 858,
+  "theorem_count": 530,
+  "def_count": 328,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -39,8 +39,10 @@
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
-    "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652"
+    "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448"
   },
   "entries": [
     {
@@ -6004,6 +6006,54 @@
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
     },
     {
+      "kind": "structure",
+      "name": "Rtl",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 30,
+      "signature": "structure Rtl (σ : Type u) (ι : Type u) (ο : Type u) where /-- Post-reset state. -/ init : σ"
+    },
+    {
+      "kind": "def",
+      "name": "run",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 45,
+      "signature": "def run (R : Rtl σ ι ο) (inp : Nat → ι) : Nat → σ | 0 => R.init | t + 1 => R.step (R.run inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "run_zero",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 49,
+      "signature": "@[simp] theorem run_zero (R : Rtl σ ι ο) (inp : Nat → ι) : R.run inp 0 = R.init := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "run_succ",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 51,
+      "signature": "@[simp] theorem run_succ (R : Rtl σ ι ο) (inp : Nat → ι) (t : Nat) : R.run inp (t + 1) = R.step (R.run inp t) (inp t) := rfl"
+    },
+    {
+      "kind": "def",
+      "name": "obs",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 56,
+      "signature": "def obs (R : Rtl σ ι ο) (inp : Nat → ι) (t : Nat) : ο := R.out (R.run inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "inv_holds",
+      "module": "SilicaMine.Spec.Rtl",
+      "file": "SilicaMine/Spec/Rtl.lean",
+      "line": 60,
+      "signature": "theorem inv_holds (R : Rtl σ ι ο) (hinit : R.inv R.init) (hstep : ∀ s i, R.inv s → R.inv (R.step s i)) (inp : Nat → ι) : ∀ t, R.inv (R.run inp t)"
+    },
+    {
       "kind": "def",
       "name": "bObs",
       "module": "SilicaMine.Spec.RtlCost",
@@ -6434,6 +6484,430 @@
       "file": "SilicaMine/Spec/RtlSkid.lean",
       "line": 232,
       "signature": "theorem rtlSkid_bounded_occupancy [Inhabited α] (inp : Nat → SkidInput α) (t : Nat) : (rtlSkidAbs (rtlSkidRun inp t)).queue.length ≤ 2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoDepth_pos",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 54,
+      "signature": "theorem fifoDepth_pos (N : Nat) : 0 < fifoDepth N := by unfold fifoDepth omega"
+    },
+    {
+      "kind": "structure",
+      "name": "RtlFifoState",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 62,
+      "signature": "structure RtlFifoState (α : Type) (N : Nat) where /-- `head_q`: index of the oldest entry. -/ head : Nat"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoWrap",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 74,
+      "signature": "def rtlFifoWrap (N : Nat) (p : Nat) : Nat := if p = fifoDepth N - 1 then 0 else p + 1"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoPush",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 78,
+      "signature": "def rtlFifoPush (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : Bool := i.inValid && decide (s.count < fifoDepth N)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoPop",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 82,
+      "signature": "def rtlFifoPop (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : Bool := i.outReady && decide (0 < s.count)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoStep",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 92,
+      "signature": "def rtlFifoStep (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : RtlFifoState α N :="
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoCell",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 105,
+      "signature": "def rtlFifoCell (N : Nat) (s : RtlFifoState α N) (k : Nat) : α := s.mem ⟨(s.head + k) % fifoDepth N, Nat.mod_lt _ (fifoDepth_pos N)⟩"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoAbs",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 110,
+      "signature": "def rtlFifoAbs (N : Nat) (s : RtlFifoState α N) : List α := List.ofFn (fun k : Fin s.count => rtlFifoCell N s k.val)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoInv",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 115,
+      "signature": "def rtlFifoInv (N : Nat) (s : RtlFifoState α N) : Prop := s.head < fifoDepth N ∧ s.tail < fifoDepth N ∧ s.count ≤ fifoDepth N ∧ s.tail = (s.head + s.count) % fifoDepth N"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoOut",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 121,
+      "signature": "def rtlFifoOut (N : Nat) (s : RtlFifoState α N) (_i : FifoInput α) : FifoOutput α where outValid := decide (0 < s.count)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoInit",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 130,
+      "signature": "def rtlFifoInit [Inhabited α] (N : Nat) : RtlFifoState α N where head := 0"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoCircuit",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 137,
+      "signature": "def rtlFifoCircuit [Inhabited α] (N : Nat) : Rtl (RtlFifoState α N) (FifoInput α) (FifoOutput α) where init := rtlFifoInit N"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoRun",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 145,
+      "signature": "def rtlFifoRun [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : Nat → RtlFifoState α N :="
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_wrap_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 152,
+      "signature": "theorem rtlFifo_wrap_eq (D p : Nat) (hD : 0 < D) (hp : p < D) : (if p = D - 1 then 0 else p + 1) = (p + 1) % D := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_wrap_lt",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 161,
+      "signature": "theorem rtlFifo_wrap_lt (D p : Nat) (hD : 0 < D) (hp : p < D) : (if p = D - 1 then 0 else p + 1) < D := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_ptrW_spec",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 168,
+      "signature": "theorem rtlFifo_ptrW_spec (D : Nat) (hD : 0 < D) : D - 1 < 2 ^ max 1 (Nat.clog 2 D) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_countW_spec",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 177,
+      "signature": "theorem rtlFifo_countW_spec (D : Nat) : D < 2 ^ Nat.clog 2 (D + 1) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_inv_init",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 185,
+      "signature": "theorem rtlFifo_inv_init [Inhabited α] (N : Nat) : rtlFifoInv N (rtlFifoInit (α := α) N) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_init",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 189,
+      "signature": "theorem rtlFifoAbs_init [Inhabited α] (N : Nat) : rtlFifoAbs N (rtlFifoInit (α := α) N) = ([] : List α) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_length",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 195,
+      "signature": "theorem rtlFifoAbs_length (N : Nat) (s : RtlFifoState α N) : (rtlFifoAbs N s).length = s.count := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_get",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 199,
+      "signature": "theorem rtlFifoAbs_get (N : Nat) (s : RtlFifoState α N) (k : Nat) (hk : k < (rtlFifoAbs N s).length) : (rtlFifoAbs N s)[k] = rtlFifoCell N s k := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoWrap_eq_of_lt",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 205,
+      "signature": "theorem rtlFifoWrap_eq_of_lt (N p : Nat) (hp : p < fifoDepth N) : rtlFifoWrap N p = (p + 1) % fifoDepth N :="
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoWrap_lt_of_lt",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 210,
+      "signature": "theorem rtlFifoWrap_lt_of_lt (N p : Nat) (hp : p < fifoDepth N) : rtlFifoWrap N p < fifoDepth N :="
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_inj",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 215,
+      "signature": "theorem rtlFifoAbs_inj (N : Nat) (s : RtlFifoState α N) {k l : Nat} (_hhead : s.head < fifoDepth N) (hk : k < fifoDepth N) (hl : l < fifoDepth N) (heq : (s.head + k) % fifoDepth N = (s.head + l) % fifoDepth N) : k = l := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoCell_ne_tail",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 224,
+      "signature": "theorem rtlFifoCell_ne_tail (N : Nat) (s : RtlFifoState α N) (h : rtlFifoInv N s) (hcD : s.count < fifoDepth N) {k : Nat} (hk : k < s.count) : (s.head + k) % fifoDepth N ≠ s.tail := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoMem_update_ne",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 234,
+      "signature": "theorem rtlFifoMem_update_ne (N : Nat) (s : RtlFifoState α N) (h : rtlFifoInv N s) (hcD : s.count < fifoDepth N) {k : Nat} (hk : k < s.count) (d : α) : Function.update s.mem ⟨s.tail % fifoDepth N, Nat.mod_lt _ (fifoDepth_pos N)⟩ d"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_tail",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 252,
+      "signature": "theorem rtlFifoAbs_tail (N : Nat) (s : RtlFifoState α N) (hhead : s.head < fifoDepth N) (_hc0 : 0 < s.count) : rtlFifoAbs N { s with"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_snoc",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 271,
+      "signature": "theorem rtlFifoAbs_snoc (N : Nat) (s : RtlFifoState α N) (h : rtlFifoInv N s) (hcD : s.count < fifoDepth N) (d : α) : rtlFifoAbs N { s with"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_both",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 315,
+      "signature": "theorem rtlFifoAbs_both (N : Nat) (s : RtlFifoState α N) (h : rtlFifoInv N s) (hcD : s.count < fifoDepth N) (hc0 : 0 < s.count) (d : α) : rtlFifoAbs N { s with"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_push_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 377,
+      "signature": "theorem rtlFifo_push_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : rtlFifoPush N s i = fifoPush N (rtlFifoAbs N s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_pop_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 381,
+      "signature": "theorem rtlFifo_pop_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : rtlFifoPop N s i = fifoPop (rtlFifoAbs N s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_inv_step",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 387,
+      "signature": "theorem rtlFifo_inv_step (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) (h : rtlFifoInv N s) : rtlFifoInv N (rtlFifoStep N s i) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_one_step",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 439,
+      "signature": "theorem rtlFifo_one_step (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) (h : rtlFifoInv N s) : rtlFifoAbs N (rtlFifoStep N s i) = fifoStep N (rtlFifoAbs N s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_inv_holds",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 490,
+      "signature": "theorem rtlFifo_inv_holds [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoInv N (rtlFifoRun N inp t) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_trace",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 495,
+      "signature": "theorem rtlFifo_trace [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoAbs N (rtlFifoRun N inp t) = (fifoCircuit N α).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAbs_head",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 507,
+      "signature": "theorem rtlFifoAbs_head (N : Nat) (s : RtlFifoState α N) : (rtlFifoAbs N s).head? = if 0 < s.count then"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_out_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 518,
+      "signature": "theorem rtlFifo_out_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) (h : rtlFifoInv N s) : rtlFifoOut N s i = fifoOut N (rtlFifoAbs N s) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_obs_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 525,
+      "signature": "theorem rtlFifo_obs_eq [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : Rtl.obs (rtlFifoCircuit N) inp t = (fifoCircuit N α).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_reset_safe",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 534,
+      "signature": "theorem rtlFifo_reset_safe [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : ResetInactive (fun t => (Rtl.obs (rtlFifoCircuit N) inp t).outValid) ∧ (Rtl.obs (rtlFifoCircuit N) inp 0).inReady = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_outValid_iff",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 541,
+      "signature": "theorem rtlFifo_outValid_iff (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : (rtlFifoOut N s i).outValid = true ↔ 0 < (rtlFifoAbs N s).length := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_bounded_occupancy",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 546,
+      "signature": "theorem rtlFifo_bounded_occupancy [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : (rtlFifoAbs N (rtlFifoRun N inp t)).length ≤ fifoDepth N := by"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoInStep",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 555,
+      "signature": "def rtlFifoInStep (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : List α := if rtlFifoPush N s i then [i.inData] else []"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoOutStep",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 560,
+      "signature": "def rtlFifoOutStep (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : List α := if rtlFifoPop N s i then (rtlFifoAbs N s).take 1 else []"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoInStep_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 563,
+      "signature": "theorem rtlFifoInStep_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : rtlFifoInStep N s i = fifoInStep N (rtlFifoAbs N s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoOutStep_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 567,
+      "signature": "theorem rtlFifoOutStep_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) : rtlFifoOutStep N s i = fifoOutStep (rtlFifoAbs N s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_step_queue_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 571,
+      "signature": "theorem rtlFifo_step_queue_eq (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) (h : rtlFifoInv N s) : rtlFifoOutStep N s i ++ rtlFifoAbs N (rtlFifoStep N s i) ="
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoAcceptedTrace",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 579,
+      "signature": "def rtlFifoAcceptedTrace [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : Nat → List α | 0 => []"
+    },
+    {
+      "kind": "def",
+      "name": "rtlFifoEmittedTrace",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 586,
+      "signature": "def rtlFifoEmittedTrace [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : Nat → List α | 0 => []"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoAcceptedTrace_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 592,
+      "signature": "theorem rtlFifoAcceptedTrace_eq [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : ∀ t, rtlFifoAcceptedTrace N inp t = fifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoEmittedTrace_eq",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 603,
+      "signature": "theorem rtlFifoEmittedTrace_eq [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) : ∀ t, rtlFifoEmittedTrace N inp t = fifoEmittedTrace N inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifoStep_output_stable",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 616,
+      "signature": "theorem rtlFifoStep_output_stable (N : Nat) (s : RtlFifoState α N) (i : FifoInput α) (h : rtlFifoInv N s) (hval : (rtlFifoOut N s i).outValid = true) (hnr : i.outReady = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_output_stable",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 645,
+      "signature": "theorem rtlFifo_output_stable [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) (hval : (Rtl.obs (rtlFifoCircuit N) inp t).outValid = true) (hnr : (inp t).outReady = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlFifo_data_integrity",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "file": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "line": 656,
+      "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
     }
   ]
 }
