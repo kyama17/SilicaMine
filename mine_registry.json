@@ -797,6 +797,33 @@
       ]
     },
     {
+      "id": "approx_stochastic_deadline",
+      "paper": "approx-refinement",
+      "vein": "Approx",
+      "name": "Deadline-Indexed Stochastic-Rounding Mean-Error Contract",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "lean_path": "SilicaMine/Approx/StochasticDeadline.lean",
+      "rtl_path": null,
+      "keywords": [
+        "stochastic rounding",
+        "deadline",
+        "tail bound",
+        "sub-Gaussian",
+        "latency",
+        "antitone radius",
+        "epsilon inversion",
+        "normalized mean"
+      ],
+      "expected_theorems": [
+        "sr_deadline_mean_tail",
+        "sr_deadline_latency",
+        "sr_deadline_contract",
+        "srRadius_antitone",
+        "sr_deadline_epsilon",
+        "sr_deadline_of_tail"
+      ]
+    },
+    {
       "id": "spec_rtl_skid",
       "paper": "protocol-library",
       "vein": "Spec",

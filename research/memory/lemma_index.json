@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-29T21:03:02+09:00",
-  "total_entries": 734,
-  "theorem_count": 436,
-  "def_count": 298,
+  "generated_at": "2026-11-29T23:25:59+09:00",
+  "total_entries": 748,
+  "theorem_count": 446,
+  "def_count": 302,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -14,6 +14,7 @@
     "SilicaMine/Approx/SatTree.lean": "fea0a4ea820b5e6f",
     "SilicaMine/Approx/SaturatingAccum.lean": "5d31c279cda41b60",
     "SilicaMine/Approx/SoftmaxSensitivity.lean": "a3a99ef8913b82f2",
+    "SilicaMine/Approx/StochasticDeadline.lean": "b89f8a67ffe81cf8",
     "SilicaMine/Approx/SystolicArray.lean": "7028eb4cd29702da",
     "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81",
     "SilicaMine/Arithmetic/FullAdder.lean": "b28d5a7ab08d653d",
@@ -1749,6 +1750,118 @@
       "file": "SilicaMine/Approx/SoftmaxSensitivity.lean",
       "line": 423,
       "signature": "theorem softmax_l1_bound_is_sharp (c : ℝ) (hc : c < 1) : ∃ (x δ : Fin 2 → ℝ), 0 < linfNorm δ ∧ c * linfNorm δ < ∑ i, |softmax (x + δ) i - softmax x i| := by"
+    },
+    {
+      "kind": "def",
+      "name": "roundsByDeadline",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 48,
+      "signature": "noncomputable def roundsByDeadline (k c D : ℕ) : ℕ := (D - k) / c"
+    },
+    {
+      "kind": "def",
+      "name": "pipelineLatency",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 51,
+      "signature": "def pipelineLatency (k c T : ℕ) : ℕ := k + c * T"
+    },
+    {
+      "kind": "def",
+      "name": "srRadius",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 55,
+      "signature": "noncomputable def srRadius (v : ℝ≥0) (η : ℝ) (T : ℕ) : ℝ := Real.sqrt (2 * (v : ℝ) * Real.log (2 / η) / (T : ℝ))"
+    },
+    {
+      "kind": "def",
+      "name": "TailBound",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 61,
+      "signature": "def TailBound {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (X : ℕ → Ω → ℝ) (v : ℝ≥0) (η : ℝ) : Prop :="
+    },
+    {
+      "kind": "theorem",
+      "name": "latency_le",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 71,
+      "signature": "theorem latency_le (k c D : ℕ) (hk : k ≤ D) : pipelineLatency k c (roundsByDeadline k c D) ≤ D := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sr_deadline_latency",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 80,
+      "signature": "theorem sr_deadline_latency (k c D : ℕ) (hk : k ≤ D) : pipelineLatency k c (roundsByDeadline k c D) ≤ D :="
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_tail",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 88,
+      "signature": "theorem abs_tail {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (Y : Ω → ℝ) {c : ℝ≥0} (hY : HasSubgaussianMGF Y c μ) {η : ℝ} (hη0 : 0 < η) (hη1 : η < 1) (hc : 0 < c) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "mean_subgaussian",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 134,
+      "signature": "theorem mean_subgaussian {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (T : ℕ) (hT : 0 < T) (hsub : ∀ i < T, HasSubgaussianMGF (X i) v μ) (hindep : iIndepFun X μ) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "sr_deadline_mean_tail",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 166,
+      "signature": "theorem sr_deadline_mean_tail {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ} (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v)"
+    },
+    {
+      "kind": "theorem",
+      "name": "sr_deadline_contract",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 184,
+      "signature": "theorem sr_deadline_contract {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ} (hk : k ≤ D) (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v)"
+    },
+    {
+      "kind": "theorem",
+      "name": "srRadius_antitone",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 201,
+      "signature": "theorem srRadius_antitone {v : ℝ≥0} {η : ℝ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) {k c : ℕ} {D₁ D₂ : ℕ} (hD : D₁ ≤ D₂) (h1 : 0 < roundsByDeadline k c D₁) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "srRadius_le_of",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 222,
+      "signature": "theorem srRadius_le_of {v : ℝ≥0} {η ε : ℝ} {T : ℕ} (hT : 0 < T) (hε : 0 < ε) (hreq : 2 * (v : ℝ) * Real.log (2 / η) ≤ ε ^ 2 * (T : ℝ)) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "sr_deadline_epsilon",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 233,
+      "signature": "theorem sr_deadline_epsilon {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η ε : ℝ} (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v)"
+    },
+    {
+      "kind": "theorem",
+      "name": "sr_deadline_of_tail",
+      "module": "SilicaMine.Approx.StochasticDeadline",
+      "file": "SilicaMine/Approx/StochasticDeadline.lean",
+      "line": 252,
+      "signature": "theorem sr_deadline_of_tail {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ} (h : TailBound μ X v η) (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) :"
     },
     {
       "kind": "structure",

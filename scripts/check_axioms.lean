@@ -175,6 +175,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.program_retry_wcet
 #print axioms SilicaMine.Spec.readBound_mono_tR
 
+-- Deadline-indexed stochastic-rounding contract
+#print axioms SilicaMine.Approx.sr_deadline_mean_tail
+#print axioms SilicaMine.Approx.sr_deadline_latency
+#print axioms SilicaMine.Approx.sr_deadline_contract
+#print axioms SilicaMine.Approx.srRadius_antitone
+#print axioms SilicaMine.Approx.sr_deadline_epsilon
+#print axioms SilicaMine.Approx.sr_deadline_of_tail
+
 -- TileLink-UL protocol & slave
 #print axioms SilicaMine.Protocol.tlul_slave_inv_holds
 #print axioms SilicaMine.Protocol.tlul_slave_reset_safe
