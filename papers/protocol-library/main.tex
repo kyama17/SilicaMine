@@ -97,7 +97,7 @@ conservation lemmas.  The cost pair is the quantitative half: an AXI4-Lite
 write whose W beat trails AW by $c$ cycles completes in exactly $1+c$ cycles,
 so the certified WCET is sharp (two cycles under the one-cycle-skew contract),
 and no constant-latency refinement can state this cost at all, while a
-deadline-indexed relation can.  The artifact holds 473 theorems across 35
+deadline-indexed relation can.  The artifact holds 481 theorems across 36
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO, ONFI-timing, RTL-link and write-cost tasks compiles
@@ -937,8 +937,8 @@ statements.
 Table~\ref{tab:blocks} lists the eleven modules: 352 declarations, of which 194
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 780 declarations---473 theorems over 35 modules---so this paper
-owns roughly half of the corpus and eleven of the 35 modules; all 36 registry
+artifact has 789 declarations---481 theorems over 36 modules---so this paper
+owns roughly half of the corpus and eleven of the 36 modules; all 37 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1264,7 +1264,7 @@ AXI4-Lite write cost---with 194 theorems among 352 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 473 theorems over 35 modules, builds cleanly, is free of proof holes and
+has 481 theorems over 36 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO, ONFI, RTL-link and write-cost
 tasks pass vacuity checks and kill all seventeen mutants.
 

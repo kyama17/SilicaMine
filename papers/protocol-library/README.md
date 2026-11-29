@@ -39,7 +39,7 @@ The paper presents eleven Lean 4 modules that together own **194 theorems among
   refinement against the cycle-local write specification.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 780 declarations (473 theorems, 35 modules); this
+cycle. The whole artifact has 789 declarations (481 theorems, 36 modules); this
 paper owns eleven modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
