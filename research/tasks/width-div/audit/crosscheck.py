@@ -24,6 +24,7 @@ Exit code 0 iff no violation.
 
 from __future__ import annotations
 
+import json
 import sys
 from fractions import Fraction
 
@@ -81,6 +82,10 @@ def main() -> int:
           f"{len(violations)} violation(s)")
     for v in violations[:20]:
         print("  FAIL", v)
+    # Machine-readable report consumed by scripts/audit_runner.py (last line).
+    print(json.dumps({"task_id": "width-div", "checks": checks,
+                      "failures": violations[:5], "pass": not violations},
+                     ensure_ascii=False))
     return 0 if not violations else 1
 
 
