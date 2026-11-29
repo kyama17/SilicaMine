@@ -40,10 +40,8 @@ example : ¬ (srRadius (1 / 4) (1 / 10) 100 ≤ srRadius (1 / 4) (1 / 10) 200) :
   unfold srRadius
   rw [show (2 : ℝ) / (1 / 10) = 20 by norm_num]
   refine Real.sqrt_lt_sqrt (by positivity) ?_
-  have e1 : 2 * (1 / 4 : ℝ) * Real.log 20 / 200 = Real.log 20 / 400 := by ring
-  have e2 : 2 * (1 / 4 : ℝ) * Real.log 20 / 100 = Real.log 20 / 200 := by ring
-  rw [e1, e2]
-  linarith
+  push_cast
+  nlinarith
 
 /-- Mutant: the radius is monotone *increasing* in the deadline. -/
 theorem indep_monotone_direction {v : ℝ≥0} {η : ℝ} (hv : 0 < v) (hη0 : 0 < η)
