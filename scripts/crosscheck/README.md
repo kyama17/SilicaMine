@@ -34,6 +34,7 @@ arithmetic, no Lean, no shared code with the proof.
 | `width-div` | `Fraction` | closed form, (i) fit ⇒ 0 ≤ err < 2^-k, (ii) the 2^-k guarantee holds exactly on the fitting region, (iii) `a ≤ b` ⇒ err ≤ 1, (iv) worst case exactly 1 |
 | `softmax-l1` | `Decimal`, 60 digits | headline bound on a deterministic grid, translation invariance, the n = 2 closed form `2 tanh (r/2)`, ratio → 1 and refutation of every constant < 1 |
 | `top2-mask` | `Fraction` | all six masks: optimum, attainment, the separator iff, the `2 w2²` bound, the exchange lemma, ties-up rounding and the quantisation counterexample |
+| `sync-fifo-rtl` | integer | comparison wrap = wrap mod `D`, the two width lemmas, and a cycle-exact RTL model (`in_ready`/`out_valid` combinational) against a list queue for `D = 1..5, 8`, checking the invariant and `abs` every cycle |
 
 ## Writing one
 
