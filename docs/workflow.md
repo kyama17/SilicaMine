@@ -166,6 +166,8 @@ git switch -c task/<id>
 # ... G0–G5 ...
 git push -u origin task/<id>
 # GitHub の PR テンプレートに G0–G5 の証拠を貼る
+python3 scripts/claims.py sync                    # claims ledger を更新
+python3 scripts/claim_guard.py pr <number>       # over-claim を確認
 python3 scripts/workflow.py set <issue-number> 4
 ```
 
@@ -185,6 +187,8 @@ python3 scripts/workflow.py set <issue-number> 4
 7. **関連研究**: 新規性の傍証として妥当な範囲が挙げられている
 8. **非主張**: モデル化していないもの（RTL、確率、wrap-around 等）が明記されている
 9. **台帳**: `docs/novelty_ledger.md` に判定と残った隙間が追記されている
+10. **Claims / wording**: `python3 scripts/claims.py check` が PASS し、
+    `python3 scripts/claim_guard.py pr <n>` に over-claim がない
 
 ---
 
@@ -194,7 +198,7 @@ python3 scripts/workflow.py set <issue-number> 4
 | --- | --- | --- |
 | `stage:1-survey` | （G0 の前段） | issue、先行研究リスト |
 | `stage:2-novelty` | G0 | `G0_novelty.md`、`contract.json`、`blueprint.md` |
-| `stage:3-mining` | G1–G5 | `Skeleton.lean`、実装、`audit/`、registry、論文 |
+| `stage:3-mining` | G1–G5 | `Skeleton.lean`、実装、`audit/`、registry、論文、`claims.jsonl` |
 | `stage:4-review` | G5 の後 | レビュー記録、マージ |
 
 `stage:3-mining` の内部で G1（契約）→ G2（Skeleton）→ G3（実装）→

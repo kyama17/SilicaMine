@@ -26,3 +26,8 @@ jobs:
 
       - name: Build and verify proofs
         run: bash scripts/verify.sh
+
+      - name: Claims ledger and wording guard
+        run: |
+          python3 scripts/claims.py check
+          python3 scripts/claim_guard.py scan --strict

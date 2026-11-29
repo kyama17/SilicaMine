@@ -57,7 +57,7 @@ The six-phase pipeline below is the **execution protocol inside
 | **Foreman** | Antigravity (Planner) | `contract.json`, `blueprint.md` (lemma DAG), `sketches/Skeleton.lean`, budget & worktree isolation, integration | Letting Miners edit frozen definitions or theorem statements |
 | **Miner** | OpenCode Go (`deepseek-v4.1-flash`) | Leaf-first lemma proving, `lake build` retry loop, tactic exploration (`simp`/`omega`/`linarith`/`ring`) | Weakening theorem signatures, modifying frozen `def`s, leaving `sorry`/`admit`/custom `axiom`, spawning child agents |
 | **Auditor** | Independent review / `scripts/audit_runner.py` | Vacuity witnesses (`audit/vacuity.lean`), mutation testing (`audit/mutants/*.lean`), axiom audit, faithfulness check | Writing the proofs being audited |
-| **Scribe** | `scripts/mine_map.py` + `scripts/lemma_index.py` | `mine_registry.json`, `research/memory/lemma_index.json`, `docs/index.html`, `research/logs/proof_log.jsonl` | Altering proof content |
+| **Scribe** | `scripts/mine_map.py` + `scripts/lemma_index.py` + `scripts/claims.py` | `mine_registry.json`, `research/memory/lemma_index.json`, `research/memory/claims.jsonl`, `docs/index.html`, `research/logs/proof_log.jsonl` | Altering proof content |
 
 ---
 
