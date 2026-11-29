@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-30T05:26:41+09:00",
-  "total_entries": 757,
-  "theorem_count": 454,
-  "def_count": 303,
+  "generated_at": "2026-11-30T06:15:32+09:00",
+  "total_entries": 789,
+  "theorem_count": 481,
+  "def_count": 308,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -26,6 +26,7 @@
     "SilicaMine/Core/ApproxRefinement.lean": "cc42788db09c6433",
     "SilicaMine/Core/BitVecExt.lean": "32a43ddb5e961017",
     "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a2",
+    "SilicaMine/Core/CostRefinement.lean": "2d00a4227d5ae521",
     "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204",
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
@@ -37,6 +38,7 @@
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652"
   },
   "entries": [
@@ -3241,6 +3243,30 @@
       "signature": "theorem invariant_holds {S I O : Type} (c : SeqCircuit S I O) (P : S → Prop) (hInit : P c.init) (hStep : ∀ s i, P s → P (c.next s i)) :"
     },
     {
+      "kind": "def",
+      "name": "CostRefines",
+      "module": "SilicaMine.Core.CostRefinement",
+      "file": "SilicaMine/Core/CostRefinement.lean",
+      "line": 39,
+      "signature": "def CostRefines {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal : (Nat → I) → Nat → ℝ) : Prop :="
+    },
+    {
+      "kind": "theorem",
+      "name": "costRefines_mono",
+      "module": "SilicaMine.Core.CostRefinement",
+      "file": "SilicaMine/Core/CostRefinement.lean",
+      "line": 45,
+      "signature": "theorem costRefines_mono {S I O : Type} (obs : O → ℝ) {D D' : Nat} {C : SeqCircuit S I O} {evt : (Nat → I) → Nat → Prop} {goal : (Nat → I) → Nat → ℝ} (h : CostRefines obs D C evt goal) (hD : D ≤ D') :"
+    },
+    {
+      "kind": "theorem",
+      "name": "costRefines_of_latencyRefines",
+      "module": "SilicaMine.Core.CostRefinement",
+      "file": "SilicaMine/Core/CostRefinement.lean",
+      "line": 57,
+      "signature": "theorem costRefines_of_latencyRefines {S I O : Type} (obs : O → ℝ) {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs 0 l C F) :"
+    },
+    {
       "kind": "abbrev",
       "name": "StreamSpec",
       "module": "SilicaMine.Core.LatencyRefinement",
@@ -5895,6 +5921,238 @@
       "file": "SilicaMine/Spec/OnfiTiming.lean",
       "line": 311,
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
+    },
+    {
+      "kind": "def",
+      "name": "bObs",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 49,
+      "signature": "def bObs {AddrW DataW : Nat} (o : AxiSlaveOutput AddrW DataW) : ℝ := if o.b.valid then 1 else 0"
+    },
+    {
+      "kind": "theorem",
+      "name": "bObs_eq_one_iff",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 53,
+      "signature": "theorem bObs_eq_one_iff {AddrW DataW : Nat} (o : AxiSlaveOutput AddrW DataW) : bObs o = 1 ↔ o.b.valid = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bObs_eq_zero_iff",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 58,
+      "signature": "theorem bObs_eq_zero_iff {AddrW DataW : Nat} (o : AxiSlaveOutput AddrW DataW) : bObs o = 0 ↔ o.b.valid = false := by"
+    },
+    {
+      "kind": "def",
+      "name": "axiWriteSpec",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 66,
+      "signature": "def axiWriteSpec {AddrW DataW : Nat} (inp : Nat → AxiSlaveInput AddrW DataW) (t : Nat) : AxiSlaveOutput AddrW DataW where awready := true"
+    },
+    {
+      "kind": "def",
+      "name": "awFirstStream",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 77,
+      "signature": "def awFirstStream {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c : Nat) : Nat → AxiSlaveInput AddrW DataW :="
+    },
+    {
+      "kind": "theorem",
+      "name": "awFirstStream_aw_valid",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 86,
+      "signature": "@[simp] theorem awFirstStream_aw_valid {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) : (awFirstStream a d u c t).aw.valid = decide (t = u) := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "awFirstStream_w_valid",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 90,
+      "signature": "@[simp] theorem awFirstStream_w_valid {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) : (awFirstStream a d u c t).w.valid = decide (t = u + c) := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "awFirstStream_bready",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 94,
+      "signature": "@[simp] theorem awFirstStream_bready {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) : (awFirstStream a d u c t).bready = true := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "awFirstStream_ar_valid",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 98,
+      "signature": "@[simp] theorem awFirstStream_ar_valid {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) : (awFirstStream a d u c t).ar.valid = false := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "awFirstStream_rready",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 102,
+      "signature": "@[simp] theorem awFirstStream_rready {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) : (awFirstStream a d u c t).rready = true := rfl"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Traj",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 109,
+      "signature": "private abbrev Traj {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c j : Nat) : AxiSlaveState AddrW DataW :="
+    },
+    {
+      "kind": "theorem",
+      "name": "decide_true_of",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 113,
+      "signature": "private theorem decide_true_of {p : Prop} [Decidable p] (h : p) : decide p = true := decide_eq_true h"
+    },
+    {
+      "kind": "theorem",
+      "name": "decide_false_of",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 116,
+      "signature": "private theorem decide_false_of {p : Prop} [Decidable p] (h : ¬ p) : decide p = false := decide_eq_false_iff_not.mpr h"
+    },
+    {
+      "kind": "theorem",
+      "name": "awv_true",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 120,
+      "signature": "private theorem awv_true {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) (h : t = u) : (awFirstStream a d u c t).aw.valid = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "awv_false",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 126,
+      "signature": "private theorem awv_false {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) (h : t ≠ u) : (awFirstStream a d u c t).aw.valid = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "wv_true",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 132,
+      "signature": "private theorem wv_true {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) (h : t = u + c) : (awFirstStream a d u c t).w.valid = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "wv_false",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 138,
+      "signature": "private theorem wv_false {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c t : Nat) (h : t ≠ u + c) : (awFirstStream a d u c t).w.valid = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "step_quiet",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 150,
+      "signature": "private theorem step_quiet {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hb : s.bvalid = false) (hw : s.wpend = false) (haw : inp.aw.valid = false) (hww : inp.w.valid = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "step_aw_only",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 169,
+      "signature": "private theorem step_aw_only {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hb : s.bvalid = false) (ha : s.awpend = false) (hw : s.wpend = false) (hav : inp.aw.valid = true) (hww : inp.w.valid = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "commit_of_both",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 188,
+      "signature": "private theorem commit_of_both {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hb : s.bvalid = false) (hw : s.wpend = false) (hav : inp.aw.valid = true) (hww : inp.w.valid = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "commit_of_captured",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 198,
+      "signature": "private theorem commit_of_captured {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hb : s.bvalid = false) (ha : s.awpend = true) (hww : inp.w.valid = true) : s.writeCommit inp = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "step_commit",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 206,
+      "signature": "private theorem step_commit {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hc : s.writeCommit inp = true) : (axiStep s inp).awpend = false ∧ (axiStep s inp).wpend = false ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "step_drain",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 219,
+      "signature": "private theorem step_drain {AddrW DataW : Nat} (s : AxiSlaveState AddrW DataW) (inp : AxiSlaveInput AddrW DataW) (hb : s.bvalid = true) (ha : s.awpend = false) (hw : s.wpend = false) (hbw : inp.bready = true) (hav : inp.aw.valid = false)"
+    },
+    {
+      "kind": "theorem",
+      "name": "flags",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 244,
+      "signature": "private theorem flags {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c : Nat) (j : Nat) : (Traj a d u c j).awpend = decide (u < j ∧ j ≤ u + c) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "axi_write_cost_eq",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 416,
+      "signature": "theorem axi_write_cost_eq {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c : Nat) : ∀ j, ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream a d u c) j).b.valid"
+    },
+    {
+      "kind": "theorem",
+      "name": "axi_write_wcet",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 429,
+      "signature": "theorem axi_write_wcet {AddrW DataW : Nat} (u S : Nat) : ∃ k, k ≤ S + 1 ∧ bObs (AddrW := AddrW) (DataW := DataW)"
+    },
+    {
+      "kind": "theorem",
+      "name": "axi_write_cost_two_attained",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 439,
+      "signature": "theorem axi_write_cost_two_attained (AddrW DataW : Nat) : ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream (0 : BitVec AddrW) (0 : BitVec DataW) 0 1) 2).b.valid = true ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "axi_write_costRefines",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 455,
+      "signature": "theorem axi_write_costRefines (AddrW DataW S : Nat) : CostRefines (bObs (AddrW := AddrW) (DataW := DataW)) (S + 1)"
+    },
+    {
+      "kind": "theorem",
+      "name": "axi_write_no_const_latency",
+      "module": "SilicaMine.Spec.RtlCost",
+      "file": "SilicaMine/Spec/RtlCost.lean",
+      "line": 475,
+      "signature": "theorem axi_write_no_const_latency (AddrW DataW : Nat) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (bObs (AddrW := AddrW) (DataW := DataW)) ε l"
     },
     {
       "kind": "structure",

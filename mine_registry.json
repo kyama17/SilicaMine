@@ -911,6 +911,55 @@
         "width_div_error_le_one",
         "width_div_worst"
       ]
+    },
+    {
+      "id": "core_cost_refinement",
+      "paper": "protocol-library",
+      "vein": "Core",
+      "name": "Deadline-Indexed Cost Refinement",
+      "module": "SilicaMine.Core.CostRefinement",
+      "lean_path": "SilicaMine/Core/CostRefinement.lean",
+      "rtl_path": null,
+      "keywords": [
+        "cost refinement",
+        "deadline",
+        "wcet",
+        "event-indexed",
+        "latency-insensitive",
+        "variable latency",
+        "costRefines"
+      ],
+      "expected_theorems": [
+        "costRefines_mono",
+        "costRefines_of_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_rtl_cost",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift",
+      "module": "SilicaMine.Spec.RtlCost",
+      "lean_path": "SilicaMine/Spec/RtlCost.lean",
+      "rtl_path": "rtl/axi4_lite_slave.sv",
+      "keywords": [
+        "rtl cost",
+        "cost model",
+        "wcet",
+        "axi4-lite",
+        "write response",
+        "aw/w skew",
+        "exact cost",
+        "no constant latency",
+        "deadline refinement"
+      ],
+      "expected_theorems": [
+        "axi_write_cost_eq",
+        "axi_write_wcet",
+        "axi_write_cost_two_attained",
+        "axi_write_costRefines",
+        "axi_write_no_const_latency"
+      ]
     }
   ],
   "claims": {}

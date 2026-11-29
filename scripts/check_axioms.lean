@@ -204,3 +204,14 @@ import SilicaMine
 #print axioms SilicaMine.Approx.attention_weights_l1_le_mxfp8
 #print axioms SilicaMine.Approx.softmax_l1_ratio_tendsto
 #print axioms SilicaMine.Approx.softmax_l1_bound_is_sharp
+
+-- Deadline-indexed cost refinement
+#print axioms SilicaMine.Core.costRefines_mono
+#print axioms SilicaMine.Core.costRefines_of_latencyRefines
+
+-- AXI4-Lite write-transaction cost (RTL-corresponded slave)
+#print axioms SilicaMine.Spec.axi_write_cost_eq
+#print axioms SilicaMine.Spec.axi_write_wcet
+#print axioms SilicaMine.Spec.axi_write_cost_two_attained
+#print axioms SilicaMine.Spec.axi_write_costRefines
+#print axioms SilicaMine.Spec.axi_write_no_const_latency
