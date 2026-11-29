@@ -1,4 +1,9 @@
-// Self-checking testbench for rtl/sync_fifo.sv (DEPTH=4, DATA_W=8).
+// Self-checking testbench for rtl/sync_fifo.sv, run at two depths.
+//
+// `tb_sync_fifo` instantiates `tb_sync_fifo_case` at DEPTH=4 and DEPTH=3; both
+// golden-scoreboard runs must pass.  DEPTH=3 is the non-power-of-two wrap case
+// (PTR_W = 2, comparison wrap at 2), which a truncating pointer model would
+// get wrong.
 //
 // Checked against the Lean `SyncFifo` list model:
 //   fifo_reset_safe          reset -> out_valid=0, in_ready=1
@@ -13,11 +18,13 @@
 
 `timescale 1ns/1ps
 
-module tb_sync_fifo;
-
-  localparam int DEPTH  = 4;
-  localparam int DATA_W = 8;
-  localparam int QMAX   = 16;
+module tb_sync_fifo_case #(
+  parameter int DEPTH  = 4,
+  parameter int DATA_W = 8,
+  parameter int QMAX   = 16
+) (
+  output logic done
+);
 
   logic clk = 1'b0;
   logic rst_n, in_valid, in_ready, out_valid, out_ready;
@@ -31,6 +38,7 @@ module tb_sync_fifo;
     .out_valid(out_valid), .out_ready(out_ready), .out_data(out_data)
   );
 
+  string tag;
   int errors = 0;
   int checks = 0;
 
@@ -42,9 +50,9 @@ module tb_sync_fifo;
     checks++;
     if (!cond) begin
       errors++;
-      $display("FAIL sync_fifo: %s", name);
+      $display("FAIL %s: %s", tag, name);
     end else begin
-      $display("PASS sync_fifo: %s", name);
+      $display("PASS %s: %s", tag, name);
     end
   endtask
 
@@ -57,11 +65,11 @@ module tb_sync_fifo;
     if (out_valid && out_ready) begin
       if (q_count == 0) begin
         errors++;
-        $display("FAIL sync_fifo: pop with empty golden queue (out_data=%0d)", out_data);
+        $display("FAIL %s: pop with empty golden queue (out_data=%0d)", tag, out_data);
       end else if (out_data !== q[q_head]) begin
         errors++;
-        $display("FAIL sync_fifo: data/order: got %0d expected %0d",
-                 out_data, q[q_head]);
+        $display("FAIL %s: data/order: got %0d expected %0d",
+                 tag, out_data, q[q_head]);
         q_head = (q_head + 1) % QMAX;
         q_count--;
         pops++;
@@ -74,7 +82,7 @@ module tb_sync_fifo;
     if (in_valid && in_ready) begin
       if (q_count >= QMAX) begin
         errors++;
-        $display("FAIL sync_fifo: golden queue overflow");
+        $display("FAIL %s: golden queue overflow", tag);
       end else begin
         q[q_tail] = in_data;
         q_tail = (q_tail + 1) % QMAX;
@@ -91,6 +99,8 @@ module tb_sync_fifo;
   endtask
 
   initial begin
+    tag = $sformatf("sync_fifo_d%0d", DEPTH);
+    done = 1'b0;
     rst_n = 1'b0; in_valid = 1'b0; in_data = '0; out_ready = 1'b0;
 
     // ---- reset ----------------------------------------------------------
@@ -182,10 +192,28 @@ module tb_sync_fifo;
     q_head = 0; q_tail = 0; q_count = 0; pushes = 0; pops = 0;
 
     if (errors != 0) begin
-      $display("FAIL sync_fifo: %0d of %0d checks failed", errors, checks);
+      $display("FAIL %s: %0d of %0d checks failed", tag, errors, checks);
       $fatal(1, "sync_fifo testbench failed");
     end
-    $display("PASS sync_fifo: all %0d checks passed", checks);
+    $display("PASS %s: all %0d checks passed", tag, checks);
+    done = 1'b1;
+  end
+
+endmodule
+
+// ---------------------------------------------------------------------------
+// Top: the power-of-two depth and the non-power-of-two depth, concurrently.
+// ---------------------------------------------------------------------------
+module tb_sync_fifo;
+
+  logic done4, done3;
+
+  tb_sync_fifo_case #(.DEPTH(4), .DATA_W(8), .QMAX(16)) case_depth4 (.done(done4));
+  tb_sync_fifo_case #(.DEPTH(3), .DATA_W(8), .QMAX(16)) case_depth3 (.done(done3));
+
+  initial begin
+    wait (done4 && done3);
+    $display("PASS sync_fifo: DEPTH=4 and DEPTH=3 cases completed");
     $finish;
   end
 

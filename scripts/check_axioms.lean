@@ -42,6 +42,22 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.fifo_data_integrity
 #print axioms SilicaMine.Protocol.fifo_bounded_occupancy
 
+-- RTL link: sync_fifo
+#print axioms SilicaMine.Spec.rtlFifo_one_step
+#print axioms SilicaMine.Spec.rtlFifo_trace
+#print axioms SilicaMine.Spec.rtlFifo_out_eq
+#print axioms SilicaMine.Spec.rtlFifo_inv_step
+#print axioms SilicaMine.Spec.rtlFifo_inv_holds
+#print axioms SilicaMine.Spec.rtlFifo_reset_safe
+#print axioms SilicaMine.Spec.rtlFifo_output_stable
+#print axioms SilicaMine.Spec.rtlFifoStep_output_stable
+#print axioms SilicaMine.Spec.rtlFifo_step_queue_eq
+#print axioms SilicaMine.Spec.rtlFifo_data_integrity
+#print axioms SilicaMine.Spec.rtlFifo_bounded_occupancy
+#print axioms SilicaMine.Spec.rtlFifo_outValid_iff
+#print axioms SilicaMine.Spec.rtlFifo_ptrW_spec
+#print axioms SilicaMine.Spec.rtlFifo_countW_spec
+
 -- Round-robin arbiter
 #print axioms SilicaMine.Protocol.arbiter_onehot0
 #print axioms SilicaMine.Protocol.arbiter_grant_implies_req

@@ -879,6 +879,41 @@
       ]
     },
     {
+      "id": "spec_rtl_sync_fifo",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "RTL Refinement Link for the Synchronous FIFO",
+      "module": "SilicaMine.Spec.RtlSyncFifo",
+      "lean_path": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "rtl_path": "rtl/sync_fifo.sv",
+      "keywords": [
+        "rtl link",
+        "refinement",
+        "one-step simulation",
+        "synchronous fifo",
+        "circular buffer",
+        "comparison wrap",
+        "property transfer",
+        "rtl semantics"
+      ],
+      "expected_theorems": [
+        "rtlFifo_one_step",
+        "rtlFifo_trace",
+        "rtlFifo_out_eq",
+        "rtlFifo_inv_step",
+        "rtlFifo_inv_holds",
+        "rtlFifo_reset_safe",
+        "rtlFifoStep_output_stable",
+        "rtlFifo_output_stable",
+        "rtlFifo_step_queue_eq",
+        "rtlFifo_data_integrity",
+        "rtlFifo_bounded_occupancy",
+        "rtlFifo_outValid_iff",
+        "rtlFifo_ptrW_spec",
+        "rtlFifo_countW_spec"
+      ]
+    },
+    {
       "id": "approx_softmax_l1_sensitivity",
       "paper": "approx-refinement",
       "vein": "Approx",
