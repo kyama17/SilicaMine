@@ -113,3 +113,10 @@ enforced by `papers/check_papers.py` (section `registry paper coverage`).
 - **ASCII-only source and two-column math.**  Break displays with
   `align*`/`aligned` at roughly 50 characters; no single-line display that
   overflows a column.
+
+
+## License
+
+The manuscripts and their figures in this directory are licensed under
+[CC BY 4.0](LICENSE).  The code and artifacts in this repository are licensed
+under the [MIT license](../LICENSE).

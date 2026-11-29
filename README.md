@@ -131,4 +131,6 @@ SilicaMine/
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+- **Code** (Lean, Python, RTL, scripts): MIT — see [LICENSE](LICENSE).
+- **Papers** (manuscripts and figures under `papers/`): CC BY 4.0 — see
+  [`papers/LICENSE`](papers/LICENSE).
