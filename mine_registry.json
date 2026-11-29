@@ -985,6 +985,29 @@
       ]
     },
     {
+      "id": "spec_xfree_refinement",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "Four-State to Two-State RTL Refinement with an X-Free Witness",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "lean_path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "rtl_path": "rtl/skid_buffer.sv",
+      "keywords": [
+        "four-state",
+        "x-free",
+        "refinement",
+        "x-optimism",
+        "skid buffer",
+        "three-valued abstraction"
+      ],
+      "expected_theorems": [
+        "alpha_eval4",
+        "rtlSkid_xfree_step",
+        "rtlSkid_xfree_trace",
+        "rtlSkid_xfree_necessary"
+      ]
+    },
+    {
       "id": "approx_softmax_l1_sensitivity",
       "paper": "approx-refinement",
       "vein": "Approx",

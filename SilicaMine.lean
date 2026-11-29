@@ -40,3 +40,4 @@ import SilicaMine.Spec.Gen.SkidDw1
 import SilicaMine.Spec.YosysSkid
 import SilicaMine.Spec.RtlSyncFifo
 import SilicaMine.Spec.RtlCost
+import SilicaMine.Spec.XFreeRefinement

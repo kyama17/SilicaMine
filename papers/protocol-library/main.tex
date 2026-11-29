@@ -83,16 +83,17 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: fifteen
+present a Lean~4 library that proves such properties uniformly: sixteen
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
 synchronous FIFO, a two-clock FIFO with Gray-coded pointers and a bounded-gap
 end-to-end latency layer for it, an ONFI~6.0 timing
 contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
 single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
 slave, RTL refinement links for the skid buffer and the synchronous FIFO, a
+four-state refinement of the skid link with an X-optimism witness, a
 kernel-checked link from a generated Yosys-JSON model back to that RTL model, a
 deadline-indexed cost relation, and the exact write cost of the
-RTL-corresponded AXI4-Lite slave---contain 276 theorems among 464 declarations,
+RTL-corresponded AXI4-Lite slave---contain 285 theorems among 501 declarations,
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
@@ -100,11 +101,11 @@ conservation lemmas.  The cost pair is the quantitative half: an AXI4-Lite
 write whose W beat trails AW by $c$ cycles completes in exactly $1+c$ cycles,
 so the certified WCET is sharp (two cycles under the one-cycle-skew contract),
 and no constant-latency refinement can state this cost at all, while a
-deadline-indexed relation can.  The artifact holds 572 theorems across 42
+deadline-indexed relation can.  The artifact holds 581 theorems across 43
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
-TileLink-UL, two-clock-FIFO, ONFI-timing, RTL-link and write-cost tasks
-compiles concrete vacuity witnesses and kills thirty-two mutants.  For the skid
+TileLink-UL, two-clock-FIFO, ONFI-timing, RTL-link, four-state and write-cost
+tasks compiles concrete vacuity witnesses and kills thirty-seven mutants.  For the skid
 buffer and the synchronous FIFO the link to the reference SystemVerilog is a
 machine-checked one-step refinement; for the skid buffer it is also established
 from a generated Yosys-JSON model, which replaces the manual transcription for
@@ -161,19 +162,21 @@ Gray-pointer FIFO (39) with a bounded-gap end-to-end latency layer (28), an
 ONFI~6.0 timing contract (22), an $(N{+}1)$-way
 round-robin arbiter (21), an AXI4-Lite slave (22), and a TileLink-UL slave (24),
 plus handshake primitives (1), the skid-buffer RTL link (15), the
-synchronous-FIFO RTL link (37), the Yosys-JSON-generated RTL link (14), the
+synchronous-FIFO RTL link (37), a four-state refinement of the skid link with
+an X-optimism witness (9), the Yosys-JSON-generated RTL link (14), the
 deadline relation \lean{CostRefines} (2) and
-the AXI4-Lite write cost (25), for exactly 276 theorems over 15 modules.  Properties include
+the AXI4-Lite write cost (25), for exactly 285 theorems over 16 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
 consistency.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
-fifteen modules share one invariant principle and one stability predicate, and the two
+sixteen modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL, CDC, CDC-latency, ONFI, RTL-link and write-cost audits:
-vacuity witnesses at concrete widths and thirty-two mutants the specifications kill.
+purity, and the TileLink-UL, CDC, CDC-latency, ONFI, RTL-link, four-state and
+write-cost audits:
+vacuity witnesses at concrete widths and thirty-seven mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation.  The skid buffer
 and the synchronous FIFO have a machine-checked one-step refinement link and
@@ -1002,16 +1005,16 @@ statements.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the fifteen modules: 464 declarations, of which 276
+Table~\ref{tab:blocks} lists the sixteen modules: 501 declarations, of which 285
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 914 declarations---572 theorems over 42 modules---so this paper
-owns roughly two fifths of the corpus and fifteen of the 42 modules; all 42 registry
+artifact has 951 declarations---581 theorems over 43 modules---so this paper
+owns roughly half of the corpus and sixteen of the 43 modules; all 43 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The fifteen protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The sixteen protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -1034,21 +1037,22 @@ CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$ 
 CDC latency      & CdcLatency        & pushed, pops lists     & depth, $P$, $\alpha$ & \lean{cdc\_delay\_bound}           & 28 & 33 \\
 ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 RTL link         & RtlSkid           & main/skid valid+data   & $\alpha$             & \lean{rtlSkid\_trace}              & 15 & 25 \\
+4-state link     & XFreeRefinement   & valid+data (4-state)   & --                   & \lean{rtlSkid\_xfree\_trace}       & 9  & 37 \\
 RTL FIFO link    & RtlSyncFifo       & head, tail, count, mem & $N$, $\alpha$        & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
 Yosys JSON link  & YosysSkid         & main/skid valid+data   & \texttt{DATA\_W}=1    & \lean{yosysSkid\_trace}            & 14 & 20 \\
 RTL template     & Rtl               & (none)                 & $\sigma$, $\iota$, $o$ & \lean{run\_succ}          & 3  & 6  \\
 Cost relation    & CostRefinement    & (none)                 & --                   & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost           & mem, 10 registers      & $A$, $D$             & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 15 modules        &                        &                      &                                    & \textbf{276} & \textbf{464} \\
+\textbf{Total}   & 16 modules        &                        &                      &                                    & \textbf{285} & \textbf{501} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 276 theorems are in the two bus
+Three observations follow.  First, 67 of the 285 theorems are in the two bus
 slaves and the arbiter, the CDC FIFO contributes 39, its latency layer 28, the
 ONFI timing contract
-22, the two RTL links, their template and the Yosys link 69 and the write-cost pair 27.  Of the cost module's 25
+22, the two RTL links, their template, the four-state link and the Yosys link 78 and the write-cost pair 27.  Of the cost module's 25
 theorems, 12 are exported statements and 13 are the one-step and phase lemmas
 of the exact-cost proof.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
 record and helper gets a name.  Third, the handshake module is tiny (one
@@ -1060,9 +1064,9 @@ equalities over cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers eight tasks: TileLink-UL, the CDC FIFO, the CDC latency
+The G4 audit covers nine tasks: TileLink-UL, the CDC FIFO, the CDC latency
 layer, the ONFI timing
-contract, the three RTL links and the AXI4-Lite write cost (Table~\ref{tab:audit}).  The vacuity
+contract, the three RTL links, the four-state refinement and the AXI4-Lite write cost (Table~\ref{tab:audit}).  The vacuity
 witness instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
 back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
@@ -1073,7 +1077,7 @@ every theorem.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the TileLink-UL, CDC-FIFO, CDC-latency, ONFI-timing, RTL-link, FIFO-link and Yosys-link tasks.  A mutant is a semantically broken
+\caption{G4 audit for the TileLink-UL, CDC-FIFO, CDC-latency, ONFI-timing, RTL-link, four-state-link, FIFO-link and Yosys-link tasks.  A mutant is a semantically broken
 implementation paired with the original claim; it is \emph{killed} when Lean
 rejects the file.  Wall times are single runs on the artifact host.}
 \label{tab:audit}
@@ -1110,6 +1114,13 @@ RTL-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.92\,s) \\
 \texttt{mutant\_out\_data\_from\_skid} & killed (1.75\,s) \\
 \texttt{mutant\_keep\_skid}           & killed (1.91\,s) \\
 \midrule
+Four-state vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
+\texttt{mutant\_alpha\_x\_false}      & killed \\
+\texttt{mutant\_abs4\_ignores\_data}  & killed \\
+\texttt{mutant\_init4\_valid\_x}      & killed \\
+\texttt{indep\_alpha\_no\_z}          & killed (reviewer) \\
+\texttt{indep\_xfree\_inputs\_only}  & killed (reviewer) \\
+\midrule
 FIFO-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (10.74\,s) \\
 \texttt{mutant\_wrap}                 & killed (3.29\,s) \\
 \texttt{mutant\_push\_gate}            & killed (3.41\,s) \\
@@ -1131,7 +1142,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
 \texttt{indep\_cost\_is\_skew}       & killed (reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}     & killed (reviewer) \\
 \midrule
-Mutants killed & 30/30 (100\%) \\
+Mutants killed & 37/37 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1160,7 +1171,13 @@ for $l=0,1,2$; the mutants claim a constant cost one cycle after AW
 (\texttt{mutant\_wcet\_one}), all refuted by the exact-cost theorem; two further
 mutants (\texttt{indep\_cost\_is\_skew}, \texttt{indep\_wcet\_bound\_skew}) were
 written at review time from the contract alone and are killed by the same
-statements.
+statements.  The four-state witness evaluates the X-optimism stream concretely
+and checks that the two collapses $X \mapsto 0$ and $X \mapsto 1$ emit different
+bits; its three task mutants collapse $X$ to \texttt{false} in the value map,
+drop the \texttt{valid = 1} data guard in the abstraction, and start with an
+unknown valid bit, and two reviewer mutants (\texttt{indep\_alpha\_no\_z},
+\texttt{indep\_xfree\_inputs\_only}) misread $Z$ as a defined zero and scope the
+X-free hypothesis to the control inputs only; all five are killed.
 
 \subsection{RTL anchoring}
 
@@ -1186,6 +1203,53 @@ SystemVerilog-to-model transcription remains a trusted base;
 transcription errors, not a proof.  This is a template for the remaining
 blocks, not a full Verilog semantics; \S\ref{sec:limits} keeps the threat
 explicit.
+
+\subsection{Four-state refinement and X-optimism}
+\label{sec:xfree}
+
+The skid link above is two-state.  A companion module,
+\file{Spec/XFreeRefinement.lean}, models a one-bit four-state subset
+($0$, $1$, $X$, $Z$) and relates it to the same two-state trajectory.  Its nine
+theorems (37 declarations) are counted as the sixteenth module in
+Table~\ref{tab:blocks}.
+
+The value layer uses the LRM one-bit tables with X-masking
+($0 \wedge X = 0$, $1 \vee X = 1$, and $X \mathbin{?:} X = X$), and $\alpha$
+maps $0,1$ to \texttt{some false}/\texttt{some true} and $X,Z$ to
+\texttt{none}.  The expression homomorphism \lean{alpha\_eval4},
+\[
+  \alpha(\mathit{eval}_4(e,\rho)) =
+  \mathit{eval}_2(e,\alpha \circ \rho),
+\]
+holds unconditionally because the two-state operators are masking-aware.  The
+procedural \texttt{if} in the state transition uses simulation semantics
+($X$ and $Z$ are falsey), which deliberately differs from the expression
+\texttt{?:} merge; this distinction is the source of X-optimism.  Concretely,
+\texttt{if (X) a else b} takes the else branch, whereas \texttt{X ? a : b} is
+$X$ when $a \neq b$ and $a$ when the branches agree.
+
+The sequential result is scoped, not ``no $X$ anywhere''.  An input is X-free
+when \texttt{inValid} and \texttt{outReady} are known and \texttt{inData} is
+known whenever \texttt{inValid} is high; data under a low valid bit may be $X$.
+The abstraction of a state is defined when both valid bits are known and every
+\texttt{valid = 1} register holds a known bit; a \texttt{valid = 0} register
+contributes $(\alpha \cdot).\mathit{getD}\ \mathbf{false}$, so stale data is
+preserved, and the observed output data is known whenever the output valid bit
+is high.  Under this predicate, \lean{rtlSkid\_xfree\_trace} proves for every
+sampled stream and cycle~$t$ that the abstraction of the four-state run is the
+two-state run, via the one-step lemma \lean{rtlSkid\_xfree\_step}.
+
+The hypothesis cannot be dropped.  \lean{rtlSkid\_xfree\_necessary} exhibits a
+stream with \texttt{inData = X} under \texttt{inValid = 1}; at $t=1$ the
+four-state observation is \texttt{none}, while the two total collapses
+$X \mapsto 0$ and $X \mapsto 1$ emit \texttt{some false} and \texttt{some true}
+at the same cycle, so no single two-state trace agrees with both.
+
+Non-claims: this is a shallow model of a one-bit RTL subset, not an
+IEEE-conformant Verilog semantics.  $Z$ means only ``undriven''; there is no
+tri-state resolution, no parser, no vectors or memories, and no synthesis or
+timing claim.  The target is the existing two-state model, and the value tables
+and expression homomorphism are finite table checks, not mathematical novelty.
 
 \subsection{RTL anchoring of the generated Yosys model}
 \label{sec:rtl-yosys}
@@ -1444,10 +1508,10 @@ contents.  Reads, multi-outstanding writes, ordering and backpressure on B are
 outside the cost contract, and the ONFI byte-cost profile remains handwritten.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers eight of the fifteen modules (TileLink-UL, the
-CDC FIFO, the CDC latency layer, the ONFI timing contract, the three RTL links
-and the write cost) and thirty-two
-mutants (eight of them authored by the reviewer from the contract alone).  The
+The adversarial audit covers nine of the sixteen modules (TileLink-UL, the
+CDC FIFO, the CDC latency layer, the ONFI timing contract, the three RTL links,
+the four-state refinement and the write cost) and thirty-seven
+mutants (ten of them authored by the reviewer from the contract alone).  The
 vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
@@ -1461,25 +1525,27 @@ new protocol theory, and there is no external adoption or user study.
 \label{sec:conclusion}
 
 We have presented a Lean~4 library of eight parameterized protocol blocks, a
-bounded-gap latency layer, three RTL refinement links, and a cost contract---a
+bounded-gap latency layer, three RTL refinement links, a four-state refinement
+and a cost contract---a
 valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
 Gray-pointer FIFO with its bounded-gap latency layer, an ONFI timing
 contract for NAND controllers, a round-robin arbiter, an AXI4-Lite slave, a
-TileLink-UL slave, the skid-buffer and synchronous-FIFO RTL links, a
+TileLink-UL slave, the skid-buffer and synchronous-FIFO RTL links, a four-state
+refinement of the skid link with an X-optimism witness, a
 kernel-checked link from a generated Yosys-JSON model, the deadline
-relation and the exact AXI4-Lite write cost---with 276 theorems among 464
+relation and the exact AXI4-Lite write cost---with 285 theorems among 501
 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 572 theorems over 42 modules, builds cleanly, is free of proof holes and
-custom axioms, and its TileLink-UL, CDC-FIFO, CDC-latency, ONFI, RTL-link and
-write-cost tasks pass vacuity checks and kill all thirty-two mutants.
+has 581 theorems over 43 modules, builds cleanly, is free of proof holes and
+custom axioms, and its TileLink-UL, CDC-FIFO, CDC-latency, ONFI, RTL-link,
+four-state and write-cost tasks pass vacuity checks and kill all thirty-seven mutants.
 
 The limitations point to the next steps: extend the skid-buffer RTL link to the
 remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
 that ``verified'' can increasingly mean ``verified against the RTL''; extend the
-audit to all fifteen modules with larger
+audit to all sixteen modules with larger
 mutant sets; and compose the blocks, since a fabric needs deadlock freedom and
 response ordering, which are properties of the composition.
 
