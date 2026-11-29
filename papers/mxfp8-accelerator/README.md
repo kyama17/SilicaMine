@@ -22,6 +22,8 @@ weight-stationary systolic chain whose stall cycles are provably invisible and
 whose arbitrary-cycle bound is attained; a composition with contractive
 feedback giving a uniform stepErr/(1-alpha) bound for all t; and a saturating
 accumulator with exact overflow accounting plus unbiased stochastic rounding
+(an independent corroboration of FloatLib's stochastic-rounding development,
+which additionally proves finite-run tail bounds)
 with a 1/4 variance bound.  All results are kernel-checked, free of
 placeholders, and audited by vacuity witnesses and semantic mutants (16/16
 killed across the six relevant tasks).

@@ -154,7 +154,9 @@ lifts the scale law to the whole array.
 term per firing beat plus the total overflow penalty; stall cycles contribute to
 neither, a sufficient no-overflow condition is given, and the bound is attained.
 Stochastic rounding is proved unbiased for a single value and for a sum of
-independent draws, with variance at most $1/4$.
+independent draws, with variance at most $1/4$; this is an independent
+corroboration of FloatLib's stochastic-rounding development, which additionally
+proves finite-run tail bounds, and we position it as such.
 \end{enumerate}
 
 \subsection{Scope and non-claims}
@@ -733,6 +735,16 @@ over the sum; the variance bound follows from $(p-1/2)^2\ge0$.  These are
 statements about the rounding model, not a physical noise source, and the
 independence hypothesis is explicit in the joint-expectation construction.
 
+\paragraph{Prior formalisation}
+FloatLib~\cite{george2026floatlib} already formalises stochastic rounding in
+Lean~4, including a finite-run tail bound
+(\texttt{Numerics/Quantization/Stochastic/Tail.lean}) and the sequential,
+dependent sum (\texttt{Sum.lean}).  The three theorems above are therefore an
+\emph{independent corroboration at the accumulator level}, not the first
+machine-checked treatment of stochastic rounding, and this paper does not prove
+a concentration bound: we treat FloatLib's tail bound as an external hypothesis
+where a probabilistic deadline is needed.
+
 \section{Evaluation}
 \label{sec:eval}
 
@@ -855,7 +867,10 @@ industrial-scale bit-level floating-point verification at fixed formats.  These
 tools address rounding \emph{per se}; they do not model a block-scaled format
 with one exponent shared across $k$ elements, nor a handshaked array over
 unbounded time.  For Lean~4, FloatLib \cite{george2026floatlib} and FLoPS
-\cite{chang2026flops} supply verified arithmetic and P3109 format semantics.
+\cite{chang2026flops} supply verified arithmetic and P3109 format semantics;
+FloatLib additionally contains a stochastic-rounding development with finite-run
+tail bounds, the closest prior art to the stochastic-rounding lemmas of
+\S\ref{sec:saturating}.
 
 \paragraph{Formats}
 FP8 formats for deep learning are described by~\cite{micikevicius2022fp8};
@@ -901,7 +916,8 @@ from a concrete selection policy.  The block dot bound is also not shown tight.
 Unbiasedness and the variance bound are exact statements about the two-point
 rounding model.  They do not assert that a physical random source is independent
 or unbiased, and they do not give concentration bounds for a finite run; only
-expectations and variances are proved.
+expectations and variances are proved here.  Finite-run tail bounds are
+formalised in FloatLib, not in this paper, and we do not claim them.
 
 \paragraph{Coverage}
 The multiplier is a truncated-operand datapath (it drops the low $K$ bits of

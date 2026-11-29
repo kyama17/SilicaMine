@@ -33,7 +33,7 @@
 | --- | --- | --- |
 | `stage:0-direction` | 方向性・背景の検討 | 候補 3–5 件（各 `first_lemma` 付き） |
 | `stage:1-survey` | テーマ候補調査・issue 登録 | テンプレートが埋まり、先行研究が API で裏取り済み |
-| `stage:2-novelty` | 新規性確認（G0） | `G0_novelty.md`、分類、falsifier、`contract.json`、`blueprint.md` |
+| `stage:2-novelty` | 新規性確認（G0） | `G0_novelty.md`、分類、falsifier、`contract.json`、`blueprint.md`、`docs/novelty_ledger.md` の更新 |
 | `stage:3-mining` | G0–G5 実施 | `verify.sh` 0、G4 3/3、PR 作成 |
 | `stage:4-review` | 独立査読 | レビュー承認 + マージ |
 | `stage:done` | 完了 | issue クローズ |
@@ -181,6 +181,7 @@ python3 scripts/workflow.py set <issue-number> 4
    新規性、が PR 本文と論文節で辿れる
 7. **関連研究**: 新規性の傍証として妥当な範囲が挙げられている
 8. **非主張**: モデル化していないもの（RTL、確率、wrap-around 等）が明記されている
+9. **台帳**: `docs/novelty_ledger.md` に判定と残った隙間が追記されている
 
 ---
 

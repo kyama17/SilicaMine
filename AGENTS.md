@@ -16,7 +16,7 @@ from the *certainty* of novelty, not its size).
 | --- | --- | --- |
 | `stage:0-direction` | direction / background | 3–5 candidates, each with a first lemma |
 | `stage:1-survey` | theme survey, issue registered | template filled, prior art API-verified |
-| `stage:2-novelty` | novelty check (G0) | `G0_novelty.md`, classification, falsifier, contract, blueprint |
+| `stage:2-novelty` | novelty check (G0) | `G0_novelty.md`, classification, falsifier, contract, blueprint; update `docs/novelty_ledger.md` |
 | `stage:3-mining` | G0–G5 execution | `verify.sh` 0, G4 3/3, PR opened |
 | `stage:4-review` | independent review | approval + merge |
 | `stage:done` | merged / closed | issue closed |
