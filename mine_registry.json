@@ -1023,6 +1023,25 @@
         "axi_write_costRefines",
         "axi_write_no_const_latency"
       ]
+    },
+    {
+      "id": "spec_rtl_template",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "Generic RTL Semantics Template",
+      "module": "SilicaMine.Spec.Rtl",
+      "lean_path": "SilicaMine/Spec/Rtl.lean",
+      "keywords": [
+        "rtl link template",
+        "mealy output",
+        "reachability invariant",
+        "shallow semantics"
+      ],
+      "expected_theorems": [
+        "run_zero",
+        "run_succ",
+        "inv_holds"
+      ]
     }
   ],
   "claims": {}

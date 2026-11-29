@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T07:01:11+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T08:01:11+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,11 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 15 / 15 | 154 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 13 / 13 | 231 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 14 / 14 | 234 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 1 / 3 | 40 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 2 | 37 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -113,10 +113,10 @@ flowchart LR
     class T_core_cost_refinement verified
     V_Spec --> T_spec_rtl_cost["RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_cost verified
+    V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_spec_rtl_template verified
     V_Protocol --> T_unregistered_SilicaMine_Protocol_CdcLatency_lean["CdcLatency<br/>[READY] 28 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Protocol_CdcLatency_lean ready
-    V_Spec --> T_unregistered_SilicaMine_Spec_Rtl_lean["Rtl<br/>[VERIFIED] 3 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_Rtl_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_XFreeRefinement_lean["XFreeRefinement<br/>[READY] 9 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_XFreeRefinement_lean ready
 
@@ -140,7 +140,6 @@ flowchart LR
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
 | `task/cdc-latency` | `SilicaMine-wt-cdc-latency` | - | - | `CdcLatency.lean` (28 thm, 0 sorry) |
 | `task/xfree-refinement` | `SilicaMine-wt-xfree` | - | - | `XFreeRefinement.lean` (9 thm, 0 sorry) |
 
@@ -187,8 +186,8 @@ flowchart LR
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`protocol-library`](../papers/protocol-library/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
 | `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`protocol-library`](../papers/protocol-library/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
+| `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`protocol-library`](../papers/protocol-library/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
 | `UNMERGED_DONE` | Protocol | CdcLatency | `SilicaMine/Protocol/CdcLatency.lean` | - | 28 | 0 | `task/cdc-latency (SilicaMine-wt-cdc-latency)` |
-| `VERIFIED` | Spec | Rtl | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | - | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
 | `UNMERGED_DONE` | Spec | XFreeRefinement | `SilicaMine/Spec/XFreeRefinement.lean` | - | 9 | 0 | `task/xfree-refinement (SilicaMine-wt-xfree)` |
 
 ### 確認済み定理一覧
@@ -758,6 +757,10 @@ flowchart LR
   - `axi_write_cost_two_attained` (L439)
   - `axi_write_costRefines` (L455)
   - `axi_write_no_const_latency` (L475)
+- **SilicaMine.Spec.Rtl** (`VERIFIED` @ `main (SilicaMine/Spec/Rtl.lean)`)
+  - `run_zero` (L49)
+  - `run_succ` (L51)
+  - `inv_holds` (L60)
 - **SilicaMine.Protocol.CdcLatency** (`UNMERGED_DONE` @ `task/cdc-latency (SilicaMine-wt-cdc-latency)`)
   - `pops_len_succ_le` (L104)
   - `pops_len_step` (L115)
@@ -772,25 +775,21 @@ flowchart LR
   - `next_reader_of_writer` (L307)
   - `occ_reader_le` (L317)
   - `occ_reader_zero` (L341)
-  - `occ_writer_le` (L362)
-  - `occ_le_one_of_gap_two` (L377)
-  - `min_succ_le` (L409)
-  - `pops_ge_min_accepted` (L422)
-  - `pops_advance_while_pending` (L482)
-  - `cdc_delay_bound` (L511)
-  - `cdc_delay_P2` (L550)
-  - `cdc_delay_unbounded` (L596)
-  - `pops_length_le_rTime` (L630)
-  - `cdc_depth_sizing` (L654)
-  - `delay_eq_natFind` (L664)
-  - `blockSched_gap` (L673)
-  - `cdc_delay_attained_d1_p2` (L691)
-  - `cdc_delay_attained_d2_p3` (L704)
-  - `no_sync_stage` (L723)
-- **SilicaMine.Spec.Rtl** (`VERIFIED` @ `main (SilicaMine/Spec/Rtl.lean)`)
-  - `run_zero` (L49)
-  - `run_succ` (L51)
-  - `inv_holds` (L60)
+  - `occ_writer_le` (L361)
+  - `occ_le_one_of_gap_two` (L376)
+  - `min_succ_le` (L408)
+  - `pops_ge_min_accepted` (L421)
+  - `pops_advance_while_pending` (L481)
+  - `cdc_delay_bound` (L510)
+  - `cdc_delay_P2` (L549)
+  - `cdc_delay_unbounded` (L595)
+  - `pops_length_le_rTime` (L629)
+  - `cdc_depth_sizing` (L653)
+  - `delay_eq_natFind` (L663)
+  - `blockSched_gap` (L672)
+  - `cdc_delay_attained_d1_p2` (L690)
+  - `cdc_delay_attained_d2_p3` (L703)
+  - `no_sync_stage` (L722)
 - **SilicaMine.Spec.XFreeRefinement** (`UNMERGED_DONE` @ `task/xfree-refinement (SilicaMine-wt-xfree)`)
   - `alpha_eq_some_iff` (L137)
   - `eq_of_alpha_eq_some` (L142)

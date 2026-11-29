@@ -90,7 +90,7 @@ contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
 single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
 slave, RTL refinement links for the skid buffer and the synchronous FIFO, a
 deadline-indexed cost relation, and the exact write cost of the
-RTL-corresponded AXI4-Lite slave---contain 231 theorems among 405 declarations,
+RTL-corresponded AXI4-Lite slave---contain 234 theorems among 411 declarations,
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
@@ -158,7 +158,7 @@ Gray-pointer FIFO (39), an ONFI~6.0 timing contract (22), an $(N{+}1)$-way
 round-robin arbiter (21), an AXI4-Lite slave (22), and a TileLink-UL slave (24),
 plus handshake primitives (1), the skid-buffer RTL link (15), the
 synchronous-FIFO RTL link (37), the deadline relation \lean{CostRefines} (2) and
-the AXI4-Lite write cost (25), for exactly 231 theorems over 12 modules.  Properties include
+the AXI4-Lite write cost (25), for exactly 234 theorems over 13 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
@@ -937,16 +937,16 @@ statements.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the twelve modules: 405 declarations, of which 231
+Table~\ref{tab:blocks} lists the thirteen modules: 411 declarations, of which 234
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
 artifact has 858 declarations---530 theorems over 39 modules---so this paper
-owns roughly two fifths of the corpus and twelve of the 39 modules; all 39 registry
+owns roughly two fifths of the corpus and thirteen of the 40 modules; all 40 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The twelve protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The thirteen protocol modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -969,17 +969,18 @@ CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$ 
 ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 RTL link         & RtlSkid           & main/skid valid+data   & $\alpha$             & \lean{rtlSkid\_trace}              & 15 & 25 \\
 RTL FIFO link    & RtlSyncFifo       & head, tail, count, mem & $N$, $\alpha$        & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
+RTL template     & Rtl               & (none)                 & $\sigma$, $\iota$, $o$ & \lean{run\_succ}          & 3  & 6  \\
 Cost relation    & CostRefinement    & (none)                 & --                   & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost           & mem, 10 registers      & $A$, $D$             & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 12 modules        &                        &                      &                                    & \textbf{231} & \textbf{405} \\
+\textbf{Total}   & 13 modules        &                        &                      &                                    & \textbf{234} & \textbf{411} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 231 theorems are in the two bus
+Three observations follow.  First, 67 of the 234 theorems are in the two bus
 slaves and the arbiter, the CDC FIFO contributes 39, the ONFI timing contract
-22, the two RTL links 52 and the write-cost pair 27.  Of the cost module's 25
+22, the two RTL links and their template 55 and the write-cost pair 27.  Of the cost module's 25
 theorems, 12 are exported statements and 13 are the one-step and phase lemmas
 of the exact-cost proof.  Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
 record and helper gets a name.  Third, the handshake module is tiny (one
@@ -1261,7 +1262,7 @@ transfer of the interface properties (\S\ref{sec:eval} and
 \S\ref{sec:rtl-fifo}).  Both SystemVerilog-to-model transcriptions remain a
 trusted base: co-simulation checks them but does not prove them.  For the other
 blocks the correspondence is a manual table (one block) or only a reference RTL
-file, and a transcription error there would survive all 231 proofs.  A full Verilog
+file, and a transcription error there would survive all 234 proofs.  A full Verilog
 semantics (multi-clock, X/Z, synthesis) and the remaining links are the largest
 open gap.
 
@@ -1332,7 +1333,7 @@ RTL refinement links, and a cost contract---a valid/ready contract, a skid
 buffer, an arbitrary-depth FIFO, a two-clock Gray-pointer FIFO, an ONFI timing
 contract for NAND controllers, a round-robin arbiter, an AXI4-Lite slave, a
 TileLink-UL slave, the skid-buffer and synchronous-FIFO RTL links, the deadline
-relation and the exact AXI4-Lite write cost---with 231 theorems among 405
+relation and the exact AXI4-Lite write cost---with 234 theorems among 411
 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus

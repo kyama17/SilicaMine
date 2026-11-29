@@ -1,4 +1,4 @@
-# SilicaMine papers (four focused manuscripts + two DAC/ICCAD shorts)
+# SilicaMine papers (three full manuscripts, a meta paper, two shorts, and two planned)
 
 The unified manuscript under [`../paper/`](../paper/) is kept as an archive of
 the pre-split draft.  The submission candidates live here, one directory per
@@ -7,9 +7,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 
 | # | Directory | Target venue | Core claim | Theorems |
 | :-: | --- | --- | --- | :-: |
-| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 133 |
+| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 142 |
 | 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, a latency-indexed extension for registered pipelines, a deadline-indexed anytime extension with a certified early exit, a deadline-indexed stochastic-rounding mean-error contract, plus the `bv_decide`/induction verification bridge for parameterized arithmetic, the sharp $\ell^\infty\to\ell^1$ sensitivity of softmax with an MXFP8 interface, and the W-bit truncated-divider feasible region | 154 |
-| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, two-clock CDC FIFO, ONFI 6.0 timing contract, round-robin arbiter, AXI4-Lite, TileLink-UL, RTL refinement link) | 167 |
+| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, two-clock CDC FIFO, ONFI 6.0 timing contract, round-robin arbiter, AXI4-Lite, TileLink-UL) plus the RTL refinement links | 234 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
@@ -19,10 +19,38 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 133.
 
-The theorem counts partition the whole corpus: `133 + 154 + 167 = 454`, the
+The theorem counts partition the whole corpus: `142 + 154 + 234 = 530`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(757 declarations over 34 Lean modules).  Paper 4 is the meta-paper and owns
+(858 declarations over 39 Lean modules).  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
+
+## Roadmap: papers 7 and 8
+
+Two splits are decided but not yet materialised.  Until they exist, the
+modules below stay with paper 3 so that the counts keep partitioning the
+corpus.
+
+| # | Planned directory | Slice | Trigger |
+| :-: | --- | --- | --- |
+| 7 | `rtl-link/` | `Spec.Rtl`, `Spec.RtlSkid`, `Spec.RtlSyncFifo`, `Spec.RtlCost`, `Core.CostRefinement`, `Spec.OnfiTiming` (107 theorems): the Verilog→Lean link, the reachability-invariant template, pointer/width arithmetic, the exact AXI4-Lite write cost, and the manual-transcription TCB | when V1-a (hierarchy) or M3.5 (`SV → Yosys JSON → Lean`) lands, or the RTL section exceeds five pages |
+| 8 | `xfree-semantics/` | `Spec.XFreeRefinement` (4-state → 2-state refinement, `XFree`, the X-optimism witness) | when #14 merges: it lands counted under paper 3 and moves here in the integration commit (module, target, `EXPECTED`, manuscript) |
+
+Venues: paper 7 is a tool/artifact paper (FMCAD tool track, DATE/ICCAD
+artifact); paper 8 is a semantics paper (CPP/CAV).  Keeping them apart avoids
+asking one reviewer to accept a TCB story and a metatheory result at once.
+
+**Fold-in or new paper?**  Decide per result, and record the decision here:
+
+1. Fold in when the result answers the same question as an existing paper and
+   shares its audience (e.g. the softmax sensitivity is an application of the
+   refinement calculus, so it belongs to paper 2).
+2. Split when either the audience differs (tool/artifact vs metatheory), or the
+   result carries its own headline claim that would be buried as a section.
+3. Re-evaluate at G5: if one paper exceeds roughly 1.5× the theorem count of
+   the others, or a section passes five pages, prefer a split.
+4. A split moves the module, its registry target, the `EXPECTED` entry in
+   `papers/check_papers.py`, this table, and the manuscript in **one** commit,
+   and re-runs `mine_map.py render`.
 
 ## Build
 

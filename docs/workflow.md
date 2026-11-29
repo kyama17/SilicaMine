@@ -184,6 +184,23 @@ python3 scripts/workflow.py set <issue-number> 4
 
 ---
 
+## 5.5 論文化の判断（G5）
+
+新しい結果を既存論文に入れるか、別論文にするかは **都度** 判断し、
+`papers/README.md` の roadmap に記録する。
+
+1. **fold-in**: 既存論文と同じ問いに答え、読者層も同じ（例: softmax の感度は
+   近似精錬の応用なので paper 2）
+2. **新論文**: 読者層が違う（tool/artifact と metatheory）、または独立した
+   headline claim があり節に埋もれる
+3. **再評価**: 1 本の定理数が他より約 1.5 倍を超える、または 1 節が 5 ページを
+   超えたら分割を優先する
+4. **分割の手順**: モジュール、registry target、`papers/check_papers.py` の
+   `EXPECTED`、`papers/README.md`、原稿を **同一コミット**で移し、
+   `python3 scripts/mine_map.py render` を再実行する
+
+---
+
 ## 6. レビュー基準（Stage 4）
 
 レビュアは次を確認する。1 つでも欠ければ `stage:3-mining` に戻す。
