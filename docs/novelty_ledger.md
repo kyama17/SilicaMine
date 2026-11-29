@@ -26,7 +26,7 @@
 
 | Theme | 状態 | 最初に見るべき点 |
 | --- | --- | --- |
-| #5 SR × latency | Stage 1 | FloatLib の tail bound を仮定した**期限契約**が既存か。PROSA との差分 |
+| #5 SR × latency | Stage 1 完了 → Stage 2（re-scope） | FloatLib の T 添字裾（`Schedule.subgaussian_error`）は既出。非正規化の期限契約は連言に退化し、単調性も逆。**正規化出力 `X_T/T`** の期限添字裾に再スコープ。PROSA pWCET が契約形を持つ点に注意 |
 
 ## 3. 現時点の一般則（テーマ選定に使う）
 
