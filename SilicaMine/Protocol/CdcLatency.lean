@@ -354,7 +354,7 @@ theorem occ_reader_zero (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
     have := no_underflow depth sched inp t
     omega
   · rw [show (cdcRun depth sched inp t).pushed[(cdcRun depth sched inp t).pops.length]? = none
-        from List.getElem?_eq_none.mpr (by omega)]
+        from List.getElem?_eq_none (by omega)]
     simp only [cdcStep, h]
     exact Nat.sub_eq_zero_of_le (by omega)
 
