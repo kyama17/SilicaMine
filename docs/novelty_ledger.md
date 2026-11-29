@@ -21,6 +21,7 @@
 | #2 softmax | REFORMALIZATION（re-scope） | `fxeqxmulfx/transformer` の `causalAttnWeights_l1_le`（未発表）、TorchLean / tx-verify | 既存の `2δ` は **sharp でない**。ℓ∞ 球全体の摂動では sharp 定数は **1**（n=2, `x=(−r/2,r/2)`, `δ=(r,−r)` で比 `2tanh(r/2)/r → 1`）。一様シフトなら 0、単一座標なら 1/2。**norm と摂動クラスを固定**してから witness を証明する。MXFP8 内積誤差との合成が残る |
 | #3 近似除算器 | REFORMALIZATION（re-scope） | **FloatLib** `Kernels/FixedWord/Quotient/Proof.lean`（無界 Nat の restoring division）、Flocq `div_round_residual_flx` | 無界モデルは既出。**W ビット切り詰めの feasible region**（`a·2^k < 2^W`）が残る。issue の `|q_k−a/b| ≤ 2^{-k}|a/b|` は正規化なしでは偽（`a=1,b=3,k=1`） |
 | #10 RTL link pilot | REFORMALIZATION（G0 完了、Stage 3 へ） | Rtl2lean / CircuitProver / Sparkle（RTL/HDL の機能検証） | **独立な抽象モデルへの abstraction map + property transfer** が未確認。SV→model は手転記で trusted（co-sim は転記ミス検出まで）。G0: `research/tasks/rtl-skid-link/`、契約定理 `rtlSkid_trace` |
+| #6 wrap×sat | **DUPLICATE**（kill） | FloatLib `FixedInt.Semantics.Arithmetic`（`toInt_saturatingAdd`, `checkedAdd_eq_none_iff`）、`Quantization.Saturating`（`abs_clamp_sub_clamp_le`）、`FixedPoint.Bounded`（`saturatingAdd_refines`）、SilicaMine `SatTree` / `satAcc_error_bound` | 単一ステップの wrap 検出＋飽和補正は FloatLib で**等式**として既出、多段は `SatTree`。issue の `max 0(\|x\|−M)` は非対称レンジの下端で 1 緩い（sharp は `max 0(v−(2^{W−1}−1)) + max 0(−2^{W−1}−v)`）。**符号検出は in-range 前提**。残りは C01 の付録規模 |
 | #4 2:4 mask | REFORMALIZATION + artifact | OBS（Hassibi–Stork, NIPS 1993）の恒等 Hessian、2:4 proximal operator（TMLR 2025, arXiv:2501.18015）。FloatLib に sparsity 0 件 | 数学は教科書。**タイ定理**と**量子化との非可換性**（`roundToInt` の符号非対称で 1 vs 4）が残る。形式化は未確認 |
 
 ## 2. 調査中
