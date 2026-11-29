@@ -153,6 +153,12 @@ import SilicaMine
 #print axioms SilicaMine.Approx.affine_contraction
 #print axioms SilicaMine.Approx.affine_fixedPoint
 
+-- RTL link pilot (skid buffer)
+#print axioms SilicaMine.Spec.rtlSkid_one_step
+#print axioms SilicaMine.Spec.rtlSkid_trace
+#print axioms SilicaMine.Spec.rtlSkid_inv
+#print axioms SilicaMine.Spec.rtlSkid_output
+
 -- ONFI 6.0 timing contract
 #print axioms SilicaMine.Spec.pollWait_ge
 #print axioms SilicaMine.Spec.pollWait_lt
