@@ -51,7 +51,8 @@
       "mutant_no_gap: the headline with ReaderGap deleted, instantiated at depth=1 and the schedule 'writer for steps 0..5, reader afterwards', claiming DelayLe 1 sched inp 0 0 1; false because the item accepted at step 0 is emitted at step 6 (delay 6 > 1)",
       "mutant_bound_minus_one: the d=2,P=3 witness claiming DelayLe 2 sched inp 3 2 4 instead of 5; false because item 2 accepted at step 3 is emitted at step 8, i.e. delay exactly 5, so the -1 in depth*P-1 is necessary",
       "mutant_sharp_at_P2: the overclaim that the headline constant is attained at depth=2,P=2, i.e. delay 3 on the alternating schedule; false because ReaderGap sched 2 forbids two consecutive writer ticks, so the worst delay there is 1"
-    ]
+    ],
+    "crosscheck": "audit/crosscheck.py"
   },
   "budget": {
     "max_rounds": 8,
