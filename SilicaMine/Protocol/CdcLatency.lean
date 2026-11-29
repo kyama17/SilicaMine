@@ -296,6 +296,109 @@ theorem first_pop_within (depth P : Nat) (sched : Nat → Clock)
       = (cdcRun depth sched inp (t' + 1)).pops.length := by rw [hstep, hconst]
     _ ≤ (cdcRun depth sched inp (t + P)).pops.length := pops_len_mono depth sched inp (by omega)
 
+/-! ## The `P = 2` corner: the occupancy is at most one
+
+With a reader tick in every two steps there can be no two consecutive writer
+ticks, so the queue never holds more than one value and an accepting writer
+tick always finds an empty queue.  This is what makes the delay at `P = 2`
+exactly one, independently of the depth. -/
+
+/-- A writer tick is immediately followed by a reader tick when the gap is 2. -/
+theorem next_reader_of_writer {sched : Nat → Clock} (hgap : ReaderGap sched 2)
+    {t : Nat} (hs : sched t = Clock.writer) : sched (t + 1) = Clock.reader := by
+  obtain ⟨t', ht1, ht2, htr⟩ := hgap t
+  have hc : t' = t ∨ t' = t + 1 := by omega
+  rcases hc with rfl | rfl
+  · rw [hs] at htr
+    exact absurd htr (by simp)
+  · exact htr
+
+/-- A reader tick never increases the occupancy. -/
+theorem occ_reader_le (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
+    (t : Nat) (h : sched t = Clock.reader) :
+    occupancy (cdcRun depth sched inp (t + 1)) ≤
+      occupancy (cdcRun depth sched inp t) := by
+  unfold occupancy
+  show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length -
+      (cdcStep depth sched inp t (cdcRun depth sched inp t)).pops.length ≤
+    (cdcRun depth sched inp t).pushed.length -
+      (cdcRun depth sched inp t).pops.length
+  simp only [cdcStep, h]
+  split
+  · rename_i d hd
+    have hlt : (cdcRun depth sched inp t).pops.length <
+        (cdcRun depth sched inp t).pushed.length := by
+      by_contra hge
+      push Not at hge
+      rw [List.getElem?_eq_none (by simpa using hge)] at hd
+      simp at hd
+    simp only [List.length_append, List.length_singleton]
+    omega
+  · exact le_rfl
+
+/-- A reader tick that starts from an occupancy of at most one empties the
+queue. -/
+theorem occ_reader_zero (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
+    (t : Nat) (h : sched t = Clock.reader)
+    (h1 : occupancy (cdcRun depth sched inp t) ≤ 1) :
+    occupancy (cdcRun depth sched inp (t + 1)) = 0 := by
+  unfold occupancy at h1 ⊢
+  show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length -
+      (cdcStep depth sched inp t (cdcRun depth sched inp t)).pops.length = 0
+  simp only [cdcStep, h]
+  split
+  · simp only [List.length_append, List.length_singleton]
+    have := no_underflow depth sched inp t
+    omega
+  · exact Nat.sub_eq_zero_of_le (no_underflow depth sched inp t)
+
+/-- A writer tick that starts from an empty queue leaves at most one value. -/
+theorem occ_writer_le (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
+    (t : Nat) (h : sched t = Clock.writer)
+    (h0 : occupancy (cdcRun depth sched inp t) = 0) :
+    occupancy (cdcRun depth sched inp (t + 1)) ≤ 1 := by
+  unfold occupancy at h0 ⊢
+  show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length -
+      (cdcStep depth sched inp t (cdcRun depth sched inp t)).pops.length ≤ 1
+  simp only [cdcStep, h]
+  split
+  · simp only [List.length_append, List.length_singleton]
+    omega
+  · omega
+
+/-- Under `ReaderGap sched 2` the occupancy never exceeds one, and an accepting
+writer tick always sees an empty queue. -/
+theorem occ_le_one_of_gap_two (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
+    (hgap : ReaderGap sched 2) (t : Nat) :
+    occupancy (cdcRun depth sched inp t) ≤ 1 ∧
+      (sched t = Clock.writer → occupancy (cdcRun depth sched inp t) = 0) := by
+  induction t with
+  | zero =>
+      constructor
+      · simp [occupancy, cdcRun]
+      · intro _
+        simp [occupancy, cdcRun]
+  | succ t ih =>
+      constructor
+      · by_cases hs : sched t = Clock.writer
+        · exact occ_writer_le depth sched inp t hs (ih.2 hs)
+        · have hr : sched t = Clock.reader := by
+            cases hs' : sched t <;> simp_all
+          exact le_trans (occ_reader_le depth sched inp t hr) ih.1
+      · intro hs'
+        have hr : sched t = Clock.reader := by
+          have hne : sched t ≠ Clock.writer := by
+            intro hw
+            obtain ⟨t', ht1, ht2, htr⟩ := hgap t
+            have hc : t' = t ∨ t' = t + 1 := by omega
+            rcases hc with rfl | rfl
+            · rw [hw] at htr
+              exact absurd htr (by simp)
+            · rw [hs'] at htr
+              exact absurd htr (by simp)
+          cases hs2 : sched t <;> simp_all
+        exact occ_reader_zero depth sched inp t hr ih.1
+
 /-- `min (a + 1) b ≤ min a b + 1`. -/
 theorem min_succ_le (a b : Nat) : min (a + 1) b ≤ min a b + 1 := by
   rcases le_total a b with h | h
@@ -445,13 +548,37 @@ theorem cdc_delay_P2 (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
     (hroom : occupancy (cdcRun depth sched inp t) < depth) :
     DelayLe depth sched inp t k 1 := by
   unfold DelayLe
-  have h1 := first_pop_within depth 2 sched inp hd (le_refl 2) hgap t k hsched hpushed
-  have hpops_le : (cdcRun depth sched inp t).pops.length ≤ k := by
-    rw [← hpushed]
-    exact no_underflow depth sched inp t
+  -- an accepting writer tick under gap 2 finds an empty queue
+  have hz : occupancy (cdcRun depth sched inp t) = 0 :=
+    (occ_le_one_of_gap_two depth sched inp hgap t).2 hsched
+  have hpops : (cdcRun depth sched inp t).pops.length = k := by
+    unfold occupancy at hz
+    omega
+  have hreader : sched (t + 1) = Clock.reader := next_reader_of_writer hgap hsched
+  -- the accepted write lands in the empty queue
+  have hpush : (cdcRun depth sched inp (t + 1)).pushed.length = k + 1 := by
+    unfold occupancy at hz
+    show (cdcStep depth sched inp t (cdcRun depth sched inp t)).pushed.length = k + 1
+    cases hs : sched t with
+    | writer =>
+        simp only [cdcStep, hs]
+        split
+        · simp [hpushed]
+        · rename_i hnot
+          omega
+    | reader => rw [hs] at hsched; exact absurd hsched (by simp)
+  have hpops1 : (cdcRun depth sched inp (t + 1)).pops.length = k := by
+    rw [pops_len_succ_of_not_reader depth sched inp t (by rw [hsched]; simp), hpops]
+  have hlt : (cdcRun depth sched inp (t + 1)).pops.length <
+      (cdcRun depth sched inp (t + 1)).pushed.length := by omega
+  have hstep : (cdcRun depth sched inp (t + 1 + 1)).pops.length =
+      (cdcRun depth sched inp (t + 1)).pops.length + 1 := by
+    show (cdcStep depth sched inp (t + 1) (cdcRun depth sched inp (t + 1))).pops.length = _
+    simp only [cdcStep, hreader]
+    rw [List.getElem?_eq_getElem hlt]
+    simp
   show k + 1 ≤ (cdcRun depth sched inp (t + 1 + 1)).pops.length
-  calc k + 1 = (cdcRun depth sched inp t).pops.length + 1 := by omega
-    _ ≤ (cdcRun depth sched inp (t + 2)).pops.length := h1
+  rw [hstep, hpops1]
 
 /-! ## Impossibility without the gap hypothesis -/
 
