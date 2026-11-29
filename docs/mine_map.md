@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T04:17:54+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T05:26:43+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -140,11 +140,10 @@ flowchart LR
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
 | `task/cdc-latency` | `SilicaMine-wt-cdc-latency` | - | - | `CdcLatency.lean` (28 thm, 0 sorry) |
 | `task/rtl-cost` | `SilicaMine-wt-rtl-cost` | - | - | `CostRefinement.lean` (2 thm, 0 sorry), `RtlCost.lean` (25 thm, 0 sorry) |
 | `task/sync-fifo-rtl` | `SilicaMine-wt-sync-fifo` | - | - | `Rtl.lean` (3 thm, 0 sorry), `RtlSyncFifo.lean` (37 thm, 0 sorry) |
-| `(detached)` | `SilicaMine-wt-top2` | - | - | `SparseMask.lean` (9 thm, 0 sorry) |
+| `task/top2-mask` | `SilicaMine-wt-top2` | - | - | `SparseMask.lean` (9 thm, 0 sorry) |
 | `task/xfree-refinement` | `SilicaMine-wt-xfree` | - | - | `XFreeRefinement.lean` (9 thm, 0 sorry) |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
@@ -191,7 +190,7 @@ flowchart LR
 | `UNMERGED_DONE` | Spec | RtlCost | `SilicaMine/Spec/RtlCost.lean` | - | 25 | 0 | `task/rtl-cost (SilicaMine-wt-rtl-cost)` |
 | `UNMERGED_DONE` | Spec | Rtl | `SilicaMine/Spec/Rtl.lean` | - | 3 | 0 | `task/sync-fifo-rtl (SilicaMine-wt-sync-fifo)` |
 | `UNMERGED_DONE` | Spec | RtlSyncFifo | `SilicaMine/Spec/RtlSyncFifo.lean` | - | 37 | 0 | `task/sync-fifo-rtl (SilicaMine-wt-sync-fifo)` |
-| `UNMERGED_DONE` | Approx | SparseMask | `SilicaMine/Approx/SparseMask.lean` | - | 9 | 0 | `(detached) (SilicaMine-wt-top2)` |
+| `UNMERGED_DONE` | Approx | SparseMask | `SilicaMine/Approx/SparseMask.lean` | - | 9 | 0 | `task/top2-mask (SilicaMine-wt-top2)` |
 | `UNMERGED_DONE` | Spec | XFreeRefinement | `SilicaMine/Spec/XFreeRefinement.lean` | - | 9 | 0 | `task/xfree-refinement (SilicaMine-wt-xfree)` |
 
 ### 確認済み定理一覧
@@ -698,21 +697,21 @@ flowchart LR
   - `next_reader_of_writer` (L307)
   - `occ_reader_le` (L317)
   - `occ_reader_zero` (L341)
-  - `occ_writer_le` (L356)
-  - `occ_le_one_of_gap_two` (L371)
-  - `min_succ_le` (L403)
-  - `pops_ge_min_accepted` (L416)
-  - `pops_advance_while_pending` (L476)
-  - `cdc_delay_bound` (L505)
-  - `cdc_delay_P2` (L544)
-  - `cdc_delay_unbounded` (L589)
-  - `pops_length_le_rTime` (L623)
-  - `cdc_depth_sizing` (L647)
-  - `delay_eq_natFind` (L657)
-  - `blockSched_gap` (L666)
-  - `cdc_delay_attained_d1_p2` (L684)
-  - `cdc_delay_attained_d2_p3` (L697)
-  - `no_sync_stage` (L716)
+  - `occ_writer_le` (L361)
+  - `occ_le_one_of_gap_two` (L376)
+  - `min_succ_le` (L408)
+  - `pops_ge_min_accepted` (L421)
+  - `pops_advance_while_pending` (L481)
+  - `cdc_delay_bound` (L510)
+  - `cdc_delay_P2` (L549)
+  - `cdc_delay_unbounded` (L595)
+  - `pops_length_le_rTime` (L629)
+  - `cdc_depth_sizing` (L653)
+  - `delay_eq_natFind` (L663)
+  - `blockSched_gap` (L672)
+  - `cdc_delay_attained_d1_p2` (L690)
+  - `cdc_delay_attained_d2_p3` (L703)
+  - `no_sync_stage` (L722)
 - **SilicaMine.Core.CostRefinement** (`UNMERGED_DONE` @ `task/rtl-cost (SilicaMine-wt-rtl-cost)`)
   - `costRefines_mono` (L45)
   - `costRefines_of_latencyRefines` (L57)
@@ -781,10 +780,10 @@ flowchart LR
   - `rtlFifo_step_queue_eq` (L571)
   - `rtlFifoAcceptedTrace_eq` (L592)
   - `rtlFifoEmittedTrace_eq` (L603)
-  - `rtlFifo_step_output_stable` (L616)
+  - `rtlFifoStep_output_stable` (L616)
   - `rtlFifo_output_stable` (L645)
   - `rtlFifo_data_integrity` (L656)
-- **SilicaMine.Approx.SparseMask** (`UNMERGED_DONE` @ `(detached) (SilicaMine-wt-top2)`)
+- **SilicaMine.Approx.SparseMask** (`UNMERGED_DONE` @ `task/top2-mask (SilicaMine-wt-top2)`)
   - `top2_mask_optimal` (L64)
   - `top2_attained` (L76)
   - `top2_kept_le` (L84)
