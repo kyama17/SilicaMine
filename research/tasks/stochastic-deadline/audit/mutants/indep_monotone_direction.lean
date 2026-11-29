@@ -39,7 +39,6 @@ example : ¬ (srRadius (1 / 4) (1 / 10) 100 ≤ srRadius (1 / 4) (1 / 10) 200) :
   unfold srRadius
   rw [show (2 : ℝ) / (1 / 10) = 20 by norm_num]
   refine Real.sqrt_lt_sqrt (by positivity) ?_
-  rw [div_lt_div_iff (by norm_num : (0 : ℝ) < 200) (by norm_num : (0 : ℝ) < 100)]
   have hlog : 0 < Real.log 20 := Real.log_pos (by norm_num)
   nlinarith
 
