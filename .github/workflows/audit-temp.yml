@@ -29,6 +29,11 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lake build
 
+      - name: G2 skeleton typecheck
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake env lean research/tasks/stochastic-deadline/sketches/Skeleton.lean
+
       - name: Vacuity diagnostics
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
