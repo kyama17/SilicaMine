@@ -174,7 +174,7 @@ Model: `Ω = Fin 100 → Bool`, `μ = Measure.pi (fun _ => fair coin)`,
 | --- | --- | --- | --- |
 | all `true` | `1/2` | `> r` | the tail event is **non-empty** |
 | exactly 50 `true` | `0` | `≤ r` | the complement is **non-empty** |
-| `T = 1`, all `true` | `1/2` | `r(1) ≈ 1.358 > 1/2` | small-`T` case is true but vacuous |
+| `T = 1`, all `true` | `1/2` | `r(1) ≈ 1.224 > 1/2` | small-`T` case is true but vacuous |
 
 The file must compile with `lake env lean` exit 0 and `#print axioms` within
 `[propext, Classical.choice, Quot.sound]`.  Independence is
