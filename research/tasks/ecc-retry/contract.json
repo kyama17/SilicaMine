@@ -1,0 +1,66 @@
+{
+  "task_id": "ecc-retry",
+  "title": "Deadline-indexed ECC retry reliability contract (prefix-cost cumulative latency)",
+  "status": "killed",
+  "decision": "KILL at G0; do not advance to stage:3-mining",
+  "novelty_status": "KILL",
+  "classification": "arithmetic collapse: the joint quantity equals a product over the deadline-feasible prefix; the Stage-1 residual sum telescopes. Not a DUPLICATE, but the issue's own kill criterion fired.",
+  "nl_spec": "Model a NAND read-retry ladder as n attempts with per-attempt failure probabilities p_i in [0,1] and deterministic per-attempt costs c_i natural numbers, prefixCost c k = sum_{i<k} c i, and a deadline D. Attempts are made in the fixed order 0,1,...,n-1 and the controller stops at the first success; an attempt that succeeds after D does not count. The independence assumption (the failure indicators of the levels are independent) is a modelling hypothesis, not a theorem, and is optimistic because NAND retry levels re-read the same page. Under these assumptions the probability that some attempt succeeds with cumulative latency at most D equals 1 minus the product of p_i over the levels whose prefix cost fits D: successByDeadline p c n D = 1 - prod_{i < deadlineLevels c D n} p i, where deadlineLevels c D n = Nat.findGreatest (fun k => k <= n and prefixCost c k <= D) n. Equivalently the deadline failure probability is exactly the truncated product. The Stage-1 residual expression prod_{i<n} p_i + sum over late levels of (prod_{j<i} p_j)(1-p_i) telescopes to the same product, and under the ONFI read_poll_wcet uniform cost c the deadline level is floor(D/c), so the headline reduces to the naive p^(min n (D/c)) (number of attempts min n (D/c)). The task is killed because the joint theorem is arithmetic only: deadline truncates a product, the residual is a product, and the retry-count selection is Nat.findGreatest over a nonincreasing product.",
+  "formal": {
+    "module": "SilicaMine.Approx.EccRetry",
+    "module_status": "not created (task killed at G0)",
+    "theorem": "ecc_deadline_reliability",
+    "statement": "theorem ecc_deadline_reliability (p : \u2115 \u2192 \u211d) (c : \u2115 \u2192 \u2115) (n D : \u2115)\n    (hp0 : \u2200 i, 0 \u2264 p i) (hp1 : \u2200 i, p i \u2264 1) :\n    successByDeadline p c n D\n      = 1 - \u220f i \u2208 Finset.range (deadlineLevels c D n), p i",
+    "companions": [
+      "theorem ecc_deadline_residual (p : \u2115 \u2192 \u211d) (c : \u2115 \u2192 \u2115) (n D : \u2115) (hp0 : \u2200 i, 0 \u2264 p i) (hp1 : \u2200 i, p i \u2264 1) : 1 - successByDeadline p c n D = \u220f i \u2208 Finset.range (deadlineLevels c D n), p i",
+      "theorem deadlineLevels_le (c : \u2115 \u2192 \u2115) (D n : \u2115) : deadlineLevels c D n \u2264 n",
+      "theorem deadlineLevels_cost (c : \u2115 \u2192 \u2115) (D n : \u2115) : prefixCost c (deadlineLevels c D n) \u2264 D",
+      "theorem deadlineLevels_mono (c : \u2115 \u2192 \u2115) (n : \u2115) {D\u2081 D\u2082 : \u2115} (hD : D\u2081 \u2264 D\u2082) : deadlineLevels c D\u2081 n \u2264 deadlineLevels c D\u2082 n",
+      "theorem deadline_feasible_iff (p : \u2115 \u2192 \u211d) (c : \u2115 \u2192 \u2115) (n D : \u2115) {\u03b7 : \u211d} (hp0 : \u2200 i, 0 \u2264 p i) (hp1 : \u2200 i, p i \u2264 1) : (\u2203 k \u2264 n, prefixCost c k \u2264 D \u2227 (\u220f i \u2208 Finset.range k, p i) \u2264 \u03b7) \u2194 (prefixCost c (deadlineLevels c D n) \u2264 D \u2227 (\u220f i \u2208 Finset.range (deadlineLevels c D n), p i) \u2264 \u03b7)"
+    ],
+    "definitions": [
+      "def prefixCost (c : \u2115 \u2192 \u2115) : \u2115 \u2192 \u2115 | 0 => 0 | k + 1 => prefixCost c k + c k",
+      "noncomputable def patternWeight (p : \u2115 \u2192 \u211d) {n : \u2115} (\u03c9 : Fin n \u2192 Bool) : \u211d := \u220f i, if \u03c9 i then (1 - p i) else p i",
+      "noncomputable def deadlineLevels (c : \u2115 \u2192 \u2115) (D n : \u2115) : \u2115 := Nat.findGreatest (fun k => k \u2264 n \u2227 prefixCost c k \u2264 D) n",
+      "noncomputable def successByDeadline (p : \u2115 \u2192 \u211d) (c : \u2115 \u2192 \u2115) (n D : \u2115) : \u211d := \u2211 \u03c9 : Fin n \u2192 Bool, if \u2203 i : Fin n, \u03c9 i = true \u2227 prefixCost c (i.val + 1) \u2264 D then patternWeight p \u03c9 else 0"
+    ],
+    "mechanised_at_G0": [
+      "lemma sum_patternWeight (p : \u2115 \u2192 \u211d) (n : \u2115) : (\u2211 \u03c9 : Fin n \u2192 Bool, patternWeight p \u03c9) = 1",
+      "theorem successByDeadline_eq_one_sub_prod (p) (c) (n D) (hfit : \u2200 i : Fin n, cumCost c i.val \u2264 D) : successByDeadline p c n D = 1 - \u220f i : Fin n, p i.val",
+      "theorem failByDeadline_eq_prod (p) (c) (n D) (hfit : \u2200 i : Fin n, cumCost c i.val \u2264 D) : failByDeadline p c n D = \u220f i : Fin n, p i.val"
+    ]
+  },
+  "definitions_frozen": [],
+  "frozen_note": "Nothing is frozen for mining: the definitions above exist only in the G0 probe (/tmp, not committed) and the task is killed. If the knapsack successor theme is opened, freeze prefixCost / successByDeadline there.",
+  "assumptions": {
+    "A1_independence": "Attempt success indicators are independent with Pr[fail_i] = p_i. Modelling assumption only; NAND retry levels re-read the same page, so the real levels are correlated and the identity is an optimistic (upper-bound) reliability.",
+    "A2_deterministic_cost": "c_i is a deterministic per-level cost; the ONFI hook is read_poll_wcet with c_i = issueCycles p + p.tR + (poll - 1) + dataCycles p.",
+    "A3_prefix_policy": "Levels are attempted in the fixed order 0..n-1, stopping at the first success.",
+    "A4_late_is_miss": "An attempt succeeding after D does not count; this is the only way the deadline acts.",
+    "A5_no_queueing": "No bus/queue interference between attempts."
+  },
+  "falsifier": "A machine-checked theorem in which the deadline changes the distribution of the outcome rather than truncating the index set: a busy-time CDF convolved with per-level decoding error, or p_i proved monotone from a time-budgeted decoder. Not found in arXiv / Crossref / GitHub (OpenAlex returned HTTP 429 and was not re-run).",
+  "kill_criterion": "Kill if assuming p and independence makes the theorem arithmetic only and a corollary of OnfiTiming. Triggered: (i) the Stage-1 residual sum telescopes to prod_{i<R*} p_i; (ii) under read_poll_wcet's uniform cost R* = floor(D/c) and the headline is p^(D/c); (iii) the selection rule is Nat.findGreatest over a nonincreasing product. Reopen only with a measured p_i(t) or a non-i.i.d. busy-time law.",
+  "evidence": {
+    "exhaustive_check": "200 random (n<=6, p_i in {0.1..0.9}, c_i in [1,10], D in [0,30]) enumerations over Fin n -> Bool: brute-force joint probability == 1 - prod_{i<R*} p_i == Stage-1 residual, all trials.",
+    "counterexample_naive_bound": "p=1/10, c_i=10, D=10, n=8: true Pr[fail by D] = 1/10, naive p^n = 1e-8, ratio 1e7 (and the ratio grows with n while the true value does not move).",
+    "counterexample_prefix_rule": "c=(1,5,5), p=(0.99,0.1,0.1), D=10: cost-sorted maximal prefix {0,1} gives 0.901, optimal feasible set {1,2} gives 0.99 (successor theme only)."
+  },
+  "successor_candidate": {
+    "claim": "Deadline-feasible retry-set selection is 0/1 knapsack: maximise sum_{i in S} log (1/p_i) subject to sum_{i in S} c_i <= D; the prefix rule is strictly suboptimal.",
+    "status": "not part of #8; requires a new kind:theme issue and its own G0",
+    "first_lemma": "successByDeadline_eq_one_sub_prod (already mechanised in the G0 probe)"
+  },
+  "acceptance": {
+    "build": false,
+    "no_sorry": false,
+    "no_custom_axiom": false,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "not created (killed)",
+    "mutants": 0
+  },
+  "budget": {
+    "max_rounds": 0,
+    "max_wall_min": 0
+  }
+}
