@@ -113,6 +113,17 @@ python3 scripts/workflow.py check anytime-refinement  # タスクのゲート検
 4. 最後にステージ（同点時のみ。stage 0 は最下位）
 5. issue がなければ `stage:4-review` の PR
 
+#### WIP 上限（ホスト保護）
+
+`stage:3-mining` / `stage:4-review` で `status:in-progress` の件数が
+`SILICAMINE_WIP_LIMIT`（既定 **2**）以上なら、`tick` は `idle: true` を返す。
+1 件ごとに `lake build` が走るため、2 本を超えると参照ホスト（7.7 GB / 4 コア）は
+スワップが埋まり、Mathlib import が 1 時間かかったり OOM で落ちたりする。
+`status:blocked` の項目は件数に数えない。上限を外すには `-1` を設定する。
+
+`next.json` の `wip` に現在の件数と上限が出るので、`idle` の理由が
+「作業なし」なのか「上限到達」なのかを区別できる。
+
 ### 自動監視（OpenCode automation）
 
 `scripts/workflow.py tick` を定期実行し、項目があればこのセッションに

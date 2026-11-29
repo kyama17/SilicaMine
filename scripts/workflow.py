@@ -58,6 +58,12 @@ STAGES = [
     ("stage:done", "done", "完了"),
 ]
 STAGE_INDEX = {name: i for i, (name, _, _) in enumerate(STAGES)}
+
+# How many stage-3/stage-4 items may be in flight at once.  Every one of them
+# can run `lake build`; more than two concurrent Mathlib builds exhaust the
+# reference host (observed: 7.7 GB / 4 cores, full swap, OOM-killed builds and
+# hour-long imports).  Override with SILICAMINE_WIP_LIMIT.
+WIP_LIMIT = int(os.environ.get("SILICAMINE_WIP_LIMIT", "2"))
 STAGE_NAMES = [name for name, _, _ in STAGES]
 
 LABELS = [
@@ -215,7 +221,33 @@ def stage_order(stage: str | None) -> tuple[int, int]:
     return (1 if idx == 0 else 0, idx)
 
 
-def choose_next(issues: list[dict], prs: list[dict]) -> dict | None:
+def in_progress(items: list[dict]) -> list[dict]:
+    """Items an agent is actually working on (blocked ones are not counted)."""
+    out = []
+    for item in items:
+        labels = set(labels_of(item))
+        if "status:in-progress" not in labels:
+            continue
+        if {"status:blocked", "status:needs-human"} & labels:
+            continue
+        out.append(item)
+    return out
+
+
+def heavy_in_progress(items: list[dict]) -> list[dict]:
+    """Mining/review items, the ones that actually build and run Lean."""
+    return [i for i in in_progress(items)
+            if stage_of(labels_of(i)) in ("stage:3-mining", "stage:4-review")]
+
+
+def choose_next(issues: list[dict], prs: list[dict],
+                max_heavy: int | None = None) -> dict | None:
+    limit = WIP_LIMIT if max_heavy is None else max_heavy
+    if limit >= 0 and len(heavy_in_progress(issues)) >= limit:
+        # Do not pile more Lean builds onto a saturated host: Mathlib imports
+        # at 7.7 GB / 4 cores with a full swap already take an hour and have
+        # been OOM-killed.
+        return None
     candidates = [i for i in issues if selectable(i)]
     # Order: priority, then issue number, then stage (stage 0 last on a tie).
     candidates.sort(key=lambda i: (
@@ -381,10 +413,15 @@ def cmd_next(args: argparse.Namespace) -> None:
 
 def cmd_tick(args: argparse.Namespace) -> None:
     WORKFLOW_DIR.mkdir(parents=True, exist_ok=True)
-    item = choose_next(fetch_issues(), fetch_prs())
+    issues = fetch_issues()
+    item = choose_next(issues, fetch_prs())
     payload = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "idle": item is None,
+        "wip": {
+            "heavy_in_progress": len(heavy_in_progress(issues)),
+            "limit": WIP_LIMIT,
+        },
     }
     if item is not None:
         payload.update({
