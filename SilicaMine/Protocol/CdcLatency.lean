@@ -79,6 +79,13 @@ def DelayLe {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
     (t k Δ : Nat) : Prop :=
   k + 1 ≤ (cdcRun depth sched inp (t + Δ + 1)).pops.length
 
+/-- `DelayLe` is decidable, with the underlying `Nat` comparison as the
+instance: this makes `Nat.find` well-typed and lets `decide` compute on
+concrete schedules (a `Classical.propDecidable` fallback would not reduce). -/
+instance delayLeDecidable (depth : Nat) (sched : Nat → Clock) (inp : Nat → α)
+    (t k : Nat) : DecidablePred (DelayLe depth sched inp t k) := fun Δ =>
+  inferInstanceAs (Decidable (k + 1 ≤ (cdcRun depth sched inp (t + Δ + 1)).pops.length))
+
 /-- The least delay (used only in the derived `delay_eq_natFind` corollary; the
 headline stays in the relational form so it carries no proof argument). -/
 noncomputable def delay {α : Type} (depth : Nat) (sched : Nat → Clock)
@@ -204,7 +211,7 @@ theorem service_within_window (depth P : Nat) (sched : Nat → Clock)
       (cdcRun depth sched inp t).pops.length :=
     pops_len_eq_of_no_reader depth sched inp htle hno
   have hmono : (cdcRun depth sched inp t).pushed.length ≤
-      (cdcRun depth sched inp t').pushed.length := pushed_len_mono htle
+      (cdcRun depth sched inp t').pushed.length := pushed_len_mono depth sched inp htle
   have hlt : (cdcRun depth sched inp t').pops.length <
       (cdcRun depth sched inp t').pushed.length := by
     rw [hconst]
@@ -220,7 +227,7 @@ theorem service_within_window (depth P : Nat) (sched : Nat → Clock)
         simp
   calc (cdcRun depth sched inp t).pops.length + 1
       = (cdcRun depth sched inp (t' + 1)).pops.length := by rw [hstep, hconst]
-    _ ≤ (cdcRun depth sched inp (t + P)).pops.length := pops_len_mono (by omega)
+    _ ≤ (cdcRun depth sched inp (t + P)).pops.length := pops_len_mono depth sched inp (by omega)
 
 /-- The sharp first window: a writer tick at `t` already guarantees a pop by
 state `t + P`, one step earlier than `service_within_window` would give (the
@@ -266,7 +273,7 @@ theorem first_pop_within (depth P : Nat) (sched : Nat → Clock)
         rw [← hpushed]
         exact no_underflow depth sched inp t
       have hmono : (cdcRun depth sched inp (t + 1)).pushed.length ≤
-          (cdcRun depth sched inp t').pushed.length := pushed_len_mono ht1
+          (cdcRun depth sched inp t').pushed.length := pushed_len_mono depth sched inp ht1
       omega
     · have hne : (cdcRun depth sched inp t).pops.length <
           (cdcRun depth sched inp t).pushed.length := by
@@ -274,7 +281,7 @@ theorem first_pop_within (depth P : Nat) (sched : Nat → Clock)
         have := no_underflow depth sched inp t
         omega
       have hmono : (cdcRun depth sched inp t).pushed.length ≤
-          (cdcRun depth sched inp t').pushed.length := pushed_len_mono htle
+          (cdcRun depth sched inp t').pushed.length := pushed_len_mono depth sched inp htle
       omega
   have hstep : (cdcRun depth sched inp (t' + 1)).pops.length =
       (cdcRun depth sched inp t').pops.length + 1 := by
@@ -287,15 +294,16 @@ theorem first_pop_within (depth P : Nat) (sched : Nat → Clock)
         simp
   calc (cdcRun depth sched inp t).pops.length + 1
       = (cdcRun depth sched inp (t' + 1)).pops.length := by rw [hstep, hconst]
-    _ ≤ (cdcRun depth sched inp (t + P)).pops.length := pops_len_mono (by omega)
+    _ ≤ (cdcRun depth sched inp (t + P)).pops.length := pops_len_mono depth sched inp (by omega)
 
 /-- `min (a + 1) b ≤ min a b + 1`. -/
 theorem min_succ_le (a b : Nat) : min (a + 1) b ≤ min a b + 1 := by
   rcases le_total a b with h | h
   · rw [Nat.min_eq_left h]
     by_cases h2 : a + 1 ≤ b
-    · rw [Nat.min_eq_left h2]; omega
-    · rw [Nat.min_eq_right (by omega)]; omega
+    · rw [Nat.min_eq_left h2]
+    · rw [Nat.min_eq_right (by omega)]
+      omega
   · rw [Nat.min_eq_right h, Nat.min_eq_right (by omega)]
     omega
 
@@ -337,13 +345,13 @@ theorem pops_ge_min_accepted (depth P : Nat) (sched : Nat → Clock)
       have hcap : k + 1 ≤ (cdcRun depth sched inp (t + n * P)).pushed.length := by
         have hnP : 1 ≤ n * P := Nat.mul_pos (by omega : 0 < n) (by omega : 0 < P)
         have h1 : t + 1 ≤ t + n * P := by omega
-        exact le_trans (le_of_eq hpush) (pushed_len_mono h1)
+        exact le_trans (le_of_eq hpush.symm) (pushed_len_mono depth sched inp h1)
       by_cases hbig : k + 1 ≤ (cdcRun depth sched inp (t + n * P)).pops.length
       · calc min ((cdcRun depth sched inp t).pops.length + (n + 1)) (k + 1)
             ≤ k + 1 := Nat.min_le_right _ _
           _ ≤ (cdcRun depth sched inp (t + n * P)).pops.length := hbig
           _ ≤ (cdcRun depth sched inp ((t + n * P) + P)).pops.length :=
-              pops_len_mono (by omega)
+              pops_len_mono depth sched inp (by omega)
       · have hne : (cdcRun depth sched inp (t + n * P)).pops.length <
             (cdcRun depth sched inp (t + n * P)).pushed.length := by omega
         have hpop := service_within_window depth P sched inp (by omega) hgap
@@ -419,9 +427,10 @@ theorem cdc_delay_bound (depth P : Nat) (sched : Nat → Clock)
   have hle : t + n * P ≤ t + depth * P := by
     have : n * P ≤ depth * P := Nat.mul_le_mul_right P hnle
     omega
-  have hfin := le_trans hgoal (pops_len_mono hle)
-  have harith : t + (depth * P - 1) + 1 = t + depth * P := by omega
-  rwa [harith]
+  have hfin := le_trans hgoal (pops_len_mono depth sched inp hle)
+  have harith : t + (depth * P - 1) + 1 = t + depth * P := by
+    rw [Nat.add_assoc, Nat.sub_add_cancel hprod]
+  simpa [harith] using hfin
 
 /-! ## `P = 2`: the headline constant is not sharp -/
 
@@ -498,7 +507,7 @@ theorem pops_length_le_rTime (depth : Nat) (sched : Nat → Clock)
           have hwr : rTime sched (n + 1) = rTime sched n := by
             simp [rTime, hs]
           have hnr : sched n ≠ Clock.reader := by rw [hs]; simp
-          rw [hwr, ← pops_len_succ_of_not_reader depth sched inp n hnr]
+          rw [hwr, pops_len_succ_of_not_reader depth sched inp n hnr]
           exact ih
       | reader =>
           have hwr : rTime sched (n + 1) = rTime sched n + 1 := by
