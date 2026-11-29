@@ -102,7 +102,7 @@ deadline-indexed relation can.  The artifact holds 530 theorems across 39
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO, ONFI-timing, both RTL-link and write-cost tasks
-compiles concrete vacuity witnesses and kills twenty mutants.  For the skid
+compiles concrete vacuity witnesses and kills twenty-two mutants.  For the skid
 buffer and the synchronous FIFO the link to the reference SystemVerilog is a
 machine-checked one-step refinement (in addition to the skid buffer's manual
 table); the AXI4-Lite slave has a manual table, and the other three blocks have
@@ -168,7 +168,7 @@ twelve modules share one invariant principle and one stability predicate, and th
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
 purity, and the TileLink-UL, CDC, ONFI, both RTL-link and write-cost audits:
-vacuity witnesses at concrete widths and twenty mutants the specifications kill.
+vacuity witnesses at concrete widths and twenty-two mutants the specifications kill.
 \item \textbf{Honest RTL anchoring} (\S\ref{sec:eval}, \S\ref{sec:limits}): each
 datapath block has a reference SystemVerilog implementation.  The skid buffer
 and the synchronous FIFO have a machine-checked one-step refinement link and
@@ -1037,6 +1037,8 @@ FIFO-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (10.74\,s) \\
 \texttt{mutant\_wrap}                 & killed (3.29\,s) \\
 \texttt{mutant\_push\_gate}            & killed (3.41\,s) \\
 \texttt{mutant\_empty\_read}           & killed (4.85\,s) \\
+\texttt{indep\_simultaneous\_push\_pop} & killed (reviewer) \\
+\texttt{indep\_out\_from\_tail}       & killed (reviewer) \\
 \midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
 \texttt{mutant\_cost\_one}            & killed \\
@@ -1045,7 +1047,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
 \texttt{indep\_cost\_is\_skew}       & killed (reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}     & killed (reviewer) \\
 \midrule
-Mutants killed & 20/20 (100\%) \\
+Mutants killed & 22/22 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1148,8 +1150,10 @@ the head $2 \to 0$ and yields $[\mathit{mem}(0),\mathit{mem}(1)]$, and the reset
 state has \texttt{outData} $=$ \texttt{none}.  Three mutants are killed:
 truncating the wrap to $2^{\mathit{PTR\_W}}$ violates the pointer bound at a
 full head, using $\mathit{count} \le D$ as the capacity gate accepts a beat
-while full, and returning \texttt{some (mem head)} when empty contradicts
-\lean{fifoOut}.  The SystemVerilog-to-model transcription remains in the trusted
+while full, returning \texttt{some (mem head)} when empty contradicts
+\lean{fifoOut}, a push-priority count update increments on a simultaneous
+push and pop, and reading \texttt{outData} from the tail cell swaps the data
+path; the last two were written by the reviewer from the contract alone.  The SystemVerilog-to-model transcription remains in the trusted
 base: \file{scripts/rtl\_cosim.py} passes 41/41 checks at \texttt{DEPTH=4} and
 the \texttt{DEPTH=3} case now exercises the non-power-of-two wrap, but
 co-simulation is evidence against transcription errors, not a proof.  We make
@@ -1309,8 +1313,8 @@ outside the cost contract, and the ONFI byte-cost profile remains handwritten.
 
 \paragraph{Audit and count scope}
 The adversarial audit covers six of the twelve modules (TileLink-UL, the CDC
-FIFO, the ONFI timing contract, both RTL links and the write cost) and twenty
-mutants (two of them authored by the reviewer from the contract alone).  The
+FIFO, the ONFI timing contract, both RTL links and the write cost) and twenty-two
+mutants (four of them authored by the reviewer from the contract alone).  The
 vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
 from the index and the build/audit numbers from the artifact logs; we did not
@@ -1335,7 +1339,7 @@ and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
 has 530 theorems over 39 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO, ONFI, RTL-link and write-cost
-tasks pass vacuity checks and kill all twenty mutants.
+tasks pass vacuity checks and kill all twenty-two mutants.
 
 The limitations point to the next steps: extend the skid-buffer RTL link to the
 remaining blocks (and to a full Verilog semantics with multi-clock and X/Z), so
