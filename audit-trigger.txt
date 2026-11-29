@@ -1,1 +1,1 @@
-trigger the temporary G4 audit workflow
+trigger the temporary G4 audit workflow (vacuity diagnostics)

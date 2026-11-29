@@ -29,6 +29,11 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lake build
 
+      - name: Vacuity diagnostics
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake env lean research/tasks/stochastic-deadline/audit/vacuity.lean 2>&1 | tail -120 || true
+
       - name: Adversarial audit for stochastic-deadline
         run: python3 scripts/audit_runner.py research/tasks/stochastic-deadline
 
