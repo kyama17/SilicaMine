@@ -29,6 +29,7 @@
 | Theme | 状態 | 最初に見るべき点 |
 | --- | --- | --- |
 | #5 SR × latency | Stage 1 完了 → Stage 2（re-scope） | FloatLib の T 添字裾（`Schedule.subgaussian_error`）は既出。非正規化の期限契約は連言に退化し、単調性も逆。**正規化出力 `X_T/T`** の期限添字裾に再スコープ。PROSA pWCET が契約形を持つ点に注意 |
+| [#7](https://github.com/kyama17/SilicaMine/issues/7) | Stage 1 完了 → Stage 2（re-scope） | **平均速度仮定は無効**（W 回 writer → W 回 reader の繰り返しで遅延 ∝ W）。最小の仮定は bounded gap `ReaderGap` で、その下で `delay ≤ depth·P − 1`（sharp）。`cdcStep` の reader は `s.pushed` を直接見る＝**同期段ゼロ**なので 2FF 同期は `sampleLag` のモデル拡張に分離。Sparkle `CDCProps.lean` / `QueueProps.lean` に latency 定理なし、Mabille ITP 2013 は連続時間 NC |
 
 ## 3. 現時点の一般則（テーマ選定に使う）
 
