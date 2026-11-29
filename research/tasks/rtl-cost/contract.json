@@ -1,0 +1,76 @@
+{
+  "task_id": "rtl-cost",
+  "title": "Cost-indexed property transfer over an RTL-corresponded AXI4-Lite slave: exact write cost 1+skew, sharp WCET, and the impossibility of any constant shift",
+  "novelty_status": "REFORMALIZATION",
+  "classification": "engineering / API contract: no new inequality. The positive half sharpens an existing liveness statement to an exact, skew-dependent cost; the negative half is the machine-checked counterpart of the latency-insensitive-design folklore that a fixed-latency equivalence does not survive stallable or variable-latency channels",
+  "nl_spec": "Fix address and data widths AddrW and DataW. The implementation is the register-file AXI4-Lite slave axi4LiteSlaveCircuit of SilicaMine.Protocol.Axi4Lite, whose register updates transcribe rtl/axi4_lite_slave.sv: awready = not awpend and not bvalid; wready = not wpend and not bvalid; a write commits when (awpend or an AW handshake occurs) and (wpend or a W handshake occurs) and no B response is outstanding; bvalid is set on commit and cleared only when bvalid and bready are both high. The observation bObs maps an output to 1 when its B channel is valid and to 0 otherwise. The specification axiWriteSpec is the cycle-local write-request specification whose B-valid bit is AW.valid and W.valid sampled in the same cycle. Claims. (1) For every issue cycle u and every skew c, the input stream that offers AW only at cycle u and W only at cycle u+c, with bready high and no reads, has a valid B response in exactly one cycle, u+c+1 (axi_write_cost_eq); the write issued at u therefore costs 1+c cycles, so the cost is data-dependent and not a constant of the design. (2) A write whose W beat is at most S cycles late is observed with cost at most S+1 (axi_write_wcet); at skew 1 the response is absent at u+1, so cost 2 is attained and D=1 is not a bound (axi_write_cost_two_attained). (3) For every shift l and every error budget epsilon < 1 there exist an input stream and a cycle t with |bObs (implementation at t+l) - bObs (axiWriteSpec at t)| = 1, namely AW at 3, W at 3+l and t = 4 (the specification's cycle 4 is empty because only W can be present there, while the response of a skew-l write is on the wire exactly at 4+l); hence LatencyRefines bObs epsilon l C axiWriteSpec is false for every l, i.e. no constant shift relates the implementation to the cycle-local request specification. (4) The deadline-indexed relation CostRefines obs D C evt goal, defined by: for every input stream and every cycle t with evt inp t there is k <= D with obs (C.eval inp (t+k)) = goal inp t, is monotone in D (costRefines_mono), contains every zero-error constant-shift refinement at D = l (costRefines_of_latencyRefines), and holds for the AXI write channel with D = S+1 on the canonical stream family (axi_write_costRefines); the cost contract that (3) forbids in the shift form is therefore expressible and provable in the deadline form. The SystemVerilog-to-Lean transcription is a trusted base and Icarus co-simulation is evidence, not a proof. Nothing is claimed about extracting a cost from SystemVerilog, about the ONFI cyclePerByte parameter, or about coarse observations for which some constant shift may exist.",
+  "formal": {
+    "module": "SilicaMine.Spec.RtlCost",
+    "theorem": "axi_write_no_const_latency",
+    "statement": "theorem axi_write_no_const_latency (AddrW DataW : Nat) (l : Nat) {ε : ℝ} (hε : ε < 1) :\n    ¬ LatencyRefines (bObs (AddrW := AddrW) (DataW := DataW)) ε l\n      (axi4LiteSlaveCircuit AddrW DataW)\n      (axiWriteSpec (AddrW := AddrW) (DataW := DataW))",
+    "definitions": [
+      "def CostRefines {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal : (Nat → I) → Nat → ℝ) : Prop := ∀ (inp : Nat → I) (t : Nat), evt inp t → ∃ k, k ≤ D ∧ obs (C.eval inp (t + k)) = goal inp t",
+      "def bObs {AddrW DataW : Nat} (o : AxiSlaveOutput AddrW DataW) : ℝ := if o.b.valid then 1 else 0",
+      "def axiWriteSpec {AddrW DataW : Nat} (inp : Nat → AxiSlaveInput AddrW DataW) (t : Nat) : AxiSlaveOutput AddrW DataW where awready := true; wready := true; b := { resp := AxiResp.OKAY, valid := (inp t).aw.valid && (inp t).w.valid }; arready := true; r := { data := 0, resp := AxiResp.OKAY, valid := false }",
+      "def awFirstStream {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c : Nat) : Nat → AxiSlaveInput AddrW DataW := fun t => { aw := { addr := a, prot := 0, valid := decide (t = u) }, w := { data := d, strb := BitVec.allOnes DataW, valid := decide (t = u + c) }, bready := true, ar := { addr := 0, prot := 0, valid := false }, rready := true }"
+    ],
+    "companions": [
+      "theorem axi_write_cost_eq {AddrW DataW : Nat} (a : BitVec AddrW) (d : BitVec DataW) (u c : Nat) : ∀ j, ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream a d u c) j).b.valid = true ↔ j = u + c + 1",
+      "theorem axi_write_wcet {AddrW DataW : Nat} (u S : Nat) : ∃ k, k ≤ S + 1 ∧ bObs ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream 0 0 u S) (u + k)) = 1",
+      "theorem axi_write_cost_two_attained (AddrW DataW : Nat) : ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream 0 0 0 1) 2).b.valid = true ∧ ((axi4LiteSlaveCircuit AddrW DataW).eval (awFirstStream 0 0 0 1) 1).b.valid = false",
+      "theorem axi_write_costRefines (AddrW DataW S : Nat) : CostRefines bObs (S + 1) (axi4LiteSlaveCircuit AddrW DataW) (fun inp t => ∃ c, c ≤ S ∧ inp = awFirstStream 0 0 t c) (fun _ _ => 1)",
+      "theorem costRefines_mono {S I O : Type} (obs : O → ℝ) {D D' : Nat} {C : SeqCircuit S I O} {evt : (Nat → I) → Nat → Prop} {goal : (Nat → I) → Nat → ℝ} (h : CostRefines obs D C evt goal) (hD : D ≤ D') : CostRefines obs D' C evt goal",
+      "theorem costRefines_of_latencyRefines {S I O : Type} (obs : O → ℝ) {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs 0 l C F) : CostRefines obs l C (fun _ _ => True) (fun inp t => obs (F inp t))"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Protocol/Axi4Lite.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Core/LatencyRefinement.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031ab36dee268ac02dab4539aefebfaf118b860016b5a08ed8c",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+    "rtl/axi4_lite_slave.sv": "8b0f4b7d4c9b2ed5929bd3d0daa45f928ac7664ed2edda365b3d1e5a373e2c58"
+  },
+  "new_files": [
+    "SilicaMine/Core/CostRefinement.lean",
+    "SilicaMine/Spec/RtlCost.lean"
+  ],
+  "falsifier": "A machine-checked statement, in Lean, Coq or Isabelle, that prices an AXI4-Lite (or comparable valid/ready) transaction from the transition system together with a proof that a constant-latency relation cannot express that cost; or an existing deadline-indexed cost refinement over an RTL-corresponded model. Schlickling 2012 (sound timing-model derivation from HDL) and DATE 2026 / ECRTS 2026 (IR-level WCET extraction) are not falsifiers: they derive or analyse a timing model without a proof-assistant refinement and without the impossibility half.",
+  "kill_criterion": "Kill if (K1) some l makes LatencyRefines bObs epsilon l C axiWriteSpec hold for the frozen specification and observation, so the impossibility is false and the extension unnecessary; (K2) axi_write_cost_eq collapses to a constant u+1 independent of the skew c, i.e. the cost is step counting; (K3) the cost theorem is a one-line corollary of axi_slave_b_liveness (which starts from writeAvailable, both beats already present) with no case analysis on the pending flags; or (K4) in Stage 3 the impossibility requires an extra hypothesis that makes the witness stream illegal. K1-K3 evaluated at G0 and not triggered: the witness (AW at 3, W at 3+l, t=4) gives error 1 for every l (checked with #eval for l <= 4), the response cycles are u+c+1 for c = 0,1,3, and the cost theorem must prove that awpend survives c cycles, which the liveness theorem does not. K4 is re-evaluated at G4.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_obligations": [
+      "the canonical stream family is inhabited: a concrete awFirstStream value evaluates (its aw.valid/w.valid/bready fields) at cycles 0,1,2",
+      "bObs is not constant: both 0 and 1 occur (init B-invalid vs a committing write)",
+      "axiWriteSpec is not constant: its B-valid bit is true on a simultaneous AW/W cycle and false on an AW-only cycle",
+      "CostRefines is non-vacuous and not satisfied by every D: an instance at D = 0 holds and one at D = 0 fails on the same data",
+      "the impossibility is not vacuous: epsilon = 0 satisfies epsilon < 1 and the witness stream exists for l = 0,1,2"
+    ],
+    "mutants": 3,
+    "mutant_list": [
+      "mutant_cost_one: axi_write_cost_eq with the conclusion j = u + c + 1 replaced by j = u + 1, i.e. an AW-first write completes one cycle after AW whatever the skew; false at u = 3, c = 1, where the B-valid bit is true at cycle 5 and false at cycle 4 (#eval: [F,F,F,F,F,T,F,F])",
+      "mutant_const_shift_one: LatencyRefines bObs 0 1 (axi4LiteSlaveCircuit) axiWriteSpec, i.e. the claim that shift l = 1 with zero error works; false on AW at 3, W at 4: the implementation's B-valid bit is true at cycle 5 while the specification's cycle-4 B-valid bit is false, so the error at t = 4 is 1, not 0",
+      "mutant_wcet_one: axi_write_wcet with the bound S + 1 replaced by 1, i.e. every write completes within one cycle whatever the skew; false at u = 0, c = 1, where the B-valid bit is false at cycles 0 and 1 and true at cycle 2, so no k <= 1 works"
+    ]
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 120
+  },
+  "non_claims": [
+    "no mathematical novelty: the positive constants are 1 + skew and the negative half formalises the LID folklore that a fixed-latency equivalence does not survive stallable or variable-latency channels",
+    "no cost extraction from SystemVerilog: rtl/axi4_lite_slave.sv to axiStep is a trusted hand transcription and scripts/rtl_cosim.py is evidence, not proof",
+    "the impossibility is stated for the cycle-local specification axiWriteSpec and the pointwise observation bObs; it does not claim that no StreamSpec whatsoever can be shifted (the trivial F := implementation is shiftable by 0), nor anything for coarse observations such as cumulative response counts or final memory contents",
+    "no ONFI/NAND bridge: OnfiProfile.cyclePerByte stays handwritten; there is no NAND-controller RTL under rtl/, so the original issue's ONFI goal is not met",
+    "no multi-outstanding writes, no AXI ordering or interleaving, no read-channel cost; bready is high in the cost streams and the persistence case appears only as a companion witness",
+    "CostRefines as frozen is exact (epsilon = 0); an epsilon-band version is not claimed",
+    "the skid-buffer backpressure WCET depth*P - 1 is deliberately excluded: it is the same inequality as cdc_delay_bound of task cdc-latency (#7)"
+  ]
+}

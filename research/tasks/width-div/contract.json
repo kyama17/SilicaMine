@@ -1,0 +1,32 @@
+{
+  "task_id": "width-div",
+  "title": "W-bit datapath truncation for the restoring divider: sharp feasible region and worst case",
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "Let W k a b be naturals with W >= 1 (implicit through b <= 2^W), b > 0, and let the W-bit datapath divider shift a left by k inside a W-bit register and then divide by b, so that the reported k-bit quotient is widthShiftDiv W k a b = ((a * 2^k) mod 2^W) / b, read as the fixed-point value qhat / 2^k against the exact value a / b. Then (i) if the shifted dividend fits, a * 2^k < 2^W, the absolute error a/b - qhat/2^k equals ((a * 2^k / 2^W) * 2^W + (a * 2^k) mod 2^W mod b) / (b * 2^k), is nonnegative, and is strictly below 2^-k; (ii) conversely, whenever b <= 2^W, an error strictly below 2^-k forces a * 2^k < 2^W, so the feasible region of the 2^-k guarantee is exactly the operands whose shifted dividend fits in the datapath; (iii) if additionally a <= b the error never exceeds 1, and (iv) the bound in (iii) is attained: at k = W and a = b = 2^W - 1 the truncated divider returns qhat = 0 while the exact value is 1, so the absolute error is exactly 1. No normalisation b <= a is needed for (i)-(iv); it is needed only for the relative-error corollary. The model is an integer datapath; it makes no claim about rounding (the divider truncates), about SystemVerilog or timing, and it does not re-prove the unbounded-natural-number invariant, which is FloatLib's natQuotientSteps_div_mod.",
+  "formal": {
+    "module": "SilicaMine.Approx.WidthDivider",
+    "theorem": "width_div_feasible",
+    "statement": "theorem width_div_feasible {W k a b : Nat} (hb : 0 < b) (hfit : a * 2 ^ k < 2 ^ W) : |(widthShiftDiv W k a b : ℝ) / 2 ^ k - (a : ℝ) / b| < 1 / 2 ^ k",
+    "companions": [
+      "theorem width_div_error_eq {W k a b : Nat} (hb : 0 < b) : (a : ℝ) / b - (widthShiftDiv W k a b : ℝ) / 2 ^ k = ((((a * 2 ^ k) / 2 ^ W) * 2 ^ W + (a * 2 ^ k) % 2 ^ W % b : ℕ) : ℝ) / ((b : ℝ) * 2 ^ k)",
+      "theorem width_div_sharp {W k a b : Nat} (hb : 0 < b) (hbW : b ≤ 2 ^ W) : |(widthShiftDiv W k a b : ℝ) / 2 ^ k - (a : ℝ) / b| < 1 / 2 ^ k ↔ a * 2 ^ k < 2 ^ W",
+      "theorem width_div_error_le_one {W k a b : Nat} (hb : 0 < b) (hab : a ≤ b) : |(widthShiftDiv W k a b : ℝ) / 2 ^ k - (a : ℝ) / b| ≤ 1",
+      "theorem width_div_worst (W : Nat) (hW : 0 < W) : |(widthShiftDiv W W (2 ^ W - 1) (2 ^ W - 1) : ℝ) / 2 ^ W - 1| = 1"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/WidthDivider.lean"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45
+  }
+}

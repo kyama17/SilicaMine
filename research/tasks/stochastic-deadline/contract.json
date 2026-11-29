@@ -1,0 +1,42 @@
+{
+  "task_id": "stochastic-deadline",
+  "title": "Deadline-indexed stochastic-rounding mean-error contract for a k+cT pipeline",
+  "novelty_status": "REFORMALIZATION",
+  "classification": "engineering / systems contract: deadline index and inversion, not a new tail inequality",
+  "nl_spec": "Fix a probability space (Ω, μ), a horizon T ≥ 1, a per-round sub-Gaussian proxy v > 0 and a confidence parameter 0 < η < 1. Let X_0, X_1, ... be independent real random variables, each with HasSubgaussianMGF (X i) v μ, modelling the stochastic-rounding errors of T successive accumulation steps. Let k, c, D be natural numbers with T = ⌊(D − k) / c⌋ (roundsByDeadline), so the affine latency k + c·T is at most D. Then the normalized output error |(∑_{i<T} X_i) / T| exceeds the radius √(2 v log(2/η) / T) with probability at most η. Equivalently, at deadline D the mean stochastic-rounding error is within √(2 v log(2/η) / ⌊(D−k)/c⌋) with probability at least 1−η. The radius is antitone in D for fixed k, c, v, η, and for a target ε > 0 the condition 2 v log(2/η) ≤ ε² T suffices for the ε-tail. The theorem is a deadline-indexed composition: the fixed-horizon tail is FloatLib's confidence radius (re-derived from Mathlib's sub-Gaussian Chernoff bound only to keep the artifact self-contained), and the new content is the deadline index, the antitone radius curve and its inversion. The model has deterministic latency k + c·T. No random latency, no RTL or cycle-accurate semantics, no bit-level stochastic-rounding law, and no sharp constant are claimed.",
+  "formal": {
+    "module": "SilicaMine.Approx.StochasticDeadline",
+    "theorem": "sr_deadline_mean_tail",
+    "statement": "theorem sr_deadline_mean_tail\n    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]\n    (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ}\n    (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v)\n    (hη0 : 0 < η) (hη1 : η < 1)\n    (hsub : ∀ i < T, HasSubgaussianMGF (X i) v μ)\n    (hindep : iIndepFun X μ) :\n    μ.real {ω | srRadius v η T ≤\n      |(∑ i ∈ Finset.range T, X i ω) / (T : ℝ)|} ≤ η",
+    "companions": [
+      "theorem sr_deadline_latency (k c D : ℕ) (hk : k ≤ D) : pipelineLatency k c (roundsByDeadline k c D) ≤ D",
+      "theorem sr_deadline_contract {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ} (hk : k ≤ D) (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hsub : ∀ i < T, HasSubgaussianMGF (X i) v μ) (hindep : iIndepFun X μ) : μ.real {ω | srRadius v η T ≤ |(∑ i ∈ Finset.range T, X i ω) / (T : ℝ)|} ≤ η ∧ pipelineLatency k c T ≤ D",
+      "theorem srRadius_antitone {v : ℝ≥0} {η : ℝ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) {k c D₁ D₂ : ℕ} (hD : D₁ ≤ D₂) (h1 : 0 < roundsByDeadline k c D₁) : srRadius v η (roundsByDeadline k c D₂) ≤ srRadius v η (roundsByDeadline k c D₁)",
+      "theorem sr_deadline_epsilon {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η ε : ℝ} (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hε : 0 < ε) (hreq : 2 * (v : ℝ) * Real.log (2 / η) ≤ ε ^ 2 * (T : ℝ)) (hsub : ∀ i < T, HasSubgaussianMGF (X i) v μ) (hindep : iIndepFun X μ) : μ.real {ω | ε ≤ |(∑ i ∈ Finset.range T, X i ω) / (T : ℝ)|} ≤ η",
+      "theorem sr_deadline_of_tail {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} (X : ℕ → Ω → ℝ) (v : ℝ≥0) (k c D T : ℕ) {η : ℝ} (h : TailBound μ X v η) (hT : T = roundsByDeadline k c D) (hT0 : 0 < T) : μ.real {ω | srRadius v η T ≤ |(∑ i ∈ Finset.range T, X i ω) / (T : ℝ)|} ≤ η"
+    ],
+    "definitions": [
+      "noncomputable def roundsByDeadline (k c D : ℕ) : ℕ := (D - k) / c",
+      "def pipelineLatency (k c T : ℕ) : ℕ := k + c * T",
+      "noncomputable def srRadius (v : ℝ≥0) (η : ℝ) (T : ℕ) : ℝ := Real.sqrt (2 * (v : ℝ) * Real.log (2 / η) / (T : ℝ))",
+      "def TailBound {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (X : ℕ → Ω → ℝ) (v : ℝ≥0) (η : ℝ) : Prop := ∀ T : ℕ, 0 < T → μ.real {ω | srRadius v η T ≤ |(∑ i ∈ Finset.range T, X i ω) / (T : ℝ)|} ≤ η"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/StochasticDeadline.lean"
+  ],
+  "falsifier": "A prior artifact that states a deadline-indexed SR contract, i.e. the tail probability as a function of the deadline D through T(D) (or a random-latency coupling of SR error and cycle count). A fixed-horizon tail bound alone (FloatLib Certificate.confidence / tail_delta) is not a falsifier; it is the cited tail layer.",
+  "kill_criterion": "Kill if (i) a prior artifact already contains the deadline-indexed SR contract, or (ii) the Stage-3 proof reduces to a one-line instantiation T := roundsByDeadline k c D with no antitone/inversion lemma, or (iii) the radius is vacuous for every realistic (D, ε) because T ≤ 2 log(2/η) in the target regime. Otherwise demote to a REFORMALIZATION/engineering artifact and headline the negative result that the non-normalized tradeoff is false.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 60
+  }
+}

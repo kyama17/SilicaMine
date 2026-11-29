@@ -210,17 +210,18 @@ def selectable(item: dict) -> bool:
 
 
 def stage_order(stage: str | None) -> tuple[int, int]:
-    """Active stages (1-4) come before long-term stage-0 directions."""
+    """Stage is only a tiebreaker; stage 0 (long-term direction) is last."""
     idx = STAGE_INDEX.get(stage or "stage:1-survey", 1)
     return (1 if idx == 0 else 0, idx)
 
 
 def choose_next(issues: list[dict], prs: list[dict]) -> dict | None:
     candidates = [i for i in issues if selectable(i)]
+    # Order: priority, then issue number, then stage (stage 0 last on a tie).
     candidates.sort(key=lambda i: (
-        *stage_order(stage_of(labels_of(i))),
         priority_key(labels_of(i)),
         i["number"],
+        *stage_order(stage_of(labels_of(i))),
     ))
     if candidates:
         return {"kind": "issue", **candidates[0]}
