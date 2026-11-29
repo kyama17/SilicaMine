@@ -888,6 +888,29 @@
         "softmax_l1_ratio_tendsto",
         "softmax_l1_bound_is_sharp"
       ]
+    },
+    {
+      "id": "approx_width_div",
+      "paper": "approx-refinement",
+      "vein": "Approx",
+      "name": "W-bit Truncated Divider Feasible Region",
+      "module": "SilicaMine.Approx.WidthDivider",
+      "lean_path": "SilicaMine/Approx/WidthDivider.lean",
+      "rtl_path": null,
+      "keywords": [
+        "restoring divider",
+        "fixed-point division",
+        "datapath truncation",
+        "feasible region",
+        "sharp threshold",
+        "fixed width"
+      ],
+      "expected_theorems": [
+        "width_div_feasible",
+        "width_div_sharp",
+        "width_div_error_le_one",
+        "width_div_worst"
+      ]
     }
   ],
   "claims": {}

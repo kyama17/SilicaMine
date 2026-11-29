@@ -1,6 +1,6 @@
 # SilicaMine（真理鉱山）セッション引き継ぎドキュメント
 
-- **作成日**: 2026-11-28（最終更新: 2026-11-29）
+- **作成日**: 2026-11-28（最終更新: 2026-11-30）
 - **ワークスペース**: `/home/yamamoto/SilicaMine`（ブランチ `main`, リモート `git@github.com:kyama17/SilicaMine.git`）
 - **GitHub Pages（英語ダッシュボード）**: https://kyama17.github.io/SilicaMine/
 - **ツールチェーン**: Lean `v4.36.0` / Lake `5.0.0` / Mathlib `v4.36.0`（`/home/yamamoto/.elan/bin`）
@@ -43,13 +43,13 @@
 
 ---
 
-## 3. 現在の達成状況（2026-11-29 時点）
+## 3. 現在の達成状況（2026-11-30 時点）
 
-- **全体進捗**: **34 / 34 ターゲット検証済み（100%）**
-- **補題メモリ（`research/memory/lemma_index.json`）**: **748 宣言（446 検証済み定理 / 302 定義）**
+- **全体進捗**: **35 / 35 ターゲット検証済み（100%）**
+- **補題メモリ（`research/memory/lemma_index.json`）**: **757 宣言（454 検証済み定理 / 303 定義）**
 - **品質ゲート（`bash scripts/verify.sh`）**: 終了コード `0`、`0 sorry/admit`、`0 custom axioms`
-- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **17 タスク累計 52/52 mutants killed（100%）**
-  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5)
+- **Gate G4 敵対的監査（`research/logs/proof_log.jsonl`）**: **18 タスク累計 57/57 mutants killed（100%）**
+  - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5)
 - **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
 - **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
@@ -99,13 +99,13 @@
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
 | `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め） | 133 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続 | 111 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続、W ビット切り詰め除算器の feasible region | 154 |
 | `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO, ONFI 6.0 timing, RTL link, RR Arbiter, AXI4-Lite, TileLink-UL | 167 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
 
-- 定理数は全体 411 本を重複なく分割: `133 + 111 + 167 = 411`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は全体 454 本を重複なく分割: `133 + 154 + 167 = 454`（4 本目はメタ論文でモジュールを持たない）。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
@@ -128,11 +128,11 @@
   実数値抽象であることは各論文の Limitations に明記している。
 
 ### 論文分割時に修正した既知の不正確さ
-- 旧稿の「225 theorems / 22 targets」→ 現行「421 theorems / 33 targets（全 33 に成果物）」。
+- 旧稿の「225 theorems / 22 targets」→ 現行「454 theorems / 35 targets（全 35 に成果物）」。
 - `docs/rtl_correspondence.md` が扱うのは adder / skid buffer / AXI4-Lite のみ。
   アクセラレータ RTL はモジュールヘッダのコメントのみで、対応表は無い。
 - 監査の mutant 数は contract の最小値ではなく、`audit/mutants/*.lean` の実ファイル数
-  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 = 42）。vacuity は 15/15、mutant は 42/42 kill。
+  （1, 2, 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5 = 57）。vacuity は 18/18、mutant は 57/57 kill。
 
 ### その他の残タスク（論文分割後または並行）
 - 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`
