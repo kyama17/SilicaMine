@@ -832,8 +832,8 @@ datasheet-driven design flow, and it is the reason no analogue model is needed.
 
 \paragraph{Polling}
 \lean{pollWait} rounds $b$ up to the next multiple of the poll period:
-\lean{pollWait_ge} shows it never completes early, \lean{pollWait_lt} shows the
-overshoot is strictly less than one period, and \lean{pollWait_least} shows it
+\lean{pollWait\_ge} shows it never completes early, \lean{pollWait\_lt} shows the
+overshoot is strictly less than one period, and \lean{pollWait\_least} shows it
 is the earliest safe aligned instant.  The contract theorem
 \lean{read\_poll\_wcet} bounds a whole read by
 $\mathit{issue} + t_R + (\mathit{poll}-1) + \mathit{data}$ cycles.

@@ -84,6 +84,9 @@ Stage 3 の実装は既存の `AGENTS.md` の役割（Geologist / Foreman / Mine
 Auditor / Scribe）に従う。Stage 4 のレビュアは **Miner と同じセッションで
 やらない**（独立性の確保）。
 
+**Git hygiene**: Stage 0–2 の調査・文書コミットは `main` で行い、他のタスクの
+PR ブランチにコミットしない。Stage 3 は `task/<id>` ブランチを使う。
+
 ---
 
 ## 4. 監視とディスパッチ
