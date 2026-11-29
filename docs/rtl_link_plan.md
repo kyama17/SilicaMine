@@ -202,3 +202,17 @@ Verilog のパーサをフルスクラッチで書くのは非現実的。**既�
 - 「IEEE 1800 全体を 1 本の論文で形式化する」とは主張しない
 - パーサの正しさは翻訳検証に委ね、フロントエンド自体は trusted とする（明記する）
 - 合成可能性（synthesizability）の証明は別問題として切り離す
+
+---
+
+## 9. External RTL references (unmodified)
+
+- `external/nand_controller`: [`thesourcerer8/nand_controller`](https://github.com/thesourcerer8/nand_controller),
+  SystemVerilog, **LGPL-2.1**, pinned as a git submodule and **not modified**.
+  Used as the ONFI command-FSM / timing reference; the Lean model stays a
+  separate work under `SilicaMine/`.
+- Initialize with `git submodule update --init --recursive`.
+- Alternative (not vendored): OpenTitan `flash_ctrl` (Apache-2.0), a
+  well-maintained embedded-flash controller with ECC/FIFO, if a permissive
+  storage controller is preferred and ONFI is not required.
+- Policy and inventory: `docs/external_rtl.md`.
