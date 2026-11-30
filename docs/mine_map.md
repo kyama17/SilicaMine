@@ -1,11 +1,11 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T08:01:11+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T09:21:45+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `40 / 42` 坑道
-- **Worktree 採掘完了（未マージ）**: `2` 坑道
+- **Main 検証済み**: `41 / 42` 坑道
+- **Worktree 採掘完了（未マージ）**: `1` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
 - **観測された定理総数**: `567` 件
@@ -18,11 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 15 / 15 | 154 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 14 / 14 | 234 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 15 / 15 | 262 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 2 | 37 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 1 | 9 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -31,7 +31,7 @@ flowchart LR
     Root["SilicaMine (真理鉱山)"]
     Root --> V_Core["Core (6/6)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
-    Root --> V_Protocol["Protocol (7/8)"]
+    Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (15/15)"]
     Root --> V_Spec["Spec (7/8)"]
 
@@ -65,6 +65,8 @@ flowchart LR
     class T_proto_tilelink_ul verified
     V_Protocol --> T_proto_cdc_fifo["Two-Clock FIFO with Gray-Coded Pointers<br/>[VERIFIED] 39 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_cdc_fifo verified
+    V_Protocol --> T_proto_cdc_latency["Bounded-Gap End-to-End Latency of the Two-Clock FIFO<br/>[VERIFIED] 28 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_cdc_latency verified
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
@@ -115,8 +117,6 @@ flowchart LR
     class T_spec_rtl_cost verified
     V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_template verified
-    V_Protocol --> T_unregistered_SilicaMine_Protocol_CdcLatency_lean["CdcLatency<br/>[READY] 28 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Protocol_CdcLatency_lean ready
     V_Spec --> T_unregistered_SilicaMine_Spec_XFreeRefinement_lean["XFreeRefinement<br/>[READY] 9 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_XFreeRefinement_lean ready
 
@@ -132,7 +132,7 @@ flowchart LR
 | --- | --- | :---: | :---: | :---: | :---: |
 | **Core** | Foundation | 6 / 6 | 0 | 50 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
-| **Protocol** | Theme 2 & 4 | 7 / 8 | 1 | 158 | 0 |
+| **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 15 / 15 | 0 | 195 | 0 |
 | **Spec** | Theme 2 | 7 / 8 | 1 | 131 | 0 |
 
@@ -140,7 +140,7 @@ flowchart LR
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `task/cdc-latency` | `SilicaMine-wt-cdc-latency` | - | - | `CdcLatency.lean` (28 thm, 0 sorry) |
+| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
 | `task/xfree-refinement` | `SilicaMine-wt-xfree` | - | - | `XFreeRefinement.lean` (9 thm, 0 sorry) |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
@@ -162,6 +162,7 @@ flowchart LR
 | `VERIFIED` | Protocol | AXI4-Lite 5-Channel Slave | [`SilicaMine/Protocol/Axi4Lite.lean`](../SilicaMine/Protocol/Axi4Lite.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Protocol/Axi4Lite.lean)` |
 | `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | [`protocol-library`](../papers/protocol-library/) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
 | `VERIFIED` | Protocol | Two-Clock FIFO with Gray-Coded Pointers | [`SilicaMine/Protocol/CdcFifo.lean`](../SilicaMine/Protocol/CdcFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 39 | 0 | `main (SilicaMine/Protocol/CdcFifo.lean)` |
+| `VERIFIED` | Protocol | Bounded-Gap End-to-End Latency of the Two-Clock FIFO | [`SilicaMine/Protocol/CdcLatency.lean`](../SilicaMine/Protocol/CdcLatency.lean) | [`protocol-library`](../papers/protocol-library/) | 28 | 0 | `main (SilicaMine/Protocol/CdcLatency.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
@@ -187,7 +188,6 @@ flowchart LR
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`protocol-library`](../papers/protocol-library/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
 | `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`protocol-library`](../papers/protocol-library/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
 | `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`protocol-library`](../papers/protocol-library/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
-| `UNMERGED_DONE` | Protocol | CdcLatency | `SilicaMine/Protocol/CdcLatency.lean` | - | 28 | 0 | `task/cdc-latency (SilicaMine-wt-cdc-latency)` |
 | `UNMERGED_DONE` | Spec | XFreeRefinement | `SilicaMine/Spec/XFreeRefinement.lean` | - | 9 | 0 | `task/xfree-refinement (SilicaMine-wt-xfree)` |
 
 ### 確認済み定理一覧
@@ -384,6 +384,35 @@ flowchart LR
   - `kth_pop` (L559)
   - `stale_pointer_no_overflow` (L576)
   - `stale_pointer_nonempty` (L582)
+- **SilicaMine.Protocol.CdcLatency** (`VERIFIED` @ `main (SilicaMine/Protocol/CdcLatency.lean)`)
+  - `pops_len_succ_le` (L104)
+  - `pops_len_step` (L115)
+  - `pushed_len_step` (L126)
+  - `pops_len_succ_of_not_reader` (L137)
+  - `pops_len_mono` (L148)
+  - `pushed_len_mono` (L156)
+  - `pops_len_eq_of_no_reader` (L165)
+  - `exists_first_reader` (L188)
+  - `service_within_window` (L203)
+  - `first_pop_within` (L239)
+  - `next_reader_of_writer` (L307)
+  - `occ_reader_le` (L317)
+  - `occ_reader_zero` (L341)
+  - `occ_writer_le` (L361)
+  - `occ_le_one_of_gap_two` (L376)
+  - `min_succ_le` (L408)
+  - `pops_ge_min_accepted` (L421)
+  - `pops_advance_while_pending` (L481)
+  - `cdc_delay_bound` (L510)
+  - `cdc_delay_P2` (L549)
+  - `cdc_delay_unbounded` (L595)
+  - `pops_length_le_rTime` (L629)
+  - `cdc_depth_sizing` (L653)
+  - `delay_eq_natFind` (L663)
+  - `blockSched_gap` (L672)
+  - `cdc_delay_attained_d1_p2` (L690)
+  - `cdc_delay_attained_d2_p3` (L703)
+  - `no_sync_stage` (L722)
 - **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
   - `roundToInt_error` (L32)
   - `roundToInt_mem` (L43)
@@ -761,35 +790,6 @@ flowchart LR
   - `run_zero` (L49)
   - `run_succ` (L51)
   - `inv_holds` (L60)
-- **SilicaMine.Protocol.CdcLatency** (`UNMERGED_DONE` @ `task/cdc-latency (SilicaMine-wt-cdc-latency)`)
-  - `pops_len_succ_le` (L104)
-  - `pops_len_step` (L115)
-  - `pushed_len_step` (L126)
-  - `pops_len_succ_of_not_reader` (L137)
-  - `pops_len_mono` (L148)
-  - `pushed_len_mono` (L156)
-  - `pops_len_eq_of_no_reader` (L165)
-  - `exists_first_reader` (L188)
-  - `service_within_window` (L203)
-  - `first_pop_within` (L239)
-  - `next_reader_of_writer` (L307)
-  - `occ_reader_le` (L317)
-  - `occ_reader_zero` (L341)
-  - `occ_writer_le` (L361)
-  - `occ_le_one_of_gap_two` (L376)
-  - `min_succ_le` (L408)
-  - `pops_ge_min_accepted` (L421)
-  - `pops_advance_while_pending` (L481)
-  - `cdc_delay_bound` (L510)
-  - `cdc_delay_P2` (L549)
-  - `cdc_delay_unbounded` (L595)
-  - `pops_length_le_rTime` (L629)
-  - `cdc_depth_sizing` (L653)
-  - `delay_eq_natFind` (L663)
-  - `blockSched_gap` (L672)
-  - `cdc_delay_attained_d1_p2` (L690)
-  - `cdc_delay_attained_d2_p3` (L703)
-  - `no_sync_stage` (L722)
 - **SilicaMine.Spec.XFreeRefinement** (`UNMERGED_DONE` @ `task/xfree-refinement (SilicaMine-wt-xfree)`)
   - `alpha_eq_some_iff` (L137)
   - `eq_of_alpha_eq_some` (L142)

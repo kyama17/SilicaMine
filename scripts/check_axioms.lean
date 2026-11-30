@@ -178,6 +178,20 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.pops_prefix
 #print axioms SilicaMine.Protocol.kth_pop
 
+-- Bounded-gap end-to-end latency of the two-clock FIFO
+#print axioms SilicaMine.Protocol.service_within_window
+#print axioms SilicaMine.Protocol.first_pop_within
+#print axioms SilicaMine.Protocol.pops_advance_while_pending
+#print axioms SilicaMine.Protocol.cdc_delay_bound
+#print axioms SilicaMine.Protocol.cdc_delay_P2
+#print axioms SilicaMine.Protocol.cdc_delay_unbounded
+#print axioms SilicaMine.Protocol.cdc_depth_sizing
+#print axioms SilicaMine.Protocol.cdc_delay_attained_d1_p2
+#print axioms SilicaMine.Protocol.cdc_delay_attained_d2_p3
+#print axioms SilicaMine.Protocol.blockSched_gap
+#print axioms SilicaMine.Protocol.delay_eq_natFind
+#print axioms SilicaMine.Protocol.no_sync_stage
+
 -- Deadline-indexed anytime refinement
 #print axioms SilicaMine.Approx.iterate_error
 #print axioms SilicaMine.Approx.residual_error

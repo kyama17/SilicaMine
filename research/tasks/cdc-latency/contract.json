@@ -17,8 +17,8 @@
     ],
     "companions": [
       "theorem service_within_window {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 1 ≤ P) (hgap : ReaderGap sched P) (t : Nat) (hne : (cdcRun depth sched inp t).pops.length < (cdcRun depth sched inp t).pushed.length) : (cdcRun depth sched inp t).pops.length + 1 ≤ (cdcRun depth sched inp (t + P)).pops.length",
-      "theorem first_pop_within {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) : (cdcRun depth sched inp t).pops.length + 1 ≤ (cdcRun depth sched inp (t + P)).pops.length",
-      "theorem pops_advance_while_pending {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) (j : Nat) (hj : j ≤ k + 1 - (cdcRun depth sched inp t).pops.length) : (cdcRun depth sched inp t).pops.length + j ≤ (cdcRun depth sched inp (t + j * P)).pops.length",
+      "theorem first_pop_within {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) : (cdcRun depth sched inp t).pops.length + 1 ≤ (cdcRun depth sched inp (t + P)).pops.length",
+      "theorem pops_advance_while_pending {α : Type} (depth P : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hP : 2 ≤ P) (hgap : ReaderGap sched P) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) (hroom : occupancy (cdcRun depth sched inp t) < depth) (j : Nat) (hj : j ≤ k + 1 - (cdcRun depth sched inp t).pops.length) : (cdcRun depth sched inp t).pops.length + j ≤ (cdcRun depth sched inp (t + j * P)).pops.length",
       "theorem cdc_delay_attained_d1_p2 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 2 ∧ sched 0 = Clock.writer ∧ (cdcRun 1 sched inp 0).pushed.length = 0 ∧ occupancy (cdcRun 1 sched inp 0) < 1 ∧ DelayLe 1 sched inp 0 0 1 ∧ ¬ DelayLe 1 sched inp 0 0 0",
       "theorem cdc_delay_attained_d2_p3 : ∃ (sched : Nat → Clock) (inp : Nat → Unit), ReaderGap sched 3 ∧ sched 3 = Clock.writer ∧ (cdcRun 2 sched inp 3).pushed.length = 2 ∧ occupancy (cdcRun 2 sched inp 3) < 2 ∧ DelayLe 2 sched inp 3 2 5 ∧ ¬ DelayLe 2 sched inp 3 2 4",
       "theorem cdc_delay_P2 {α : Type} (depth : Nat) (sched : Nat → Clock) (inp : Nat → α) (hd : 1 ≤ depth) (hgap : ReaderGap sched 2) (t k : Nat) (hsched : sched t = Clock.writer) (hpushed : (cdcRun depth sched inp t).pushed.length = k) (hroom : occupancy (cdcRun depth sched inp t) < depth) : DelayLe depth sched inp t k 1",
@@ -40,14 +40,19 @@
     "build": true,
     "no_sorry": true,
     "no_custom_axiom": true,
-    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
     "vacuity_witness": "audit/vacuity.lean",
     "mutants": 3,
     "mutant_list": [
       "mutant_no_gap: the headline with ReaderGap deleted, instantiated at depth=1 and the schedule 'writer for steps 0..5, reader afterwards', claiming DelayLe 1 sched inp 0 0 1; false because the item accepted at step 0 is emitted at step 6 (delay 6 > 1)",
       "mutant_bound_minus_one: the d=2,P=3 witness claiming DelayLe 2 sched inp 3 2 4 instead of 5; false because item 2 accepted at step 3 is emitted at step 8, i.e. delay exactly 5, so the -1 in depth*P-1 is necessary",
       "mutant_sharp_at_P2: the overclaim that the headline constant is attained at depth=2,P=2, i.e. delay 3 on the alternating schedule; false because ReaderGap sched 2 forbids two consecutive writer ticks, so the worst delay there is 1"
-    ]
+    ],
+    "crosscheck": "audit/crosscheck.py"
   },
   "budget": {
     "max_rounds": 8,
@@ -61,6 +66,25 @@
     "no sharpness at P=2 beyond delay <= 1; the constant depth*P-1 is claimed sharp only for P >= 3",
     "no pointer wrap-around, no Gray-code width or bit-level claim",
     "no RTL or cycle-accurate semantics, no AXI/valid-ready handshake composition, no multiple readers or writers",
-    "no use of LatencyRefines: its latency index is a constant per circuit, whereas the delay here is state-dependent (occupancy * P - 1)"
+    "no use of LatencyRefines: its latency index is a constant per circuit, whereas the delay here is state-dependent (occupancy * P - 1)",
+    "no synchroniser stage: cdcStep's reader branch reads pushed[pops.length]? directly (sampling lag zero, witnessed by no_sync_stage), so a two-flop latency theorem is false in this model and is deferred to a separate sampleLag contract"
+  ],
+  "amendments": [
+    {
+      "stage": "G3",
+      "date": "2026-11-29",
+      "theorem": "first_pop_within",
+      "change": "added hypothesis (hd : 1 ≤ depth)",
+      "reason": "the frozen statement is refutable: at depth = 0 no write is ever accepted, so pops.length stays 0 and `pops.length t + 1 ≤ pops.length (t+P)` is false; hd is the minimal repair and the proof needs it exactly to know that a writer tick either accepts (fresh item) or finds the queue full (occupancy = depth ≥ 1)",
+      "counterexample": "depth = 0, any schedule with ReaderGap, t = 0, k = 0: 0 + 1 ≤ 0 is false"
+    },
+    {
+      "stage": "G3",
+      "date": "2026-11-29",
+      "theorem": "pops_advance_while_pending",
+      "change": "added hypotheses (hd : 1 ≤ depth) and (hroom : occupancy (cdcRun depth sched inp t) < depth)",
+      "reason": "the frozen statement is refutable twice: (i) depth = 0 as above; (ii) even with depth ≥ 1, if the write at t is blocked (no room) and all steps after t are reader ticks, item k is never accepted, so fewer than j pops occur while j ≤ k+1-pops.length t. hroom is exactly the acceptance precondition the companion intends ('while pending' must mean item k really entered the queue).",
+      "counterexample": "depth = 1, sched = W,R,W,W,R,R,R,… (t = 3), k = 2, j = 2: pops.length t = 1, 1 + 2 = 3 but pops.length 9 = 2 because item 2 is never accepted"
+    }
   ]
 }
