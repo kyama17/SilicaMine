@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T12:34:39+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T13:06:26+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,10 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 15 / 15 | 154 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 17 / 17 | 285 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 16 / 16 | 276 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
+| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 1 / 1 | 9 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 1 / 1 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
@@ -109,7 +110,7 @@ flowchart LR
     class T_spec_yosys_skid verified
     V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_sync_fifo verified
-    V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_xfree_refinement verified
     V_Approx --> T_approx_softmax_l1_sensitivity["Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_softmax_l1_sensitivity verified
@@ -142,9 +143,7 @@ flowchart LR
 
 ## 5. 稼働中マイナー & Worktree
 
-| Branch | Worktree | Worker | Status | Lean Files |
-| --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
+_現在アクティブな worktree はありません。_
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -187,7 +186,7 @@ flowchart LR
 | `VERIFIED` | Spec | RTL Refinement Link for the Skid Buffer | [`SilicaMine/Spec/RtlSkid.lean`](../SilicaMine/Spec/RtlSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 15 | 0 | `main (SilicaMine/Spec/RtlSkid.lean)` |
 | `VERIFIED` | Spec | Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1) | [`SilicaMine/Spec/YosysSkid.lean`](../SilicaMine/Spec/YosysSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkid.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
-| `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`protocol-library`](../papers/protocol-library/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
+| `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`protocol-library`](../papers/protocol-library/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |

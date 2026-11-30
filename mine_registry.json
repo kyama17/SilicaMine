@@ -71,6 +71,12 @@
       "venue": "DAC / ICCAD (short)",
       "path": "papers/sat-tree",
       "companion": "mxfp8-accelerator"
+    },
+    {
+      "id": "xfree-semantics",
+      "title": "Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness",
+      "venue": "CPP / CAV",
+      "path": "papers/xfree-semantics"
     }
   ],
   "targets": [
@@ -986,7 +992,7 @@
     },
     {
       "id": "spec_xfree_refinement",
-      "paper": "protocol-library",
+      "paper": "xfree-semantics",
       "vein": "Spec",
       "name": "Four-State to Two-State RTL Refinement with an X-Free Witness",
       "module": "SilicaMine.Spec.XFreeRefinement",

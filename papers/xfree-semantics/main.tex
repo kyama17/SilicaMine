@@ -1,0 +1,462 @@
+% =====================================================================
+% SilicaMine paper 8 --- four-state to two-state RTL refinement
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+% ---------------------------------------------------------------------
+% Theorem environments (shared counter)
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Bool}{\mathbb{B}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{Two-State from Four-State:\\
+A Scoped Refinement for RTL Simulation\\
+with an X-Optimism Witness}
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+RTL simulation is four-state: every bit is $0$, $1$, $X$, or $Z$.  Proofs
+about RTL, however, are usually two-state, and they are unsound when an $X$
+reaches a branch: simulation treats $X$ as falsey, so \texttt{if (X)} takes
+the else branch and an unknown value silently becomes a known one.  This is
+X-optimism.  Four-state execution semantics exist, but no machine-checked
+theorem relates a four-state RTL run to a two-state abstraction.  We close
+that gap for a one-bit skid buffer.  We define the LRM value tables with
+X-masking, an abstraction into \texttt{Option Bool}, and a scoped X-free
+predicate over sampled controls and \texttt{valid = 1} registers.  We prove
+an unconditional expression homomorphism and a one-step and trace refinement
+under that predicate.  A necessity witness shows the hypothesis cannot be
+dropped: with $X$ on a valid beat the four-state observation is undefined,
+while the two collapses $X \mapsto 0$ and $X \mapsto 1$ emit different bits.
+The result is a semantics result for a one-bit subset, not an
+IEEE-conformant Verilog semantics.
+\end{abstract}
+
+\begin{IEEEkeywords}
+four-state simulation, X-optimism, refinement, RTL semantics, Lean~4
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A four-state simulator stores more than a bit.  Besides $0$ and $1$ it carries
+$X$, the value the simulator cannot determine, and $Z$, an undriven net.  The
+distinction matters because synthesis and the silicon have only $0$ and $1$:
+an $X$ stands for a set of possible concrete behaviours, and a simulator that
+resolves it to a known bit has chosen one of them.
+
+Most RTL proofs erase the distinction.  They state a property of a two-state
+transition system, where every register holds a Boolean, and then claim it of
+the RTL.  The claim is sound only if the two-state model over-approximates the
+four-state one.  It often does not.  Verilog's bitwise operators are
+\emph{X-optimistic}: $0 \wedge X = 0$ and $1 \vee X = 1$, because the result is
+forced whatever the unknown operand is.  More sharply, a procedural
+\texttt{if} treats $X$ and $Z$ as falsey, so \texttt{if (X) a else b} takes the
+else branch.  A two-state proof that silently picks $X = 0$ agrees with that
+branch; a proof that picks $X = 1$ does not.  If the two completions emit
+different outputs, no single two-state trace is a correct abstraction of the
+four-state run.
+
+This paper makes that obligation explicit for one concrete sequential block.
+Our subject is the one-bit skid buffer whose two-state RTL model and
+abstraction were already verified in an earlier library paper.  We build a
+four-state model of the same block, define when a four-state state or input
+has a two-state image, and prove that under that condition the images of the
+four-state trajectory are exactly the two-state trajectory.  We also prove
+that the condition is necessary, with a concrete stream on which the two
+natural completions disagree.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+\begin{enumerate}
+\item \textbf{A four-state value and expression layer with an unconditional
+homomorphism} (\S\ref{sec:semantics}): the LRM one-bit tables with X-masking,
+a six-constructor expression language, a masking-aware \texttt{Option Bool}
+semantics, and \lean{alpha\_eval4}, which commutes the abstraction with
+evaluation for every expression and environment.
+\item \textbf{A scoped X-free predicate and a sequential refinement}
+(\S\ref{sec:results}): \lean{XFree} is required only on sampled controls,
+on registers whose valid bit is $1$, and on the observed output; data under a
+low valid bit may stay unknown.  Under this predicate the one-step lemma
+\lean{rtlSkid\_xfree\_step} and the trace theorem
+\lean{rtlSkid\_xfree\_trace} relate the four-state run to the existing
+two-state run.
+\item \textbf{A necessity witness} (\S\ref{sec:results}): a concrete stream
+with \texttt{inData = X} under \texttt{inValid = 1} makes the four-state
+observation undefined at cycle $1$, while the two total collapses
+$X \mapsto 0$ and $X \mapsto 1$ emit \texttt{some false} and
+\texttt{some true}.  The hypothesis therefore cannot be dropped.
+\end{enumerate}
+
+\subsection{Scope}
+\label{sec:scope}
+
+The model is deliberately small: one-bit values, one block, and a shallow
+transition system that mirrors the verified two-state RTL model branch for
+branch.  There is no parser, no vector word, no memory, and no tri-state
+resolution.  $Z$ means only ``undriven'' and is abstracted like $X$.  We claim
+a machine-checked refinement theorem and its witness, not a new Verilog
+semantics and not mathematical novelty in the value tables.
+
+% =====================================================================
+\section{Four-State Semantics}
+\label{sec:semantics}
+
+\subsection{Values and gate tables}
+
+A value is one of four constructors, \lean{FourState}: $0$, $1$, $X$, and $Z$.
+The gate layer follows the LRM one-bit tables, with the masking cases that
+make simulation work:
+\begin{align*}
+  0 \wedge X &= 0, & 1 \wedge X &= X,\\
+  1 \vee X &= 1,  & 0 \vee X &= X,\\
+  \neg X &= X,    & \neg Z &= X.
+\end{align*}
+The Lean definitions are \lean{and4}, \lean{or4}, and \lean{not4}.  One
+deviation is recorded in \S\ref{sec:limits}: the table sends
+$\texttt{and4}\ Z\ 1$ to $Z$, where the LRM would give $X$; no theorem in this
+paper depends on that case.
+
+The expression-level conditional is the LRM merge, not the procedural
+branch.  It is \lean{mux4}:
+\[
+  \texttt{mux4}\ c\ t\ f =
+  \begin{cases}
+    t & c = 1,\\
+    f & c = 0,\\
+    t & c \in \{X,Z\} \text{ and } t = f,\\
+    X & \text{otherwise}.
+  \end{cases}
+\]
+Thus \texttt{mux4 X 1 1 = 1} and \texttt{mux4 X 1 0 = X}.  Expressions are
+built from literals, variables, conjunction, disjunction, negation, and this
+merge; \lean{eval4} evaluates them in a four-state environment.
+
+\subsection{The two-state image}
+
+The abstraction \lean{alpha} maps $0$ to \texttt{some false}, $1$ to
+\texttt{some true}, and both $X$ and $Z$ to \texttt{none}.  The two-state
+operators are not ordinary Booleans but \texttt{Option Bool} operations
+\lean{and2}, \lean{or2}, \lean{not2}, and \lean{mux2}, chosen to be
+masking-aware in exactly the same cases.  Therefore the expression layer needs
+no hypothesis at all (\S\ref{sec:results}).
+
+The sequential layer does.  The procedural \texttt{if} in the transition uses
+simulation truth, \lean{isTrue}: only $1$ is true, and $X$ and $Z$ take the
+else branch.  Consequently \texttt{rtlSkidStep4} is a branch-for-branch lift of
+the two-state \texttt{rtlSkidStep}, with four-state assignments copied
+verbatim.  The mismatch between this falsey branch and the merging
+\texttt{mux4} is the source of X-optimism: a value that the expression layer
+would call unknown can steer the next state as if it were $0$.
+
+\subsection{Scoped X-freedom}
+
+An input has three sampled fields, \texttt{inValid}, \texttt{inData}, and
+\texttt{outReady}.  The predicate \lean{xfreeInput} requires
+\begin{itemize}
+\item \texttt{inValid} known,
+\item \texttt{outReady} known, and
+\item \texttt{inData} known whenever \texttt{inValid} is $1$.
+\end{itemize}
+Data under a low valid bit is unconstrained.  The two-state image of an input,
+\lean{SkidInput4.to2}, is defined exactly when those controls are known; it
+uses \texttt{false} for data when \texttt{inValid} is low.
+
+A state has four registers: a valid/data pair on the main path and a
+valid/data pair in the skid slot.  The abstraction \lean{rtlSkidAbs4} is
+defined when both valid bits are known and every register with \texttt{valid =
+1} holds a known bit.  A register with \texttt{valid = 0} contributes
+$(\alpha \cdot).\mathit{getD}\ \mathbf{false}$, so its stale data is preserved
+rather than guessed.  This rule is what lets the full RTL state, not only its
+observable part, be related across the step.  The combinational output is
+\lean{rtlSkidOut4}; its data is observed only when the output valid bit is
+high, and the theorem below shows that this observation is known under the
+hypothesis.
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Expressions commute with the abstraction}
+
+The first result is unconditional.  For every expression $e$ and every
+four-state environment $\rho$,
+\begin{equation}
+  \alpha(\mathit{eval}_4(e,\rho)) =
+  \mathit{eval}_2(e,\alpha \circ \rho).
+  \label{eq:hom}
+\end{equation}
+In Lean this is \lean{alpha\_eval4}.  The proof is an induction over the six
+constructors, with a finite case split over the four values in each gate case.
+No X-free hypothesis appears: the two-state operators were chosen to reproduce
+the masking rows.  The remaining lemmas of the value layer,
+\lean{alpha\_eq\_some\_iff} and \lean{eq\_of\_alpha\_eq\_some}, turn a known
+image back into the original $0$ or $1$.
+
+\subsection{One step and a trace}
+
+The sequential theorem is scoped.  Let \texttt{inp : Nat -> SkidInput4} be a
+sampled four-state stream and \texttt{inp2 : Nat -> SkidInput Bool} its
+two-state image, and assume that every sampled input maps to its image:
+\[
+  \mathit{hinp} : \forall t,\ (\mathit{inp}\ t).\mathit{to2} =
+  \texttt{some}\ (\mathit{inp2}\ t).
+\]
+The one-step lemma \lean{rtlSkid\_xfree\_step} says that if a four-state state
+$s$ abstracts to $s_2$ and an input $i$ maps to $i_2$, then the four-state
+step abstracts to the two-state step:
+\[
+  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidStep4}\ s\ i) =
+  \texttt{some}\ (\mathit{rtlSkidStep}\ s_2\ i_2).
+\]
+The trace theorem \lean{rtlSkid\_xfree\_trace} iterates it, with the exact
+quantifiers of the contract:
+\[
+\begin{aligned}
+&\mathit{rtlSkid\_xfree\_trace}\\
+&\quad (\mathit{inp} : \Nat \to \mathit{SkidInput4})\\
+&\quad (\mathit{inp2} : \Nat \to \mathit{SkidInput}\ \Bool)\\
+&\quad (\mathit{hinp} : \forall t,\ (\mathit{inp}\ t).\mathit{to2} =
+  \texttt{some}\ (\mathit{inp2}\ t)) :\\
+&\quad \forall t,\
+  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t) =
+  \texttt{some}\ (\mathit{rtlSkidRun}\ \mathit{inp2}\ t).
+\end{aligned}
+\]
+The proof inverts the two abstraction hypotheses into known valid bits and
+data guards, then case-splits on the resulting Booleans.  The base case of the
+trace is \lean{rtlSkidAbs4\_init}, proved by reflexivity; the step case
+applies the one-step lemma to the induction hypothesis and \texttt{hinp}.
+Every theorem is stated for all cycles $t$, not for a bounded unrolling.
+
+\subsection{The hypothesis is necessary}
+
+The last theorem is a counterexample, not another refinement.
+\lean{rtlSkid\_xfree\_necessary} exhibits a stream and a cycle at which the
+abstraction fails:
+\[
+  \exists\, \mathit{inp}\ t,\quad
+  \neg\,\mathit{xfreeInput}\ (\mathit{inp}\ 0)
+  \;\wedge\;
+  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t) =
+  \texttt{none}
+\]
+and the observed four-state data is \texttt{none}, while for each
+$k \in \{0,1\}$ the total collapse that sends $X$ and $Z$ to $k$ produces
+\texttt{some} $k$ at the same cycle.
+
+The witness is concrete.  At $t = 0$ the input is
+\texttt{inValid = 1}, \texttt{inData = X}, \texttt{outReady = 0}; afterwards
+it is idle.  At $t = 1$ the main register holds \texttt{valid = 1} and
+\texttt{data = X}.  The abstraction is therefore \texttt{none}, and the
+observed output data is unknown.  The two completions $X \mapsto 0$ and
+$X \mapsto 1$ both satisfy the low-level input interface, but they drive the
+main register to \texttt{some false} and \texttt{some true}.  No single
+two-state trace agrees with both, so a two-state proof that fixes either
+completion is not a proof about the four-state run.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Four-state execution semantics}
+$\lambda$V~\cite{chen2023lambdav} gives a tractable operational semantics for
+a large Verilog subset, with a four-value bit domain, an executable
+interpreter, and conformance testing against Icarus.  L\"o\"ow's simulation
+semantics~\cite{loow2025simulation} repairs the synthesisable-Verilog
+simulation story and proves metatheorems about it.  Both define four-state
+\emph{execution}; neither states an abstraction theorem into a two-state model,
+and L\"o\"ow explicitly leaves mechanised metatheory for the refinement
+direction as future work.
+
+\paragraph{Two-state foundations}
+The Rocq development of Choi, Kim, and Kang~\cite{choi2025rocq} formalises a
+cycle-accurate Verilog semantics and a RISC-V case study.  Its artifact value
+is $SZ := (Z, \mathit{width}, \mathit{signed})$, a two-state value: there is no
+$X/Z$ carrier and no X-free predicate.  Lutsig~\cite{loow2021lutsig} compiles
+Verilog to circuits in a two-state setting with explicit nondeterminism, which
+is a different way to avoid committing to one completion.  Sparkle, Rtl2lean,
+and ARCH~\cite{sparkle2026,lyu2026rtl2lean,zhao2026arch} likewise work over
+\texttt{BitVec} or comparable two-state data; they translate or generate
+circuits, and none relates a four-state source run to a two-state abstraction.
+
+\paragraph{X-optimism methodology}
+The phenomenon is well known to simulation practitioners.  Bening's two-state
+methodology~\cite{bening1999twostate} argues for a disciplined two-state flow.
+Sutherland~\cite{sutherland2013x} and Salz et al.~\cite{salz2012x} catalogue
+the optimistic constructs and the bugs they hide, and Salz et al. propose a
+simulation semantic that propagates uncertainty.  These are methodology and
+tool papers; they give no machine-checked refinement relation and no necessity
+proof.  Our witness is a formal counterpart of their warning: a concrete
+stream on which the optimistic branch and the two completions disagree.
+
+% =====================================================================
+\section{Artifact and Audit}
+\label{sec:artifact}
+
+The development is one Lean~4 module, \file{Spec/XFreeRefinement.lean}, which
+imports the frozen two-state model.  It contains 9 theorems among 37 indexed
+declarations; the corpus as a whole has 581 theorems among 951 declarations
+over 43 modules.  \texttt{lake build} and \texttt{bash scripts/verify.sh} exit
+$0$, with no \texttt{sorry}, no \texttt{admit}, and no custom axiom.  The
+axiom audit prints \texttt{[propext]} for \lean{alpha\_eval4},
+\lean{rtlSkidAbs4\_init}, and \lean{rtlSkid\_xfree\_step}, and
+\texttt{[propext, Quot.sound]} for \lean{rtlSkid\_xfree\_trace} and
+\lean{rtlSkid\_xfree\_necessary}.  No proof uses \texttt{bv\_decide},
+\texttt{native\_decide}, or an external solver.
+
+The G4 audit runs a vacuity witness and five mutants.  The witness is a file
+of concrete instantiations, not a per-theorem non-vacuity proof; it compiles in
+1.19\,s and evaluates the X-optimism stream, the two collapses, and the
+non-degenerate trace.  All five mutants are killed, two of them written by an
+independent reviewer who saw only the contract.  Table~\ref{tab:audit}
+summarises the run.  There is no cross-check script: the content is a
+semantics relation, not a numeric computation.
+
+\begin{table}[t]
+\centering
+\caption{G4 audit for the four-state refinement.  A mutant is a semantically
+broken implementation paired with the original claim; it is \emph{killed} when
+Lean rejects the file.  Wall times are single runs on the artifact host.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Check} & \textbf{Result (wall time)} \\
+\midrule
+Vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.19\,s) \\
+\texttt{mutant\_alpha\_x\_false}      & killed (1.09\,s) \\
+\texttt{mutant\_abs4\_ignores\_data}  & killed (1.17\,s) \\
+\texttt{mutant\_init4\_valid\_x}      & killed (1.08\,s) \\
+\texttt{indep\_alpha\_no\_z}          & killed (1.15\,s, reviewer) \\
+\texttt{indep\_xfree\_inputs\_only}   & killed (1.17\,s, reviewer) \\
+\midrule
+Mutants killed & 5/5 (100\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three implementer mutants target the three load-bearing definitions.
+\texttt{mutant\_alpha\_x\_false} collapses $X$ to \texttt{false} in the value
+map, which breaks the homomorphism and the necessity witness;
+\texttt{mutant\_abs4\_ignores\_data} drops the \texttt{valid = 1} data guard
+in the abstraction, so the witness no longer has an undefined image; and
+\texttt{mutant\_init4\_valid\_x} starts the main valid bit at $X$, breaking the
+trace base case.  The two reviewer mutants misread the specification rather
+than the code: \texttt{indep\_alpha\_no\_z} treats $Z$ as a defined zero, and
+\texttt{indep\_xfree\_inputs\_only} scopes X-freedom to the control inputs
+only.  Both are killed by the same statements, so the audit does not depend on
+the implementer's reading of the scope.
+
+% =====================================================================
+\section{Limitations and Non-Claims}
+\label{sec:limits}
+
+\paragraph{Not an IEEE-conformant Verilog semantics}
+This is a shallow model of a one-bit subset of one block.  It has no parser,
+no vector words, no memories, no part-selects, and no signedness.  $Z$ means
+only ``undriven''; there is no tri-state resolution and no multiple-driver
+analysis.  The SystemVerilog-to-model transcription of the underlying skid
+buffer remains a trusted base, as in the two-state link.
+
+\paragraph{No synthesis, timing, or metastability claim}
+The transition system is clocked and discrete.  It says nothing about
+synthesis, timing closure, glitches, or metastability, and it does not model
+the analogue behaviour that produces an $X$ in silicon.
+
+\paragraph{A recorded table deviation}
+The one-bit table sends $\texttt{and4}\ Z\ 1$ to $Z$ where the LRM would give
+$X$.  The case is recorded here and is not used by any theorem; the masking
+cases that the homomorphism needs are $0 \wedge X = 0$ and $1 \vee X = 1$,
+which agree with the LRM.
+
+\paragraph{Scope of the abstraction}
+The target is the existing two-state model of the same block.  The value
+tables and the expression homomorphism are finite table checks, not
+mathematical novelty; the contribution is the scoped predicate, the sequential
+invariant, and the witness.  We do not prove that \lean{xfreeInput} is
+equivalent to \lean{SkidInput4.to2} being defined; the two are used together,
+and the missing equivalence is a convenience lemma, not a claim.
+
+\paragraph{No universal impossibility}
+The witness shows that the two natural total collapses disagree.  It does not
+quantify over every conceivable two-state model, and it does not say that no
+refinement can ever be stated without X-freedom.  It says that this
+abstraction, on this stream, has no two-state image.
+
+% =====================================================================
+\section*{Artifact Availability}
+The Lean development, task contract, audit files, and proof logs are at
+\url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
+CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}; the counts are read
+from \file{research/memory/lemma\_index.json} and the audit numbers from
+\file{research/logs/proof\_log.jsonl}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

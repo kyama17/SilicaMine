@@ -77,6 +77,8 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Core.CostRefinement": 2,
         "SilicaMine.Spec.RtlCost": 25,
         "SilicaMine.Spec.Rtl": 3,
+    },
+    "xfree-semantics": {
         "SilicaMine.Spec.XFreeRefinement": 9,
     },
 }

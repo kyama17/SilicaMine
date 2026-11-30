@@ -38,6 +38,8 @@ jobs:
             artifact: paper-mx-scale-gap
           - paper: sat-tree
             artifact: paper-sat-tree
+          - paper: xfree-semantics
+            artifact: paper-xfree-semantics
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -72,7 +74,7 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Download the four paper artifacts
+      - name: Download the paper artifacts
         uses: actions/download-artifact@v4
         with:
           # Only the focused papers; the legacy archive artifact is excluded.
@@ -102,7 +104,7 @@ jobs:
           tag_name: papers-latest
           name: SilicaMine paper PDFs (latest)
           body: |
-            Automatically built PDFs of the four focused papers under
+            Automatically built PDFs of the papers under
             [`papers/`](https://github.com/${{ github.repository }}/tree/main/papers)
             from `main` at commit `${{ github.sha }}`.
 
@@ -114,6 +116,7 @@ jobs:
             | Agentic proof audit (CAV/NeurIPS D&B) | `paper-agent-audit.pdf` |
             | E8M0 step-vs-error gap (DAC/ICCAD short) | `paper-mx-scale-gap.pdf` |
             | Saturate-once reduction trees (DAC/ICCAD short) | `paper-sat-tree.pdf` |
+            | Four-state to two-state refinement (CPP/CAV) | `paper-xfree-semantics.pdf` |
 
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
@@ -126,7 +129,7 @@ jobs:
 
   # The unified draft under paper/ is kept as an archive of the pre-split
   # manuscript.  It is built separately so that a breakage in the archive
-  # does not block the four focused papers.
+  # does not block the focused papers.
   build_legacy_paper:
     name: Build legacy unified draft (archive)
     runs-on: ubuntu-latest
