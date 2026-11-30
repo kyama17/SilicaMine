@@ -218,7 +218,9 @@ python3 scripts/workflow.py set <issue-number> 4
 
 1. **契約**: `contract.json` の `nl_spec` と定理文が一致し、弱化がない
 2. **凍結定義**: `definitions_frozen` が変更されていない
-3. **ビルド**: `lake build` と `verify.sh` が 0、`sorry`/`admit`/独自公理なし
+3. **ビルド**: `lake build` と `verify.sh` が 0、`sorry`/`admit`/独自公理なし。
+   CI を見るときは **PR head の最新 run の全ステップ**（`Claims ledger and wording
+   guard` と crosscheck を含む）を確認する。ビルドのジョブ名だけ見て緑と判断しない
 4. **監査**: vacuity が通り、mutant が全数 kill され、`indep_*.lean` が 1 つ以上ある
    （`--require-independent-mutants 1`）。`scripts/crosscheck/<id>.py` があれば
    `crosscheck` が PASS している
