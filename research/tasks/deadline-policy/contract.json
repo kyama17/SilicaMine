@@ -1,0 +1,97 @@
+{
+  "task_id": "deadline-policy",
+  "issue": 27,
+  "registry_target": "approx_deadline_policy",
+  "title": "Deadline-indexed policy crossover: 2:4 sparsity on the score operand is optimal exactly on one side of a computable threshold",
+  "novelty_status": "REFORMALIZATION",
+  "classification": "engineering / decision rule: the error composition is the frozen softmax Lipschitz plus triangle chain (no new inequality); the content is the two-sided policy threshold on the deadline index and the witnesses that both regimes are inhabited",
+  "nl_spec": "One attention row: scores s = W x for s, x : Fin n -> R and a score matrix W, weights p = softmax s, where softmax s i = exp (s i) / sum j, exp (s j). A k-stage pipeline with c cycles per stochastic-rounding (SR) round must finish inside a deadline Bnd cycles, so T = roundsByDeadline k c Bnd = (Bnd - k) / c rounds fit (frozen definition of SilicaMine.Approx.StochasticDeadline). Two policies are compared at that deadline. DENSE keeps W exact and spends all T rounds on SR, with normalized per-score error radius sqrt (2 v log (2n/eta) / T). SPARSE24 applies the optimal 2:4 mask to W (two of four magnitudes dropped per group, the pattern proven optimal by top2_mask_optimal), which perturbs each score of the row by at most m, and because 2:4 matmul runs at twice the throughput the same deadline buys 2T rounds, so its radius is sqrt (2 v log (2n/eta) / (2T)) + m. The log argument is 2n/eta and not 2/eta because the argument is simultaneously controlled on all n scores by a union bound. Define crossoverBudget v eta n = 2 v log (2n/eta), maskConst = 6 + 4 sqrt 2, scoreRadius v eta n T = srRadius v (eta / n) T, and Is24Optimal v eta m n T to mean scoreRadius v eta n (2T) + m <= scoreRadius v eta n T, i.e. the certified l1 bound of the 2:4 policy is at most the certified l1 bound of the dense policy under the same deadline. Main claim: for 0 < v, 0 < eta < 1, 0 < n, 0 < m and 0 < T, Is24Optimal v eta m n T holds if and only if T * (maskConst * m^2) <= crossoverBudget v eta n. Equivalently 2:4 is optimal exactly when T <= 2 v log (2n/eta) / ((6 + 4 sqrt 2) m^2): a tight deadline favours 2:4 and a loose one favours dense, with break-even constant 6 + 4 sqrt 2 = 11.657... . Both directions are inhabited at the same parameters v = 1/2, eta = 2 exp (-10), n = 1 (so crossoverBudget = 10) and m = 1/2: at T = 1 (deadline k = 1, c = 1, Bnd = 2) the 2:4 bound sqrt 5 + 1/2 = 2.736... is strictly below the dense bound sqrt 10 = 3.162..., and at T = 10 (deadline Bnd = 11) the dense bound sqrt 1 = 1 is strictly below the 2:4 bound sqrt (1/2) + 1/2 = 1.207... . The mask term m is not free: for a group w : Fin 4 -> R sorted by non-increasing magnitude, dropping the pair {2,3} moves the score w . x by at most sqrt 2 * |w 2| * sqrt (sum i, x i^2), by two-coordinate Cauchy-Schwarz, and that constant is attained at w = (3,1,1,1) and x = (0,0,1,1)/sqrt 2, so s2 in the contract is |w 2| and m = sqrt 2 * s2 * ||x||_2. The composition into the weight-level l1 error is the frozen sharp sensitivity sum i, |p' i - p i| <= ||s' - s||_infty with constant 1, so there is no separate epsilon_soft term: adding one double counts. Scope: real-valued model, the SR tail bound is assumed (FloatLib Certificate.confidence shape, via TailBound) and not re-proved, independence and sub-Gaussianity are inherited from the stochastic-deadline contract, one attention row and one score matrix, no trainability, generalisation, RTL or energy claim, and 'optimal' means the certified bound is smaller rather than that the true error is smaller for every realisation. The 2x throughput of 2:4 is a modelling hypothesis and is only checked to fit the same deadline when c is even.",
+  "formal": {
+    "module": "SilicaMine.Approx.DeadlinePolicy",
+    "theorem": "policy_crossover_iff",
+    "statement": "theorem policy_crossover_iff {v : ℝ≥0} {η m : ℝ} {n T : ℕ}\n    (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hT : 0 < T) :\n    Is24Optimal v η m n T ↔ (T : ℝ) * (maskConst * m ^ 2) ≤ crossoverBudget v η n",
+    "definitions": [
+      "noncomputable def crossoverBudget (v : ℝ≥0) (η : ℝ) (n : ℕ) : ℝ := 2 * (v : ℝ) * Real.log (2 * (n : ℝ) / η)",
+      "noncomputable def maskConst : ℝ := 6 + 4 * Real.sqrt 2",
+      "noncomputable def scoreRadius (v : ℝ≥0) (η : ℝ) (n T : ℕ) : ℝ := srRadius v (η / n) T",
+      "noncomputable def maskScoreBound (s2 normx : ℝ) : ℝ := Real.sqrt 2 * s2 * normx",
+      "def rounds24 (k c D : ℕ) : ℕ := 2 * roundsByDeadline k c D",
+      "def Is24Optimal (v : ℝ≥0) (η m : ℝ) (n T : ℕ) : Prop := scoreRadius v η n (2 * T) + m ≤ scoreRadius v η n T"
+    ],
+    "companions": [
+      "theorem deadline_policy_iff {v : ℝ≥0} {η m : ℝ} {n k c Bnd T : ℕ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hk : k ≤ Bnd) (hT : T = roundsByDeadline k c Bnd) (hT0 : 0 < T) : Is24Optimal v η m n T ↔ (T : ℝ) * (maskConst * m ^ 2) ≤ crossoverBudget v η n",
+      "theorem rounds24_latency (k c D : ℕ) (hk : k ≤ D) (hc : 2 ∣ c) : k + (c / 2) * rounds24 k c D ≤ D",
+      "theorem policy_crossover_lt {v : ℝ≥0} {η m : ℝ} {n T : ℕ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hT : 0 < T) (hlt : (T : ℝ) * (maskConst * m ^ 2) < crossoverBudget v η n) : scoreRadius v η n (2 * T) + m < scoreRadius v η n T",
+      "theorem maskConst_eq : maskConst = 2 * (1 + Real.sqrt 2) ^ 2",
+      "theorem maskConst_pos : 0 < maskConst",
+      "theorem two_coord (p q x y s : ℝ) (hp : |p| ≤ s) (hq : |q| ≤ s) : |p * x + q * y| ≤ Real.sqrt 2 * s * Real.sqrt (x ^ 2 + y ^ 2)",
+      "theorem mask_score_le (w x : Fin 4 → ℝ) (h23 : |w 3| ≤ |w 2|) : |w 2 * x 2 + w 3 * x 3| ≤ maskScoreBound |w 2| (Real.sqrt (∑ i, x i ^ 2))",
+      "theorem mask_score_sharp : |(3 : ℝ) * 0 + 1 * (1 / Real.sqrt 2) + 0 + 0| = maskScoreBound |(1 : ℝ)| 1",
+      "theorem e2e_l1_le {n : ℕ} [NeZero n] (s s' : Fin n → ℝ) (ε : ℝ) (h : ∀ j, |s' j - s j| ≤ ε) : (∑ j, |softmax s' j - softmax s j|) ≤ ε",
+      "theorem sparse_witness : scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 1) + 1/2 < scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 1",
+      "theorem dense_witness : scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 10 < scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 10) + 1/2",
+      "theorem roundsByDeadline_witness : roundsByDeadline 1 1 2 = 1 ∧ roundsByDeadline 1 1 11 = 10"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/DeadlinePolicy.lean",
+    "SilicaMine/Approx/SoftmaxSensitivity.lean",
+    "SilicaMine/Approx/SparseMask.lean",
+    "SilicaMine/Approx/StochasticDeadline.lean",
+    "SilicaMine/Approx/MXFP8Systolic.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Approx/SoftmaxSensitivity.lean": "a3a99ef8913b82f2aba48372c01a6b0cb25480787436752189454e82133a8b18",
+    "SilicaMine/Approx/SparseMask.lean": "088837ca881d390934330cc4544f6ae15c916275744648fb15056926aafb6751",
+    "SilicaMine/Approx/StochasticDeadline.lean": "b89f8a67ffe81cf89af5a9aa8762cd51413c97bcda91adeae2eb4d320c398e14",
+    "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19eb3a727ea170b63f6df1d76c28d895f271b3a35ecc3882c2"
+  },
+  "new_files": [
+    "SilicaMine/Approx/DeadlinePolicy.lean"
+  ],
+  "derivation": "With a = sqrt (K/T), b = sqrt (K/(2T)) = a / sqrt 2 and K = crossoverBudget v eta n: b + m <= a iff m <= a (1 - 1/sqrt 2) iff m (2 + sqrt 2) <= a (since 1/(1 - 1/sqrt 2) = 2 + sqrt 2) iff m^2 (2 + sqrt 2)^2 <= K/T (both sides nonnegative) iff T (6 + 4 sqrt 2) m^2 <= K, using (2 + sqrt 2)^2 = 6 + 4 sqrt 2. The threshold K/((6 + 4 sqrt 2) m^2) is only the divided form: the frozen statement is the cross-multiplied inequality, which needs no floor and no case split on the threshold. T = 0 is excluded because the frozen srRadius evaluates to sqrt (K/0) = 0 there, i.e. perfect accuracy, which is a model artefact and not a feasible policy.",
+  "falsifier": "A machine-checked statement, in Lean, Coq or Isabelle, that (i) selects between dense and structured-sparse inference of the same matmul operand under a deadline/error contract, or (ii) states a threshold on the deadline index (or on the round count) at which a sparsity policy becomes preferable, with both sides inhabited. Monotonicity of one policy in one resource (e.g. srRadius_antitone, top2_mask_optimal) is not a falsifier: those are the ingredients. Empirical Pareto-front / design-space-exploration work (Timeloop, MAESTRO, QADAM) and 2:4 throughput claims (arXiv 2104.08378) are not falsifiers either, since neither states a decision rule as a theorem.",
+  "kill_criterion": "Kill if (K1) the two sides of the iff collapse, i.e. no parameters (v, eta, n, m, T) with 0 < T make 2:4 strictly better and no parameters make dense strictly better (the witnesses in companion list are the check, and they compile today); (K2) the mask term m is not connectable to the frozen 2:4 machinery, i.e. mask_score_le fails or its constant is not attained, leaving m a free parameter with no hardware meaning; (K3) the headline requires an extra hypothesis that trivialises one side (for example a hypothesis that already orders the two bounds); (K4) at Stage 4 a reviewer rejects exactly-2x throughput as a modelling hypothesis and no reader accepts the rho-parameterised variant. K1 is already checked at G0 (both witnesses typecheck, axioms [propext, Classical.choice, Quot.sound]); K2 is checked at G0 (two_coord and mask_score_le typecheck, the constant is attained at w = (3,1,1,1), x = (0,0,1,1)/sqrt 2); K3 and K4 are re-checked at G1 and G4.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_obligations": [
+      "the hypotheses are inhabited: v = 1/2, eta = 2 exp (-10) satisfies 0 < eta < 1 (checked with Real.exp_lt_one_iff and Real.log_le_sub_one_of_pos), n = 1, m = 1/2, T = 1",
+      "the 2:4 side is inhabited strictly: at T = 1 the 2:4 bound sqrt 5 + 1/2 is strictly below the dense bound sqrt 10 (sparse_witness)",
+      "the dense side is inhabited strictly: at T = 10 the dense bound 1 is strictly below the 2:4 bound sqrt (1/2) + 1/2 (dense_witness)",
+      "both sides at the same parameters: the two witnesses share (v, eta, n, m), so Is24Optimal is neither always true nor always false",
+      "both sides are deadline-feasible: roundsByDeadline 1 1 2 = 1 and roundsByDeadline 1 1 11 = 10, so the two witnesses are realised by deadlines Bnd = 2 and Bnd = 11 with k = c = 1",
+      "scoreRadius is not identically zero at the witness parameters: 0 < scoreRadius v eta n T",
+      "maskConst is not a placeholder: maskConst = 2 * (1 + sqrt 2)^2 = 6 + 4 sqrt 2 and 0 < maskConst",
+      "the mask bound is not slack: mask_score_le is attained at w = (3,1,1,1) with x = (0,0,1,1)/sqrt 2, so the sqrt 2 in m is sharp",
+      "top2_error_le_two_thirdsq is attained at w = (3,1,1,1): w 2^2 + w 3^2 = 2 = 2 * w 2^2",
+      "e2e_l1_le is non-vacuous: it holds with epsilon = 0 for s' = s and with a positive epsilon for a concrete perturbed pair, so the composition is not an empty implication"
+    ],
+    "mutants": 3,
+    "mutant_list": [
+      "mutant_reversed: headline with the threshold inequality reversed, (T : ℝ) * (maskConst * m^2) >= crossoverBudget v η n; killed at v = 1/2, eta = 2 exp (-10), n = 1, m = 1/2, T = 1, where Is24Optimal is true (2.914 <= 10) but the mutated right-hand side is false (10 >= 2.914 is false)",
+      "mutant_const_62: maskConst := 6 + 2 * Real.sqrt 2, i.e. (1 + sqrt 2)^2 instead of 2 * (1 + sqrt 2)^2 (a plausible hand-expansion that drops the cross factor 2); killed at v = 1/2, eta = 2 exp (-10), n = 1, m = 1/2, T = 4, where the truth is 4 * 11.657 * 0.25 = 11.657 > 10 so Is24Optimal is false, while the mutant threshold 4 * 8.828 * 0.25 = 8.828 <= 10 would make it true",
+      "mutant_budget_no_union: crossoverBudget uses log (2 / eta) instead of log (2 * n / eta), i.e. drops the union bound over the n logits; killed at v = 1, eta = 2 exp (-10), n = 4, m = 1/2, T = 7, where the true budget 2 * (10 + log 4) = 22.77 gives 7 * 11.657 * 0.25 = 20.40 <= 22.77 so Is24Optimal is true, while the mutant budget 2 * 10 = 20 gives 20.40 <= 20 false"
+    ]
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 120
+  },
+  "non_claims": [
+    "no mathematical novelty: the error composition is the frozen sharp softmax l1 sensitivity (constant 1) plus a triangle inequality, and the threshold is a rearrangement of two square roots",
+    "real-valued model only: no bit-level SR law, no MXFP8 block semantics and no MX scale policy in the policy layer (peStepErr's block length is not the pipeline depth k)",
+    "the SR tail bound is assumed (FloatLib Certificate.confidence shape, exposed as TailBound) and is not re-proved; the deadline index is inherited from task stochastic-deadline",
+    "independence and sub-Gaussianity are inherited unchanged from the stochastic-deadline contract; no random latency and no entropy-latency coupling",
+    "one attention row and one score matrix W; no sequence-axis, multi-head, batching or KV-cache composition",
+    "the 2x throughput of 2:4 is a modelling hypothesis (rounds24), cited to arXiv 2104.08378; rounds24_latency only checks that the doubled round count fits the same deadline when 2 divides c. No RTL, no hardware, no energy claim",
+    "the 2:4 mask is applied to the score operand and its error is the unit-metric squared bound (top2_error_le_two_thirdsq) transported by two-coordinate Cauchy-Schwarz; no Hessian/OBS objective and no commutation with quantisation (that counterexample belongs to task top2-mask)",
+    "'optimal' means the certified upper bound is smaller, not that the true error is smaller for every realisation; no minimax, achievability or sharpness claim about the true error",
+    "the issue's three-term composition epsilon_dot + epsilon_soft + epsilon_mask(p) is not claimed: it is false (Stage 1's counterexample s = (-0.1588, 0.1687, -0.1845, 0.2333), delta = (0.2945, -0.2771, 0.2808, -0.2587)) and is recorded only as a negative result",
+    "no claim that the threshold is sharp for the true error, only that the two certified bounds cross there",
+    "the dense-vs-2:4 comparison is at equal deadline, not at equal cost or equal accuracy; a cost-budget formulation would need a value-typed cost, which the artifact does not have"
+  ]
+}
