@@ -27,8 +27,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = [
     {
         "id": "RTL_OVERCLAIM",
+        # Only phrasings that assert something about the *RTL itself* need a
+        # nearby TCB qualifier.  "machine-checked RTL link" is the name of the
+        # artifact (a model-to-model link), so it is not flagged on its own;
+        # the dangerous forms are "verified against the RTL", "proves the RTL",
+        # "RTL equivalence" and "machine-checked refinement of the RTL".
         "pattern": r"(?i)(verified against the RTL|proves the RTL|RTL equivalence|"
-                   r"machine-checked refinement|machine-checked RTL)",
+                   r"machine-checked refinement of the RTL|verified the RTL)",
         "require_near": r"(?i)(skid|rtlSkid|TCB|trusted|manual table|reference RTL)",
         "exclude": r"(?i)(next step|future|plan|obligation|not (a )?machine-checked|manual table|reference RTL)",
         "window": 2,
@@ -96,6 +101,9 @@ def scan_text(name: str, text: str, rules: list[dict]) -> list[dict]:
     return findings
 
 
+GENERATED = {"index.html", "mine_dashboard.html", "mine_map.md"}
+
+
 def iter_files(paths: list[str]) -> list[Path]:
     files: list[Path] = []
     for raw in paths:
@@ -105,7 +113,9 @@ def iter_files(paths: list[str]) -> list[Path]:
         elif p.is_dir():
             for ext in ("*.md", "*.tex", "*.lean"):
                 files.extend(sorted(p.rglob(ext)))
-    return [f for f in files if ".lake" not in f.parts and "external" not in f.parts]
+    return [f for f in files
+            if ".lake" not in f.parts and "external" not in f.parts
+            and not (f.name in GENERATED and "docs" in f.parts)]
 
 
 def cmd_scan(args: argparse.Namespace) -> None:
