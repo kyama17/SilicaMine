@@ -35,6 +35,7 @@ arithmetic, no Lean, no shared code with the proof.
 | `softmax-l1` | `Decimal`, 60 digits | headline bound on a deterministic grid, translation invariance, the n = 2 closed form `2 tanh (r/2)`, ratio → 1 and refutation of every constant < 1 |
 | `top2-mask` | `Fraction` | all six masks: optimum, attainment, the separator iff, the `2 w2²` bound, the exchange lemma, ties-up rounding and the quantisation counterexample |
 | `yosys-translator` | netlist | evaluates the checked-in Yosys JSON cell by cell and compares it with a hand transcription of `rtl/skid_buffer.sv` over all 16 states × 8 inputs, the async reset, and a 3-cycle trace (543 checks); catches emitter mistakes the Lean equality cannot see |
+| `deadline-policy` | `Decimal`, 50 digits | pins the budget `K = 2v log(2n/η)` (= 10 at the witness point, `10 + log 4` at `n = 4`), the `6 + 4√2` identity, the crossover equivalence over a grid, the boundary just below and above, and the two witnesses; catches a flipped inequality, a dropped square root and the `log(2/η)`-for-`log(2n/η)` slip |
 | `sync-fifo-rtl` | integer | comparison wrap = wrap mod `D`, the two width lemmas, and a cycle-exact RTL model (`in_ready`/`out_valid` combinational) against a list queue for `D = 1..5, 8`, checking the invariant and `abs` every cycle |
 
 ## Writing one
