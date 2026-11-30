@@ -238,8 +238,8 @@ Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの
 | V2-a 4-state | `XFree` の下で 4-state trace が 2-state に refine、逆は反例 | 進行中 | #14 |
 | V1-a 階層 | instantiation を含む合成性 | **未起票**（`rtl/` に top が無く、新規 RTL が前提） | — |
 | V5-a ストール下の潜時 | `skid_buffer` + `sync_fifo` + `rr_arbiter` を繋いだときの **backpressure 伝播**（下流 `ready` が $k$ サイクル以内に立つ ⇒ 上流通過潜時 $\le L(k)$） | **未起票**（#9 の結果待ち。固定潜時の和だけでは自明） | — |
-| CDC-a multi-clock | 2 段同期の定理化、#7 の `sampleLag 0` を反例で否定 | **未起票**（**#7 merged をトリガに起票**） | — |
-| M3.5 トランスレータ | `SV → Yosys JSON → Lean Rtl`（2-state 同期サブセット） | **未起票**（yosys 未導入。**#17 の G0 で TCB を書くときに起票**） | — |
+| CDC-a multi-clock | 2 段同期の定理化、#7 の `sampleLag 0` を反例で否定 | 起票済み | **#22** |
+| M3.5 トランスレータ | `SV → Yosys JSON → Lean Rtl`（2-state 同期サブセット） | 起票済み | **#23** |
 | V3 決定性 / V4 coherence / V6 conformance | — | **見送り**（Rocq 2025 の Thm 4.4 + confluence + race-free 述語、λV の Icarus スイートで既存） | — |
 
 補足（V1-b の falsifier 訂正）: `rtl/sync_fifo.sv` は `ptr == PTR_W'(DEPTH-1)` の

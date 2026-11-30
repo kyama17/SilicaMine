@@ -32,7 +32,7 @@ corpus.
 
 | # | Planned directory | Slice | Trigger |
 | :-: | --- | --- | --- |
-| 7 | `rtl-link/` | `Spec.Rtl`, `Spec.RtlSkid`, `Spec.RtlSyncFifo`, `Spec.RtlCost`, `Core.CostRefinement`, `Spec.OnfiTiming` (107 theorems): the Verilog→Lean link, the reachability-invariant template, pointer/width arithmetic, the exact AXI4-Lite write cost, and the manual-transcription TCB | when V1-a (hierarchy) or M3.5 (`SV → Yosys JSON → Lean`) lands, or the RTL section exceeds five pages |
+| 7 | `rtl-link/` | `Spec.Rtl`, `Spec.RtlSkid`, `Spec.RtlSyncFifo`, `Spec.RtlCost`, `Core.CostRefinement`, `Spec.OnfiTiming` (107 theorems): the Verilog→Lean link, the reachability-invariant template, pointer/width arithmetic, the exact AXI4-Lite write cost, and the manual-transcription TCB | when V1-a (hierarchy) or M3.5 (`SV → Yosys JSON → Lean`, issue #23) lands, or the RTL section exceeds five pages |
 | 8 | `xfree-semantics/` | `Spec.XFreeRefinement` (4-state → 2-state refinement, `XFree`, the X-optimism witness) | when #14 merges: it lands counted under paper 3 and moves here in the integration commit (module, target, `EXPECTED`, manuscript) |
 
 Venues: paper 7 is a tool/artifact paper (FMCAD tool track, DATE/ICCAD
