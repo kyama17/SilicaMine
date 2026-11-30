@@ -91,7 +91,7 @@ contract for NAND controllers, an $(N{+}1)$-way round-robin arbiter, a
 single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
 slave, RTL refinement links for the skid buffer and the synchronous FIFO, a
 deadline-indexed cost relation, and the exact write cost of the
-RTL-corresponded AXI4-Lite slave---contain 257 theorems among 439 declarations,
+RTL-corresponded AXI4-Lite slave---contain 262 theorems among 444 declarations,
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
@@ -99,7 +99,7 @@ conservation lemmas.  The cost pair is the quantitative half: an AXI4-Lite
 write whose W beat trails AW by $c$ cycles completes in exactly $1+c$ cycles,
 so the certified WCET is sharp (two cycles under the one-cycle-skew contract),
 and no constant-latency refinement can state this cost at all, while a
-deadline-indexed relation can.  The artifact holds 553 theorems across 40
+deadline-indexed relation can.  The artifact holds 558 theorems across 40
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO, ONFI-timing, both RTL-link and write-cost tasks
@@ -155,12 +155,12 @@ data type and bit width.
 \item \textbf{Seven protocol blocks, a bounded-gap latency layer, two RTL
 refinement links, and a cost contract} (\S\ref{sec:vr}--\S\ref{sec:onfi}, \S\ref{sec:cost}): a registered
 skid buffer (11 theorems), an arbitrary-depth FIFO (12), a two-clock
-Gray-pointer FIFO (39) with a bounded-gap end-to-end latency layer (23), an
+Gray-pointer FIFO (39) with a bounded-gap end-to-end latency layer (28), an
 ONFI~6.0 timing contract (22), an $(N{+}1)$-way
 round-robin arbiter (21), an AXI4-Lite slave (22), and a TileLink-UL slave (24),
 plus handshake primitives (1), the skid-buffer RTL link (15), the
 synchronous-FIFO RTL link (37), the deadline relation \lean{CostRefines} (2) and
-the AXI4-Lite write cost (25), for exactly 257 theorems over 14 modules.  Properties include
+the AXI4-Lite write cost (25), for exactly 262 theorems over 14 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
 cycles, absence of spurious responses, bounded latency, and write-then-read
@@ -936,9 +936,10 @@ reader ticks'' is \emph{false} here, not merely unproved.  A stateful
 The claim concerns accepted writes only: blocked writes are silently discarded
 and inputs are indexed by the acceptance count, so there is no drops counter and
 no offered-load throughput statement.  \lean{ReaderGap} is a deterministic
-worst case, not a rate, distribution, MTBF or jitter model, and the bound is a
-restatement of the textbook rate-latency server bound, not new protocol
-mathematics.  Two frozen companion statements had to be strengthened with
+worst case, not a rate, distribution, MTBF or jitter model, and the bound is the
+discrete rate-latency (gap) server bound of network calculus, which Mabille et
+al.~\cite{mabille2013certifying} formalise in continuous time in Isabelle/HOL;
+it is not new protocol mathematics.  Two frozen companion statements had to be strengthened with
 explicit non-degeneracy hypotheses at implementation time (\texttt{hd} and
 \texttt{hroom}; at depth zero nothing is ever accepted), recorded in the task
 contract.
@@ -997,10 +998,10 @@ statements.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the fourteen modules: 439 declarations, of which 257
+Table~\ref{tab:blocks} lists the fourteen modules: 444 declarations, of which 262
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 886 declarations---553 theorems over 40 modules---so this paper
+artifact has 891 declarations---558 theorems over 40 modules---so this paper
 owns roughly two fifths of the corpus and fourteen of the 41 modules; all 41 registry
 targets have an artifact.
 
@@ -1026,7 +1027,7 @@ RR arbiter       & RoundRobinArbiter & ptr, grant             & $N$             
 AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$             & \lean{axi\_slave\_write\_then\_read} & 22 & 60 \\
 TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
 CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
-CDC latency      & CdcLatency        & pushed, pops lists     & depth, $P$, $\alpha$ & \lean{cdc\_delay\_bound}           & 23 & 28 \\
+CDC latency      & CdcLatency        & pushed, pops lists     & depth, $P$, $\alpha$ & \lean{cdc\_delay\_bound}           & 28 & 33 \\
 ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 RTL link         & RtlSkid           & main/skid valid+data   & $\alpha$             & \lean{rtlSkid\_trace}              & 15 & 25 \\
 RTL FIFO link    & RtlSyncFifo       & head, tail, count, mem & $N$, $\alpha$        & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
@@ -1034,13 +1035,13 @@ RTL template     & Rtl               & (none)                 & $\sigma$, $\iota
 Cost relation    & CostRefinement    & (none)                 & --                   & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost           & mem, 10 registers      & $A$, $D$             & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 14 modules        &                        &                      &                                    & \textbf{257} & \textbf{439} \\
+\textbf{Total}   & 14 modules        &                        &                      &                                    & \textbf{262} & \textbf{444} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 257 theorems are in the two bus
-slaves and the arbiter, the CDC FIFO contributes 39, its latency layer 23, the
+Three observations follow.  First, 67 of the 262 theorems are in the two bus
+slaves and the arbiter, the CDC FIFO contributes 39, its latency layer 28, the
 ONFI timing contract
 22, the two RTL links and their template 55 and the write-cost pair 27.  Of the cost module's 25
 theorems, 12 are exported statements and 13 are the one-step and phase lemmas
@@ -1087,12 +1088,12 @@ CDC vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (6.22\,s) \\
 \texttt{mutant\_no\_depth\_guard}      & killed (6.26\,s) \\
 \texttt{mutant\_sample\_is\_old}       & killed (6.12\,s) \\
 \midrule
-CDC-latency vacuity witness (\file{vacuity.lean}) & compiles, exit 0 \\
-\texttt{mutant\_no\_gap}             & killed \\
-\texttt{mutant\_bound\_minus\_one}   & killed \\
-\texttt{mutant\_sharp\_at\_P2}       & killed \\
-\texttt{indep\_room\_le}             & killed (reviewer) \\
-\texttt{indep\_bound\_strict\_witness} & killed (reviewer) \\
+CDC-latency vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (109.9\,s) \\
+\texttt{mutant\_no\_gap}             & killed (92.5\,s) \\
+\texttt{mutant\_bound\_minus\_one}   & killed (96.3\,s) \\
+\texttt{mutant\_sharp\_at\_P2}       & killed (103.0\,s) \\
+\texttt{indep\_room\_le}             & killed (106.0\,s, reviewer) \\
+\texttt{indep\_gap\_window\_doubled} & killed (110.4\,s, reviewer) \\
 \midrule
 ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
 \texttt{mutant\_poll\_no\_quantisation} & killed (4.03\,s) \\
@@ -1332,7 +1333,7 @@ transfer of the interface properties (\S\ref{sec:eval} and
 \S\ref{sec:rtl-fifo}).  Both SystemVerilog-to-model transcriptions remain a
 trusted base: co-simulation checks them but does not prove them.  For the other
 blocks the correspondence is a manual table (one block) or only a reference RTL
-file, and a transcription error there would survive all 257 proofs.  A full Verilog
+file, and a transcription error there would survive all 262 proofs.  A full Verilog
 semantics (multi-clock, X/Z, synthesis) and the remaining links are the largest
 open gap.
 
@@ -1405,12 +1406,12 @@ valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
 Gray-pointer FIFO with its bounded-gap latency layer, an ONFI timing
 contract for NAND controllers, a round-robin arbiter, an AXI4-Lite slave, a
 TileLink-UL slave, the skid-buffer and synchronous-FIFO RTL links, the deadline
-relation and the exact AXI4-Lite write cost---with 257 theorems among 439
+relation and the exact AXI4-Lite write cost---with 262 theorems among 444
 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 553 theorems over 40 modules, builds cleanly, is free of proof holes and
+has 558 theorems over 40 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO, CDC-latency, ONFI, RTL-link and
 write-cost tasks pass vacuity checks and kill all twenty-seven mutants.
 

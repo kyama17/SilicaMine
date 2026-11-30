@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents fourteen Lean 4 modules that together own **257 theorems among
-439 declarations**:
+The paper presents fourteen Lean 4 modules that together own **262 theorems among
+444 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -43,7 +43,7 @@ The paper presents fourteen Lean 4 modules that together own **257 theorems amon
   refinement against the cycle-local write specification.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 886 declarations (553 theorems, 40 modules); this
+cycle. The whole artifact has 891 declarations (558 theorems, 40 modules); this
 paper owns fourteen modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
 
@@ -57,7 +57,11 @@ and `mutant_sample_is_old` (6.12 s).  The ONFI-timing task compiles its witness
 `mutant_retry_off_by_one` (3.87 s), and `mutant_timeout_never_fires` (4.13 s).
 The RTL-link task compiles its witness (1.92 s) and kills
 `mutant_in_ready_polarity` (1.92 s), `mutant_out_data_from_skid` (1.75 s), and
-`mutant_keep_skid` (1.91 s).
+`mutant_keep_skid` (1.91 s).  The CDC-latency task compiles its witness
+(109.9 s) and kills 5/5 mutants: `mutant_no_gap` (92.5 s),
+`mutant_bound_minus_one` (96.3 s), `mutant_sharp_at_P2` (103.0 s), and the two
+reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
+(110.4 s); its cross-check passes 114 checks.
 
 ## Section-to-module table
 
@@ -71,12 +75,12 @@ The RTL-link task compiles its witness (1.92 s) and kills
 | VI (AXI4-Lite) | `Protocol/Axi4Lite.lean` | 22 | 60 |
 | VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
-| VIII (CDC latency) | `Protocol/CdcLatency.lean` | 23 | 28 |
+| VIII (CDC latency) | `Protocol/CdcLatency.lean` | 28 | 33 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
 | X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
 | XI (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
 | XII (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
-| **Total** | **14 modules** | **257** | **439** |
+| **Total** | **14 modules** | **262** | **444** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The
@@ -97,7 +101,7 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (257 theorems,
+`research/memory/lemma_index.json`, and the claimed counts (262 theorems,
 14 modules) match the index.
 
 ## Build
