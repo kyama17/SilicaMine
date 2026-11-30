@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-30T09:04:48+09:00",
-  "total_entries": 891,
-  "theorem_count": 558,
-  "def_count": 333,
+  "generated_at": "2026-11-30T11:39:13+09:00",
+  "total_entries": 914,
+  "theorem_count": 572,
+  "def_count": 342,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -39,11 +39,13 @@
     "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
+    "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
-    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448"
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
+    "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9"
   },
   "entries": [
     {
@@ -5943,6 +5945,30 @@
       "signature": "theorem prefixAdder_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
     },
     {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.SkidDw1",
+      "file": "SilicaMine/Spec/Gen/SkidDw1.lean",
+      "line": 25,
+      "signature": "def step (s : RtlSkidState (BitVec 1)) (rst_n : Bool) (i : SkidInput (BitVec 1)) : RtlSkidState (BitVec 1) :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.SkidDw1",
+      "file": "SilicaMine/Spec/Gen/SkidDw1.lean",
+      "line": 35,
+      "signature": "def out (s : RtlSkidState (BitVec 1)) : SkidOutput (BitVec 1) := { outValid := s.mainValid"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.SkidDw1",
+      "file": "SilicaMine/Spec/Gen/SkidDw1.lean",
+      "line": 41,
+      "signature": "def init : RtlSkidState (BitVec 1) := { mainValid := false,"
+    },
+    {
       "kind": "inductive",
       "name": "OnfiCmd",
       "module": "SilicaMine.Spec.OnfiTiming",
@@ -7173,6 +7199,166 @@
       "file": "SilicaMine/Spec/RtlSyncFifo.lean",
       "line": 656,
       "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "genStep",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 42,
+      "signature": "abbrev genStep := Gen.SkidDw1.step"
+    },
+    {
+      "kind": "abbrev",
+      "name": "genOut",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 45,
+      "signature": "abbrev genOut := Gen.SkidDw1.out"
+    },
+    {
+      "kind": "abbrev",
+      "name": "genInit",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 48,
+      "signature": "abbrev genInit := Gen.SkidDw1.init"
+    },
+    {
+      "kind": "def",
+      "name": "genSkidRun",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 62,
+      "signature": "def genSkidRun (inp : Nat → SkidInput (BitVec 1)) : Nat → RtlSkidState (BitVec 1) | 0 => genInit | t + 1 => genStep (genSkidRun inp t) true (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_step",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 69,
+      "signature": "theorem yosysSkid_step (s : RtlSkidState (BitVec 1)) (i : SkidInput (BitVec 1)) : genStep s true i = rtlSkidStep s i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_reset",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 79,
+      "signature": "theorem yosysSkid_reset (s : RtlSkidState (BitVec 1)) (i : SkidInput (BitVec 1)) : genStep s false i = genInit := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_init",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 87,
+      "signature": "theorem yosysSkid_init : genInit = rtlSkidInit (α := BitVec 1) := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_out",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 91,
+      "signature": "theorem yosysSkid_out (s : RtlSkidState (BitVec 1)) : genOut s = rtlSkidOut s := by obtain ⟨mv, md, sv, sd⟩ := s"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_one_step",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 98,
+      "signature": "theorem yosysSkid_one_step (s : RtlSkidState (BitVec 1)) (i : SkidInput (BitVec 1)) : rtlSkidAbs (genStep s true i) = skidStep (rtlSkidAbs s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_run",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 105,
+      "signature": "theorem yosysSkid_run (inp : Nat → SkidInput (BitVec 1)) : ∀ t, genSkidRun inp t = rtlSkidRun inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_trace",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 116,
+      "signature": "theorem yosysSkid_trace (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : rtlSkidAbs (genSkidRun inp t) = (skidCircuit (BitVec 1)).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_inv",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 124,
+      "signature": "theorem yosysSkid_inv (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : (rtlSkidAbs (genSkidRun inp t)).inv := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_output",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 131,
+      "signature": "theorem yosysSkid_output (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : genOut (genSkidRun inp t) = (skidCircuit (BitVec 1)).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_inStepList_eq",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 138,
+      "signature": "theorem yosysSkid_inStepList_eq (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : rtlInStepList (genSkidRun inp t) (inp t) = inStepList (rtlSkidAbs (genSkidRun inp t)) (inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_outStepList_eq",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 146,
+      "signature": "theorem yosysSkid_outStepList_eq (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : rtlOutStepList (genSkidRun inp t) (inp t) = outStepList (rtlSkidAbs (genSkidRun inp t)) (inp t) := by"
+    },
+    {
+      "kind": "def",
+      "name": "genAcceptedTrace",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 153,
+      "signature": "def genAcceptedTrace (inp : Nat → SkidInput (BitVec 1)) : Nat → List (BitVec 1) | 0 => [] | t + 1 => genAcceptedTrace inp t ++ rtlInStepList (genSkidRun inp t) (inp t)"
+    },
+    {
+      "kind": "def",
+      "name": "genEmittedTrace",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 158,
+      "signature": "def genEmittedTrace (inp : Nat → SkidInput (BitVec 1)) : Nat → List (BitVec 1) | 0 => [] | t + 1 => genEmittedTrace inp t ++ rtlOutStepList (genSkidRun inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_output_stable",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 164,
+      "signature": "theorem yosysSkid_output_stable (inp : Nat → SkidInput (BitVec 1)) (t : Nat) (hval : (genOut (genSkidRun inp t)).outValid = true) (hnr : (inp t).outReady = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_data_integrity",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 177,
+      "signature": "theorem yosysSkid_data_integrity (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : genEmittedTrace inp t ++ (rtlSkidAbs (genSkidRun inp t)).queue = genAcceptedTrace inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkid_bounded_occupancy",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "file": "SilicaMine/Spec/YosysSkid.lean",
+      "line": 197,
+      "signature": "theorem yosysSkid_bounded_occupancy (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : (rtlSkidAbs (genSkidRun inp t)).queue.length ≤ 2 := by"
     }
   ]
 }

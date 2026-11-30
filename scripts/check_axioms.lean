@@ -212,6 +212,22 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlSkid_data_integrity
 #print axioms SilicaMine.Spec.rtlSkid_bounded_occupancy
 
+-- Yosys JSON -> Lean Rtl translation validation (DATA_W = 1)
+#print axioms SilicaMine.Spec.yosysSkid_trace
+#print axioms SilicaMine.Spec.yosysSkid_step
+#print axioms SilicaMine.Spec.yosysSkid_reset
+#print axioms SilicaMine.Spec.yosysSkid_init
+#print axioms SilicaMine.Spec.yosysSkid_out
+#print axioms SilicaMine.Spec.yosysSkid_run
+#print axioms SilicaMine.Spec.yosysSkid_one_step
+#print axioms SilicaMine.Spec.yosysSkid_inv
+#print axioms SilicaMine.Spec.yosysSkid_output
+#print axioms SilicaMine.Spec.yosysSkid_inStepList_eq
+#print axioms SilicaMine.Spec.yosysSkid_outStepList_eq
+#print axioms SilicaMine.Spec.yosysSkid_output_stable
+#print axioms SilicaMine.Spec.yosysSkid_data_integrity
+#print axioms SilicaMine.Spec.yosysSkid_bounded_occupancy
+
 -- ONFI 6.0 timing contract
 #print axioms SilicaMine.Spec.pollWait_ge
 #print axioms SilicaMine.Spec.pollWait_lt

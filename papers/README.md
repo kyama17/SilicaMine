@@ -9,7 +9,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | :-: | --- | --- | --- | :-: |
 | 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 142 |
 | 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, a latency-indexed extension for registered pipelines, a deadline-indexed anytime extension with a certified early exit, a deadline-indexed stochastic-rounding mean-error contract, plus the `bv_decide`/induction verification bridge for parameterized arithmetic, the sharp $\ell^\infty\to\ell^1$ sensitivity of softmax with an MXFP8 interface, and the W-bit truncated-divider feasible region | 154 |
-| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, two-clock CDC FIFO, ONFI 6.0 timing contract, round-robin arbiter, AXI4-Lite, TileLink-UL) plus the RTL refinement links | 234 |
+| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, two-clock CDC FIFO, ONFI 6.0 timing contract, round-robin arbiter, AXI4-Lite, TileLink-UL) plus the RTL refinement links, including a kernel-checked link from a generated Yosys-JSON model | 276 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
@@ -19,9 +19,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 133.
 
-The theorem counts partition the whole corpus: `142 + 154 + 234 = 530`, the
+The theorem counts partition the whole corpus: `142 + 154 + 276 = 572`, the
 number of theorems in [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(858 declarations over 39 Lean modules).  Paper 4 is the meta-paper and owns
+(914 declarations over 42 Lean modules).  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 ## Roadmap: papers 7 and 8
@@ -32,7 +32,7 @@ corpus.
 
 | # | Planned directory | Slice | Trigger |
 | :-: | --- | --- | --- |
-| 7 | `rtl-link/` | `Spec.Rtl`, `Spec.RtlSkid`, `Spec.RtlSyncFifo`, `Spec.RtlCost`, `Core.CostRefinement`, `Spec.OnfiTiming` (107 theorems): the Verilog→Lean link, the reachability-invariant template, pointer/width arithmetic, the exact AXI4-Lite write cost, and the manual-transcription TCB | when V1-a (hierarchy) or M3.5 (`SV → Yosys JSON → Lean`, issue #23) lands, or the RTL section exceeds five pages |
+| 7 | `rtl-link/` | `Spec.Rtl`, `Spec.RtlSkid`, `Spec.RtlSyncFifo`, `Spec.YosysSkid`, `Spec.RtlCost`, `Core.CostRefinement`, `Spec.OnfiTiming`: the Verilog→Lean link, the reachability-invariant template, the generated Yosys-JSON model, pointer/width arithmetic, the exact AXI4-Lite write cost, and the transcription TCB | M3.5 (`SV → Yosys JSON → Lean`, issue #23) landed as `Spec.YosysSkid` and stays with paper 3 until this split; V1-a (hierarchy) or an RTL section over five pages also triggers it |
 | 8 | `xfree-semantics/` | `Spec.XFreeRefinement` (4-state → 2-state refinement, `XFree`, the X-optimism witness) | when #14 merges: it lands counted under paper 3 and moves here in the integration commit (module, target, `EXPECTED`, manuscript) |
 
 Venues: paper 7 is a tool/artifact paper (FMCAD tool track, DATE/ICCAD

@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T09:21:45+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T11:42:43+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `41 / 42` 坑道
+- **Main 検証済み**: `43 / 44` 坑道
 - **Worktree 採掘完了（未マージ）**: `1` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `567` 件
+- **観測された定理総数**: `581` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -18,11 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 15 / 15 | 154 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 15 / 15 | 262 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 16 / 16 | 276 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 0 / 1 | 9 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 1 / 2 | 9 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -33,7 +33,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (15/15)"]
-    Root --> V_Spec["Spec (7/8)"]
+    Root --> V_Spec["Spec (9/10)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -105,6 +105,8 @@ flowchart LR
     class T_approx_stochastic_deadline verified
     V_Spec --> T_spec_rtl_skid["RTL Refinement Link for the Skid Buffer<br/>[VERIFIED] 15 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_skid verified
+    V_Spec --> T_spec_yosys_skid["Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1)<br/>[VERIFIED] 14 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_spec_yosys_skid verified
     V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_sync_fifo verified
     V_Approx --> T_approx_softmax_l1_sensitivity["Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: approx-refinement"]
@@ -119,6 +121,8 @@ flowchart LR
     class T_spec_rtl_template verified
     V_Spec --> T_unregistered_SilicaMine_Spec_XFreeRefinement_lean["XFreeRefinement<br/>[READY] 9 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_XFreeRefinement_lean ready
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -134,7 +138,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 15 / 15 | 0 | 195 | 0 |
-| **Spec** | Theme 2 | 7 / 8 | 1 | 131 | 0 |
+| **Spec** | Theme 2 | 9 / 10 | 1 | 145 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -182,6 +186,7 @@ flowchart LR
 | `VERIFIED` | Approx | Deadline-Indexed Anytime Refinement with a Certified Early Exit | [`SilicaMine/Approx/AnytimeRefinement.lean`](../SilicaMine/Approx/AnytimeRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/AnytimeRefinement.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Stochastic-Rounding Mean-Error Contract | [`SilicaMine/Approx/StochasticDeadline.lean`](../SilicaMine/Approx/StochasticDeadline.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/StochasticDeadline.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Skid Buffer | [`SilicaMine/Spec/RtlSkid.lean`](../SilicaMine/Spec/RtlSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 15 | 0 | `main (SilicaMine/Spec/RtlSkid.lean)` |
+| `VERIFIED` | Spec | Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1) | [`SilicaMine/Spec/YosysSkid.lean`](../SilicaMine/Spec/YosysSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkid.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
@@ -189,6 +194,7 @@ flowchart LR
 | `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`protocol-library`](../papers/protocol-library/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
 | `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`protocol-library`](../papers/protocol-library/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
 | `UNMERGED_DONE` | Spec | XFreeRefinement | `SilicaMine/Spec/XFreeRefinement.lean` | - | 9 | 0 | `task/xfree-refinement (SilicaMine-wt-xfree)` |
+| `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 
 ### 確認済み定理一覧
 
@@ -684,6 +690,21 @@ flowchart LR
   - `rtlSkid_output_stable` (L210)
   - `rtlSkid_data_integrity` (L224)
   - `rtlSkid_bounded_occupancy` (L232)
+- **SilicaMine.Spec.YosysSkid** (`VERIFIED` @ `main (SilicaMine/Spec/YosysSkid.lean)`)
+  - `yosysSkid_step` (L69)
+  - `yosysSkid_reset` (L79)
+  - `yosysSkid_init` (L87)
+  - `yosysSkid_out` (L91)
+  - `yosysSkid_one_step` (L98)
+  - `yosysSkid_run` (L105)
+  - `yosysSkid_trace` (L116)
+  - `yosysSkid_inv` (L124)
+  - `yosysSkid_output` (L131)
+  - `yosysSkid_inStepList_eq` (L138)
+  - `yosysSkid_outStepList_eq` (L146)
+  - `yosysSkid_output_stable` (L164)
+  - `yosysSkid_data_integrity` (L177)
+  - `yosysSkid_bounded_occupancy` (L197)
 - **SilicaMine.Spec.RtlSyncFifo** (`VERIFIED` @ `main (SilicaMine/Spec/RtlSyncFifo.lean)`)
   - `fifoDepth_pos` (L54)
   - `rtlFifo_wrap_eq` (L152)

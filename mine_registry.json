@@ -916,6 +916,40 @@
       ]
     },
     {
+      "id": "spec_yosys_skid",
+      "paper": "protocol-library",
+      "vein": "Spec",
+      "name": "Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1)",
+      "module": "SilicaMine.Spec.YosysSkid",
+      "lean_path": "SilicaMine/Spec/YosysSkid.lean",
+      "rtl_path": "rtl/skid_buffer.sv",
+      "keywords": [
+        "yosys",
+        "json",
+        "translation validation",
+        "rtl link",
+        "generated model",
+        "skid buffer",
+        "data width one"
+      ],
+      "expected_theorems": [
+        "yosysSkid_trace",
+        "yosysSkid_step",
+        "yosysSkid_reset",
+        "yosysSkid_init",
+        "yosysSkid_out",
+        "yosysSkid_run",
+        "yosysSkid_one_step",
+        "yosysSkid_inv",
+        "yosysSkid_output",
+        "yosysSkid_inStepList_eq",
+        "yosysSkid_outStepList_eq",
+        "yosysSkid_output_stable",
+        "yosysSkid_data_integrity",
+        "yosysSkid_bounded_occupancy"
+      ]
+    },
+    {
       "id": "spec_rtl_sync_fifo",
       "paper": "protocol-library",
       "vein": "Spec",
