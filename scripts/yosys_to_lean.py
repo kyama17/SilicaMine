@@ -1,0 +1,537 @@
+#!/usr/bin/env python3
+"""Yosys JSON -> Lean `Rtl` emitter (minimal, `DATA_W = 1`).
+
+This is the tool half of task `yosys-translator`: it reads a Yosys `write_json`
+netlist, checks that the instance uses only the frozen six-cell subset, and
+emits a deterministic Lean module with
+
+* `step : RtlSkidState (BitVec 1) -> Bool -> SkidInput (BitVec 1) -> RtlSkidState (BitVec 1)`
+  (the `$adff` next-state cones with the per-register asynchronous reset),
+* `out  : RtlSkidState (BitVec 1) -> SkidOutput (BitVec 1)`,
+* `init : RtlSkidState (BitVec 1)`.
+
+The source of truth is the checked-in JSON
+(`research/tasks/yosys-translator/data/skid_dw1.json`, sha256 `71ebba82...`).
+CI cannot run yosys, so the JSON is versioned and this script only consumes it.
+The JSON was produced by
+
+    yosys -q -p 'read_verilog -sv rtl/skid_buffer.sv; \
+                 chparam -set DATA_W 1 skid_buffer; hierarchy -top skid_buffer; \
+                 proc; opt_clean; \
+                 write_json research/tasks/yosys-translator/data/skid_dw1.json'
+
+with Yosys 0.33 (git sha1 2584903a060).  Regenerate the file with
+
+    python3 scripts/yosys_to_lean.py
+    python3 scripts/yosys_to_lean.py --check   # CI: empty diff
+
+Failure policy: this script never blackboxes and never guesses.  An
+unsupported `$type`, an `x`/`z` constant, an undriven or multi-driven net, a
+combinational cycle, a width mismatch, a non-literal parameter, an `x` in
+`ARST_VALUE`, or a port/register name outside the frozen name map makes the
+script exit 2 **without writing an output file**.
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_JSON = ROOT / "research" / "tasks" / "yosys-translator" / "data" / "skid_dw1.json"
+DEFAULT_OUT = ROOT / "SilicaMine" / "Spec" / "Gen" / "SkidDw1.lean"
+DEFAULT_MODULE = "skid_buffer"
+DEFAULT_PARAM = {"DATA_W": 1}
+
+EXPECTED_JSON_SHA256 = "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d"
+YOSYS_VERSION = "0.33 (git sha1 2584903a060)"
+PIPELINE = (
+    "read_verilog -sv rtl/skid_buffer.sv; chparam -set DATA_W 1 skid_buffer; "
+    "hierarchy -top skid_buffer; proc; opt_clean; "
+    "write_json research/tasks/yosys-translator/data/skid_dw1.json"
+)
+
+# Frozen instance map (contract.json, translation.name_map).  The translator
+# does not guess names: anything outside this map is a refusal.
+STATE_ORDER = ["mainValid", "mainData", "skidValid", "skidData"]
+STATE_MAP = {
+    "main_valid_q": ("mainValid", "bool"),
+    "main_data_q": ("mainData", "bits"),
+    "skid_valid_q": ("skidValid", "bool"),
+    "skid_data_q": ("skidData", "bits"),
+}
+INPUT_MAP = {
+    "in_valid": ("inValid", "bool"),
+    "in_data": ("inData", "bits"),
+    "out_ready": ("outReady", "bool"),
+}
+OUTPUT_MAP = {
+    "out_valid": ("outValid", "bool"),
+    "out_data": ("outData", "bits"),
+    "in_ready": ("inReady", "bool"),
+}
+RST_PORT = "rst_n"
+CLK_PORT = "clk"
+ACCEPTED_CELLS = ("$adff", "$mux", "$pmux", "$eq", "$not", "$logic_not")
+
+
+class Refusal(Exception):
+    """The netlist is outside the contracted subset; emit nothing."""
+
+
+def fail(msg: str) -> None:
+    raise Refusal(msg)
+
+
+def parse_bin(text: str, what: str) -> int:
+    """Parse a Yosys binary literal; `x`/`z` and other characters refuse."""
+    if not isinstance(text, str) or not text:
+        fail(f"{what}: expected a non-empty binary literal, got {text!r}")
+    if any(ch not in "01" for ch in text):
+        fail(f"{what}: non-literal / x-z parameter or value {text!r}")
+    return int(text, 2)
+
+
+def bit_width(params: dict, key: str, default: int = 1) -> int:
+    return parse_bin(params[key], key) if key in params else default
+
+
+def check_width(conn: list, width: int, what: str) -> None:
+    if len(conn) != width:
+        fail(f"{what}: width mismatch (port has {len(conn)} bits, parameter says {width})")
+
+
+def lean_state_name(netnames: dict, bit) -> str:
+    """Find the frozen register name attached to a `$adff` Q bit.
+
+    Yosys keeps several aliases per bit (`main_valid_q` and the output port
+    `out_valid` share one net).  Only names in `STATE_MAP` are candidate
+    register names; zero or several distinct candidates is a refusal.
+    """
+    hits = sorted(
+        name
+        for name, entry in netnames.items()
+        if name in STATE_MAP and entry.get("bits") == [bit]
+    )
+    if not hits:
+        fail(f"register $adff Q bit {bit} has no name in the frozen state map")
+    if len(hits) > 1:
+        fail(f"register $adff Q bit {bit} has several state names: {hits}")
+    return hits[0]
+
+
+class Netlist:
+    def __init__(self, module: dict, module_name: str, params: dict):
+        self.module = module
+        self.module_name = module_name
+        self.params = params
+        self.cells = module.get("cells", {})
+        self.ports = module.get("ports", {})
+        self.netnames = module.get("netnames", {})
+        self.producers: dict[object, tuple] = {}
+        self.state: dict[str, dict] = {}
+        self.cell_y: dict[tuple[str, int], object] = {}
+        self.memo: dict[tuple[str, int], str] = {}
+        self._check_ports()
+        self._scan_producers()
+        self._check_cells()
+
+    # -- structure ---------------------------------------------------------
+
+    def _check_ports(self) -> None:
+        expected = {CLK_PORT: 1, RST_PORT: 1}
+        expected.update({p: 1 for p in INPUT_MAP})
+        expected.update({p: 1 for p in OUTPUT_MAP})
+        for port, entry in self.ports.items():
+            if port not in expected:
+                fail(f"port {port!r} is absent from the frozen name map")
+            direction = entry.get("direction")
+            want = "output" if port in OUTPUT_MAP else "input"
+            if direction != want:
+                fail(f"port {port!r}: direction {direction!r}, expected {want!r}")
+            if len(entry.get("bits", [])) != 1:
+                fail(
+                    f"port {port!r}: this translator is monomorphic at DATA_W = 1, "
+                    f"but the port has {len(entry.get('bits', []))} bits"
+                )
+        missing = sorted(set(expected) - set(self.ports))
+        if missing:
+            fail(f"module {self.module_name!r} is missing frozen ports: {missing}")
+
+    def _scan_producers(self) -> None:
+        def add(bit, producer: tuple, what: str) -> None:
+            if isinstance(bit, str):
+                fail(f"{what}: connection constant {bit!r} where a net bit was expected")
+            if bit in self.producers:
+                fail(f"net bit {bit} is multi-driven: {self.producers[bit]} and {producer}")
+            self.producers[bit] = producer
+
+        for port in INPUT_MAP:
+            bits = self.ports[port]["bits"]
+            for idx, bit in enumerate(bits):
+                add(bit, ("input", port, idx), f"input port {port!r}")
+
+        for name in sorted(self.cells):
+            cell = self.cells[name]
+            ctype = cell.get("type")
+            if ctype not in ACCEPTED_CELLS:
+                fail(f"unsupported cell type {ctype!r} at cell {name!r}")
+            conns = cell.get("connections", {})
+            p = cell.get("parameters", {})
+            if ctype == "$adff":
+                width = bit_width(p, "WIDTH")
+                check_width(conns.get("Q", []), width, f"$adff {name!r} Q")
+                check_width(conns.get("D", []), width, f"$adff {name!r} D")
+                check_width(conns.get("ARST", []), 1, f"$adff {name!r} ARST")
+                check_width(conns.get("CLK", []), 1, f"$adff {name!r} CLK")
+                qbit = conns["Q"][0]
+                reg = lean_state_name(self.netnames, qbit)
+                field, kind = STATE_MAP[reg]
+                if field in self.state:
+                    fail(f"state field {field!r} is produced by more than one $adff")
+                self.state[field] = {
+                    "cell": name,
+                    "reg": reg,
+                    "kind": kind,
+                    "d": conns.get("D", []),
+                    "arst": conns.get("ARST", []),
+                    "clk": conns.get("CLK", []),
+                    "params": p,
+                }
+                add(qbit, ("reg", field), f"$adff {name!r} Q")
+            else:
+                ys = conns.get("Y", [])
+                self._check_cell_widths(name, ctype, conns, p)
+                for idx, bit in enumerate(ys):
+                    add(bit, ("cell", name, idx), f"cell {name!r} Y")
+
+        missing = [f for f in STATE_ORDER if f not in self.state]
+        if missing:
+            fail(f"module {self.module_name!r} is missing state fields: {missing}")
+        if len(self.state) != len(STATE_ORDER):
+            fail("module has extra registered state not present in the frozen map")
+
+        # Single clock, and the asynchronous reset is the frozen `rst_n` port.
+        clocks = {tuple(st["clk"]) for st in self.state.values()}
+        if clocks != {tuple(self.ports[CLK_PORT]["bits"])}:
+            fail(f"expected one clock port {CLK_PORT!r}; found {sorted(clocks)}")
+        for field, st in self.state.items():
+            if list(st["arst"]) != list(self.ports[RST_PORT]["bits"]):
+                fail(f"$adff for {field!r}: ARST is not the frozen {RST_PORT!r} port")
+            if st["params"].get("CLK_POLARITY") not in ("1", "01"):
+                fail(f"$adff for {field!r}: only rising-edge CLK_POLARITY = 1 is supported")
+            if st["params"].get("ARST_POLARITY") not in ("0", "1"):
+                fail(f"$adff for {field!r}: ARST_POLARITY must be 0 or 1")
+
+    def _check_cell_widths(self, name: str, ctype: str, c: dict, p: dict) -> None:
+        if ctype == "$mux":
+            w = bit_width(p, "WIDTH")
+            if w != 1:
+                fail(f"$mux {name!r}: WIDTH {w} is outside DATA_W = 1")
+            check_width(c.get("A", []), w, f"$mux {name!r} A")
+            check_width(c.get("B", []), w, f"$mux {name!r} B")
+            check_width(c.get("S", []), 1, f"$mux {name!r} S")
+            check_width(c.get("Y", []), w, f"$mux {name!r} Y")
+        elif ctype == "$pmux":
+            w = bit_width(p, "WIDTH")
+            sw = bit_width(p, "S_WIDTH")
+            if w != 1:
+                fail(f"$pmux {name!r}: WIDTH {w} is outside DATA_W = 1")
+            check_width(c.get("A", []), w, f"$pmux {name!r} A")
+            check_width(c.get("B", []), sw * w, f"$pmux {name!r} B")
+            check_width(c.get("S", []), sw, f"$pmux {name!r} S")
+            check_width(c.get("Y", []), w, f"$pmux {name!r} Y")
+        elif ctype == "$eq":
+            aw = bit_width(p, "A_WIDTH")
+            bw = bit_width(p, "B_WIDTH")
+            if aw != bw:
+                fail(f"$eq {name!r}: A_WIDTH {aw} != B_WIDTH {bw}")
+            check_width(c.get("A", []), aw, f"$eq {name!r} A")
+            check_width(c.get("B", []), bw, f"$eq {name!r} B")
+            check_width(c.get("Y", []), 1, f"$eq {name!r} Y")
+        elif ctype == "$not":
+            aw = bit_width(p, "A_WIDTH")
+            yw = bit_width(p, "Y_WIDTH")
+            if aw != 1 or yw != 1:
+                fail(f"$not {name!r}: bitwise word form (A_WIDTH {aw}, Y_WIDTH {yw}) is unsupported")
+            check_width(c.get("A", []), aw, f"$not {name!r} A")
+            check_width(c.get("Y", []), yw, f"$not {name!r} Y")
+        elif ctype == "$logic_not":
+            aw = bit_width(p, "A_WIDTH")
+            yw = bit_width(p, "Y_WIDTH")
+            if yw != 1:
+                fail(f"$logic_not {name!r}: Y_WIDTH {yw} != 1")
+            check_width(c.get("A", []), aw, f"$logic_not {name!r} A")
+            check_width(c.get("Y", []), yw, f"$logic_not {name!r} Y")
+
+    def _check_cells(self) -> None:
+        for field, st in self.state.items():
+            p = st["params"]
+            width = bit_width(p, "WIDTH")
+            if width != 1:
+                fail(f"$adff for {field!r}: WIDTH {width} is outside DATA_W = 1")
+            if p.get("ARST_VALUE") is None:
+                fail(f"$adff for {field!r}: missing ARST_VALUE")
+            parse_bin(p["ARST_VALUE"], f"$adff {st['cell']!r} ARST_VALUE")
+            if len(p["ARST_VALUE"]) != width:
+                fail(f"$adff for {field!r}: ARST_VALUE width does not match WIDTH")
+
+    # -- expressions -------------------------------------------------------
+
+    def bit(self, bit, stack: frozenset) -> str:
+        if isinstance(bit, str):
+            if bit == "0":
+                return "false"
+            if bit == "1":
+                return "true"
+            fail(f"x/z connection constant {bit!r}")
+        prod = self.producers.get(bit)
+        if prod is None:
+            fail(f"net bit {bit} is undriven")
+        kind = prod[0]
+        if kind == "input":
+            port = prod[1]
+            if len(self.ports[port]["bits"]) != 1:
+                fail(f"input port {port!r} is wider than one bit")
+            return f"i.{INPUT_MAP[port][0]}"
+        if kind == "reg":
+            return f"s.{prod[1]}"
+        if kind == "cell":
+            cell = prod[1]
+            if cell in stack:
+                fail(f"combinational cycle through cell {cell!r}")
+            key = (cell, prod[2])
+            if key in self.memo:
+                return self.memo[key]
+            expr = self.cell(cell, frozenset(stack | {cell}))
+            self.memo[key] = expr
+            return expr
+        fail(f"internal: unknown producer {prod!r}")
+
+    def word(self, bits: list, stack: frozenset, what: str) -> str:
+        if len(bits) != 1:
+            fail(f"{what}: word width {len(bits)} is outside DATA_W = 1")
+        return self.bit(bits[0], stack)
+
+    def cell(self, name: str, stack: frozenset) -> str:
+        cell = self.cells[name]
+        ctype = cell["type"]
+        c = cell["connections"]
+        p = cell.get("parameters", {})
+        if ctype == "$mux":
+            s = self.bit(c["S"][0], stack)
+            b = self.word(c["B"], stack, f"$mux {name!r} B")
+            a = self.word(c["A"], stack, f"$mux {name!r} A")
+            return f"(if {s} then {b} else {a})"
+        if ctype == "$pmux":
+            w = bit_width(p, "WIDTH")
+            sw = bit_width(p, "S_WIDTH")
+            acc = self.word(c["A"], stack, f"$pmux {name!r} A")
+            chunks = [c["B"][i * w : (i + 1) * w] for i in range(sw)]
+            # Emit from the lowest priority select to the highest: S[0] wins.
+            for i in reversed(range(sw)):
+                acc = (
+                    f"(if {self.bit(c['S'][i], stack)} then "
+                    f"{self.word(chunks[i], stack, f'$pmux {name!r} B[{i}]')} else {acc})"
+                )
+            return acc
+        if ctype == "$eq":
+            parts = [
+                f"({self.bit(a, stack)} == {self.bit(b, stack)})"
+                for a, b in zip(c["A"], c["B"])
+            ]
+            return "(" + " && ".join(parts) + ")"
+        if ctype == "$not":
+            return f"(!{self.bit(c['A'][0], stack)})"
+        if ctype == "$logic_not":
+            parts = [self.bit(a, stack) for a in c["A"]]
+            return "(!(" + " || ".join(parts) + "))"
+        fail(f"unsupported cell type {ctype!r} at cell {name!r}")
+
+    # -- emission ----------------------------------------------------------
+
+    def field_expr(self, field: str) -> str:
+        st = self.state[field]
+        return self.word(st["d"], frozenset(), f"$adff {st['cell']!r} D")
+
+    def arst_value(self, field: str) -> str:
+        st = self.state[field]
+        value = parse_bin(st["params"]["ARST_VALUE"], f"$adff {st['cell']!r} ARST_VALUE")
+        if st["kind"] == "bool":
+            return "true" if value else "false"
+        return str(value)
+
+    def step_expr(self, field: str) -> str:
+        d = self.field_expr(field)
+        v = self.arst_value(field)
+        polarity = self.state[field]["params"]["ARST_POLARITY"]
+        if polarity == "0":
+            return f"(if rst_n then {d} else {v})"
+        return f"(if rst_n then {v} else {d})"
+
+    def out_expr(self, port: str) -> str:
+        return self.word(self.ports[port]["bits"], frozenset(), f"output port {port!r}")
+
+    def render(self, json_sha256: str) -> str:
+        inventory = {}
+        for cell in self.cells.values():
+            inventory[cell["type"]] = inventory.get(cell["type"], 0) + 1
+        inv = ", ".join(f"{t} {inventory[t]}" for t in sorted(inventory))
+        out_valid = self.out_expr("out_valid")
+        out_data = self.out_expr("out_data")
+        in_ready = self.out_expr("in_ready")
+        lines = [
+            "-- Generated by scripts/yosys_to_lean.py from a Yosys JSON netlist.",
+            "-- DO NOT EDIT: re-run the emitter instead.",
+            "--",
+            f"-- source: research/tasks/yosys-translator/data/skid_dw1.json",
+            f"-- json sha256: {json_sha256}",
+            f"-- yosys: {YOSYS_VERSION}",
+            f"-- pipeline: {PIPELINE}",
+            f"-- module: {self.module_name}  parameters: DATA_W = 1 (monomorphic)",
+            f"-- cells: {len(self.cells)} ({inv})",
+            f"-- accepted cells: {' '.join(ACCEPTED_CELLS)}",
+            "-- no bv_decide, no native_decide, no custom axiom: the bridge file",
+            "-- closes the equalities with `decide` on the finite state space.",
+            "",
+            "import SilicaMine.Spec.RtlSkid",
+            "",
+            "set_option autoImplicit false",
+            "",
+            "namespace SilicaMine.Spec.Gen.SkidDw1",
+            "",
+            "open SilicaMine.Spec SilicaMine.Protocol",
+            "",
+            "/-- Netlist-derived clock-edge transition.  Every `$adff` contributes one",
+            "state field; its asynchronous reset is applied per register from",
+            "`ARST_POLARITY`/`ARST_VALUE` (`rst_n` is the frozen async-reset port). -/",
+            "def step (s : RtlSkidState (BitVec 1)) (rst_n : Bool)",
+            "    (i : SkidInput (BitVec 1)) : RtlSkidState (BitVec 1) :=",
+        ]
+        body = ",\n    ".join(f"{f} := {self.step_expr(f)}" for f in STATE_ORDER)
+        lines.append(f"  {{ {body} }}")
+        lines += [
+            "",
+            "/-- Netlist-derived combinational output.  `out_data` is a plain wire;",
+            "the `Option` payload is gated by the `out_valid` cone, which is the",
+            "frozen `SkidOutput` interface (not an extra netlist cell). -/",
+            "def out (s : RtlSkidState (BitVec 1)) : SkidOutput (BitVec 1) :=",
+            f"  {{ outValid := {out_valid}",
+            f"    outData := if {out_valid} then some ({out_data}) else none",
+            f"    inReady := {in_ready} }}",
+            "",
+            "/-- Post-reset state: the record of every `$adff` `ARST_VALUE`. -/",
+            "def init : RtlSkidState (BitVec 1) :=",
+        ]
+        init_body = ",\n    ".join(f"{f} := {self.arst_value(f)}" for f in STATE_ORDER)
+        lines.append(f"  {{ {init_body} }}")
+        lines += ["", "end SilicaMine.Spec.Gen.SkidDw1", ""]
+        return "\n".join(lines)
+
+
+def translate(json_path: Path, module_name: str, params: dict) -> tuple[str, str]:
+    raw = json_path.read_bytes()
+    json_sha256 = hashlib.sha256(raw).hexdigest()
+    if json_sha256 != EXPECTED_JSON_SHA256:
+        fail(
+            f"{json_path}: sha256 {json_sha256} does not match the frozen "
+            f"{EXPECTED_JSON_SHA256}"
+        )
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        fail(f"{json_path}: not valid JSON: {exc}")
+    modules = data.get("modules")
+    if not isinstance(modules, dict) or not modules:
+        fail(f"{json_path}: no modules")
+    if module_name not in modules:
+        if len(modules) == 1:
+            fail(
+                f"{json_path}: module {module_name!r} not found "
+                f"(the file contains {sorted(modules)})"
+            )
+        fail(f"{json_path}: module {module_name!r} not found in {sorted(modules)}")
+    module = modules[module_name]
+    defaults = module.get("parameter_default_values", {})
+    for key, want in params.items():
+        if key not in defaults:
+            fail(f"module {module_name!r}: missing parameter {key!r}")
+        got = parse_bin(defaults[key], f"parameter {key!r}")
+        if got != want:
+            fail(f"module {module_name!r}: parameter {key!r} = {got}, expected {want}")
+    extra = sorted(set(defaults) - set(params))
+    if extra:
+        fail(f"module {module_name!r}: unbound parameters {extra}")
+    netlist = Netlist(module, module_name, params)
+    return netlist.render(json_sha256), json_sha256
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--json", type=Path, default=DEFAULT_JSON, help="Yosys JSON input")
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Lean output file")
+    ap.add_argument("--module", default=DEFAULT_MODULE, help="top module name")
+    ap.add_argument(
+        "--param",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="required parameter (default DATA_W=1)",
+    )
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="re-emit and diff against --out; write nothing",
+    )
+    args = ap.parse_args(argv)
+
+    params = dict(DEFAULT_PARAM)
+    for item in args.param:
+        if "=" not in item:
+            print(f"error: --param {item!r} is not NAME=VALUE", file=sys.stderr)
+            return 2
+        name, value = item.split("=", 1)
+        try:
+            params[name] = int(value, 0)
+        except ValueError:
+            print(f"error: --param {item!r} is not an integer", file=sys.stderr)
+            return 2
+
+    try:
+        text, sha = translate(args.json, args.module, params)
+    except Refusal as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        print("no output file written", file=sys.stderr)
+        return 2
+
+    if args.check:
+        out = args.out
+        if not out.exists():
+            print(f"check failed: {out} does not exist", file=sys.stderr)
+            return 1
+        existing = out.read_text(encoding="utf-8")
+        if existing == text:
+            print(f"check OK: {out} is byte-identical to a fresh emission (sha256 {sha})")
+            return 0
+        diff = difflib.unified_diff(
+            existing.splitlines(keepends=True),
+            text.splitlines(keepends=True),
+            fromfile=str(out),
+            tofile="fresh emission",
+        )
+        sys.stderr.writelines(diff)
+        print(f"check failed: {out} differs from a fresh emission", file=sys.stderr)
+        return 1
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(text, encoding="utf-8")
+    print(f"wrote {args.out} ({len(text.splitlines())} lines, json sha256 {sha})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

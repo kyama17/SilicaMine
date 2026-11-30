@@ -36,5 +36,7 @@ import SilicaMine.Spec.BVDecideBridge
 import SilicaMine.Spec.OnfiTiming
 import SilicaMine.Spec.Rtl
 import SilicaMine.Spec.RtlSkid
+import SilicaMine.Spec.Gen.SkidDw1
+import SilicaMine.Spec.YosysSkid
 import SilicaMine.Spec.RtlSyncFifo
 import SilicaMine.Spec.RtlCost
