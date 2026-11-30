@@ -1,11 +1,12 @@
 {
-  "generated_at": "2026-11-30T12:32:09+09:00",
-  "total_entries": 951,
-  "theorem_count": 581,
-  "def_count": 370,
+  "generated_at": "2026-12-01T02:09:42+09:00",
+  "total_entries": 976,
+  "theorem_count": 600,
+  "def_count": 376,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
+    "SilicaMine/Approx/DeadlinePolicy.lean": "c2927ead6bb8bbfa",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
@@ -248,6 +249,206 @@
       "file": "SilicaMine/Approx/ApproxMul.lean",
       "line": 158,
       "signature": "theorem approxMul_error_bound (W K : Nat) (a b : BitVec W) : |((approxMul W K a b).toNat : ℤ) - ((exactMul W a b).toNat : ℤ)| ≤ ((a.toNat + b.toNat) * 2 ^ K + 2 ^ (2 * K) : Nat) := by"
+    },
+    {
+      "kind": "def",
+      "name": "crossoverBudget",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 50,
+      "signature": "noncomputable def crossoverBudget (v : ℝ≥0) (η : ℝ) (n : ℕ) : ℝ := 2 * (v : ℝ) * Real.log (2 * (n : ℝ) / η)"
+    },
+    {
+      "kind": "def",
+      "name": "maskConst",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 54,
+      "signature": "noncomputable def maskConst : ℝ := 6 + 4 * Real.sqrt 2"
+    },
+    {
+      "kind": "def",
+      "name": "scoreRadius",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 57,
+      "signature": "noncomputable def scoreRadius (v : ℝ≥0) (η : ℝ) (n T : ℕ) : ℝ := srRadius v (η / n) T"
+    },
+    {
+      "kind": "def",
+      "name": "maskScoreBound",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 61,
+      "signature": "noncomputable def maskScoreBound (s2 normx : ℝ) : ℝ := Real.sqrt 2 * s2 * normx"
+    },
+    {
+      "kind": "def",
+      "name": "rounds24",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 65,
+      "signature": "def rounds24 (k c D : ℕ) : ℕ := 2 * roundsByDeadline k c D"
+    },
+    {
+      "kind": "def",
+      "name": "Is24Optimal",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 68,
+      "signature": "def Is24Optimal (v : ℝ≥0) (η m : ℝ) (n T : ℕ) : Prop := scoreRadius v η n (2 * T) + m ≤ scoreRadius v η n T"
+    },
+    {
+      "kind": "theorem",
+      "name": "maskConst_eq",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 74,
+      "signature": "theorem maskConst_eq : maskConst = 2 * (1 + Real.sqrt 2) ^ 2 := by have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)"
+    },
+    {
+      "kind": "theorem",
+      "name": "maskConst_pos",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 80,
+      "signature": "theorem maskConst_pos : 0 < maskConst := by have h0 : (0 : ℝ) ≤ Real.sqrt 2 := Real.sqrt_nonneg 2"
+    },
+    {
+      "kind": "theorem",
+      "name": "two_coord",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 90,
+      "signature": "theorem two_coord (p q x y s : ℝ) (hp : |p| ≤ s) (hq : |q| ≤ s) : |p * x + q * y| ≤ Real.sqrt 2 * s * Real.sqrt (x ^ 2 + y ^ 2) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mask_score_le",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 119,
+      "signature": "theorem mask_score_le (w x : Fin 4 → ℝ) (h23 : |w 3| ≤ |w 2|) : |w 2 * x 2 + w 3 * x 3| ≤ maskScoreBound |w 2| (Real.sqrt (∑ i, x i ^ 2)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mask_score_sharp",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 144,
+      "signature": "theorem mask_score_sharp : |(3 : ℝ) * 0 + 1 * 0 + 1 * (1 / Real.sqrt 2) + 1 * (1 / Real.sqrt 2)| = maskScoreBound |(1 : ℝ)| 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "e2e_l1_le",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 165,
+      "signature": "theorem e2e_l1_le {n : ℕ} [NeZero n] (s s' : Fin n → ℝ) (ε : ℝ) (h : ∀ j, |s' j - s j| ≤ ε) : (∑ j, |softmax s' j - softmax s j|) ≤ ε := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "log_bridge",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 180,
+      "signature": "theorem log_bridge {η : ℝ} {n : ℕ} (hη0 : 0 < η) (hn : 0 < n) : Real.log (2 / (η / (n : ℝ))) = Real.log (2 * (n : ℝ) / η) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "crossover",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 189,
+      "signature": "theorem crossover {K m : ℝ} {T : ℕ} (hK : 0 < K) (hm : 0 < m) (hT : 0 < T) : (Real.sqrt (K / (2 * (T : ℝ))) + m ≤ Real.sqrt (K / (T : ℝ))) ↔ (T : ℝ) * ((6 + 4 * Real.sqrt 2) * m ^ 2) ≤ K := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "crossover_lt",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 245,
+      "signature": "theorem crossover_lt {K m : ℝ} {T : ℕ} (hK : 0 < K) (hm : 0 < m) (hT : 0 < T) : (Real.sqrt (K / (2 * (T : ℝ))) + m < Real.sqrt (K / (T : ℝ))) ↔ (T : ℝ) * ((6 + 4 * Real.sqrt 2) * m ^ 2) < K := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "policy_crossover_iff",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 308,
+      "signature": "theorem policy_crossover_iff {v : ℝ≥0} {η m : ℝ} {n T : ℕ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hT : 0 < T) : Is24Optimal v η m n T ↔ (T : ℝ) * (maskConst * m ^ 2) ≤ crossoverBudget v η n := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "policy_crossover_lt",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 336,
+      "signature": "theorem policy_crossover_lt {v : ℝ≥0} {η m : ℝ} {n T : ℕ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hT : 0 < T) (hlt : (T : ℝ) * (maskConst * m ^ 2) < crossoverBudget v η n) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rounds24_latency",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 366,
+      "signature": "theorem rounds24_latency (k c D : ℕ) (hk : k ≤ D) (hc : 2 ∣ c) : k + (c / 2) * rounds24 k c D ≤ D := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "deadline_policy_iff",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 381,
+      "signature": "theorem deadline_policy_iff {v : ℝ≥0} {η m : ℝ} {n k c Bnd T : ℕ} (hv : 0 < v) (hη0 : 0 < η) (hη1 : η < 1) (hn : 0 < n) (hm : 0 < m) (hk : k ≤ Bnd) (hT : T = roundsByDeadline k c Bnd) (hT0 : 0 < T) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "roundsByDeadline_witness",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 389,
+      "signature": "theorem roundsByDeadline_witness : roundsByDeadline 1 1 2 = 1 ∧ roundsByDeadline 1 1 11 = 10 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "log_witness",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 396,
+      "signature": "theorem log_witness : Real.log (2 * (1 : ℝ) / (2 * Real.exp (-10))) = 10 := by have h : 2 * (1 : ℝ) / (2 * Real.exp (-10)) = Real.exp 10 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "eta_lt_one",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 403,
+      "signature": "theorem eta_lt_one : (2 : ℝ) * Real.exp (-10) < 1 := by have hpos : (0 : ℝ) < 2 * Real.exp (-10) := by positivity"
+    },
+    {
+      "kind": "theorem",
+      "name": "scoreRadius_witness",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 415,
+      "signature": "theorem scoreRadius_witness (T : ℕ) : scoreRadius (1 / 2 : ℝ≥0) (2 * Real.exp (-10)) 1 T = Real.sqrt (10 / (T : ℝ)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sparse_witness",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 426,
+      "signature": "theorem sparse_witness : scoreRadius (1 / 2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 1) + 1 / 2 < scoreRadius (1 / 2 : ℝ≥0) (2 * Real.exp (-10)) 1 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "dense_witness",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "file": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "line": 438,
+      "signature": "theorem dense_witness : scoreRadius (1 / 2 : ℝ≥0) (2 * Real.exp (-10)) 1 10 < scoreRadius (1 / 2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 10) + 1 / 2 := by"
     },
     {
       "kind": "def",

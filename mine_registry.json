@@ -901,6 +901,46 @@
       ]
     },
     {
+      "id": "approx_deadline_policy",
+      "paper": "approx-refinement",
+      "vein": "Approx",
+      "name": "Deadline-Indexed 2:4-versus-Dense Policy Crossover",
+      "module": "SilicaMine.Approx.DeadlinePolicy",
+      "lean_path": "SilicaMine/Approx/DeadlinePolicy.lean",
+      "rtl_path": null,
+      "keywords": [
+        "2:4 sparsity",
+        "deadline",
+        "policy selection",
+        "crossover threshold",
+        "score operand",
+        "softmax l1 sensitivity",
+        "structured sparsity",
+        "two-sided witness"
+      ],
+      "expected_theorems": [
+        "maskConst_eq",
+        "maskConst_pos",
+        "two_coord",
+        "mask_score_le",
+        "mask_score_sharp",
+        "e2e_l1_le",
+        "log_bridge",
+        "crossover",
+        "crossover_lt",
+        "policy_crossover_iff",
+        "policy_crossover_lt",
+        "rounds24_latency",
+        "deadline_policy_iff",
+        "roundsByDeadline_witness",
+        "log_witness",
+        "eta_lt_one",
+        "scoreRadius_witness",
+        "sparse_witness",
+        "dense_witness"
+      ]
+    },
+    {
       "id": "spec_rtl_skid",
       "paper": "rtl-link",
       "vein": "Spec",

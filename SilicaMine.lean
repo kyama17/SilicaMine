@@ -32,6 +32,7 @@ import SilicaMine.Approx.WidthDivider
 import SilicaMine.Approx.SparseMask
 import SilicaMine.Approx.AnytimeRefinement
 import SilicaMine.Approx.StochasticDeadline
+import SilicaMine.Approx.DeadlinePolicy
 import SilicaMine.Spec.BVDecideBridge
 import SilicaMine.Spec.OnfiTiming
 import SilicaMine.Spec.Rtl
