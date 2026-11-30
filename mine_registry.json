@@ -794,7 +794,7 @@
     },
     {
       "id": "spec_rtl_correspondence",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "SystemVerilog RTL Correspondence Map",
       "module": "docs/rtl_correspondence.md",
