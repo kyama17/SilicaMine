@@ -1,0 +1,200 @@
+{
+  "task_id": "yosys-translator",
+  "title": "Yosys JSON to Lean Rtl: A Kernel-Checked Translation Validation for the Skid Buffer at DATA_W = 1",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 23,
+  "nl_spec": "The reference RTL rtl/skid_buffer.sv is elaborated by Yosys 0.33 with DATA_W = 1 using read_verilog -sv rtl/skid_buffer.sv; chparam -set DATA_W 1 skid_buffer; hierarchy -top skid_buffer; proc; opt_clean; write_json. The resulting JSON (checked in at research/tasks/yosys-translator/data/skid_dw1.json, sha256 71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d) has 32 cells over the six-cell subset $adff, $mux, $pmux, $eq, $not, $logic_not and four state bits (main_valid_q, main_data_q, skid_valid_q, skid_data_q). scripts/yosys_to_lean.py emits a Lean module in which every state bit is a field of RtlSkidState (BitVec 1), every input port bit is a field of SkidInput (BitVec 1) and every output bit is a field of SkidOutput (BitVec 1), through a frozen name map. The translator returns none (exit 2, no file written) on an unsupported cell type, an x or z connection constant, an undriven or multi-driven net, a combinational cycle, a width mismatch, a non-literal parameter, or an x in ARST_VALUE; it never blackboxes or guesses. Each $adff receives its asynchronous-reset semantics per register: with ARST_POLARITY = 0 the next value is if rst_n then D else ARST_VALUE, so the generated step takes rst_n : Bool and the generated init is the record of ARST_VALUE. The generated model is proved equal to the independently hand-written shallow model SilicaMine/Spec/RtlSkid.lean at DATA_W = 1: with reset deasserted the generated step equals rtlSkidStep for all 16 states and 8 inputs; with reset asserted it equals genInit; genInit equals rtlSkidInit (alpha := BitVec 1); and the combinational output equals rtlSkidOut. Each equality is closed by decide over the finite state and input space (128 pairs per theorem), with no bv_decide, no native_decide and no custom axiom. Composing the step and init equalities yields genSkidRun = rtlSkidRun by induction, hence the abstraction of the generated trajectory equals (skidCircuit (BitVec 1)).run for every cycle and every input stream (yosysSkid_trace), and the abstract structural invariant, data integrity, backpressure stability and two-beat occupancy bound transport to the generated model. The SystemVerilog front end (Yosys 0.33) and the JSON serialisation are trusted; the equality is at a fixed data width and makes no claim about bit-level truncation within a word, and no claim about the SystemVerilog standard.",
+  "formal": {
+    "module": "SilicaMine.Spec.YosysSkid",
+    "generated_module": "SilicaMine.Spec.Gen.SkidDw1",
+    "supporting_module": "SilicaMine.Spec.Rtl",
+    "hand_model_module": "SilicaMine.Spec.RtlSkid",
+    "abstract_module": "SilicaMine.Protocol.SkidBuffer",
+    "theorem": "yosysSkid_trace",
+    "statement": "theorem yosysSkid_trace (inp : Nat -> SkidInput (BitVec 1)) (t : Nat) : rtlSkidAbs (genSkidRun inp t) = (skidCircuit (BitVec 1)).run inp t",
+    "translation_equality": "yosysSkid_step",
+    "translation_statement": "theorem yosysSkid_step (s : RtlSkidState (BitVec 1)) (i : SkidInput (BitVec 1)) : genStep s true i = rtlSkidStep s i",
+    "reset_equality": "yosysSkid_reset",
+    "reset_statement": "theorem yosysSkid_reset (s : RtlSkidState (BitVec 1)) (i : SkidInput (BitVec 1)) : genStep s false i = genInit",
+    "init_equality": "yosysSkid_init",
+    "init_statement": "theorem yosysSkid_init : genInit = rtlSkidInit (alpha := BitVec 1)",
+    "output_equality": "yosysSkid_out",
+    "output_statement": "theorem yosysSkid_out (s : RtlSkidState (BitVec 1)) : genOut s = rtlSkidOut s",
+    "supporting_theorems": [
+      "yosysSkid_run",
+      "yosysSkid_one_step",
+      "yosysSkid_inv",
+      "yosysSkid_output",
+      "yosysSkid_inStepList_eq",
+      "yosysSkid_outStepList_eq",
+      "yosysSkid_output_stable",
+      "yosysSkid_data_integrity",
+      "yosysSkid_bounded_occupancy"
+    ],
+    "transferred": [
+      {"abstract": "skid_inv_holds", "generated": "yosysSkid_inv"},
+      {"abstract": "skid_output_stable", "generated": "yosysSkid_output_stable"},
+      {"abstract": "skid_data_integrity", "generated": "yosysSkid_data_integrity"},
+      {"abstract": "skid_bounded_occupancy", "generated": "yosysSkid_bounded_occupancy"}
+    ],
+    "not_claimed": [
+      "Rtl structure equality (funext on step/out): the four component equalities carry the same content and avoid a funext detour",
+      "latency (rtlSkid_latency_one already covers the hand model; the generated model inherits it only after yosysSkid_run, which is a one-line corollary and not a new claim)"
+    ]
+  },
+  "translation": {
+    "tool": "yosys",
+    "version": "0.33 (git sha1 2584903a060)",
+    "install": [
+      "mkdir -p /tmp/opencode/yosys-pkg && cd /tmp/opencode/yosys-pkg",
+      "apt-get download yosys   # Ubuntu noble/universe: yosys_0.33-5build2_amd64.deb (3.2 MB)",
+      "dpkg-deb -x yosys_0.33-5build2_amd64.deb root",
+      "mkdir -p /tmp/opencode/yosys && cp -a root/usr/. /tmp/opencode/yosys/",
+      "/tmp/opencode/yosys/bin/yosys -V   # Yosys 0.33 (git sha1 2584903a060)"
+    ],
+    "pipeline": "read_verilog -sv rtl/skid_buffer.sv; chparam -set DATA_W 1 skid_buffer; hierarchy -top skid_buffer; proc; opt_clean; write_json research/tasks/yosys-translator/data/skid_dw1.json",
+    "reproduce": "cd /home/yamamoto/SilicaMine && export PATH=/tmp/opencode/yosys/bin:$PATH && yosys -q -p 'read_verilog -sv rtl/skid_buffer.sv; chparam -set DATA_W 1 skid_buffer; hierarchy -top skid_buffer; proc; opt_clean; write_json research/tasks/yosys-translator/data/skid_dw1.json'",
+    "json_sha256": "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d",
+    "json_reproducible": "verified byte-identical on a second run (cmp)",
+    "module": "skid_buffer",
+    "parameters": {"DATA_W": 1},
+    "cell_count": 32,
+    "cell_inventory": {"$adff": 4, "$mux": 14, "$pmux": 3, "$eq": 7, "$logic_not": 3, "$not": 1},
+    "state_bits": "4 (main_valid_q, main_data_q, skid_valid_q, skid_data_q); each $adff has WIDTH = 1, ARST_POLARITY = 0, ARST_VALUE = 0",
+    "input_bits": "3 (in_valid, in_data[0], out_ready); clk is dropped (single clock), rst_n is the separate rst_n : Bool argument",
+    "output_bits": "3 (out_valid, out_data[0], in_ready), all combinational functions of the state",
+    "name_map": {
+      "main_valid_q": "mainValid",
+      "main_data_q": "mainData",
+      "skid_valid_q": "skidValid",
+      "skid_data_q": "skidData",
+      "in_valid": "inValid",
+      "in_data": "inData",
+      "out_ready": "outReady",
+      "out_valid": "outValid",
+      "out_data": "outData",
+      "in_ready": "inReady"
+    },
+    "cell_semantics": {
+      "$mux": "Y = if S then B else A",
+      "$pmux": "Y = A; for i = S_WIDTH-1 .. 0: Y = if S[i] then B[i*WIDTH:(i+1)*WIDTH] else Y; S[0] has highest priority",
+      "$eq": "Y = AND over bit positions of (A[i] == B[i])",
+      "$not": "Y = !A (one bit in this module; generic bitwise)",
+      "$logic_not": "Y = !(A[0] || ... || A[A_WIDTH-1])",
+      "$adff": "if ARST_POLARITY = 0 then (if ARST then D else ARST_VALUE) else (if ARST then ARST_VALUE else D); ARST is rst_n for this module"
+    },
+    "accepted_cells": ["$adff", "$mux", "$pmux", "$eq", "$not", "$logic_not"],
+    "optional_cells": ["$dff", "$and", "$reduce_bool", "$add", "$sub", "$lt"],
+    "optional_cells_note": "the six optional cells are only needed by the deferred sync_fifo target; the v1 translator must refuse them (none) rather than emit an unchecked rule",
+    "refusal_conditions": [
+      "unsupported $type",
+      "x or z connection constant",
+      "undriven net or multi-driven net",
+      "combinational cycle (a cell output reachable from its own input)",
+      "width mismatch between a cell port and its connection",
+      "non-literal or non-positive parameter",
+      "ARST_VALUE containing x",
+      "a register or port name absent from the frozen name map"
+    ],
+    "unsupported_policy": "translate(json) returns none; the script exits 2 and writes no file. No blackbox, no default value, no guessed name. A blackbox would make the equality unprovable and would silently model nothing, so it is deliberately not offered.",
+    "opt_clean_role": "proc leaves mem2reg dummy DFFs whose D is the constant x (2 for sync_fifo, none for skid_buffer at DATA_W = 1); opt_clean removes them, which is why it is part of the pipeline rather than optional"
+  },
+  "definitions_frozen": [
+    "rtl/skid_buffer.sv",
+    "research/tasks/yosys-translator/data/skid_dw1.json",
+    "scripts/yosys_to_lean.py",
+    "SilicaMine/Spec/Gen/SkidDw1.lean",
+    "SilicaMine/Spec/YosysSkid.lean",
+    "SilicaMine/Spec/Rtl.lean",
+    "SilicaMine/Spec/RtlSkid.lean",
+    "SilicaMine/Spec/RtlSyncFifo.lean",
+    "SilicaMine/Protocol/SkidBuffer.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean"
+  ],
+  "frozen_hashes": {
+    "rtl/skid_buffer.sv": "3fd58619f24b6d06959a62067a09356ef0277e5246f680bf21e9b31afc7574f6",
+    "research/tasks/yosys-translator/data/skid_dw1.json": "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d",
+    "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
+    "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c06520b868bb90ad2ca1bb515cc2c3cfc4b8589c1c3e12339e3d7",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+    "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f8d2065b647069e102df7d618d0d1ee77286d797ef6e3c653",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+    "scripts/yosys_to_lean.py": "created at Stage 3; frozen at G3 exit",
+    "SilicaMine/Spec/Gen/SkidDw1.lean": "generated at Stage 3; frozen at G3 exit",
+    "SilicaMine/Spec/YosysSkid.lean": "created at Stage 3; frozen at G3 exit"
+  },
+  "frozen_definitions": [
+    "RtlSkidState, rtlSkidInit, rtlSkidStep, rtlSkidAbs, rtlSkidOut (Spec/RtlSkid.lean) may not be modified",
+    "SkidState, SkidInput, SkidOutput, skidStep, skidCircuit, SkidState.out (Protocol/SkidBuffer.lean) may not be modified",
+    "Rtl, Rtl.run, Rtl.obs (Spec/Rtl.lean) may not be modified",
+    "Gen.SkidDw1.step, Gen.SkidDw1.out, Gen.SkidDw1.init are generated and may not be hand-edited; a change requires re-running scripts/yosys_to_lean.py",
+    "genStep, genOut, genInit are aliases of the generated defs in Spec/YosysSkid.lean; genSkidRun uses genStep with rst_n = true",
+    "the name map in translation.name_map is frozen; adding a name is a contract change"
+  ],
+  "transcription_obligations": [
+    "DATA_W = 1 means every payload wire is one bit, so the generated model is monomorphic in BitVec 1; no payload lift and no width-parametric claim",
+    "each $adff is reset per register from its own ARST_POLARITY/ARST_VALUE; all four registers of skid_buffer are active-low, reset-to-zero",
+    "the state is exactly the Q bits of the four $adff cells; there are no $dff cells and no memory in this module",
+    "the output ports are combinational cones of the state only (Moore); outData is gated by main_valid_q, matching rtlSkidOut's conditional",
+    "the $pmux select sets are one-hot (eq 2'b11, eq 2'b10, nor), so pmux priority is unobservable on this instance; this is a property of the instance, not a general claim"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "expected_axioms": ["propext", "Quot.sound"],
+    "forbidden": ["native_decide", "bv_decide", "sorry", "admit", "axiom"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_content": "concrete evaluations of the generated model: at state {mainValid=true, mainData=1, skidValid=false, skidData=0}, input {inValid=true, inData=1, outReady=false}, genStep gives {true, 1, true, 1}; the same state with rst_n=false gives genInit; genOut of {true,1,true,0} is {outValid=true, outData=some 1, inReady=false}; a three-cycle genSkidRun on the stream 1 (accepted, backpressured), 1 (accepted into skid), then drain has queue [1,1] and emits 1 at cycle 2. All by decide, not rfl.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_reset_polarity",
+        "mutation": "$adff ARST_POLARITY ignored: the reset is treated as active-high, i.e. genStep uses if !rst_n then D else ARST_VALUE instead of if rst_n then D else ARST_VALUE",
+        "witness": "s = {mainValid=true, mainData=1, skidValid=false, skidData=0}, i = {inValid=false, inData=0, outReady=false}, rst_n = true: the correct model keeps {true,1,false,0}, the mutant returns init {false,0,false,0}, so yosysSkid_step fails"
+      },
+      {
+        "name": "mutant_mux_polarity",
+        "mutation": "the $mux feeding main_data_q has A and B swapped (select polarity inverted)",
+        "witness": "s = {mainValid=true, mainData=1, skidValid=true, skidData=0}, i = {inValid=false, inData=0, outReady=false}: the correct mainData is 1, the mutant gives 0, so yosysSkid_step fails"
+      },
+      {
+        "name": "mutant_pmux_fallback",
+        "mutation": "the $pmux fallback A (the default 2'b01 case) for skid_valid_q is replaced by B[0] = 1 instead of 0",
+        "witness": "s = {mainValid=false, mainData=0, skidValid=true, skidData=1} (2'b01), quiet input: the correct skidValid is false, the mutant gives true, so yosysSkid_step fails"
+      }
+    ],
+    "non_mutants": [
+      "$pmux priority reversal is NOT killed: the three select sets are one-hot, so any priority order gives the same result. Do not list it as a mutant.",
+      "dropping ARST_VALUE (or treating $adff as $dff with init 0) is NOT killed: every reset bit of skid_buffer is 0, so init is unchanged. The observable reset mutation is the polarity one.",
+      "swapping the two data registers wholesale (mainData <-> skidData) is killed, but it is a coarser variant of mutant_mux_polarity and is not counted separately"
+    ],
+    "independent_mutants": 1,
+    "crosscheck": "scripts/crosscheck/yosys-translator.py",
+    "crosscheck_content": "standard-library Python, no Lean import: an independent interpreter of the six cell rules over the checked-in JSON, compared on all 128 (state, input) pairs with rst_n = true and all 16 states with rst_n = false against a from-scratch Python transcription of rtl/skid_buffer.sv (the always_ff body and the unique case, including the 2'b01 default); plus a sabotage run that mutates one cell rule and must fail",
+    "cosim": "optional confirmation: python3 scripts/rtl_cosim.py --case skid_buffer (M0, 6/6) is evidence about the SV, not part of the proof"
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 90
+  },
+  "non_claims": [
+    "Yosys 0.33 and its SystemVerilog front end are trusted; no claim about the SystemVerilog standard, elaboration or synthesis",
+    "only the 2-state, single-clock, always_ff + combinational subset after proc; opt_clean; no initial, delays, hierarchy, multi-clock, latches, x/z, or memories beyond what proc produces",
+    "the equality is at DATA_W = 1 only; no width-parametric claim and no claim about bit-level truncation or bit order within a word (the data path is one bit wide)",
+    "no claim that the translator is correct in general: only that its output for this instance is kernel-checked against the hand model",
+    "$dff post-reset values are free; only $adff ARST_VALUE contributes to init",
+    "no claim that the emitted model is minimal, canonical or efficient",
+    "no smoothing of the TCB: the residual trust is Yosys + the JSON serialisation + the 10-name map + the emitter's cell rules; the equality checks the instance, it does not prove the emitter",
+    "no mathematical novelty; the abstract theorems and their transfer already exist in rtl-skid-link"
+  ],
+  "follow_ups": [
+    "F1: re-read the same emitted term at an opaque payload type and prove genStep = rtlSkidStep by cases on the three control bits (no decide, no axiom); this is a payload lift and must be labelled as such, not as a DATA_W = 8 translation",
+    "F2: a genuinely width-parametric netlist (word-level cells preserved) is a different translator and a different contract",
+    "F3: sync_fifo at DEPTH = 2, DATA_W = 1 is decide-sized (512 pairs) but needs a decode : BitVec 6 -> RtlFifoState (BitVec 1) 1 bridge, component-wise comparison (RtlFifoState has Nat fields and a function-valued mem, hence no DecidableEq), an rtlFifoInv hypothesis, and a free $dff memory init; file a separate contract",
+    "F4: reviewer-authored independent mutant of one cell rule at Stage 4"
+  ]
+}
