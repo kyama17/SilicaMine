@@ -113,6 +113,17 @@ python3 scripts/workflow.py check anytime-refinement  # タスクのゲート検
 4. 最後にステージ（同点時のみ。stage 0 は最下位）
 5. issue がなければ `stage:4-review` の PR
 
+#### 検証の逃げ道（Colab）
+
+ローカルがスワップで詰まったときは、CI か Colab で `verify.sh` を回せる:
+
+```bash
+colab run --timeout 900 scripts/colab_verify.py <branch>
+```
+
+コールド状態から約 9 分（キャッシュ取得 3 分＋ビルド 5.5 分）。手順と実測値は
+[`colab_lean.md`](colab_lean.md)。証明の反復には使わない（2 vCPU・使い捨て）。
+
 #### WIP 上限（ホスト保護）
 
 `stage:3-mining` / `stage:4-review` で `status:in-progress` の件数が
