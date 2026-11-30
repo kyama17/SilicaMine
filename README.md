@@ -65,6 +65,7 @@ SilicaMine is an open formal hardware verification framework built on **Lean 4**
 - **SilicaMineBench** (quantitative-error spec + mutant adequacy harness): [bench/](bench/), [docs/silicamine_bench.md](docs/silicamine_bench.md)
 - **RTL co-simulation** (self-checking testbenches, Icarus Verilog): [scripts/rtl_cosim.py](scripts/rtl_cosim.py), [rtl/tb/](rtl/tb/), [docs/rtl_cosim.md](docs/rtl_cosim.md)
 - **Next-theme survey** (14 ranked candidates): [docs/survey_next_themes.md](docs/survey_next_themes.md)
+- **Where the RTL link is usable, and what it does not promise**: [docs/positioning.md](docs/positioning.md)
 - Literature & research-agent surveys: [survey_itp_hardware.md](docs/survey_itp_hardware.md), [survey_llm_fv_and_approx.md](docs/survey_llm_fv_and_approx.md), [survey_research_agents.md](docs/survey_research_agents.md)
 
 > Note: `rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry` anywhere. The first build fetches the prebuilt Mathlib cache (`lake exe cache get`).
