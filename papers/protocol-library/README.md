@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents fourteen Lean 4 modules that together own **262 theorems among
-444 declarations**:
+The paper presents sixteen Lean 4 modules that together own **285 theorems among
+501 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -36,6 +36,12 @@ The paper presents fourteen Lean 4 modules that together own **262 theorems amon
 - a TileLink-UL (uncached lightweight, Channels A/D) register-file slave with
   opcode/source/size matching, masked writes, D-channel stability, no spurious
   D, one-cycle liveness, and put-then-get;
+- a four-state (`0`/`1`/`X`/`Z`) refinement of the skid link: LRM one-bit
+  tables with X-masking, an unconditional expression homomorphism into a
+  masking-aware `Option Bool` semantics, a scoped X-free predicate over sampled
+  controls and `valid = 1` registers, the trace theorem
+  `rtlSkid_xfree_trace`, and an X-optimism necessity witness where the two
+  collapses `X -> 0` and `X -> 1` disagree;
 - a deadline-indexed cost relation `CostRefines` (event predicate plus a bound
   `exists k <= D`) with monotonicity and an embedding of the constant-shift
   relation, and, on the RTL-corresponded AXI4-Lite slave, the exact write cost
@@ -43,9 +49,15 @@ The paper presents fourteen Lean 4 modules that together own **262 theorems amon
   refinement against the cycle-local write specification.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 891 declarations (558 theorems, 40 modules); this
-paper owns fourteen modules. `verify.sh` exits 0 and the sources contain no `sorry`,
+cycle. The whole artifact has 951 declarations (581 theorems, 43 modules); this
+paper owns sixteen modules. `verify.sh` exits 0 and the sources contain no `sorry`,
 no `admit`, and no custom axioms.
+
+The four-state task compiles its vacuity witness and kills 5/5 mutants: the
+three task mutants (`mutant_alpha_x_false`, `mutant_abs4_ignores_data`,
+`mutant_init4_valid_x`) and two reviewer-authored mutants
+(`indep_alpha_no_z`, `indep_xfree_inputs_only`).  There is no cross-check
+script for this task: the content is semantics, not arithmetic.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
 kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
@@ -78,9 +90,13 @@ reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
 | VIII (CDC latency) | `Protocol/CdcLatency.lean` | 28 | 33 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
 | X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
+| X (4-state link) | `Spec/XFreeRefinement.lean` | 9 | 37 |
+| X (RTL FIFO link) | `Spec/RtlSyncFifo.lean` | 37 | 53 |
+| X (Yosys link) | `Spec/YosysSkid.lean` | 14 | 20 |
+| X (RTL template) | `Spec/Rtl.lean` | 3 | 6 |
 | XI (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
 | XII (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
-| **Total** | **14 modules** | **262** | **444** |
+| **Total** | **16 modules** | **285** | **501** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The
@@ -101,8 +117,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (262 theorems,
-14 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (285 theorems,
+16 modules) match the index.
 
 ## Build
 
@@ -140,9 +156,10 @@ TikZ, or external figure is required.
   manual and not machine-checked.  No theorem in the paper states that a
   SystemVerilog module implements the Lean model, apart from the skid-buffer
   link.
-- The adversarial audit covers seven modules (TileLink-UL, CDC FIFO, CDC
-  latency, ONFI timing, both RTL links, write cost) and twenty-seven mutants; the vacuity witness is a file of concrete
-  instantiations, not a per-theorem non-vacuity proof.
+- The adversarial audit covers nine of the sixteen modules (TileLink-UL, CDC
+  FIFO, CDC latency, ONFI timing, the three RTL links, the four-state refinement
+  and write cost) and thirty-seven mutants; the vacuity witness is a file of
+  concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.

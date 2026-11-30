@@ -272,3 +272,10 @@ import SilicaMine
 #print axioms SilicaMine.Spec.axi_write_cost_two_attained
 #print axioms SilicaMine.Spec.axi_write_costRefines
 #print axioms SilicaMine.Spec.axi_write_no_const_latency
+
+-- Four-state -> two-state refinement (issue #14)
+#print axioms SilicaMine.Spec.alpha_eval4
+#print axioms SilicaMine.Spec.rtlSkidAbs4_init
+#print axioms SilicaMine.Spec.rtlSkid_xfree_step
+#print axioms SilicaMine.Spec.rtlSkid_xfree_trace
+#print axioms SilicaMine.Spec.rtlSkid_xfree_necessary

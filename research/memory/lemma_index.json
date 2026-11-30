@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-30T11:39:13+09:00",
-  "total_entries": 914,
-  "theorem_count": 572,
-  "def_count": 342,
+  "generated_at": "2026-11-30T12:32:09+09:00",
+  "total_entries": 951,
+  "theorem_count": 581,
+  "def_count": 370,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -45,6 +45,7 @@
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
+    "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9"
   },
   "entries": [
@@ -7199,6 +7200,302 @@
       "file": "SilicaMine/Spec/RtlSyncFifo.lean",
       "line": 656,
       "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "inductive",
+      "name": "FourState",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 29,
+      "signature": "inductive FourState where | zero | one"
+    },
+    {
+      "kind": "def",
+      "name": "alpha",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 38,
+      "signature": "def alpha : FourState → Option Bool | .zero => some false | .one => some true"
+    },
+    {
+      "kind": "def",
+      "name": "isTrue",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 46,
+      "signature": "def isTrue : FourState → Bool | .one => true | _ => false"
+    },
+    {
+      "kind": "def",
+      "name": "and4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 51,
+      "signature": "def and4 : FourState → FourState → FourState | .zero, _ => .zero | _, .zero => .zero"
+    },
+    {
+      "kind": "def",
+      "name": "or4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 59,
+      "signature": "def or4 : FourState → FourState → FourState | .one, _ => .one | _, .one => .one"
+    },
+    {
+      "kind": "def",
+      "name": "not4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 67,
+      "signature": "def not4 : FourState → FourState | .zero => .one | .one => .zero"
+    },
+    {
+      "kind": "def",
+      "name": "mux4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 74,
+      "signature": "def mux4 : FourState → FourState → FourState → FourState | .zero, _, f => f | .one, t, _ => t"
+    },
+    {
+      "kind": "inductive",
+      "name": "Expr",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 80,
+      "signature": "inductive Expr where | lit : FourState → Expr | var : Nat → Expr"
+    },
+    {
+      "kind": "def",
+      "name": "eval4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 89,
+      "signature": "def eval4 : Expr → (Nat → FourState) → FourState | .lit v, _ => v | .var n, ρ => ρ n"
+    },
+    {
+      "kind": "def",
+      "name": "and2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 98,
+      "signature": "def and2 : Option Bool → Option Bool → Option Bool | some false, _ => some false | _, some false => some false"
+    },
+    {
+      "kind": "def",
+      "name": "or2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 106,
+      "signature": "def or2 : Option Bool → Option Bool → Option Bool | some true, _ => some true | _, some true => some true"
+    },
+    {
+      "kind": "def",
+      "name": "not2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 114,
+      "signature": "def not2 : Option Bool → Option Bool | some b => some (!b) | none => none"
+    },
+    {
+      "kind": "def",
+      "name": "mux2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 119,
+      "signature": "def mux2 : Option Bool → Option Bool → Option Bool → Option Bool | some false, _, f => f | some true, t, _ => t"
+    },
+    {
+      "kind": "def",
+      "name": "eval2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 126,
+      "signature": "def eval2 : Expr → (Nat → Option Bool) → Option Bool | .lit v, _ => alpha v | .var n, ρ => ρ n"
+    },
+    {
+      "kind": "theorem",
+      "name": "alpha_eq_some_iff",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 137,
+      "signature": "theorem alpha_eq_some_iff {v : FourState} {b : Bool} : alpha v = some b ↔ (v = .zero ∧ b = false) ∨ (v = .one ∧ b = true) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "eq_of_alpha_eq_some",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 142,
+      "signature": "theorem eq_of_alpha_eq_some {v : FourState} {b : Bool} (h : alpha v = some b) : v = if b then .one else .zero := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "alpha_eval4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 149,
+      "signature": "theorem alpha_eval4 (e : Expr) (ρ : Nat → FourState) : alpha (eval4 e ρ) = eval2 e (fun n => alpha (ρ n)) := by"
+    },
+    {
+      "kind": "structure",
+      "name": "SkidInput4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 175,
+      "signature": "structure SkidInput4 where inValid : FourState inData : FourState"
+    },
+    {
+      "kind": "def",
+      "name": "XFree",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 182,
+      "signature": "def XFree (v : FourState) : Prop := ∃ b, alpha v = some b"
+    },
+    {
+      "kind": "def",
+      "name": "xfreeInput",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 187,
+      "signature": "def xfreeInput (i : SkidInput4) : Prop := XFree i.inValid ∧ XFree i.outReady ∧ (i.inValid = .one → XFree i.inData)"
+    },
+    {
+      "kind": "def",
+      "name": "SkidInput4.to2",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 192,
+      "signature": "def SkidInput4.to2 (i : SkidInput4) : Option (SkidInput Bool) := match alpha i.inValid, alpha i.outReady with | some iv, some or =>"
+    },
+    {
+      "kind": "structure",
+      "name": "RtlSkidState4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 203,
+      "signature": "structure RtlSkidState4 where mainValid : FourState mainData : FourState"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidInit4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 211,
+      "signature": "def rtlSkidInit4 : RtlSkidState4 where mainValid := .zero"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidStep4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 220,
+      "signature": "def rtlSkidStep4 (s : RtlSkidState4) (i : SkidInput4) : RtlSkidState4 := if isTrue (and4 (not4 s.mainValid) (not4 s.skidValid)) then if isTrue i.inValid then"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidRun4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 241,
+      "signature": "def rtlSkidRun4 (inp : Nat → SkidInput4) : Nat → RtlSkidState4 | 0 => rtlSkidInit4 | t + 1 => rtlSkidStep4 (rtlSkidRun4 inp t) (inp t)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidAbs4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 251,
+      "signature": "def rtlSkidAbs4 (s : RtlSkidState4) : Option (RtlSkidState Bool) := match alpha s.mainValid, alpha s.skidValid with | some mv, some sv =>"
+    },
+    {
+      "kind": "structure",
+      "name": "SkidOutput4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 262,
+      "signature": "structure SkidOutput4 where outValid : FourState outData : FourState"
+    },
+    {
+      "kind": "def",
+      "name": "rtlSkidOut4",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 269,
+      "signature": "def rtlSkidOut4 (s : RtlSkidState4) : SkidOutput4 where outValid := s.mainValid"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkidAbs4_eq_some",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 279,
+      "signature": "theorem rtlSkidAbs4_eq_some {s : RtlSkidState4} {s2 : RtlSkidState Bool} (h : rtlSkidAbs4 s = some s2) : alpha s.mainValid = some s2.mainValid ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "SkidInput4.to2_eq_some",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 294,
+      "signature": "theorem SkidInput4.to2_eq_some {i : SkidInput4} {i2 : SkidInput Bool} (h : i.to2 = some i2) : alpha i.inValid = some i2.inValid ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkidAbs4_init",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 305,
+      "signature": "theorem rtlSkidAbs4_init : rtlSkidAbs4 rtlSkidInit4 = some (rtlSkidInit (α := Bool)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_xfree_step",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 314,
+      "signature": "theorem rtlSkid_xfree_step (s : RtlSkidState4) (i : SkidInput4) (s2 : RtlSkidState Bool) (i2 : SkidInput Bool) (hs : rtlSkidAbs4 s = some s2) (hi : i.to2 = some i2) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_xfree_trace",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 345,
+      "signature": "theorem rtlSkid_xfree_trace (inp : Nat → SkidInput4) (inp2 : Nat → SkidInput Bool) (hinp : ∀ t, (inp t).to2 = some (inp2 t)) : ∀ t, rtlSkidAbs4 (rtlSkidRun4 inp t) = some (rtlSkidRun inp2 t) := by"
+    },
+    {
+      "kind": "def",
+      "name": "xInp",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 359,
+      "signature": "def xInp : Nat → SkidInput4 | 0 => { inValid := .one, inData := .x, outReady := .zero }"
+    },
+    {
+      "kind": "def",
+      "name": "collapse",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 364,
+      "signature": "def collapse (k : Bool) : FourState → Bool | .one => true | .zero => false"
+    },
+    {
+      "kind": "def",
+      "name": "collapseInput",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 371,
+      "signature": "def collapseInput (k : Bool) (i : SkidInput4) : SkidInput Bool where inValid := collapse k i.inValid"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_xfree_necessary",
+      "module": "SilicaMine.Spec.XFreeRefinement",
+      "file": "SilicaMine/Spec/XFreeRefinement.lean",
+      "line": 380,
+      "signature": "theorem rtlSkid_xfree_necessary : ∃ (inp : Nat → SkidInput4) (t : Nat), ¬ xfreeInput (inp 0) ∧"
     },
     {
       "kind": "abbrev",
