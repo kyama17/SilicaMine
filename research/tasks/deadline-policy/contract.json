@@ -26,7 +26,7 @@
       "theorem maskConst_pos : 0 < maskConst",
       "theorem two_coord (p q x y s : ℝ) (hp : |p| ≤ s) (hq : |q| ≤ s) : |p * x + q * y| ≤ Real.sqrt 2 * s * Real.sqrt (x ^ 2 + y ^ 2)",
       "theorem mask_score_le (w x : Fin 4 → ℝ) (h23 : |w 3| ≤ |w 2|) : |w 2 * x 2 + w 3 * x 3| ≤ maskScoreBound |w 2| (Real.sqrt (∑ i, x i ^ 2))",
-      "theorem mask_score_sharp : |(3 : ℝ) * 0 + 1 * (1 / Real.sqrt 2) + 0 + 0| = maskScoreBound |(1 : ℝ)| 1",
+      "theorem mask_score_sharp : |(3 : ℝ) * 0 + 1 * 0 + 1 * (1 / Real.sqrt 2) + 1 * (1 / Real.sqrt 2)| = maskScoreBound |(1 : ℝ)| 1",
       "theorem e2e_l1_le {n : ℕ} [NeZero n] (s s' : Fin n → ℝ) (ε : ℝ) (h : ∀ j, |s' j - s j| ≤ ε) : (∑ j, |softmax s' j - softmax s j|) ≤ ε",
       "theorem sparse_witness : scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 1) + 1/2 < scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 1",
       "theorem dense_witness : scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 10 < scoreRadius (1/2 : ℝ≥0) (2 * Real.exp (-10)) 1 (2 * 10) + 1/2",
@@ -48,6 +48,25 @@
   },
   "new_files": [
     "SilicaMine/Approx/DeadlinePolicy.lean"
+  ],
+  "amendments": [
+    {
+      "stage": "G4",
+      "date": "2026-12-01",
+      "theorem": "mask_score_sharp",
+      "change": "companion statement corrected: the witness is written out at all four coordinates, w = (3,1,1,1) with x = (0,0,1,1)/sqrt 2, i.e. |3*0 + 1*0 + 1*(1/sqrt 2) + 1*(1/sqrt 2)| = maskScoreBound |1| 1",
+      "previous_statement": "theorem mask_score_sharp : |(3 : ℝ) * 0 + 1 * (1 / Real.sqrt 2) + 0 + 0| = maskScoreBound |(1 : ℝ)| 1",
+      "reason": "the frozen companion was transcribed with three of the four summands misplaced: its left side is |1/sqrt 2| = 0.707, not maskScoreBound 1 1 = sqrt 2 = 1.414, so it is false as written. The intended attainment is the one already fixed by acceptance.vacuity_obligations ('mask_score_le is attained at w = (3,1,1,1) with x = (0,0,1,1)/sqrt 2, so the sqrt 2 in m is sharp') and the one the module proves under the same name. No hypothesis was added, no conclusion weakened, and e2e_l1_le. The headline policy_crossover_iff and every frozen definition are verbatim from the contract. See notes/contract_amendments.md.",
+      "counterexample": "the frozen text evaluates to |1 * (1 / sqrt 2)| = 1/sqrt 2 at w = (3,1,1,1), x = (0,0,1,1)/sqrt 2, while maskScoreBound |1| 1 = sqrt 2; the corrected text evaluates to |1/sqrt 2 + 1/sqrt 2| = sqrt 2 = maskScoreBound |1| 1"
+    },
+    {
+      "stage": "G4",
+      "date": "2026-12-01",
+      "theorem": "acceptance",
+      "change": "added acceptance.crosscheck = scripts/crosscheck/deadline-policy.py",
+      "reason": "main 7134bb8 adds an Independent Verifier cross-check for this task after the G1 contract was frozen; the G4 audit now runs it and it passes (1813 checks). Recorded here because the contract did not name it.",
+      "counterexample": null
+    }
   ],
   "derivation": "With a = sqrt (K/T), b = sqrt (K/(2T)) = a / sqrt 2 and K = crossoverBudget v eta n: b + m <= a iff m <= a (1 - 1/sqrt 2) iff m (2 + sqrt 2) <= a (since 1/(1 - 1/sqrt 2) = 2 + sqrt 2) iff m^2 (2 + sqrt 2)^2 <= K/T (both sides nonnegative) iff T (6 + 4 sqrt 2) m^2 <= K, using (2 + sqrt 2)^2 = 6 + 4 sqrt 2. The threshold K/((6 + 4 sqrt 2) m^2) is only the divided form: the frozen statement is the cross-multiplied inequality, which needs no floor and no case split on the threshold. T = 0 is excluded because the frozen srRadius evaluates to sqrt (K/0) = 0 there, i.e. perfect accuracy, which is a model artefact and not a feasible policy.",
   "falsifier": "A machine-checked statement, in Lean, Coq or Isabelle, that (i) selects between dense and structured-sparse inference of the same matmul operand under a deadline/error contract, or (ii) states a threshold on the deadline index (or on the round count) at which a sparsity policy becomes preferable, with both sides inhabited. Monotonicity of one policy in one resource (e.g. srRadius_antitone, top2_mask_optimal) is not a falsifier: those are the ingredients. Empirical Pareto-front / design-space-exploration work (Timeloop, MAESTRO, QADAM) and 2:4 throughput claims (arXiv 2104.08378) are not falsifiers either, since neither states a decision rule as a theorem.",
@@ -75,7 +94,8 @@
       "mutant_reversed: headline with the threshold inequality reversed, (T : ℝ) * (maskConst * m^2) >= crossoverBudget v η n; killed at v = 1/2, eta = 2 exp (-10), n = 1, m = 1/2, T = 1, where Is24Optimal is true (2.914 <= 10) but the mutated right-hand side is false (10 >= 2.914 is false)",
       "mutant_const_62: maskConst := 6 + 2 * Real.sqrt 2, i.e. (1 + sqrt 2)^2 instead of 2 * (1 + sqrt 2)^2 (a plausible hand-expansion that drops the cross factor 2); killed at v = 1/2, eta = 2 exp (-10), n = 1, m = 1/2, T = 4, where the truth is 4 * 11.657 * 0.25 = 11.657 > 10 so Is24Optimal is false, while the mutant threshold 4 * 8.828 * 0.25 = 8.828 <= 10 would make it true",
       "mutant_budget_no_union: crossoverBudget uses log (2 / eta) instead of log (2 * n / eta), i.e. drops the union bound over the n logits; killed at v = 1, eta = 2 exp (-10), n = 4, m = 1/2, T = 7, where the true budget 2 * (10 + log 4) = 22.77 gives 7 * 11.657 * 0.25 = 20.40 <= 22.77 so Is24Optimal is true, while the mutant budget 2 * 10 = 20 gives 20.40 <= 20 false"
-    ]
+    ],
+    "crosscheck": "scripts/crosscheck/deadline-policy.py"
   },
   "budget": {
     "max_rounds": 10,

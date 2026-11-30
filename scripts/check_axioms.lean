@@ -247,6 +247,11 @@ import SilicaMine
 #print axioms SilicaMine.Approx.sr_deadline_epsilon
 #print axioms SilicaMine.Approx.sr_deadline_of_tail
 
+-- Deadline-indexed 2:4-vs-dense policy crossover (task deadline-policy)
+#print axioms SilicaMine.Approx.policy_crossover_iff
+#print axioms SilicaMine.Approx.sparse_witness
+#print axioms SilicaMine.Approx.dense_witness
+
 -- TileLink-UL protocol & slave
 #print axioms SilicaMine.Protocol.tlul_slave_inv_holds
 #print axioms SilicaMine.Protocol.tlul_slave_reset_safe

@@ -89,12 +89,13 @@ $2^{-k}$ guarantee is proved to hold exactly on the operands whose shifted
 dividend fits the datapath, and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 15 modules contain 154 theorems among 206
+fixed-width leaves.  The paper's 16 modules contain 173 theorems among 231
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
 inductive proof covers every width, and an adversarial audit kills two bridge,
-three latency, three anytime, five stochastic-rounding and five divider mutants.
+three latency, three anytime, five stochastic-rounding, five divider and five
+policy-crossover mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -638,6 +639,51 @@ The union-bound factor two and the proxy $v$ are not claimed sharp, latency is
 deterministic, and no entropy coupling, random cycle count, bit-level SR law or
 RTL semantics is modelled.
 
+\subsection{Policy crossover: 2:4 on the score operand versus dense}
+\label{sec:policy-crossover}
+
+The two preceding layers compose into a decision rule at a fixed deadline.
+Suppose one attention row has scores $s=Wx$ and weights
+$p=\mathrm{softmax}(s)$, and a $k$-stage pipeline with $c$ cycles per SR round
+must finish inside $B$ cycles, so $T=\lfloor(B-k)/c\rfloor$ rounds fit.  Dense
+keeps $W$ exact and spends all $T$ rounds on stochastic rounding; 2:4 applies
+the top-two-of-four magnitude mask to $W$ and, at twice the matmul throughput,
+buys $2T$ rounds at the same deadline.  The sharp softmax bound of
+\S\ref{sec:softmax} turns a pointwise score certificate into the $\ell^1$
+weight error with constant one, so the two policies are compared on the same
+quantity.  The mask perturbs a score by at most
+$m=\sqrt2\,s_2\,\|x\|_2$ (\lean{mask\_score\_le}), where $s_2$ is the third
+magnitude of a sorted 2:4 group, and the constant is attained
+(\lean{mask\_score\_sharp}); the union bound over the $n$ logits puts
+$K=2v\log(2n/\eta)$ in the radius.
+
+\begin{theorem}[policy crossover, \lean{policy\_crossover\_iff}]
+\label{thm:crossover}
+For $v>0$, $0<\eta<1$, $n>0$, $m>0$ and $T>0$, the certified 2:4 bound is at
+most the dense one,
+\[
+ \sqrt{K/(2T)}+m \le \sqrt{K/T},
+\]
+if and only if
+\[
+ T\,(6+4\sqrt2)\,m^2 \le 2v\log(2n/\eta).
+\]
+\end{theorem}
+
+The break-even constant is $(2+\sqrt2)^2=6+4\sqrt2\approx 11.657$
+(\lean{maskConst\_eq}), so a tight deadline favours 2:4 and a loose one favours
+dense.  The statement is cross-multiplied, so no floor and no case split on the
+threshold appears; $T=0$ is excluded because the frozen radius reads as zero
+there.  Both sides are inhabited at $v=1/2$, $\eta=2e^{-10}$, $n=1$, $m=1/2$,
+where $K=10$: at $T=1$ (deadline $B=2$) the bounds are
+$\sqrt5+1/2=2.736<\sqrt{10}=3.162$ (\lean{sparse\_witness}), and at $T=10$
+(deadline $B=11$) they are $1<\sqrt{1/2}+1/2=1.207$ (\lean{dense\_witness}).
+The same parameters realize both deadlines
+(\lean{roundsByDeadline\_witness}).  The statement compares certified bounds at
+equal deadline, not true errors at equal cost; the two-fold throughput is a
+modelling hypothesis of the artifact \cite{silicamine2026artifact}, and no
+hardware, RTL or energy claim is made.
+
 \section{Accumulation and Contractive Feedback}
 \label{sec:feedback}
 
@@ -1129,11 +1175,11 @@ transformer.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 15 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 154 theorems among 206 indexed
-declarations.  The artifact has 757 declarations (454 theorems, 303
-non-theorem) over 34 modules and 35 registry targets, all with artifacts; this
-paper covers 27\% of the indexed declarations and 34\% of the theorems.
+Table~\ref{tab:modules} lists the 16 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 173 theorems among 231 indexed
+declarations.  The artifact has 976 declarations (600 theorems, 376
+non-theorem) over 44 modules and 44 registry targets, all with artifacts; this
+paper covers 24\% of the indexed declarations and 29\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -1162,18 +1208,19 @@ declaration; ``Thm'' only theorems.}
 \texttt{Approx/AnytimeRefinement} & 10 & 16 \\
 \texttt{Approx/SoftmaxSensitivity} & 25 & 30 \\
 \texttt{Approx/StochasticDeadline} & 10 & 14 \\
+\texttt{Approx/DeadlinePolicy}   & 19 & 25 \\
 \texttt{Approx/WidthDivider}     &  8 &  9 \\
 \midrule
-\textbf{Total}                   & \textbf{154} & \textbf{206} \\
+\textbf{Total}                   & \textbf{173} & \textbf{231} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 154 theorems but only 20 declarations, being all proof; the
+The bridge is 20 of 173 theorems but only 20 declarations, being all proof; the
 calculus module is 26 theorems among 36 declarations, the latency module 8
 among 14 and the anytime module 10 among 16 and the stochastic-rounding module 10 among 14,
 with the definitions carrying the
-rest; the arithmetic modules are
+rest; the policy-crossover module is 19 theorems among 25 declarations; the arithmetic modules are
 small in count but large in proof effort.
 
 \subsection{Benchmark: fixed-width automation versus width-generic induction}
@@ -1282,8 +1329,10 @@ five mutants are rejected --- the untruncated datapath, the weakened threshold
 at $a\cdot2^k=2^W$, the dropped wrap term, the claim that the $2^{-k}$ bound is
 attained inside the region, and the converse without $b\le2^W$.  The last two
 were written by the reviewer from the frozen contract alone, and the task's own
-exact-rational cross-check passes 131{,}040 cases.  Eighteen mutants over five
-tasks remain a smoke test, not a mutation score.
+exact-rational cross-check passes 131{,}040 cases.  Twenty-three mutants over
+six tasks (the sixth is the policy crossover of \S\ref{sec:policy-crossover},
+five mutants including two written by the reviewer) remain a smoke test, not a
+mutation score.
 
 \section{Related Work}
 \label{sec:related}
