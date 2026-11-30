@@ -1171,7 +1171,7 @@ for $l=0,1,2$; the mutants claim a constant cost one cycle after AW
 (\texttt{mutant\_wcet\_one}), all refuted by the exact-cost theorem; two further
 mutants (\texttt{indep\_cost\_is\_skew}, \texttt{indep\_wcet\_bound\_skew}) were
 written at review time from the contract alone and are killed by the same
-statements.  The four-state witness evaluates the X-optimism stream concretely
+statements.  The four-state witness (\S\ref{sec:xfree}) evaluates the X-optimism stream concretely
 and checks that the two collapses $X \mapsto 0$ and $X \mapsto 1$ emit different
 bits; its three task mutants collapse $X$ to \texttt{false} in the value map,
 drop the \texttt{valid = 1} data guard in the abstraction, and start with an
