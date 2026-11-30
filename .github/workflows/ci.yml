@@ -32,6 +32,9 @@ jobs:
           python3 scripts/claims.py check
           python3 scripts/claim_guard.py scan --strict
 
+      - name: Generated models are byte-reproducible
+        run: python3 scripts/yosys_to_lean.py --check
+
       - name: Independent cross-checks
         run: |
           for f in scripts/crosscheck/*.py; do
