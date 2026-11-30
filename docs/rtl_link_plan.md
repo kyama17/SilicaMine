@@ -238,7 +238,7 @@ Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの
 | V2-a 4-state | `XFree` の下で 4-state trace が 2-state に refine、逆は反例 | 進行中 | #14 |
 | V1-a 階層 | instantiation を含む合成性 | **未起票**（`rtl/` に top が無く、新規 RTL が前提） | — |
 | V5-a ストール下の潜時 | `skid_buffer` + `sync_fifo` + `rr_arbiter` を繋いだときの **backpressure 伝播**（下流 `ready` が $k$ サイクル以内に立つ ⇒ 上流通過潜時 $\le L(k)$） | **未起票**（#9 の結果待ち。固定潜時の和だけでは自明） | — |
-| CDC-a multi-clock | 2 段同期の定理化、#7 の `sampleLag 0` を反例で否定 | 起票済み | **#22** |
+| CDC-a multi-clock | 2 段同期の定理化 | **kill**（`+L` は偽。正しくは `(depth+L)·P−1` で depth 1 のみ tight、論文節にならない）。二側面 stale モデルは新規テーマ | ~~#22~~ |
 | M3.5 トランスレータ | `SV → Yosys JSON → Lean Rtl`（2-state 同期サブセット） | 起票済み | **#23** |
 | V3 決定性 / V4 coherence / V6 conformance | — | **見送り**（Rocq 2025 の Thm 4.4 + confluence + race-free 述語、λV の Icarus スイートで既存） | — |
 
