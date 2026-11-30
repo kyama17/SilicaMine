@@ -89,12 +89,13 @@ $2^{-k}$ guarantee is proved to hold exactly on the operands whose shifted
 dividend fits the datapath, and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 15 modules contain 154 theorems among 206
+fixed-width leaves.  The paper's 16 modules contain 173 theorems among 231
 indexed declarations; the bridge contributes 20 in a four-layer structure with
 explicit induction/SAT regression pairs.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
 inductive proof covers every width, and an adversarial audit kills two bridge,
-three latency, three anytime, five stochastic-rounding and five divider mutants.
+three latency, three anytime, five stochastic-rounding, five divider and five
+policy-crossover mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -1328,8 +1329,10 @@ five mutants are rejected --- the untruncated datapath, the weakened threshold
 at $a\cdot2^k=2^W$, the dropped wrap term, the claim that the $2^{-k}$ bound is
 attained inside the region, and the converse without $b\le2^W$.  The last two
 were written by the reviewer from the frozen contract alone, and the task's own
-exact-rational cross-check passes 131{,}040 cases.  Eighteen mutants over five
-tasks remain a smoke test, not a mutation score.
+exact-rational cross-check passes 131{,}040 cases.  Twenty-three mutants over
+six tasks (the sixth is the policy crossover of \S\ref{sec:policy-crossover},
+five mutants including two written by the reviewer) remain a smoke test, not a
+mutation score.
 
 \section{Related Work}
 \label{sec:related}

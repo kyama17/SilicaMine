@@ -39,6 +39,10 @@ theorem hv : (0 : ℝ≥0) < 1 / 2 := by norm_num
 
 theorem eta_pos : (0 : ℝ) < 2 * Real.exp (-10) := by positivity
 
+/-- The other half of `0 < η < 1` at the witness parameter: the headline's
+`hη1` is inhabited, not assumed away. -/
+theorem eta_lt_one_w : (2 : ℝ) * Real.exp (-10) < 1 := eta_lt_one
+
 theorem hm : (0 : ℝ) < 1 / 2 := by norm_num
 
 theorem hn : 0 < (1 : ℕ) := by norm_num
