@@ -38,6 +38,8 @@ jobs:
             artifact: paper-mx-scale-gap
           - paper: sat-tree
             artifact: paper-sat-tree
+          - paper: rtl-link
+            artifact: paper-rtl-link
           - paper: xfree-semantics
             artifact: paper-xfree-semantics
     steps:
@@ -116,6 +118,7 @@ jobs:
             | Agentic proof audit (CAV/NeurIPS D&B) | `paper-agent-audit.pdf` |
             | E8M0 step-vs-error gap (DAC/ICCAD short) | `paper-mx-scale-gap.pdf` |
             | Saturate-once reduction trees (DAC/ICCAD short) | `paper-sat-tree.pdf` |
+            | RTL links and cycle costs (FMCAD tool) | `paper-rtl-link.pdf` |
             | Four-state to two-state refinement (CPP/CAV) | `paper-xfree-semantics.pdf` |
 
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

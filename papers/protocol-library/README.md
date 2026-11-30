@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents fifteen Lean 4 modules that together own **276 theorems among
-464 declarations**:
+The paper presents eight Lean 4 modules that together own **158 theorems among
+287 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -22,45 +22,31 @@ The paper presents fifteen Lean 4 modules that together own **276 theorems among
   `depth * P - 1` under a reader tick in every `P` steps, sharpness witnesses at
   `(1,2)` and `(2,3)`, the `P = 2` refinement `delay <= 1`, the impossibility of
   a depth-only bound without the gap, and accepted-write depth sizing;
-- an ONFI 6.0 timing contract for NAND controllers: polling quantisation,
-  open-loop timers, timeouts, read/program/erase worst-case bounds and program
-  retry bounds, all parametric in the datasheet times;
-- an RTL refinement link for the skid buffer: one-step simulation, trace
-  equivalence, and the transfer of stability, data integrity, occupancy and
-  one-cycle latency, with the SystemVerilog transcription kept as a trusted
-  base;
 - an `(N+1)`-way round-robin arbiter with one-hot grants, work conservation, and
   starvation freedom within `N+2` cycles;
 - a single-outstanding AXI4-Lite register-file slave with safety, stability,
   no-spurious-response, one-cycle liveness, and write-then-read theorems;
 - a TileLink-UL (uncached lightweight, Channels A/D) register-file slave with
   opcode/source/size matching, masked writes, D-channel stability, no spurious
-  D, one-cycle liveness, and put-then-get;
-- a deadline-indexed cost relation `CostRefines` (event predicate plus a bound
-  `exists k <= D`) with monotonicity and an embedding of the constant-shift
-  relation, and, on the RTL-corresponded AXI4-Lite slave, the exact write cost
-  `1 + skew`, a sharp WCET, and the impossibility of any constant-shift
-  refinement against the cycle-local write specification.
+  D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
 cycle. The whole artifact has 951 declarations (581 theorems, 43 modules); this
-paper owns fifteen modules. `verify.sh` exits 0 and the sources contain no `sorry`,
-no `admit`, and no custom axioms.
+paper owns 158 theorems over 8 modules. `verify.sh` exits 0 and the sources
+contain no `sorry`, no `admit`, and no custom axioms.
 
-The four-state refinement and its X-optimism witness belong to the companion
-paper `xfree-semantics` and are not counted here.
+The machine-checked RTL links for the skid buffer and the synchronous FIFO, the
+generated Yosys-JSON model, the exact AXI4-Lite write cost with its WCET and
+no-constant-shift results, and the ONFI 6.0 timing contract belong to the
+companion paper `rtl-link` and are not counted here.  The four-state refinement
+and its X-optimism witness belong to the companion paper `xfree-semantics`.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
 kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
 `mutant_get_returns_ack` (1.82 s), `mutant_partial_write_mask` (1.88 s).  The
 CDC-FIFO task compiles its witness (6.22 s) and kills
 `mutant_gray_step_flips_bit_zero` (6.36 s), `mutant_no_depth_guard` (6.26 s),
-and `mutant_sample_is_old` (6.12 s).  The ONFI-timing task compiles its witness
-(3.99 s) and kills `mutant_poll_no_quantisation` (4.03 s),
-`mutant_retry_off_by_one` (3.87 s), and `mutant_timeout_never_fires` (4.13 s).
-The RTL-link task compiles its witness (1.92 s) and kills
-`mutant_in_ready_polarity` (1.92 s), `mutant_out_data_from_skid` (1.75 s), and
-`mutant_keep_skid` (1.91 s).  The CDC-latency task compiles its witness
+and `mutant_sample_is_old` (6.12 s).  The CDC-latency task compiles its witness
 (109.9 s) and kills 5/5 mutants: `mutant_no_gap` (92.5 s),
 `mutant_bound_minus_one` (96.3 s), `mutant_sharp_at_P2` (103.0 s), and the two
 reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
@@ -79,22 +65,15 @@ reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
 | VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | VIII (CDC latency) | `Protocol/CdcLatency.lean` | 28 | 33 |
-| IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
-| X (RTL link) | `Spec/RtlSkid.lean` | 15 | 25 |
-| X (RTL FIFO link) | `Spec/RtlSyncFifo.lean` | 37 | 53 |
-| X (Yosys link) | `Spec/YosysSkid.lean` | 14 | 20 |
-| X (RTL template) | `Spec/Rtl.lean` | 3 | 6 |
-| XI (cost relation) | `Core/CostRefinement.lean` | 2 | 3 |
-| XII (write cost) | `Spec/RtlCost.lean` | 25 | 29 |
-| **Total** | **15 modules** | **276** | **464** |
+| **Total** | **8 modules** | **158** | **287** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
-`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.  The
-correspondence is manual except for the skid buffer, which has a machine-checked
-one-step refinement link (`Spec/RtlSkid.lean`).  `docs/rtl_correspondence.md` contains
-signal/state/transition tables for the skid buffer and the AXI4-Lite slave (and
-an unrelated adder); the other blocks have a reference RTL file but no
-correspondence table.
+`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.
+`docs/rtl_correspondence.md` contains signal/state/transition tables for the
+skid buffer and the AXI4-Lite slave (and an unrelated adder); the other blocks
+have a reference RTL file but no correspondence table.  No theorem in this paper
+states that a SystemVerilog module implements the Lean model; the
+machine-checked links are in paper 7.
 
 ## Consistency check
 
@@ -107,8 +86,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (276 theorems,
-15 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (158 theorems,
+8 modules) match the index.
 
 ## Build
 
@@ -141,15 +120,14 @@ TikZ, or external figure is required.
   an input in the same cycle.  A design whose `ready` depends on `valid` would
   need a wrapper.
 - The FIFO state is a list, not a circular buffer, so the proofs say nothing
-  about pointer wrap or the specific `sync_fifo.sv` encoding.
-- Except for the skid buffer (`Spec/RtlSkid.lean`), the RTL correspondence is
-  manual and not machine-checked.  No theorem in the paper states that a
-  SystemVerilog module implements the Lean model, apart from the skid-buffer
-  link.
-- The adversarial audit covers eight of the fifteen modules (TileLink-UL, CDC
-  FIFO, CDC latency, ONFI timing, the three RTL links and write cost) and
-  thirty-two mutants; the vacuity witness is a file of concrete instantiations,
-  not a per-theorem non-vacuity proof.
+  about pointer wrap or the specific `sync_fifo.sv` encoding; paper 7 carries
+  that link.
+- The RTL correspondence is manual and not machine-checked here.  Paper 7
+  develops the machine-checked links, the generated Yosys model, the cost layer
+  and the ONFI timing contract.
+- The adversarial audit covers three of the eight modules (TileLink-UL, CDC
+  FIFO, CDC latency) and eleven mutants; the vacuity witness is a file of
+  concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.

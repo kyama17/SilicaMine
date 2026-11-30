@@ -73,6 +73,12 @@
       "companion": "mxfp8-accelerator"
     },
     {
+      "id": "rtl-link",
+      "title": "From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs",
+      "venue": "FMCAD (tool) / DATE-ICCAD artifact",
+      "path": "papers/rtl-link"
+    },
+    {
       "id": "xfree-semantics",
       "title": "Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness",
       "venue": "CPP / CAV",
@@ -805,7 +811,7 @@
     },
     {
       "id": "spec_onfi_timing",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "ONFI 6.0 Timing Contract for NAND Controllers",
       "module": "SilicaMine.Spec.OnfiTiming",
@@ -896,7 +902,7 @@
     },
     {
       "id": "spec_rtl_skid",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "RTL Refinement Link for the Skid Buffer",
       "module": "SilicaMine.Spec.RtlSkid",
@@ -923,7 +929,7 @@
     },
     {
       "id": "spec_yosys_skid",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1)",
       "module": "SilicaMine.Spec.YosysSkid",
@@ -957,7 +963,7 @@
     },
     {
       "id": "spec_rtl_sync_fifo",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "RTL Refinement Link for the Synchronous FIFO",
       "module": "SilicaMine.Spec.RtlSyncFifo",
@@ -1077,7 +1083,7 @@
     },
     {
       "id": "core_cost_refinement",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Core",
       "name": "Deadline-Indexed Cost Refinement",
       "module": "SilicaMine.Core.CostRefinement",
@@ -1099,7 +1105,7 @@
     },
     {
       "id": "spec_rtl_cost",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift",
       "module": "SilicaMine.Spec.RtlCost",
@@ -1126,7 +1132,7 @@
     },
     {
       "id": "spec_rtl_template",
-      "paper": "protocol-library",
+      "paper": "rtl-link",
       "vein": "Spec",
       "name": "Generic RTL Semantics Template",
       "module": "SilicaMine.Spec.Rtl",

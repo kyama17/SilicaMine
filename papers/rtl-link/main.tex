@@ -1,0 +1,857 @@
+% =====================================================================
+% SilicaMine paper 7 --- Verilog-to-Lean RTL links and cycle costs
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+% ---------------------------------------------------------------------
+% Theorem environments (shared counter)
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Bool}{\mathbb{B}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{From Verilog to Protocols:\\
+Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs}
+\author{%
+\IEEEauthorblockN{SilicaMine Project}
+\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+A theorem about a protocol model is only as strong as its link to the RTL that
+ships.  A manual transcription plus co-simulation is evidence, not a proof: one
+transposed bit or one wrong reset polarity survives every theorem stated about
+the model.  We present a reusable Lean~4 template for shallow one-clock RTL
+transition systems---a Mealy output and a reachability invariant---and three
+machine-checked links from reference SystemVerilog to abstract protocol models:
+a two-entry skid buffer, an arbitrary-depth synchronous FIFO with comparison
+wrap and \texttt{\$clog2} width bounds, and a Yosys-JSON model of the skid
+buffer at one-bit data.  Each link proves a one-step simulation and a trace
+theorem and transfers the abstract interface properties to the RTL.  A
+quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
+$c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
+cycles, a deadline-indexed cost relation can state this cost while a fixed-shift
+latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
+read, page program and block erase.  The development contains 118 theorems
+among 177 declarations in 7 modules, has no \texttt{sorry}, no \texttt{admit}
+and no custom axiom, and an adversarial audit exercises five tasks and kills all
+21 mutants.  Two of the three links still rest on a manual transcription and the
+generated link trusts Yosys; we state those boundaries explicitly.
+\end{abstract}
+
+\begin{IEEEkeywords}
+RTL verification, refinement, Lean~4, pointer arithmetic, Yosys, cycle cost,
+WCET, ONFI timing
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A protocol proof lives in an abstract world: a queue, a register file, a
+handshake.  The design lives in SystemVerilog.  Between them sits a
+correspondence that is usually a table and a testbench.  Co-simulation is good
+at finding transcription errors, but it samples finitely many traces; it cannot
+show that the model and the RTL agree on every input, and it says nothing when
+the model and the RTL diverge in a corner the testbench never drives.  If the
+claim is to be about the shipped RTL, the correspondence itself has to be
+checked.
+
+This paper builds that correspondence for three blocks and adds a quantitative
+layer that the earlier protocol library did not have.  The blocks are small
+enough to model faithfully and deep enough to exercise the hard parts: an
+elastic skid buffer, a circular FIFO whose pointers wrap by comparison rather
+than by truncation, and a skid buffer obtained from a Yosys-generated netlist
+rather than from a hand transcription.  The cost layer turns the same
+transition systems into cycle budgets: an exact write cost, a sharp WCET, a
+negative result for fixed-shift latency, and a datasheet-parameterised ONFI
+timing contract.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+\begin{enumerate}
+\item \textbf{A reusable Mealy-with-invariant RTL template}
+(\S\ref{sec:template}): \lean{Rtl} is a shallow one-clock transition system
+with a Mealy output \texttt{out : sigma -> iota -> o}, a state trajectory
+\lean{run}, an observation trajectory \lean{obs}, and a reachability invariant
+\lean{inv}.  The single temporal induction principle \lean{inv\_holds} is the
+only proof rule in the template, and every instance supplies an initial and a
+one-step preservation proof.
+\item \textbf{Three machine-checked links} (\S\ref{sec:skid}--\S\ref{sec:yosys}):
+the skid buffer link \lean{rtlSkid\_trace}, the synchronous-FIFO link
+\lean{rtlFifo\_trace} with its comparison wrap and two \texttt{\$clog2} width
+lemmas, and the generated-model link \lean{yosysSkid\_trace}.  Each link proves
+a one-step simulation, lifts it to all cycles, and transfers the abstract
+invariant, output function, stability, data-integrity and occupancy statements.
+\item \textbf{A quantitative layer} (\S\ref{sec:cost}--\S\ref{sec:onfi}): the
+exact AXI4-Lite write cost \lean{axi\_write\_cost\_eq} (cost $1+c$ for handshake
+skew $c$), the sharp WCET \lean{axi\_write\_wcet}, the negative result
+\lean{axi\_write\_no\_const\_latency}, the deadline-indexed relation
+\lean{CostRefines}, and an ONFI~6.0 timing contract with polling, timer,
+timeout and retry bounds.
+\end{enumerate}
+
+\subsection{Differentiation}
+\label{sec:diff}
+
+Recent work gives RTL \emph{semantics} or RTL \emph{translation}.  The Rocq
+development of Choi, Kim, and Kang~\cite{choi2025rocq} formalises a
+cycle-accurate Verilog semantics and a RISC-V case study; $\lambda$V of Chen et
+al.~\cite{chen2023lambdav} gives a tractable operational semantics with an
+executable interpreter and conformance testing; L\"o\"ow's simulation
+semantics~\cite{loow2025simulation} repairs the synthesisable-Verilog simulation
+story and proves metatheorems about it; Lutsig~\cite{loow2021lutsig} compiles
+Verilog to circuits in a verified two-state setting.  These are the right
+foundations, but a semantics alone does not tell a protocol designer that the
+queue abstraction of a FIFO satisfies no-loss and no-duplication at every cycle.
+Conversely, translation flows such as Rtl2lean~\cite{lyu2026rtl2lean} and
+CircuitProver~\cite{yang2026circuitprover} produce a Lean model and proofs for
+one design.  Neither line transfers properties into an abstract protocol model,
+and none attaches a cycle cost to the transferred interface.  Our links are
+small, but they close that loop for three instances and expose exactly what is
+trusted.
+
+\subsection{Scope}
+\label{sec:scope}
+
+Each link is a shallow, one-clock, two-state model of a reference RTL file.  It
+has no parser, no X/Z, no delays, no hierarchy and no synthesis claim.  The
+FIFO link uses pointer and count widths only through two arithmetic bounds, not
+through a \texttt{\$clog2} semantics.  The generated link is fixed at
+\texttt{DATA\_W = 1}.  The cost results are theorems about the Lean transition
+system; the ONFI layer uses controller cycles and treats the datasheet
+conversion as a profile boundary.  Section~\ref{sec:limits} keeps each of these
+boundaries explicit.
+
+% =====================================================================
+\section{A Mealy Template with a Reachability Invariant}
+\label{sec:template}
+
+\subsection{The transition system}
+
+\begin{definition}[Shallow RTL transition system, \lean{Rtl}]
+For state type $\sigma$, input type $\iota$ and output type $o$, an
+\lean{Rtl} is a record
+\[
+  \langle \mathit{init} : \sigma,\;
+          \mathit{step} : \sigma \to \iota \to \sigma,\;
+          \mathit{out} : \sigma \to \iota \to o,\;
+          \mathit{inv} : \sigma \to \mathrm{Prop} \rangle .
+\]
+\end{definition}
+
+The output is Mealy-shaped: it may depend on the input sampled in the same
+cycle.  The Moore special case is the function $\lambda s\,\_.\, o(s)$, so the
+template covers both styles without a second type.  \lean{init} is the
+post-reset state, \lean{step} is the register update at a clock edge, and
+\lean{inv} is the reachability invariant the instance needs.
+
+\begin{definition}[Trajectories]
+For an input stream $inp : \Nat \to \iota$,
+\[
+  \mathit{run}(R,inp,0) = R.\mathit{init}, \qquad
+  \mathit{run}(R,inp,t+1) = R.\mathit{step}(\mathit{run}(R,inp,t),inp(t)),
+\]
+and the observed output is
+$\mathit{obs}(R,inp,t) = R.\mathit{out}(\mathit{run}(R,inp,t),inp(t))$.
+\end{definition}
+
+The two defining equations are the simplification lemmas \lean{run\_zero} and
+\lean{run\_succ}; a stream is total, so every statement below holds for all
+cycles.
+
+\subsection{The invariant principle}
+
+\begin{lemma}[Temporal induction, \lean{inv\_holds}]
+\label{lem:inv}
+For any predicate $P$ on states,
+\[
+  P(R.\mathit{init}) \;\wedge\;
+  \bigl(\forall s\,i,\ P(s) \to P(R.\mathit{step}\,s\,i)\bigr)
+  \;\Longrightarrow\;
+  \forall inp\,t,\ P(\mathit{run}(R,inp,t)).
+\]
+\end{lemma}
+
+The proof is induction on $t$ and is the only temporal rule in the template.
+An instance supplies an initial-state lemma (for the FIFO, \lean{rtlFifo\_inv\_init}) and a one-step lemma (\lean{rtlFifo\_inv\_step}); a link then proves
+its simulation equation under \lean{inv} and inducts with
+Lemma~\ref{lem:inv}.  The template deliberately does not bake in a particular
+invariant: the skid buffer needs none, while the FIFO cannot even state its
+abstraction without one.
+
+\subsection{Why the two instances differ}
+
+The skid buffer's RTL state has four bits of validity structure, including the
+pattern \texttt{mainValid = 0}, \texttt{skidValid = 1}.  The reference RTL's
+\texttt{default} branch moves the skid entry to main, and the total Lean
+function \lean{rtlSkidStep} copies that branch.  The abstraction is therefore
+defined on every state and the one-step theorem is unconditional; taking
+\texttt{inv := True} is honest, not a shortcut.
+
+The FIFO is different.  Its memory is indexed by \lean{tail}, its pointers are
+natural numbers, and its abstraction reads \texttt{count} cells starting at
+\texttt{head}.  Outside the reachable set the index arithmetic and the count are
+meaningless.  The link therefore carries the four-clause invariant
+\[
+  \mathit{head} < D \;\wedge\; \mathit{tail} < D \;\wedge\;
+  \mathit{count} \le D \;\wedge\;
+  \mathit{tail} = (\mathit{head}+\mathit{count}) \bmod D,
+\]
+with $D = N+1$, and proves \lean{rtlFifo\_inv\_init} and
+\lean{rtlFifo\_inv\_step} before the simulation theorem.  This is the concrete
+payoff of putting \lean{inv} in the template rather than in each theorem.
+
+% =====================================================================
+\section{The Skid-Buffer Link}
+\label{sec:skid}
+
+The reference \file{rtl/skid\_buffer.sv} holds two valid/data register pairs,
+\texttt{main} and \texttt{skid}, and decodes
+\begin{align*}
+  \mathit{outValid} &= \mathit{mainValid}, &
+  \mathit{outData} &= \mathit{mainData},\\
+  \mathit{inReady} &= \neg\,\mathit{skidValid}. &&
+\end{align*}
+The state is \lean{RtlSkidState}, the reset state \lean{rtlSkidInit}, the
+clock-edge step \lean{rtlSkidStep}, the output \lean{rtlSkidOut}, and the
+abstraction
+\[
+  \mathit{rtlSkidAbs}(s) =
+  \{\, \mathit{main} = \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}\
+        \mathbf{some}\ s.\mathit{mainData}\ \mathrm{else}\ \mathbf{none},\;
+     \mathit{skid} = \cdots \,\},
+\]
+which discards a data register whenever its valid bit is low.
+
+\begin{theorem}[One-step simulation, \lean{rtlSkid\_one\_step}]
+For every RTL state $s$ and every input $i$,
+\[
+  \mathit{rtlSkidAbs}(\mathit{rtlSkidStep}\,s\,i)
+  = \mathit{skidStep}(\mathit{rtlSkidAbs}\,s)\,i .
+\]
+\end{theorem}
+
+The theorem holds for all RTL states, including the unreachable
+\texttt{2'b01} pattern, because the RTL default branch and the abstract total
+function agree there.  It needs no invariant hypothesis.  Induction over the
+trajectory gives the trace theorem.
+
+\begin{theorem}[Trace, \lean{rtlSkid\_trace}]
+For every input stream $inp$ and every cycle $t$,
+\[
+  \mathit{rtlSkidAbs}(\mathit{rtlSkidRun}\,inp\,t)
+  = \mathit{run}(\mathit{skidCircuit},inp,t).
+\]
+\end{theorem}
+
+The trace theorem is the bridge: any property already proved of
+\lean{skidCircuit} can be restated of the RTL run.  The module transfers the
+structural invariant (\lean{rtlSkid\_inv}), the output function
+(\lean{rtlSkid\_output}, \lean{rtlSkid\_out\_eq}), backpressure stability
+(\lean{rtlSkid\_output\_stable}), data integrity
+(\lean{rtlSkid\_data\_integrity}) and the two-beat occupancy bound
+(\lean{rtlSkid\_bounded\_occupancy}), and adds the one-cycle latency statement
+\lean{rtlSkid\_latency\_one}: an empty buffer presents an accepted beat at the
+next cycle.  The module contributes 15 theorems.
+
+What remains trusted is the SystemVerilog-to-model transcription.
+\file{scripts/rtl\_cosim.py} drives both sides through Icarus on six cases and
+is evidence against a transcription slip, not a proof of it.  A companion
+manuscript develops a four-state refinement of this same link and an
+X-optimism witness; those results are not counted here.
+
+% =====================================================================
+\section{The Synchronous-FIFO Link}
+\label{sec:fifo}
+
+\subsection{State and the comparison wrap}
+
+The reference \file{rtl/sync\_fifo.sv} has \texttt{DEPTH} entries, a
+\texttt{PTR\_W = max 1 (\$clog2 DEPTH)} pointer, a
+\texttt{COUNT\_W = \$clog2 (DEPTH+1)} counter, and a memory array.  The Lean
+state is \lean{RtlFifoState} with
+$(\mathit{head},\mathit{tail},\mathit{count},\mathit{mem})$ and
+$\mathit{mem} : \mathrm{Fin}\ D \to \alpha$, where $D = N+1$; the Lean $N$ is
+the RTL \texttt{DEPTH-1}.  The step \lean{rtlFifoStep} is the nonblocking
+\texttt{always\_ff} body with reset deasserted: the memory write, both pointer
+advances and the count update read the old state.
+
+The RTL does not truncate \texttt{ptr+1} to \texttt{PTR\_W} bits, which would
+compute $(p+1) \bmod 2^{\mathit{PTR\_W}}$; it compares
+the pointer with \texttt{DEPTH-1}:
+\[
+  \mathit{rtlFifoWrap}(p) =
+  \begin{cases}
+    0, & p = D-1,\\
+    p+1, & \text{otherwise}.
+  \end{cases}
+\]
+This makes no power-of-two assumption on the depth.  The link proves
+\lean{rtlFifo\_wrap\_eq}: for $p<D$, the comparison is exactly
+$(p+1) \bmod D$.  The only width facts it consumes are the two arithmetic
+bounds \lean{rtlFifo\_ptrW\_spec} and \lean{rtlFifo\_countW\_spec}; there is no
+\texttt{\$clog2} semantics claim and no bit-level truncation model.
+
+\subsection{Abstraction and the invariant}
+
+The abstraction \lean{rtlFifoAbs} maps a state to
+\[
+  [\mathit{mem}(\mathit{head}),\;
+   \mathit{mem}(\mathit{head}+1),\ldots,\;
+   \mathit{mem}(\mathit{head}+\mathit{count}-1)]
+\]
+with all indices reduced modulo $D$.  The four-clause invariant \lean{rtlFifoInv}
+of \S\ref{sec:template} bounds both pointers, bounds the count and ties the tail
+to the head and the count.  Under it, the RTL transition commutes with the
+abstraction:
+\begin{theorem}[One-step simulation, \lean{rtlFifo\_one\_step}]
+For every $N$, every state $s$ with $\mathit{rtlFifoInv}(s)$, and every input
+$i$,
+\[
+  \mathit{rtlFifoAbs}(\mathit{rtlFifoStep}\,s\,i)
+  = \mathit{fifoStep}\,N\,(\mathit{rtlFifoAbs}\,s)\,i .
+\]
+\end{theorem}
+\lean{rtlFifo\_trace} lifts the equation to every cycle, so the abstraction of
+the RTL run is the \lean{fifoCircuit} run.
+
+\subsection{Property transfer and the width lemmas}
+
+Ten of the twelve \lean{fifoCircuit} interface theorems transfer:
+\lean{rtlFifo\_reset\_safe}, \lean{rtlFifoStep\_output\_stable},
+\lean{rtlFifo\_output\_stable}, \lean{rtlFifo\_step\_queue\_eq},
+\lean{rtlFifo\_data\_integrity}, \lean{rtlFifo\_bounded\_occupancy},
+\lean{rtlFifo\_outValid\_iff}, together with the invariant lemmas
+\lean{rtlFifo\_inv\_init}, \lean{rtlFifo\_inv\_step} and
+\lean{rtlFifo\_inv\_holds}.  The two omissions are definitional: the circuit
+constructor equation and an internal length bound already subsumed by the
+invariant step.  The output is Moore-shaped but travels through the Mealy
+template; \lean{rtlFifo\_out\_eq} shows that it agrees with \lean{fifoOut} on
+invariant states, and \texttt{outData} is \texttt{none} exactly when the FIFO
+is empty.  That turns the RTL's don't-care \texttt{mem[head\_q]} into a
+specified value.  The module contributes 37 theorems.
+
+The pointer reasoning is the part that a list model cannot see.  A full buffer
+at $N=2$ has $\mathit{head}=\mathit{tail}=2$ and $\mathit{count}=3$; a pop
+wraps the head $2 \to 0$ and yields $[\mathit{mem}(0),\mathit{mem}(1)]$, and the
+invariant is preserved.  The vacuity witness exercises exactly this state.
+Five mutants are killed: truncating the wrap to $2^{\mathit{PTR\_W}}$ violates
+the pointer bound at a full head, using $\mathit{count} < D$ instead of
+$\mathit{count} \le D$ accepts a beat while full, returning
+\texttt{some (mem head)} when empty contradicts \lean{fifoOut}, a push-priority
+count update increments on a simultaneous push and pop, and reading
+\texttt{outData} from the tail cell swaps the data path.  The last two were
+written at review time from the contract alone.
+
+The transcription of \file{rtl/sync\_fifo.sv} remains in the trusted base, and
+an independent exact-integer Python model of the comparison wrap and count
+update (344\,333 checks over six depths and randomized inputs) cross-checks the
+link without importing Lean.  We make no reset-sequence claim, no
+first-word-fall-through or bypass claim, and no latency, timing or synthesis
+claim.
+
+% =====================================================================
+\section{The Generated Yosys Model}
+\label{sec:yosys}
+
+The hand transcription can be replaced for one instance by a generated model.
+Yosys 0.33 elaborates \file{rtl/skid\_buffer.sv} at \texttt{DATA\_W = 1}
+(\texttt{chparam}, \texttt{hierarchy -top}, \texttt{proc}, \texttt{opt\_clean},
+\texttt{write\_json}); the resulting 32-cell JSON is checked in and is the
+source of truth in CI, where Yosys is not installed.
+
+A small emitter, \file{scripts/yosys\_to\_lean.py}, maps the six accepted cell
+types (\texttt{\$adff}, \texttt{\$mux}, \texttt{\$pmux}, \texttt{\$eq},
+\texttt{\$not}, \texttt{\$logic\_not}) to Lean expressions through a frozen
+ten-name map.  It refuses an unsupported cell, an \texttt{x} or \texttt{z}
+constant, an undriven or multi-driven net, a combinational cycle, a width
+mismatch, a non-literal parameter, or an \texttt{x} in \texttt{ARST\_VALUE} by
+exiting with status 2 and writing no file, rather than emitting a blackbox.  The
+generated module \file{Spec/Gen/SkidDw1.lean} is byte-reproducible under
+\texttt{--check}.
+
+The link module \file{Spec/YosysSkid.lean} proves that the generated transition
+system is the hand model at \texttt{BitVec 1}:
+\lean{yosysSkid\_step} for all 128 state-input pairs with reset deasserted,
+\lean{yosysSkid\_reset} for the asynchronous reset (so the active-low polarity
+is observable), \lean{yosysSkid\_init}, and \lean{yosysSkid\_out} for the
+combinational output.  Each is closed by \texttt{decide}; the axiom footprint is
+\texttt{[propext, Quot.sound]}, with no \texttt{bv\_decide}, no
+\texttt{native\_decide} and no custom axiom.  Induction gives
+\lean{yosysSkid\_run} and the headline trace theorem.
+
+\begin{theorem}[Generated trace, \lean{yosysSkid\_trace}]
+The abstraction of the generated trajectory \lean{genSkidRun} is the
+\lean{skidCircuit} trajectory at every cycle.  The invariant, backpressure
+stability, data integrity and the two-beat occupancy bound therefore transfer
+(\lean{yosysSkid\_inv}, \lean{yosysSkid\_output},
+\lean{yosysSkid\_output\_stable}, \lean{yosysSkid\_data\_integrity},
+\lean{yosysSkid\_bounded\_occupancy}), and the per-step list equations
+\lean{yosysSkid\_inStepList\_eq} and \lean{yosysSkid\_outStepList\_eq} expose
+the accepted and emitted steps.
+\end{theorem}
+
+The vacuity witness evaluates the generated model on concrete states and a
+three-cycle stream.  Five mutants are killed: reset polarity, a mux select
+polarity on the main data path, the \texttt{\$pmux} fallback of
+\texttt{skid\_valid\_q}, and two written by the reviewer from the contract alone
+(an ungated \texttt{outData} and a dropped \texttt{\$not} on
+\texttt{in\_ready}).  The one-hot selects make a \texttt{\$pmux} priority
+reversal unobservable, so it is not listed as a mutant.  An independent Python
+interpreter of the six cell rules compares the checked-in JSON against a
+from-scratch transcription on all 128 state-input pairs (543 checks) and also
+runs a sabotage case that must fail.
+
+The trusted base is Yosys 0.33 and its SystemVerilog front end, the JSON
+serialisation, the ten-name map and the emitter's six refusal rules.  The kernel
+proves the instance, not the translator.  The equality is at
+\texttt{DATA\_W = 1} only: it says nothing about bit-level truncation within a
+word, the SystemVerilog standard, \texttt{initial} blocks, delays, hierarchy,
+multiple clocks or latches.  The module contributes 14 theorems.
+
+% =====================================================================
+\section{Exact Cycle Costs}
+\label{sec:cost}
+
+Qualitative protocol theorems do not price a transaction.  The existing
+latency relation \lean{LatencyRefines} fixes a single shift $l$ for the whole
+relation, so it cannot state a completion time that depends on the input.  The
+AXI4-Lite write path is the smallest witness.  The slave latches whichever of
+AW and W arrives first and commits when the second becomes available, so a
+write whose W beat trails the AW beat by $c$ cycles completes $1+c$ cycles
+after the AW issue.
+
+\begin{definition}[Canonical skew-$c$ stream, \lean{awFirstStream}]
+AW is offered at cycle $u$ and nowhere else, W at cycle $u+c$ and nowhere else,
+\texttt{bready} is high and no read is issued.  The B-valid observation is
+\lean{bObs}, and the cycle-local specification \lean{axiWriteSpec} demands a
+response in the cycle in which AW and W are both offered.
+\end{definition}
+
+\begin{theorem}[Exact write cost, \lean{axi\_write\_cost\_eq}]
+For every width pair, address $a$, data $d$, issue cycle $u$ and skew $c$, the
+B-valid bit of the trajectory on the skew-$c$ stream is true in exactly one
+cycle, namely $u+c+1$.  The write issued at $u$ therefore costs $1+c$ cycles: a
+function of the handshake skew, not a constant of the design.
+\end{theorem}
+
+The proof tracks the three flags (\texttt{awpend}, \texttt{wpend},
+\texttt{bvalid}) through the five phases of the run---idle, capture, waiting,
+commit, drain---with the case $c=0$ merging capture and commit.  It needs no
+hypothesis beyond the stream, and it is not the bounded-liveness theorem
+restated: liveness starts from an available write, whereas here the captured
+address must be shown to survive $c$ cycles.
+
+\begin{theorem}[Sharp WCET, \lean{axi\_write\_wcet},
+\lean{axi\_write\_cost\_two\_attained}]
+If the W beat is at most $S$ cycles late, the response is observed with cost
+$k \le S+1$.  At $c=1$ the response is absent one cycle after the AW issue, so
+cost $2$ is attained: for the AXI4-Lite obligation ``W within one cycle of AW''
+the bound $D=1$ is false and $D=2$ is exact.
+\end{theorem}
+
+\begin{theorem}[No constant shift, \lean{axi\_write\_no\_const\_latency}]
+For every shift $l$ and every $\varepsilon<1$ the shift relation fails against
+the cycle-local specification:
+$\neg\,\lean{LatencyRefines}\ \lean{bObs}\ \varepsilon\ l\ C\
+\lean{axiWriteSpec}$ for the slave $C$.  Witness: AW at cycle~3, W at cycle
+$3+l$, compared at cycle~4.  The implementation's response is on the wire at
+cycle $4+l$, while the specification's cycle~4 is empty because only a W beat is
+offered there, so the error is $1$ for every $l$.
+\end{theorem}
+
+The positive counterpart is the deadline relation \lean{CostRefines}
+(\file{Core/CostRefinement.lean}): from a cycle $t$ at which an event predicate
+holds, the observation is reached at some $t+k$ with $k \le D$, and the witness
+$k$ may depend on the stream and on $t$.
+
+\begin{theorem}[Deadline refinement, \lean{costRefines\_mono},
+\lean{costRefines\_of\_latencyRefines}, \lean{axi\_write\_costRefines}]
+\lean{costRefines\_mono} relaxes the deadline;
+\lean{costRefines\_of\_latencyRefines} embeds the shift form at $D=l$, so the
+deadline form is a genuine weakening; and \lean{axi\_write\_costRefines}
+instantiates it on the slave with $D=S+1$.
+\end{theorem}
+
+The pair is the separation: the write cost is provable in the deadline relation
+and impossible in the shift relation, for the same observation and the same
+specification.  The cost is proved about the transition system; nothing is
+extracted from SystemVerilog.
+
+% =====================================================================
+\section{An ONFI 6.0 Timing Contract for NAND Controllers}
+\label{sec:onfi}
+
+A storage controller needs a timing budget, not only a protocol: it must know
+how long a page read, a page program and a block erase can take.  The ONFI~6.0
+specification (final revision of 2025-12-18) fixes the commands (Table~6-1),
+the status field (\S6.13) and the array timing parameters (Table~4-29), but the
+numbers are device dependent.  We formalise the timing contract a controller
+relies on, with the datasheet values as parameters.
+
+\paragraph{Analogue time and digital quantisation}
+A controller never observes the array time $t_R$, $t_{\mathit{PROG}}$ or
+$t_{\mathit{ERS}}$ directly.  It observes a busy indication and decides when to
+look again, so the digital side fixes the \emph{quantisation} of the wait while
+the datasheet supplies the \emph{bound} on the busy window.  The module makes
+the split explicit: every theorem quantifies over an actual busy window $b$
+subject to $b \le t_R$ (or $t_{\mathit{PROG}}$, $t_{\mathit{ERS}}$), so a
+faster or slower device changes a hypothesis, not the proof.  This is the
+datasheet-driven design flow, and it is the reason no analogue model is needed.
+
+\paragraph{Polling}
+\lean{pollWait} rounds $b$ up to the next multiple of the poll period:
+\lean{pollWait\_ge} shows it never completes early, \lean{pollWait\_lt} shows
+the overshoot is strictly less than one period, and \lean{pollWait\_least}
+shows it is the earliest safe aligned instant.  The contract theorem
+\lean{read\_poll\_wcet} bounds a whole read by
+$\mathit{issue} + t_R + (\mathit{poll}-1) + \mathit{data}$ cycles.
+
+\paragraph{Open and closed loop}
+An open-loop timer costs exactly its value (\lean{read\_timer\_wcet}) and is
+correct exactly when $t_R \le \mathit{timer}$ (\lean{not\_premature\_iff}); a
+timeout at least as large as the busy window never fires early
+(\lean{timeout\_safe}), and a timed-out controller stops by
+$\mathit{timeout}+\mathit{poll}-1$ (\lean{timeout\_bounded}).  Program retries
+cost at most $(\mathit{maxRetry}+1)$ attempts (\lean{program\_retry\_wcet}), and
+the bounds are monotone in $t_R$ and $t_{\mathit{PROG}}$
+(\lean{readBound\_mono\_tR}, \lean{programBound\_mono\_tPROG}).
+
+\paragraph{Scope}
+Times are controller cycles; the datasheet conversion is a profile boundary.
+The analogue array is an assumption, not a theorem, and multi-plane, cache
+program, SCA and the ECC retry policy are out of scope.  We deliberately anchor
+the model to the public ONFI document rather than a fabricated RTL controller;
+a future RTL can be connected by one-step co-simulation without changing these
+statements.  The module contributes 22 theorems.
+
+% =====================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Size and composition}
+
+Table~\ref{tab:blocks} lists the seven modules: 177 declarations, of which 118
+are theorems.  The counts are read from
+\file{research/memory/lemma\_index.json}, the single source of truth.  The
+whole artifact has 951 declarations---581 theorems over 43 modules---so this
+paper owns 118 of the 581 theorems and 7 of the 43 modules.
+
+\begin{table*}[t]
+\centering
+\caption{The seven RTL-link and cost modules.  ``Decl'' counts every indexed
+declaration (definition, structure, or theorem); ``Thm'' counts theorems.
+Parameters are universally quantified in every theorem.  Headline names are the
+end-to-end statements; the per-step lemmas are cited in the text.}
+\label{tab:blocks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l l
+  >{\raggedright\arraybackslash}p{5.1cm} r r@{}}
+\toprule
+\textbf{Block} & \textbf{Module} & \textbf{Registered state} &
+\textbf{Parameters} & \textbf{Headline theorem} & \textbf{Thm} & \textbf{Decl} \\
+\midrule
+RTL template     & Rtl            & (none)                   & $\sigma$, $\iota$, $o$ & \lean{run\_succ}                   & 3  & 6  \\
+Skid link        & RtlSkid        & main/skid valid+data     & $\alpha$               & \lean{rtlSkid\_trace}              & 15 & 25 \\
+FIFO link        & RtlSyncFifo    & head, tail, count, mem   & $N$, $\alpha$          & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
+Yosys JSON link  & YosysSkid      & main/skid valid+data     & \texttt{DATA\_W}=1     & \lean{yosysSkid\_trace}            & 14 & 20 \\
+Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
+Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
+ONFI timing      & OnfiTiming     & (timing profile)         & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
+\midrule
+\textbf{Total}   & 7 modules      &                          &                        &                                    & \textbf{118} & \textbf{177} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two observations follow.  First, the three links dominate the slice: the skid
+link, the FIFO link and the generated link account for 66 of the 118 theorems,
+and the FIFO link alone carries the pointer arithmetic.  Second, the
+declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
+abstraction map and step lemma gets a name.  The cost and ONFI modules are the
+quantitative entries: their theorems are inequalities or equalities over
+cycles, not Boolean safety properties.
+
+\subsection{What was actually checked}
+
+The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
+and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
+G4 audit covers five tasks---the ONFI timing contract, the skid link, the FIFO
+link, the Yosys link and the AXI4-Lite write cost---and kills all 21 mutants
+(Table~\ref{tab:audit}).  The FIFO and Yosys tasks also pass independent
+cross-check scripts that re-implement the numeric content without importing
+Lean; the cost task passes a 733-check cross-check of the exact-cost
+enumeration.
+
+\begin{table}[t]
+\centering
+\caption{G4 audit for the RTL-link, Yosys-link, ONFI-timing and write-cost
+tasks.  A mutant is a semantically broken implementation paired with the
+original claim; it is \emph{killed} when Lean rejects the file.  ``Reviewer''
+marks a mutant written at Stage~4 from the contract alone.  Wall times are
+single runs on the artifact host.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Check} & \textbf{Result (wall time)} \\
+\midrule
+ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
+\texttt{mutant\_poll\_no\_quantisation} & killed (4.03\,s) \\
+\texttt{mutant\_retry\_off\_by\_one}  & killed (3.87\,s) \\
+\texttt{mutant\_timeout\_never\_fires} & killed (4.13\,s) \\
+\midrule
+Skid-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.91\,s) \\
+\texttt{mutant\_in\_ready\_polarity}  & killed (1.92\,s) \\
+\texttt{mutant\_out\_data\_from\_skid} & killed (1.75\,s) \\
+\texttt{mutant\_keep\_skid}           & killed (1.91\,s) \\
+\midrule
+FIFO-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.43\,s) \\
+\texttt{mutant\_wrap}                 & killed (2.49\,s) \\
+\texttt{mutant\_push\_gate}           & killed (2.44\,s) \\
+\texttt{mutant\_empty\_read}          & killed (2.57\,s) \\
+\texttt{indep\_simultaneous\_push\_pop} & killed (2.46\,s, reviewer) \\
+\texttt{indep\_out\_from\_tail}       & killed (2.40\,s, reviewer) \\
+\midrule
+Yosys-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.53\,s) \\
+\texttt{mutant\_reset\_polarity}     & killed (1.40\,s) \\
+\texttt{mutant\_mux\_polarity}       & killed (1.42\,s) \\
+\texttt{mutant\_pmux\_fallback}      & killed (1.55\,s) \\
+\texttt{indep\_out\_data\_ungated}   & killed (1.41\,s, reviewer) \\
+\texttt{indep\_in\_ready\_polarity}  & killed (1.53\,s, reviewer) \\
+\midrule
+Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
+\texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
+\texttt{mutant\_const\_shift\_one}   & killed (403.1\,s) \\
+\texttt{mutant\_wcet\_one}           & killed (233.9\,s) \\
+\texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
+\texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
+\midrule
+Mutants killed & 21/21 (100\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The mutants target what each link most often gets wrong.  In the skid link,
+\texttt{mutant\_in\_ready\_polarity} flips the ready polarity,
+\texttt{mutant\_out\_data\_from\_skid} drives the output from the skid slot, and
+\texttt{mutant\_keep\_skid} forgets to clear the skid entry.  In the FIFO link,
+\texttt{mutant\_wrap} truncates the wrap to \texttt{PTR\_W} bits,
+\texttt{mutant\_push\_gate} uses the wrong capacity gate, and
+\texttt{mutant\_empty\_read} reads an empty buffer; the two reviewer mutants
+cross the push/pop boundary and read \texttt{outData} from the tail.  In the
+generated link, the three implementer mutants alter reset polarity, a mux
+select and the \texttt{\$pmux} fallback, while the two reviewer mutants ungate
+\texttt{outData} and drop the \texttt{\$not} on \texttt{in\_ready}.  In the ONFI
+task, the mutants claim that polling adds no quantisation, that the retry loop
+costs $r$ attempts and that a timeout never fires.  In the cost task, the
+implementer mutants claim a constant cost one cycle after AW, a zero-error shift
+of one, and a one-cycle WCET; the two reviewer mutants were written from the
+contract alone and fail the same exact-cost statements.
+
+A surviving mutant would mean a specification too weak to distinguish the bug.
+The vacuity witnesses are files of concrete instantiations, not per-theorem
+non-vacuity proofs.  The axiom audit reports only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}; the generated link sits in
+\texttt{[propext, Quot.sound]}.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{RTL semantics and verified translation}
+The Rocq development of Choi, Kim, and Kang~\cite{choi2025rocq} gives a
+cycle-accurate Verilog semantics and a RISC-V case study, with a two-state
+value that has no X/Z carrier.  $\lambda$V~\cite{chen2023lambdav} gives a
+tractable operational semantics for a large Verilog subset with an executable
+interpreter and conformance testing.  L\"o\"ow's simulation
+semantics~\cite{loow2025simulation} repairs the synthesisable-Verilog simulation
+story and proves metatheorems about it; Lutsig~\cite{loow2021lutsig} is a
+verified Verilog-to-circuit compiler.  These provide the semantic foundation
+and the translation, but they do not transfer a property into an abstract
+queue or register file, and they attach no cycle cost to an interface.
+
+\paragraph{Lean 4 hardware and RTL flows}
+Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog into executable Lean~4
+with hierarchical theorem generation and lemma reuse;
+CircuitProver~\cite{yang2026circuitprover} couples an agent to a reusable
+circuit proof library; CktFormalizer~\cite{xiong2026cktformalizer}
+autoformalizes natural-language descriptions into circuits.  These automate
+model and proof construction for a given design; our links are complementary,
+because they connect a generated or hand-written model to an existing
+parametric protocol library.  \texttt{bv\_decide}~\cite{boving2025bvdecide}
+supplies verified bit-blasting for fixed-width leaves, and
+\texttt{lean-mlir}~\cite{bhat2024peephole} gives Lean~4 semantics-and-rewrite
+proofs for compiler IRs; neither addresses protocol time.
+
+\paragraph{ITP-based hardware verification}
+Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modular
+parametric hardware over unbounded time; K\^oika~\cite{bourgeat2020koika}
+distils rule-based hardware into a Coq core.  Both are design platforms: a user
+writes a module and proves its properties, rather than importing a bus theorem
+or a link to an RTL source.
+
+\paragraph{Bus protocol verification}
+eXpect~\cite{zonta2024expect} publishes SystemVerilog assertions for AXI4 and
+AXI4-Lite, checked by a commercial formal engine on a concrete design under
+engine bounds.  Its properties overlap with the abstract interface theorems our
+links transfer, but ours are quantified over all widths and cycles and checked
+by the Lean kernel.
+
+\paragraph{Cost and timing models}
+Timing-model derivation from HDL by abstract interpretation and
+worst-case-execution-time extraction from HLS IR produce quantitative models
+that are not a machine-checked refinement against an independent specification,
+and give no composition rule; the latency-insensitive-design line establishes
+that stalling preserves values but not latency, which is the folklore behind
+our impossibility theorem.  The Lean~4 RTL translation work above mentions no
+cost, cycle count or timing quantity at all.  The task record
+\file{research/tasks/rtl-cost/G0\_novelty.md} lists the queries and identifiers.
+Our cost pair is the machine-checked counterpart for one channel: an exact cost
+proved from the transition, and a proof that the fixed-shift form cannot state
+it.  The CDC latency layer of the companion protocol library uses the discrete
+rate-latency (gap) server bound that Mabille et
+al.~\cite{mabille2013certifying} formalise in continuous time in Isabelle/HOL;
+that layer is not part of this paper.
+
+% =====================================================================
+\section{Limitations and Threats to Validity}
+\label{sec:limits}
+
+\paragraph{Two transcriptions and one trusted translator}
+The skid and FIFO links start from a manual transcription of the SystemVerilog
+source.  Co-simulation and the Python cross-checks are evidence against a
+transcription error; they are not a proof.  The generated link replaces that
+transcription for one instance, but trusts Yosys 0.33, its SystemVerilog front
+end, the JSON serialisation, the ten-name map and the emitter's six refusal
+rules.  A bug in any of those survives the proof.  This is the largest open gap.
+
+\paragraph{One bit, one clock, two states}
+The generated equality is at \texttt{DATA\_W = 1} only.  Every link is a
+shallow one-clock, two-state model with reset deasserted: no X/Z, no delays, no
+hierarchy, no multiple clocks, no latches and no reset sequence.  A full Verilog
+semantics and a width-parametric reread of the generated term are follow-up
+work, not part of this contract.
+
+\paragraph{No synthesis or timing closure}
+The transition systems are clocked and discrete.  They say nothing about
+synthesis, placement, glitches, metastability or timing closure.  The pointer
+width lemmas bound the arithmetic; they are not a \texttt{\$clog2} semantics
+and they do not model bit-level truncation inside a word.
+
+\paragraph{Cost and ONFI scope}
+The write cost is a theorem about the Lean transition system, not an extraction
+from SystemVerilog.  The impossibility is stated for the pointwise B-valid
+observation and the cycle-local specification; it does not claim that no stream
+specification whatsoever can be shifted, nor anything for coarse observations
+such as cumulative response counts or final memory contents.  Reads,
+multi-outstanding writes, ordering and backpressure on B are outside the cost
+contract.  ONFI times are controller cycles; the datasheet conversion is a
+profile boundary, the analogue array is an assumption, and multi-plane, cache
+program, SCA and the ECC retry policy are out of scope.  The ONFI byte-cost
+profile remains handwritten.
+
+\paragraph{Audit and count scope}
+The audit covers five of the seven modules and 21 mutants, six of them authored
+by the reviewer from the contract alone.  The vacuity witness is a file of
+concrete instantiations, not a mechanized non-vacuity proof for every theorem.
+The theorem counts are read from the index and the build/audit numbers from the
+artifact logs; the full build was not re-run in the environment where this
+manuscript was prepared.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented a Lean~4 template for shallow RTL transition systems and three
+machine-checked links from reference SystemVerilog to abstract protocol models,
+together with a quantitative layer for the same transition systems.  The skid
+link, the synchronous-FIFO link and the generated Yosys link each prove a
+one-step simulation, lift it to all cycles, and transfer the interface
+properties; the cost layer proves an exact $1+c$ write cost, a sharp two-cycle
+WCET, the impossibility of a constant shift, and an ONFI~6.0 timing contract.
+The slice contains 118 theorems among 177 declarations in 7 modules, has no
+proof holes and no custom axioms, and kills all 21 mutants across five audited
+tasks.
+
+The limitations point to the next steps: replace the two remaining manual
+transcriptions with generated models or a real Verilog semantics, lift the
+one-bit generated equality to a width-parametric statement, and connect the
+ONFI timing contract to an RTL controller by one-step co-simulation.  A second
+direction is composition: the links transfer one block at a time, while a
+fabric needs deadlock freedom and response ordering across blocks.
+
+\section*{Artifact Availability}
+The Lean development, reference SystemVerilog, audit runner, task contracts,
+cross-check scripts and proof logs are at
+\url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
+CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}; the counts in
+Table~\ref{tab:blocks} and Table~\ref{tab:audit} are read from
+\file{research/memory/lemma\_index.json} and
+\file{research/logs/proof\_log.jsonl}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

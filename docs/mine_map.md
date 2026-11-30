@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-11-30T13:06:26+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-11-30T20:26:21+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,10 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 15 / 15 | 154 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 16 / 16 | 276 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 9 / 9 | 158 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 7 / 7 | 118 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 1 / 1 | 9 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 1 / 1 | 0 | - |
 
@@ -98,17 +99,17 @@ flowchart LR
     class T_spec_bv_decide_bridge verified
     V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_rtl_correspondence verified
-    V_Spec --> T_spec_onfi_timing["ONFI 6.0 Timing Contract for NAND Controllers<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_onfi_timing["ONFI 6.0 Timing Contract for NAND Controllers<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_onfi_timing verified
     V_Approx --> T_approx_anytime_refinement["Deadline-Indexed Anytime Refinement with a Certified Early Exit<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_anytime_refinement verified
     V_Approx --> T_approx_stochastic_deadline["Deadline-Indexed Stochastic-Rounding Mean-Error Contract<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_stochastic_deadline verified
-    V_Spec --> T_spec_rtl_skid["RTL Refinement Link for the Skid Buffer<br/>[VERIFIED] 15 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_rtl_skid["RTL Refinement Link for the Skid Buffer<br/>[VERIFIED] 15 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_skid verified
-    V_Spec --> T_spec_yosys_skid["Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1)<br/>[VERIFIED] 14 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_yosys_skid["Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1)<br/>[VERIFIED] 14 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_skid verified
-    V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_sync_fifo verified
     V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_xfree_refinement verified
@@ -116,11 +117,11 @@ flowchart LR
     class T_approx_softmax_l1_sensitivity verified
     V_Approx --> T_approx_width_div["W-bit Truncated Divider Feasible Region<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_width_div verified
-    V_Core --> T_core_cost_refinement["Deadline-Indexed Cost Refinement<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Core --> T_core_cost_refinement["Deadline-Indexed Cost Refinement<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: rtl-link"]
     class T_core_cost_refinement verified
-    V_Spec --> T_spec_rtl_cost["RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_rtl_cost["RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_cost verified
-    V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: protocol-library"]
+    V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_template verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
@@ -180,18 +181,18 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Core | Latency-Indexed Approximate Refinement | [`SilicaMine/Core/LatencyRefinement.lean`](../SilicaMine/Core/LatencyRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Core/LatencyRefinement.lean)` |
 | `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | [`approx-refinement`](../papers/approx-refinement/) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`protocol-library`](../papers/protocol-library/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
-| `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
+| `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`rtl-link`](../papers/rtl-link/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Anytime Refinement with a Certified Early Exit | [`SilicaMine/Approx/AnytimeRefinement.lean`](../SilicaMine/Approx/AnytimeRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/AnytimeRefinement.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Stochastic-Rounding Mean-Error Contract | [`SilicaMine/Approx/StochasticDeadline.lean`](../SilicaMine/Approx/StochasticDeadline.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/StochasticDeadline.lean)` |
-| `VERIFIED` | Spec | RTL Refinement Link for the Skid Buffer | [`SilicaMine/Spec/RtlSkid.lean`](../SilicaMine/Spec/RtlSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 15 | 0 | `main (SilicaMine/Spec/RtlSkid.lean)` |
-| `VERIFIED` | Spec | Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1) | [`SilicaMine/Spec/YosysSkid.lean`](../SilicaMine/Spec/YosysSkid.lean) | [`protocol-library`](../papers/protocol-library/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkid.lean)` |
-| `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
+| `VERIFIED` | Spec | RTL Refinement Link for the Skid Buffer | [`SilicaMine/Spec/RtlSkid.lean`](../SilicaMine/Spec/RtlSkid.lean) | [`rtl-link`](../papers/rtl-link/) | 15 | 0 | `main (SilicaMine/Spec/RtlSkid.lean)` |
+| `VERIFIED` | Spec | Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1) | [`SilicaMine/Spec/YosysSkid.lean`](../SilicaMine/Spec/YosysSkid.lean) | [`rtl-link`](../papers/rtl-link/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkid.lean)` |
+| `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`rtl-link`](../papers/rtl-link/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
 | `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
-| `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`protocol-library`](../papers/protocol-library/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
-| `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`protocol-library`](../papers/protocol-library/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
-| `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`protocol-library`](../papers/protocol-library/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
+| `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
+| `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`rtl-link`](../papers/rtl-link/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
+| `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 
 ### 確認済み定理一覧
