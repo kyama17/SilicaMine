@@ -74,7 +74,7 @@ block exponent (MXFP8), saturating accumulators, and stochastic rounding.  For
 such datapaths the relevant question is quantitative---how far can the output
 drift, for every block length, array size, and cycle count---rather than whether
 the circuit is functionally equal to a reference.  We present a machine-checked
-error theory for this datapath class in Lean~4, spanning 142 theorems over 11
+error theory for this datapath class in Lean~4, spanning 174 theorems over 12
 modules: (i) a uniform quantizer with INT4/INT8 bounds, a dot-product bound, a
 bit-level truncated-operand multiplier bound, and a 2:4 structured-sparsity
 mask theory whose optimal masks are characterised by a magnitude separator and
@@ -416,6 +416,42 @@ $m=\mathsf{roundToInt}((x-\mathsf{fp8Scale}\ e)/\mathsf{fp8ULP}\ e)$ satisfies
 which is \lean{fp8\_e4m3\_round\_error\_bound}.  The upper hypothesis stops at
 $2\mathsf{fp8Scale}\ e-\mathsf{fp8ULP}\ e$ so the mantissa field stays in
 $0,\dots,7$ and the code cannot carry into the next binade.
+
+\subsection{The NaN boundary: two codes, both non-finite, and the 448 bound}
+
+The total semantics of \eqref{eq:fp8} is not the OCP reading of E4M3.  The OCP
+8-bit Floating Point Specification reserves exactly two codes for NaN,
+\texttt{0x7F} and \texttt{0xFF}, and E4M3 has no infinity at all; the format's
+largest finite magnitude is $448$ at \texttt{0x7E}.  Our surrogate instead
+decodes every pattern: it reads \texttt{0x7F} as $+480$ and \texttt{0xFF} as
+$-480$, so the two NaN codes carry out-of-format values.
+
+We pin the external semantics as FloatLib v4.2.0 (MIT) at a fixed commit and
+compare its total decoder~\cite{george2026floatlib} with ours.  On the 254 codes
+that are not NaN the two functions agree,
+\begin{equation}
+\label{eq:fp8bridge}
+\mathsf{fp8ToReal}\ x
+=\mathsf{toReal}\,(\mathsf{ofNatBits}\ x.\mathit{toNat})
+\qquad\text{whenever}\quad \mathsf{fp8IsNaN}\ x=\mathit{false},
+\end{equation}
+which is \lean{fp8ToReal\_eq\_toReal\_of\_nonNan}.  E4M3FN has no infinity, so
+non-NaN already implies finite and no \texttt{Option}, \texttt{WithTop} or
+sub-range hypothesis is needed.  The predicate is exactly the OCP pair
+(\lean{fp8IsNaN\_iff}), and every non-NaN code has magnitude at most $448$
+(\lean{abs\_fp8ToReal\_le\_448}), attained at \texttt{0x7E}
+(\lean{abs\_fp8ToReal\_le\_448\_sharp}).  The bridge fails on the two NaN codes
+--- \lean{fp8ToReal\_nanCode\_pos} gives $480$ against FloatLib's $0$ --- and
+that failure is retained as \lean{bridge\_fails\_on\_nanCode}: the statement
+cannot be strengthened to an iff.
+
+The boundary sentence is therefore: on the 254 non-NaN E4M3 codes the
+repository's total surrogate coincides with FloatLib's OCP reading; on the two
+NaN codes it does not, and the discrepancy is $480$ versus $0$ in either sign,
+outside the format's $[-448,448]$ range.  This is a value-level statement: no
+arithmetic, rounding, or code-level equality is claimed, the surrogate is not
+asserted to be IEEE-conformant beyond \eqref{eq:fp8bridge}, and the pinned
+FloatLib is a cited external semantics rather than part of our kernel base.
 
 \subsection{The E8M0 shared exponent}
 
@@ -830,14 +866,14 @@ where a probabilistic deadline is needed.
 
 \subsection{Artifact size}
 
-Table~\ref{tab:modules} lists the 11 modules of this paper.  Counts are read from
-\file{research/memory/lemma\_index.json}: 142 theorems among 241 declarations.
-The whole artifact has 420 theorems over 32 modules, so this paper covers 34\%
-of the theorem corpus.  Across all 32 modules the index contains 714
-declarations: 420 theorems and 294 definitions, structures, abbreviations, and
+Table~\ref{tab:modules} lists the 12 modules of this paper.  Counts are read from
+\file{research/memory/lemma\_index.json}: 174 theorems among 274 declarations.
+The whole artifact has 691 theorems over 54 modules, so this paper covers 25\%
+of the theorem corpus.  Across all 54 modules the index contains 1112
+declarations: 691 theorems and 421 definitions, structures, abbreviations, and
 inductive types.  \file{scripts/verify.sh} exits $0$ with zero
 \texttt{sorry}/\texttt{admit} placeholders and zero custom axioms, and the
-registry lists 33 targets, all with an artifact.
+registry lists 49 targets, all with an artifact.
 
 \begin{table}[t]
 \centering
@@ -852,6 +888,7 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \midrule
 \texttt{Approx/UniformQuant}   & 10 & 19 \\
 \texttt{Approx/FP8}            &  9 & 18 \\
+\texttt{Approx/FP8Bridge}      & 32 & 33 \\
 \texttt{Approx/MXFP8}          & 10 & 18 \\
 \texttt{Approx/ApproxMul}      &  5 &  9 \\
 \texttt{Approx/SystolicArray}  & 25 & 44 \\
@@ -862,7 +899,7 @@ declaration (theorems, definitions, structures, and abbreviations).}
 \texttt{Approx/SatTree}         &  9 & 15 \\
 \texttt{Approx/SparseMask}      &  9 & 10 \\
 \midrule
-\textbf{Total}                 & \textbf{142} & \textbf{241} \\
+\textbf{Total}                 & \textbf{174} & \textbf{274} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1028,7 +1065,7 @@ The paper gives a machine-checked, layer-by-layer error theory for a
 low-precision accelerator datapath: quantization with hardware codes, FP8 E4M3
 under a shared E8M0 exponent, a systolic chain with tight arbitrary-cycle
 bounds, and a saturating accumulator with exact overflow accounting and unbiased
-stochastic rounding.  The 142 theorems are reusable: each layer exposes a budget
+stochastic rounding.  The 174 theorems are reusable: each layer exposes a budget
 and the nonnegativity facts the composition rules need, so a new datapath variant
 can be composed from existing pieces.  The next steps are a machine-checked RTL
 co-simulation obligation, a NaN-aware FP8 semantics, and a multi-level reduction

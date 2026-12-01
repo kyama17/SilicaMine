@@ -19,6 +19,7 @@ import SilicaMine.Protocol.CdcFifo
 import SilicaMine.Protocol.CdcLatency
 import SilicaMine.Approx.UniformQuant
 import SilicaMine.Approx.FP8
+import SilicaMine.Approx.FP8Bridge
 import SilicaMine.Approx.ApproxMul
 import SilicaMine.Approx.MXFP8
 import SilicaMine.Approx.SystolicArray

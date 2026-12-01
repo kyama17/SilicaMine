@@ -34,6 +34,7 @@ EXPECTED: dict[str, dict[str, int]] = {
     "mxfp8-accelerator": {
         "SilicaMine.Approx.UniformQuant": 10,
         "SilicaMine.Approx.FP8": 9,
+        "SilicaMine.Approx.FP8Bridge": 32,
         "SilicaMine.Approx.MXFP8": 10,
         "SilicaMine.Approx.ApproxMul": 5,
         "SilicaMine.Approx.SystolicArray": 25,

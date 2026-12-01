@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-01T23:26:46+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-02T08:26:46+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `54 / 54` 坑道
+- **Main 検証済み**: `55 / 55` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `658` 件
+- **観測された定理総数**: `690` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -16,7 +16,7 @@
 
 | Paper | Venue | Targets | Theorems | Source |
 | --- | --- | :---: | :---: | --- |
-| **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 11 / 11 | 142 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
+| **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 12 / 12 | 174 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 16 / 16 | 173 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
 | **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 8 / 8 | 158 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
@@ -34,7 +34,7 @@ flowchart LR
     Root --> V_Core["Core (6/6)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
-    Root --> V_Approx["Approx (16/16)"]
+    Root --> V_Approx["Approx (17/17)"]
     Root --> V_Spec["Spec (19/19)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
@@ -73,6 +73,8 @@ flowchart LR
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_fp8 verified
+    V_Approx --> T_approx_fp8_bridge["E4M3 Surrogate-to-FloatLib Bridge and Its Two NaN Codes<br/>[VERIFIED] 32 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
+    class T_approx_fp8_bridge verified
     V_Approx --> T_approx_mul["Truncated Approximate Multiplier<br/>[VERIFIED] 5 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_mul verified
     V_Approx --> T_approx_mxfp8["MXFP8 Block-Scale Error Theory (E8M0 + E4M3)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
@@ -159,7 +161,7 @@ flowchart LR
 | **Core** | Foundation | 6 / 6 | 0 | 50 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
-| **Approx** | Theme 3 | 16 / 16 | 0 | 214 | 0 |
+| **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
 | **Spec** | Theme 2 | 19 / 19 | 0 | 203 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
@@ -190,6 +192,7 @@ flowchart LR
 | `VERIFIED` | Protocol | Bounded-Gap End-to-End Latency of the Two-Clock FIFO | [`SilicaMine/Protocol/CdcLatency.lean`](../SilicaMine/Protocol/CdcLatency.lean) | [`protocol-library`](../papers/protocol-library/) | 28 | 0 | `main (SilicaMine/Protocol/CdcLatency.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
+| `VERIFIED` | Approx | E4M3 Surrogate-to-FloatLib Bridge and Its Two NaN Codes | [`SilicaMine/Approx/FP8Bridge.lean`](../SilicaMine/Approx/FP8Bridge.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 32 | 0 | `main (SilicaMine/Approx/FP8Bridge.lean)` |
 | `VERIFIED` | Approx | Truncated Approximate Multiplier | [`SilicaMine/Approx/ApproxMul.lean`](../SilicaMine/Approx/ApproxMul.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 5 | 0 | `main (SilicaMine/Approx/ApproxMul.lean)` |
 | `VERIFIED` | Approx | MXFP8 Block-Scale Error Theory (E8M0 + E4M3) | [`SilicaMine/Approx/MXFP8.lean`](../SilicaMine/Approx/MXFP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/MXFP8.lean)` |
 | `VERIFIED` | Approx | Approximate Systolic Array End-to-End Error Bounds | [`SilicaMine/Approx/SystolicArray.lean`](../SilicaMine/Approx/SystolicArray.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 25 | 0 | `main (SilicaMine/Approx/SystolicArray.lean)` |
@@ -471,6 +474,39 @@ flowchart LR
   - `fp8_neg_real` (L123)
   - `fp8ToReal_ofExpMant` (L130)
   - `fp8_e4m3_round_error_bound` (L166)
+- **SilicaMine.Approx.FP8Bridge** (`VERIFIED` @ `main (SilicaMine/Approx/FP8Bridge.lean)`)
+  - `fp8IsNaN_iff` (L80)
+  - `fp8IsNaN_eq_model_isNaN` (L88)
+  - `expWidth_e4m3` (L96)
+  - `fracWidth_e4m3` (L98)
+  - `exponentBias_e4m3` (L100)
+  - `pow2_fracWidth_e4m3` (L102)
+  - `model_ofNatBits_eq` (L106)
+  - `model_expField_eq` (L115)
+  - `model_fracField_eq` (L122)
+  - `model_signBit_eq` (L129)
+  - `ofFields_eq_ofNatBits` (L137)
+  - `fp8Exp_lt_sixteen` (L145)
+  - `fp8Mant_lt_eight` (L150)
+  - `model_isFinite_of_nonNan` (L156)
+  - `sign_ite_eq` (L167)
+  - `minSubnormal_eq` (L176)
+  - `fp8Mag_of_ne` (L178)
+  - `fp8Mag_of_eq_zero` (L183)
+  - `normal_arith` (L190)
+  - `normal_arith'` (L201)
+  - `toReal_ofFields_zero` (L215)
+  - `fp8ToReal_eq_toReal_of_nonNan` (L227)
+  - `fp8Mant_le_six_of_nonNan` (L257)
+  - `abs_fp8ToReal_eq_mag` (L270)
+  - `abs_fp8ToReal_le_448` (L287)
+  - `fp8ToReal_nanCode_pos` (L323)
+  - `fp8ToReal_nanCode_neg` (L330)
+  - `fp8ToReal_maxFinite` (L335)
+  - `abs_fp8ToReal_le_448_sharp` (L342)
+  - `model_toReal_nanCode_pos` (L349)
+  - `model_toReal_nanCode_neg` (L356)
+  - `bridge_fails_on_nanCode` (L364)
 - **SilicaMine.Approx.ApproxMul** (`VERIFIED` @ `main (SilicaMine/Approx/ApproxMul.lean)`)
   - `approxMulNat_error` (L39)
   - `approxMulNat_le` (L113)
