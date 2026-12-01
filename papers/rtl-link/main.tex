@@ -92,7 +92,7 @@ latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
 read, page program and block erase.  The development contains 132 theorems
 among 197 declarations in 8 modules, has no \texttt{sorry}, no \texttt{admit}
 and no custom axiom, and an adversarial audit exercises six tasks and kills all
-24 mutants.  Two of the three links still rest on a manual transcription and the
+26 mutants.  Two of the three links still rest on a manual transcription and the
 generated link trusts Yosys; we state those boundaries explicitly.
 \end{abstract}
 
@@ -535,9 +535,12 @@ what the whole-word rule buys, and it is why the proof needs no
 footprint is \texttt{[propext]} or \texttt{[propext, Quot.sound]}, and
 \lean{yosysSkidParam\_init} is \texttt{[]}; neither \texttt{native\_decide} nor
 \texttt{bv\_decide} is used.  The audit evaluates the generated model at
-\texttt{W = 1} and \texttt{W = 5} and kills three width-specific mutants: the
+\texttt{W = 1} and \texttt{W = 5} and kills five width-specific mutants: the
 $3W$ port read as a single word, a data mux that ignores its select, and a reset
-polarity flipped at symbolic width.  Each is refuted at a concrete state and
+polarity flipped at symbolic width, plus two written by the reviewer from the
+contract alone (a reset treated as synchronous, so that the transition never
+loads \texttt{ARST\_VALUE}, and an \texttt{outData} gated to the zero word
+instead of \texttt{none}).  Each is refuted at a concrete state and
 width, so the audit is not an artefact of one width either.  The link module
 contributes 14 theorems.
 
@@ -720,7 +723,7 @@ The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
 G4 audit covers six tasks---the ONFI timing contract, the skid link, the FIFO
 link, the Yosys link, the width-symbolic Yosys link and the AXI4-Lite write
-cost---and kills all 24 mutants
+cost---and kills all 26 mutants
 (Table~\ref{tab:audit}).  The FIFO and Yosys tasks also pass independent
 cross-check scripts that re-implement the numeric content without importing
 Lean; the cost task passes a 733-check cross-check of the exact-cost
@@ -764,10 +767,12 @@ Yosys-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.53\,s) \\
 \texttt{indep\_out\_data\_ungated}   & killed (1.41\,s, reviewer) \\
 \texttt{indep\_in\_ready\_polarity}  & killed (1.53\,s, reviewer) \\
 \midrule
-Symbolic-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.58\,s) \\
-\texttt{mutant\_pmux\_3w\_law}      & killed (1.53\,s) \\
-\texttt{mutant\_data\_mux\_select}  & killed (1.58\,s) \\
-\texttt{mutant\_reset\_polarity\_w} & killed (1.49\,s) \\
+Symbolic-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.79\,s) \\
+\texttt{mutant\_pmux\_3w\_law}      & killed (1.70\,s) \\
+\texttt{mutant\_data\_mux\_select}  & killed (1.65\,s) \\
+\texttt{mutant\_reset\_polarity\_w} & killed (1.84\,s) \\
+\texttt{indep\_reset\_sync} & killed (1.84\,s, reviewer) \\
+\texttt{indep\_out\_gate\_zero} & killed (1.67\,s, reviewer) \\
 \midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
@@ -776,7 +781,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 24/24 (100\%) \\
+Mutants killed & 26/26 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -792,9 +797,11 @@ cross the push/pop boundary and read \texttt{outData} from the tail.  In the
 generated link, the three implementer mutants alter reset polarity, a mux
 select and the \texttt{\$pmux} fallback, while the two reviewer mutants ungate
 \texttt{outData} and drop the \texttt{\$not} on \texttt{in\_ready}.  In the
-symbolic link, the mutants read the $3W$ port as one word, ignore the select of
-a data mux, and flip the reset polarity at symbolic width; each is refuted at a
-concrete state and width.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
+symbolic link, the implementer mutants read the $3W$ port as one word, ignore
+the select of a data mux, and flip the reset polarity at symbolic width, while
+the two reviewer mutants drop the reset arm of the transition and gate
+\texttt{outData} to the zero word rather than \texttt{none}; each is refuted at
+a concrete state and width.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
 costs $r$ attempts and that a timeout never fires.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the
@@ -910,7 +917,7 @@ program, SCA and the ECC retry policy are out of scope.  The ONFI byte-cost
 profile remains handwritten.
 
 \paragraph{Audit and count scope}
-The audit covers six of the eight modules and 24 mutants, six of them authored
+The audit covers six of the eight modules and 26 mutants, eight of them authored
 by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -931,7 +938,7 @@ every \texttt{BitVec W}, from a checked width law over a family of six netlists.
 The cost layer proves an exact $1+c$ write cost, a sharp two-cycle WCET, the
 impossibility of a constant shift, and an ONFI~6.0 timing contract.  The slice
 contains 132 theorems among 197 declarations in 8 modules, has no proof holes
-and no custom axioms, and kills all 24 mutants across six audited tasks.
+and no custom axioms, and kills all 26 mutants across six audited tasks.
 
 The limitations point to the next steps: replace the two remaining manual
 transcriptions with generated models or a real Verilog semantics, lift the width
