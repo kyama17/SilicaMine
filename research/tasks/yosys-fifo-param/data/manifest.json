@@ -1,0 +1,78 @@
+{
+  "family": "sync_fifo",
+  "depth": 2,
+  "depth_parameter": "DEPTH",
+  "width_parameter": "DATA_W",
+  "accepted_widths": [
+    1,
+    2,
+    3,
+    5,
+    8,
+    32
+  ],
+  "pipeline": "read_verilog -sv rtl/sync_fifo.sv; chparam -set DEPTH 2 -set DATA_W <N> sync_fifo; hierarchy -top sync_fifo; proc; opt_clean; write_json <out>",
+  "tool": "yosys 0.33 (git sha1 2584903a060)",
+  "run_from": "repository root, so that cell names contain the relative SV path",
+  "members": {
+    "1": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w1.json",
+      "sha256": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b"
+    },
+    "2": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w2.json",
+      "sha256": "278ee7d053d70672c7b780e45894746924c840e70be39474cd39442cd064f4c1"
+    },
+    "3": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w3.json",
+      "sha256": "31e47f780a757e123d3953c30082225511000d898c56a3a88db6d320be5ebafc"
+    },
+    "5": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w5.json",
+      "sha256": "dd7b7baf3f90e64a6f0eaedaa6aebeac4a85454512de278a10001bfdfc765d06"
+    },
+    "8": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w8.json",
+      "sha256": "99f81a9733821cd5116a4abd648f8240b22e02687172c791cde05d1b7ccb4523"
+    },
+    "32": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w32.json",
+      "sha256": "f0b52c82c94540176abdaf22b2b335cbee0223ac61b5ae3630c2eabe5a64e16c"
+    }
+  },
+  "refusal_witness": {
+    "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json",
+    "sha256": "2d9c1e767f6f1858edb96208a4b044aa45112dc8594de8c3d5a58f12c7705fef",
+    "why": "DATA_W = 0 makes logic [DATA_W-1:0] the range [-1:0], i.e. 2 bits: in_data/out_data and the two word $dff WIDTH are 2, so the payload law (2 = k*0) does not fit"
+  },
+  "uniformity": {
+    "cells": 28,
+    "inventory": {
+      "$add": 3,
+      "$adff": 3,
+      "$and": 2,
+      "$dff": 2,
+      "$eq": 2,
+      "$lt": 1,
+      "$mux": 10,
+      "$not": 1,
+      "$pmux": 2,
+      "$reduce_bool": 1,
+      "$sub": 1
+    }
+  },
+  "connection_census": {
+    "control_c1": 54,
+    "control_c2": 16,
+    "control_c4": 1,
+    "control_c32": 1,
+    "data_k1": 24,
+    "data_k2": 1
+  },
+  "width_parameter_census": {
+    "control_c1": 26,
+    "control_c2": 14,
+    "control_c32": 1,
+    "data_k1": 9
+  }
+}

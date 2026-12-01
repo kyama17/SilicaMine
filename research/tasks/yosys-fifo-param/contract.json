@@ -1,0 +1,415 @@
+{
+  "task_id": "yosys-fifo-param",
+  "title": "Width-Symbolic Translation Validation of a Generated sync_fifo with a Memory Array (DEPTH = 2, DATA_W = W)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 32,
+  "follow_up_of": 30,
+  "instance_of": "yosys-param (F1) at a module with a $dff memory array, counter arithmetic and multi-bit control",
+  "nl_spec": "The reference RTL rtl/sync_fifo.sv is elaborated by Yosys 0.33 at fixed DEPTH = 2 and DATA_W in F = {1,2,3,5,8,32}, each by 'read_verilog -sv rtl/sync_fifo.sv; chparam -set DEPTH 2 -set DATA_W N sync_fifo; hierarchy -top sync_fifo; proc; opt_clean; write_json <out>' run from the repository root. Every member has 28 cells with the identical cell-name set, $type per name, connection-port names, parameter-key set and $type inventory ($add 3, $adff 3, $and 2, $dff 2, $eq 2, $lt 1, $mux 10, $not 1, $pmux 2, $reduce_bool 1, $sub 1), so the topology is W-invariant at DEPTH = 2 (L1). The free width symbol W is the module parameter DATA_W of the family, not a hard-coded letter. The width law is fitted over the family (L2): every width parameter (WIDTH, A_WIDTH, B_WIDTH, Y_WIDTH, S_WIDTH) and every word source (an input port, an $adff Q, a $dff Q, or a cell Y) has a length sequence over F that is either the constant c (control class) or k*DATA_W with 1 <= k <= 16 (data class); because F contains at least two distinct widths the two candidates are mutually exclusive, and the law is not identifiable from one instance. The per-instance rule 'length == DATA_W implies payload' is refuted twice by this family: at W = 2 the 2-bit count_q (the $adff.D/Q of $procdff$82 and both count $pmux ports) has length 2 = DATA_W, and at W = 32 the $lt.B operand (Yosys zero-extends the 32-bit literal DEPTH) has length 32 = DATA_W; their sequences are the constants (2,...,2) and (32,...,32), so L2 classifies both as control. The connection census over the family is 54 control-1, 16 control-2, 1 control-4 ($pmux.B = S_WIDTH*WIDTH), 1 control-32 ($lt.B), 24 data-1W and 1 data-2W ($pmux.B = S_WIDTH*WIDTH of the read mux); the width-parameter census is 26 control-1, 14 control-2, 1 control-32 and 9 data-1W. Derived lengths (L3) follow the product rule, and no data-class port occurs on any comparator, adder, subtractor, logic or reduce cell (L5): all 25 data connections are on the two $dff words and the $mux/$pmux write/read data paths. $dff is accepted (L8) with no reset; a set of $dff words whose Q nets are the netnames mem[k][DATA_W-1:0], all of class k*W with a common clock and no reset, is folded into one field mem : Fin (fifoDepth 1) -> BitVec W only when each word's next-state cone is the canonical write pattern if push then (if tail = k then inData else mem[k]) else mem[k] up to the 1-bit equivalence $eq x 0 = $not x (L9); otherwise the emitter refuses. The read $pmux has A = x and selects {head_q, !head_q}; an x connection is accepted only when the select set is exhaustive, checked as complementary literals (L10), so the default arm is dead. Control-class nets of width c > 1 are emitted as BitVec c (L11); $add/$sub are BitVec c arithmetic, $eq is the bitwise conjunction of bit equalities, $lt is an unsigned toNat comparison against a literal, $reduce_bool is decide (0 < x.toNat), $and/$not are Bool operations on 1-bit control. DEPTH is pinned by the manifest (L12); a family at another DEPTH is a separate contract (F3b). The generated module SilicaMine.Spec.YosysFifoParam defines GState (head : BitVec 1, tail : BitVec 1, count : BitVec 2, mem : Fin (fifoDepth 1) -> BitVec W) and step/out/init at {W : Nat}; every payload term is a whole BitVec W value or BitVec.ofNat W 0 and the only Fin-indexed term is mem. The bridge SilicaMine.Spec.YosysFifoParamLink defines toRtl (head/tail/count := BitVec.toNat, mem unchanged) and gRun, and proves in the kernel, for every W : Nat, every state and every input, that toRtl (gStep s true i) = rtlFifoStep 1 (toRtl s) i with no invariant hypothesis, that gStep s false i = {head := 0, tail := 0, count := 0, mem := s.mem} (the memory is held, not reset), that toRtl (gInit W) = rtlFifoInit 1, and that gOut s = rtlFifoOut 1 (toRtl s) i; induction gives toRtl (gRun inp t) = rtlFifoRun 1 inp t, hence rtlFifoAbs 1 (toRtl (gRun inp t)) = (fifoCircuit 1 (BitVec W)).run inp t for the zero-initialised memory. The step equality is 64 control/input cases (2*2*4 states of head/tail/count, 4 input bit pairs) closed by simp, with the memory by Function.update congruence on Fin 2; no decide, bv_decide, native_decide, BitVec.ext or funext is used, and the axiom footprint is within [propext, Classical.choice, Quot.sound]. Yosys 0.33, the JSON serialisation and the width-law extrapolation outside F are trusted; the kernel proves the image of the checked-in family, not the translator. The memory-init choice is a convention, not an RTL fact. There is no SystemVerilog conformance, synthesis or timing claim, and no claim about bits inside a payload word.",
+  "formal": {
+    "generated_module": "SilicaMine.Spec.YosysFifoParam",
+    "generated_module_role": "emitted by scripts/yosys_to_lean.py --width-symbol --module fifo; defs GState, step, out, init only, no hand edits",
+    "theorem_module": "SilicaMine.Spec.YosysFifoParamLink",
+    "hand_model_module": "SilicaMine.Spec.RtlSyncFifo",
+    "abstract_module": "SilicaMine.Protocol.SyncFifo",
+    "supporting_module": "SilicaMine.Spec.Rtl",
+    "namespace": "SilicaMine.Spec for the generated defs and for the link theorems (names are yosysFifoParam_*)",
+    "theorem": "yosysFifoParam_step",
+    "statement": "theorem yosysFifoParam_step (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : toRtl (gStep s true i) = rtlFifoStep 1 (toRtl s) i",
+    "binder_order": "W is the first, explicit binder of every theorem; the generated defs take {W : Nat} implicitly. Do not reorder to (s) (i) (W): the type of s mentions W. gStep is the link alias for YosysFifoParam.step and keeps the rst_n argument, hence 'true' is explicit.",
+    "inv": "none on the step equality: no hypothesis on s and no conclusion mentioning rtlFifoInv. The equality holds for every GState W, including count = 3 and head/tail states outside the reachable set. rtlFifoInv 1 is needed only to build rtlFifoAbs and is discharged for the trajectory by rtlFifo_inv_holds, not assumed.",
+    "reset_equality": "yosysFifoParam_reset",
+    "reset_statement": "theorem yosysFifoParam_reset (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : gStep s false i = { head := 0, tail := 0, count := 0, mem := s.mem }",
+    "init_equality": "yosysFifoParam_init",
+    "init_statement": "theorem yosysFifoParam_init (W : Nat) : toRtl (gInit W) = rtlFifoInit (alpha := BitVec W) 1",
+    "output_equality": "yosysFifoParam_out",
+    "output_statement": "theorem yosysFifoParam_out (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : gOut s = rtlFifoOut 1 (toRtl s) i",
+    "run_theorem": "yosysFifoParam_run",
+    "run_statement": "theorem yosysFifoParam_run (W : Nat) (inp : Nat -> FifoInput (BitVec W)) : forall t, toRtl (gRun inp t) = rtlFifoRun 1 inp t",
+    "trace_theorem": "yosysFifoParam_trace",
+    "trace_statement": "theorem yosysFifoParam_trace (W : Nat) (inp : Nat -> FifoInput (BitVec W)) (t : Nat) : rtlFifoAbs 1 (toRtl (gRun inp t)) = (fifoCircuit 1 (BitVec W)).run inp t",
+    "trace_memory_hypothesis": "gRun starts at gInit W, whose mem is the constant zero function. The $dff words carry no reset and the RTL holds the memory on reset (yosysFifoParam_reset), so the zero initialisation is a stated convention of gInit; no trace theorem is claimed for a run from an arbitrary memory.",
+    "supporting_theorems": [
+      "yosysFifoParam_one_step",
+      "yosysFifoParam_output",
+      "yosysFifoParam_inv",
+      "yosysFifoParam_outStep_eq",
+      "yosysFifoParam_inStep_eq",
+      "yosysFifoParam_output_stable",
+      "yosysFifoParam_data_integrity",
+      "yosysFifoParam_bounded_occupancy",
+      "yosysFifoParam_step_queue_eq"
+    ],
+    "transferred": [
+      {
+        "abstract": "fifo_inv_holds",
+        "generated": "yosysFifoParam_inv"
+      },
+      {
+        "abstract": "fifo_output_stable",
+        "generated": "yosysFifoParam_output_stable"
+      },
+      {
+        "abstract": "fifo_data_integrity",
+        "generated": "yosysFifoParam_data_integrity"
+      },
+      {
+        "abstract": "fifo_bounded_occupancy",
+        "generated": "yosysFifoParam_bounded_occupancy"
+      }
+    ],
+    "not_claimed": [
+      "a theorem quantifying over the translation itself (forall W, translate W = spec W): the tool is not verified",
+      "any statement at symbolic DEPTH: DEPTH is pinned to 2",
+      "an inv-free step equality at DEPTH = 3: with 2-bit pointers the out-of-range state p = 3 wraps differently, so that instance needs the invariant (F3b)",
+      "a theorem for a run from a non-zero memory",
+      "decide/bv_decide/native_decide at any fixed width: the symbolic proof deliberately enumerates control states at symbolic W, not widths"
+    ],
+    "module": "SilicaMine.Spec.YosysFifoParam",
+    "module_role": "emitted by scripts/yosys_to_lean.py --width-symbol --module fifo; defs GState, step, out, init only, no hand edits"
+  },
+  "instance": {
+    "rtl": "rtl/sync_fifo.sv",
+    "depth": 2,
+    "lean_N": 1,
+    "depth_note": "RtlSyncFifo uses N with fifoDepth N = N + 1, so RTL DEPTH = 2 is Lean N = 1",
+    "pointer_width": 1,
+    "count_width": 2,
+    "word_count": 2,
+    "state_fields": {
+      "head": "BitVec 1",
+      "tail": "BitVec 1",
+      "count": "BitVec 2",
+      "mem": "Fin (fifoDepth 1) -> BitVec W"
+    }
+  },
+  "width_law": {
+    "symbol": "W",
+    "definition": "W is the module parameter DATA_W read from parameter_default_values, not a hard-coded natural",
+    "family": [
+      1,
+      2,
+      3,
+      5,
+      8,
+      32
+    ],
+    "family_manifest": "research/tasks/yosys-fifo-param/data/manifest.json",
+    "fixed_parameter": {
+      "DEPTH": 2
+    },
+    "fit_is_unique_because": "F contains at least two distinct widths, so 'length = c for all members' and 'length = k*DATA_W for all members' cannot both hold; if both fit the emitter refuses as ambiguous",
+    "rules": {
+      "L1_uniformity": "all members have the same cell-name set, the same $type per name, the same connection-port names per cell, the same parameter-key set per cell, and parameter_default_values = {DATA_W = f, DEPTH = 2} for their own f",
+      "L2_fit": "for every word source (input port, $adff Q, $dff Q, cell Y) and every width parameter (WIDTH, A_WIDTH, B_WIDTH, Y_WIDTH, S_WIDTH), the length sequence over F is either the constant (c) or (k*DATA_W) with 1 <= k <= 16 (data class); control class otherwise",
+      "L3_derived_lengths": "$adff.Q = $adff.D = WIDTH; $dff.Q = $dff.D = WIDTH; $mux.A = $mux.B = $mux.Y = WIDTH; $pmux.A = $pmux.Y = WIDTH and $pmux.B = S_WIDTH * WIDTH and $pmux.S = S_WIDTH; $eq.A = A_WIDTH, $eq.B = B_WIDTH, $eq.Y = 1; $lt.A = A_WIDTH, $lt.B = B_WIDTH, $lt.Y = 1; $add/$sub.Y_WIDTH = max(A_WIDTH, B_WIDTH); $and.Y = 1; $reduce_bool.A = A_WIDTH, $reduce_bool.Y = 1; $not.A = A_WIDTH, $not.Y = 1",
+      "L4_whole_words": "every data-class connection is a concatenation of k whole words, each exactly the bit list of a word source in its own bit order; no bit-level assembly on the payload",
+      "L5_no_payload_arithmetic": "no cell of type $eq, $ne, $lt, $le, $gt, $ge, $add, $sub, $mul, $div, $mod, $and, $or, $xor, $xnor, $shl, $shr, $sshl, $sshr, $shift, $shiftx, $reduce_bool, $logic_and, $logic_or may have a data-class port; $logic_not is allowed on a control net only",
+      "L6_zero_payload_constants": "a data-class constant word must be all-zero and is emitted as BitVec.ofNat W 0",
+      "L7_zero_data_reset": "a data-class register's ARST_VALUE must be all-zero (vacuously true here: the array words are $dff and the control $adff resets are 1/2-bit zeros)",
+      "L8_dff": "$dff is accepted with no reset; it emits one state field holding its D cone; init assigns all-zero. This is a convention, not a netlist fact, and no reset equality is claimed for $dff",
+      "L9_array_fold": "a set of $dff cells whose Q nets are exactly the netnames mem[k][DATA_W-1:0] for k = 0..DEPTH-1, all of the same class k*W, with a common clock and no reset, is folded into one field mem : Fin (fifoDepth 1) -> BitVec W only when each word's D cone is the canonical write pattern if push then (if tail = k then inData else mem[k]) else mem[k] up to the 1-bit equivalence ($eq x 0) = ($not x); otherwise refuse. The fold is the SV-declared array mem[0:DEPTH-1] and its write, not a hand-written guess",
+      "L10_x_default": "an x connection is accepted only in the A port of a $pmux whose select set is exhaustive, checked as complementary literals (a net and its $not); otherwise refuse. In this family the read $pmux has A = x and S = {head_q, !head_q}, so the default arm is dead",
+      "L11_multibit_control": "control-class nets of width c > 1 are emitted as BitVec c: $add/$sub as BitVec c arithmetic, $eq as the bitwise conjunction of bit equalities, $lt as an unsigned toNat comparison against a literal, $reduce_bool as decide (0 < x.toNat), and $and/$not as Bool operations on 1-bit control",
+      "L12_fixed_depth": "the manifest pins DEPTH = 2; the law is fitted over DATA_W only, and a family at another DEPTH is a separate contract (F3b)"
+    },
+    "class_table": {
+      "control_c1": "Bool: 54 connections, 26 width parameters",
+      "control_c2": "BitVec 2: 16 connections, 14 width parameters; count_q, the count $add/$sub/$pmux, the two $eq comparators and the {push,pop} select",
+      "control_c4": "the single $pmux$52.B port (S_WIDTH 2 * WIDTH 2), sliced at emission into two 2-bit arms",
+      "control_c32": "the single $lt.B port (the 32-bit literal DEPTH = 2)",
+      "data_k1": "BitVec W: 24 connections (two $dff words, the eight data $mux cells, the read $pmux A/Y)",
+      "data_k2": "the single read $pmux$77.B port (S_WIDTH 2 * WIDTH W), sliced into two W-bit arms"
+    },
+    "per_instance_misclassification": [
+      "at W = 2 the 2-bit count_q connections have length 2 = DATA_W; a per-instance 'length == DATA_W' rule would call the counter payload, but its family sequence is the constant 2",
+      "at W = 32 the $lt.B operand has length 32 = DATA_W (Yosys zero-extends the 32-bit DEPTH literal); a per-instance rule would call it payload, but its family sequence is the constant 32",
+      "therefore the law is the family-wide fit (L2), not a per-instance length test"
+    ],
+    "refusal_rule": "translate returns none, exits 2 and writes no file, naming the offending cell/port, on: a violation of L1..L12; an unsupported $type; an x or z connection constant outside L10; an undriven or multi-driven net; a combinational cycle; a width mismatch; a non-literal parameter; a name outside the frozen module map; DATA_W = 0",
+    "refusal_witness_w0": {
+      "path": "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json",
+      "why": "DATA_W = 0 makes logic [DATA_W-1:0] the range [-1:0], i.e. 2 bits: in_data, out_data and both word $dff have width 2, so the payload law (2 = k*0) does not fit; checked in as a negative test for --check-family"
+    },
+    "extrapolation": "for W not in F the model is the same template; that Yosys' elaboration is W-uniform is a hypothesis on Yosys stated in the non-claims. F includes 3 and 5 so that a clog2-like or $eq-on-data dependency would appear as a law failure."
+  },
+  "emission": {
+    "tool": "scripts/yosys_to_lean.py (extended at Stage 3 with a module-keyed name map, $dff, arrays and multi-bit control)",
+    "modes": {
+      "monomorphic": "unchanged for skid_buffer: --check on SilicaMine/Spec/Gen/SkidDw1.lean must stay byte-identical (sha256 3317238a...); this is the regression gate",
+      "symbolic": "--width-symbol --module fifo --family research/tasks/yosys-fifo-param/data/manifest.json --out SilicaMine/Spec/YosysFifoParam.lean",
+      "family_check": "--check-family research/tasks/yosys-fifo-param/data/manifest.json: re-emit the template from every member, require byte-identical text, and require the refusal of data/fifo_d2_w0_refused.json",
+      "skid_family_check": "the F1 family check on research/tasks/yosys-param/data/manifest.json must still exit 0 (the skid template is unchanged)"
+    },
+    "module_keyed_names": "the F1 STATE_MAP/INPUT_MAP/OUTPUT_MAP are skid-specific; the fifo map is keyed by module name so that the frozen skid names are not touched",
+    "target_defs": "GState (head/tail/count/mem), step, out, init; the link defines toRtl, gStep/gOut/gInit aliases and gRun",
+    "cell_semantics": {
+      "$mux": "Y = if S then B else A (S a control bit)",
+      "$pmux": "Y = A; for i = S_WIDTH-1 .. 0: Y = if S[i] then B[i*WIDTH:(i+1)*WIDTH] else Y; S[0] has highest priority",
+      "$eq": "Y = conjunction over bit positions of (A[i] == B[i]); control width only in this contract",
+      "$neq": "not used",
+      "$lt": "unsigned A < B after zero-extension to Y_WIDTH; control only",
+      "$add": "Y = (A + B) mod 2^Y_WIDTH, unsigned; control only",
+      "$sub": "Y = (A - B) mod 2^Y_WIDTH, unsigned; control only",
+      "$and": "Y = A && B on 1-bit control",
+      "$reduce_bool": "Y = A != 0; control only",
+      "$not": "Y = !A; control only",
+      "$adff": "if ARST_POLARITY = 0 then (if ARST then D else ARST_VALUE) else (if ARST then ARST_VALUE else D); ARST is rst_n",
+      "$dff": "Q' = D; no reset; init = 0 by convention (L8)"
+    },
+    "accepted_cells": [
+      "$adff",
+      "$dff",
+      "$mux",
+      "$pmux",
+      "$eq",
+      "$lt",
+      "$add",
+      "$sub",
+      "$and",
+      "$reduce_bool",
+      "$not",
+      "$logic_not"
+    ],
+    "accepted_cells_note": "all new arithmetic/logic cells are control-only (L5); $dff is data-only; the emitter refuses a data-class port on any of $eq/$lt/$add/$sub/$and/$reduce_bool/$not/$logic_not"
+  },
+  "translation": {
+    "tool": "yosys",
+    "version": "0.33 (git sha1 2584903a060)",
+    "install": [
+      "mkdir -p /tmp/opencode/yosys-pkg && cd /tmp/opencode/yosys-pkg",
+      "apt-get download yosys",
+      "dpkg-deb -x yosys_0.33-5build2_amd64.deb root",
+      "mkdir -p /tmp/opencode/yosys && cp -a root/usr/. /tmp/opencode/yosys/",
+      "/tmp/opencode/yosys/bin/yosys -V"
+    ],
+    "pipeline_template": "read_verilog -sv rtl/sync_fifo.sv; chparam -set DEPTH 2 -set DATA_W <N> sync_fifo; hierarchy -top sync_fifo; proc; opt_clean; write_json <out>",
+    "run_from": "the repository root, so that cell names and src attributes contain the relative path rtl/sync_fifo.sv (an absolute path changes the cell names and is not reproducible)",
+    "module": "sync_fifo",
+    "parameters": {
+      "DEPTH": "fixed at 2",
+      "DATA_W": "symbolic W; family members 1,2,3,5,8,32"
+    },
+    "family_artifact": "the six members and the W = 0 refusal witness are checked in with sha256; manifest at research/tasks/yosys-fifo-param/data/manifest.json",
+    "reproducibility": "DATA_W = 3 regenerated from the repository root and compared with cmp: byte-identical to the checked-in member",
+    "cell_count": 28,
+    "cell_inventory": {
+      "$add": 3,
+      "$adff": 3,
+      "$and": 2,
+      "$dff": 2,
+      "$eq": 2,
+      "$lt": 1,
+      "$mux": 10,
+      "$not": 1,
+      "$pmux": 2,
+      "$reduce_bool": 1,
+      "$sub": 1
+    },
+    "connection_width_census": {
+      "control_c1": 54,
+      "control_c2": 16,
+      "control_c4": 1,
+      "control_c32": 1,
+      "data_k1": 24,
+      "data_k2": 1
+    },
+    "width_parameter_census": {
+      "control_c1": 26,
+      "control_c2": 14,
+      "control_c32": 1,
+      "data_k1": 9
+    },
+    "name_map": {
+      "state": {
+        "head_q": "head",
+        "tail_q": "tail",
+        "count_q": "count",
+        "mem[0][DATA_W-1:0]": "mem 0",
+        "mem[1][DATA_W-1:0]": "mem 1"
+      },
+      "inputs": {
+        "in_valid": "inValid",
+        "in_data": "inData",
+        "out_ready": "outReady"
+      },
+      "outputs": {
+        "out_valid": "outValid",
+        "out_data": "outData",
+        "in_ready": "inReady"
+      },
+      "reset": "rst_n",
+      "clock": "clk",
+      "array_netname_regex": "^mem\\[([0-9]+)\\]\\[DATA_W-1:0\\]$"
+    },
+    "produced_terms": {
+      "push": "i.inValid && decide (s.count.toNat < 2)",
+      "pop": "i.outReady && decide (0 < s.count.toNat)",
+      "head_next": "if push then (if s.head = 1 then 0 else s.head + 1) else s.head",
+      "tail_next": "if push then (if s.tail = 1 then 0 else s.tail + 1) else s.tail",
+      "count_next": "if push && !pop then s.count + 1 else if pop && !push then s.count - 1 else s.count",
+      "mem_write": "Function.update s.mem (Fin.mk (s.tail.toNat % fifoDepth 1) _) i.inData when rst_n && push, else s.mem",
+      "out_data": "if 0 < s.count.toNat then some (if s.head = 1 then s.mem 1 else s.mem 0) else none",
+      "init": "{head := 0, tail := 0, count := 0, mem := fun _ => 0}"
+    }
+  },
+  "definitions_frozen": [
+    "rtl/sync_fifo.sv",
+    "research/tasks/yosys-fifo-param/data/manifest.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w1.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w2.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w3.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w5.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w8.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w32.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json",
+    "scripts/yosys_to_lean.py",
+    "SilicaMine/Spec/YosysFifoParam.lean",
+    "SilicaMine/Spec/YosysFifoParamLink.lean",
+    "SilicaMine/Spec/RtlSyncFifo.lean",
+    "SilicaMine/Spec/Rtl.lean",
+    "SilicaMine/Protocol/SyncFifo.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean",
+    "scripts/crosscheck/yosys-fifo-param.py"
+  ],
+  "frozen_hashes": {
+    "rtl/sync_fifo.sv": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+    "research/tasks/yosys-fifo-param/data/manifest.json": "0a73e717fbd1c03d7b51a836712d3e8b8e77643189ba54ea7cb054939db0ff0d",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w1.json": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w2.json": "278ee7d053d70672c7b780e45894746924c840e70be39474cd39442cd064f4c1",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w3.json": "31e47f780a757e123d3953c30082225511000d898c56a3a88db6d320be5ebafc",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w5.json": "dd7b7baf3f90e64a6f0eaedaa6aebeac4a85454512de278a10001bfdfc765d06",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w8.json": "99f81a9733821cd5116a4abd648f8240b22e02687172c791cde05d1b7ccb4523",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w32.json": "f0b52c82c94540176abdaf22b2b335cbee0223ac61b5ae3630c2eabe5a64e16c",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json": "2d9c1e767f6f1858edb96208a4b044aa45112dc8594de8c3d5a58f12c7705fef",
+    "scripts/yosys_to_lean.py": "8687a71424fd4c611f356af7e1202b999049e01c501270a9a4880680dd3c6bc7",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+    "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
+    "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+    "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7dbf0bff7a439e10c1bb9fba5d9414d872fdd4462fb68e9c9",
+    "SilicaMine/Spec/YosysFifoParam.lean": "frozen at G3 when generated",
+    "SilicaMine/Spec/YosysFifoParamLink.lean": "frozen at G3 when proved",
+    "scripts/crosscheck/yosys-fifo-param.py": "frozen at G4 when written"
+  },
+  "transcription_obligations": [
+    "the emitter's step/out/init must be the terms in translation.produced_terms; the link aliases gStep := step, gOut := out, gInit := init",
+    "the $lt.B 32-bit literal is the zero-extended DEPTH = 2; the emitted test is the unsigned toNat comparison s.count.toNat < 2",
+    "the two $eq comparators on {push,pop} are the bitwise equalities push && !pop and pop && !push",
+    "the read $pmux with A = x and S = {head, !head} is outData = if head = 1 then mem 1 else mem 0; the x arm is not emitted",
+    "the two $dff words are folded into mem : Fin (fifoDepth 1) -> BitVec W by L9; the write is Function.update at tail",
+    "the $adff reset muxes are emitted as if rst_n then D else ARST_VALUE; the $dff words are emitted with the hold mux only (no reset)",
+    "outData is gated into Option by the valid bit, as in F1; this is the interface encoding, not a netlist cell"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "expected_axioms": {
+      "yosysFifoParam_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "yosysFifoParam_reset": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "yosysFifoParam_init": [
+        "propext",
+        "Quot.sound"
+      ],
+      "yosysFifoParam_out": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "yosysFifoParam_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "yosysFifoParam_trace": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    "forbidden": [
+      "native_decide",
+      "bv_decide",
+      "sorry",
+      "admit",
+      "axiom"
+    ],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_widths": [
+      1,
+      5
+    ],
+    "vacuity_content": "concrete evaluations of the generated model at W = 1 and W = 5, each with a non-empty memory, probe-verified by simp/rfl (not rfl against the hand model): W = 5, s = {head=0, tail=1, count=1, mem=[3,9]}, i = {inValid=true, inData=17, outReady=false} gives count = 2, tail = 0, mem[1] = 17 and mem[0] unchanged at 3; s = {head=1, tail=0, count=2, mem=[3,17]} gives outData = some 17 (head addresses the second word); s = {head=0, tail=0, count=2, mem=[3,17]} with a pop-only input moves head to 1 and leaves the memory unchanged; with rst_n = false the control is cleared and the memory is held (not zeroed); W = 1, s = {head=1, tail=1, count=1, mem=[1,0]} gives outData = some 0 and a pop-only step gives head = 0, count = 0; {count=2} gives inReady = false and outValid = true; a push-only step at count = 1 writes mem[1] = 1. These exercise both widths, both read addresses, a write to each word, full and empty, and a non-empty memory.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_read_always_zero",
+        "mutation": "the read mux ignores head and always selects mem[0]",
+        "witness": "W = 5, s = {head=1, tail=0, count=2, mem=[3,17]}: the correct outData is some 17, the mutant gives some 3, so yosysFifoParam_out fails; the same witness at W = 1 with mem=[1,0] also fails, so the kill is not a width artefact"
+      },
+      {
+        "name": "mutant_count_width_one",
+        "mutation": "the count update is computed at COUNT_W = 1 and zero-extended to 2 bits (the counter wraps at 2 instead of 4)",
+        "witness": "W = 5, s = {head=0, tail=1, count=1, mem=[3,9]}, i = {inValid=true, inData=17, outReady=false}: the correct count is 2, the mutant gives 0, so yosysFifoParam_step fails on the count field; the W = 1 analogue fails too"
+      },
+      {
+        "name": "mutant_write_always_zero",
+        "mutation": "the memory write ignores tail and always updates index 0",
+        "witness": "W = 5, s = {head=0, tail=1, count=1, mem=[0,0]}, i = {inValid=true, inData=17, outReady=false}: the correct mem is [0,17], the mutant gives [17,0], so yosysFifoParam_step fails on the mem field; the W = 1 analogue with i.inData = 1 fails too"
+      }
+    ],
+    "non_mutants": [
+      "reversing the priority of the count $pmux arms is NOT killed: the select sets {pop & !push} and {push & !pop} are disjoint, so any priority order gives the same count",
+      "dropping the memory hold on reset IS killed by yosysFifoParam_reset (the mutant would return mem = 0), but it is not counted separately because it is a coarser variant of the reset equality",
+      "swapping the head and tail wraps is killed but is a coarser variant of mutant_write_always_zero and is not counted separately",
+      "misclassifying the 2-bit count_q as payload at W = 2 is an emitter type error (refusal), not a Lean mutant: with count : BitVec W the statement is not the same theorem"
+    ],
+    "independent_mutants": 1,
+    "independent_mutant_example": "a reviewer-authored mutant that reads mem[tail] instead of mem[head], or that uses head as the write index; it must be killed by the same W = 5 witness family",
+    "crosscheck": "scripts/crosscheck/yosys-fifo-param.py",
+    "crosscheck_content": "standard-library Python, no Lean import: (1) re-implement L1..L12 and the cell rules from this contract, not from the emitter; (2) fit the width law over the checked-in family and require the fitted classes to equal translation.connection_width_census; (3) interpret each family JSON and compare with a from-scratch Python transcription of rtl/sync_fifo.sv at DEPTH = 2, exhaustively at W = 1 and W = 2 (64 and 256 state-input classes before the memory words, times the 2^W memory words) and by seeded sampling at W = 5, 8, 32 (200k pairs each), with rst_n true and false; (4) re-emit the symbolic template from every member and require identical text; (5) require the refusal of data/fifo_d2_w0_refused.json; (6) sabotage runs that must fail: classify the 2-bit count as data at W = 2, read always mem[0], drop the memory hold on reset, classify the 32-bit $lt.B as data at W = 32",
+    "family_check": "python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-fifo-param/data/manifest.json exits 0: six members, six identical templates, one refusal",
+    "regression": "python3 scripts/yosys_to_lean.py --check --out SilicaMine/Spec/Gen/SkidDw1.lean exits 0 and the F1 family check still exits 0 (the skid modes are unchanged)",
+    "two_width_requirement": "the vacuity file, the mutant witnesses and the crosscheck all exercise W = 1 and one W >= 5, so that neither the proof nor the audit is an artefact of a single width"
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 180
+  },
+  "non_claims": [
+    "RtlSyncFifo is already parametric in N and alpha, so the FIFO theorems here are a re-instantiation at N = 1, alpha = BitVec W; the new content is only (i) the Yosys-to-hand translation equality for this block, (ii) the emitter extension to $dff, arithmetic, multi-bit control and arrays, (iii) the width-law test on a memory",
+    "novelty is artifact/engineering, not mathematics",
+    "DEPTH is fixed at 2; symbolic DEPTH is F3b, and a DEPTH = 3 instance would need the pointer-range invariant (the out-of-range state p = 3 wraps differently)",
+    "Yosys 0.33 and its SystemVerilog front end, proc, opt_clean and write_json are trusted",
+    "the width law is checked on F = {1,2,3,5,8,32} and extrapolated to W >= 1; the Lean theorem holds for every W : Nat, but the claim that the template is the elaborated SV at a given W outside F is a hypothesis on Yosys",
+    "DATA_W = 0 is outside the fidelity claim: Yosys elaborates the payload as 2 bits and the law fails (refusal witness checked in); the Lean theorems still hold at W = 0",
+    "only modules whose netlist topology is W-invariant at fixed DEPTH are covered; sync_fifo at another DEPTH changes the cell inventory",
+    "no claim about operations inside a payload word: by L4/L5 the payload only moves as a whole vector",
+    "no SystemVerilog conformance, no synthesis, timing or resource claim",
+    "memory reset is a convention: the $dff words carry no reset, the RTL holds the memory, and init = 0 is a modelling choice; the trace theorem is only for the zero-initialised run",
+    "the read $pmux x default is dead only under the checked exhaustiveness of {head_q, !head_q}, not in general",
+    "the generated memory field is a checked fold of the two $dff words (L9); the raw-JSON crosscheck guards the fold",
+    "no claim that the emitter is correct in general: its output for the checked-in family is kernel-checked and its refusals are tested, but the tool is not verified"
+  ],
+  "follow_ups": [
+    "F3b: symbolic DEPTH (and a DEPTH = 3 instance with the pointer-range invariant) for sync_fifo",
+    "F2: a parametric translator for a wider SV subset",
+    "a two-clock FIFO (Protocol/CdcFifo) has no generated-netlist link yet"
+  ]
+}
