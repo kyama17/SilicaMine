@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-01T14:43:29+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-01T15:31:53+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 

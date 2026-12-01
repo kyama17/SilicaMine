@@ -56,7 +56,7 @@ The corpus is 629 theorems among 1023 declarations over 48 modules.
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
 `[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 7 tasks and
-kills 29/29 mutants:
+kills 31/31 mutants:
 
 | Task | Vacuity | Mutants | Reviewer-authored | Cross-check |
 | --- | --- | ---: | ---: | --- |
@@ -65,7 +65,7 @@ kills 29/29 mutants:
 | `sync-fifo-rtl` | 2.43 s | 5/5 | 2 | 344333 checks |
 | `yosys-translator` | 1.53 s | 5/5 | 2 | 543 checks |
 | `yosys-param` | 1.79 s | 5/5 | 2 | 9823 checks |
-| `yosys-fifo-param` | 12.66 s | 3/3 | 0 | --- |
+| `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
 
 ## Consistency check

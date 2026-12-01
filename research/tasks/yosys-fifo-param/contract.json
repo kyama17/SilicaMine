@@ -283,16 +283,16 @@
     "research/tasks/yosys-fifo-param/data/fifo_d2_w8.json": "99f81a9733821cd5116a4abd648f8240b22e02687172c791cde05d1b7ccb4523",
     "research/tasks/yosys-fifo-param/data/fifo_d2_w32.json": "f0b52c82c94540176abdaf22b2b335cbee0223ac61b5ae3630c2eabe5a64e16c",
     "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json": "2d9c1e767f6f1858edb96208a4b044aa45112dc8594de8c3d5a58f12c7705fef",
-    "scripts/yosys_to_lean.py": "8687a71424fd4c611f356af7e1202b999049e01c501270a9a4880680dd3c6bc7",
+    "scripts/yosys_to_lean.py": "517afbeef2e707e397f57f80b0c628e57cb83586c3b18ed8fe57c5966c42ca61 at Stage 3 exit (accepted cells, refusal rules and --check-family semantics as in emission.accepted_cells and width_law.refusal_rule); the G0 baseline was 8687a71424fd4c611f356af7e1202b999049e01c501270a9a4880680dd3c6bc7 and Stage 4 did not change the emitter",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
     "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7dbf0bff7a439e10c1bb9fba5d9414d872fdd4462fb68e9c9",
-    "SilicaMine/Spec/YosysFifoParam.lean": "frozen at G3 when generated",
-    "SilicaMine/Spec/YosysFifoParamLink.lean": "frozen at G3 when proved",
-    "scripts/crosscheck/yosys-fifo-param.py": "frozen at G4 when written"
+    "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365ff498fa122083b044ae101afd44174e2601e7f4d3d172fb9a (generated at Stage 3; a fresh --width-symbol emission is byte-identical at Stage 4)",
+    "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6e8f8f7135da54abe8b6e791ff045f364f64851f63d161387 (proved at Stage 3; every #print axioms was re-audited at Stage 4)",
+    "scripts/crosscheck/yosys-fifo-param.py": "f6509a234d1e2a2ffb765cc803050f4ba8c3ab91a7e0637766f8337bc955ce62 (written at Stage 4 by the reviewer; 967 checks, 200k sampled pairs at W = 5, 8, 32 plus exhaustive W = 1, 2)"
   },
   "transcription_obligations": [
     "the emitter's step/out/init must be the terms in translation.produced_terms; the link aliases gStep := step, gOut := out, gInit := init",
@@ -376,12 +376,16 @@
     ],
     "non_mutants": [
       "reversing the priority of the count $pmux arms is NOT killed: the select sets {pop & !push} and {push & !pop} are disjoint, so any priority order gives the same count",
-      "dropping the memory hold on reset IS killed by yosysFifoParam_reset (the mutant would return mem = 0), but it is not counted separately because it is a coarser variant of the reset equality",
+      "dropping the memory hold on reset IS killed by yosysFifoParam_reset (the mutant would return mem = 0); the implementer did not count it separately, but the Stage 4 reviewer added it as indep_reset_clears_mem",
       "swapping the head and tail wraps is killed but is a coarser variant of mutant_write_always_zero and is not counted separately",
       "misclassifying the 2-bit count_q as payload at W = 2 is an emitter type error (refusal), not a Lean mutant: with count : BitVec W the statement is not the same theorem"
     ],
-    "independent_mutants": 1,
-    "independent_mutant_example": "a reviewer-authored mutant that reads mem[tail] instead of mem[head], or that uses head as the write index; it must be killed by the same W = 5 witness family",
+    "independent_mutants": 2,
+    "independent_mutant_names": [
+      "indep_reset_clears_mem",
+      "indep_lt_swapped"
+    ],
+    "independent_mutant_example": "a reviewer-authored mutant that reads mem[tail] instead of mem[head], or that uses head as the write index; it must be killed by the same W = 5 witness family. At Stage 4 the reviewer instead used the two uncovered risky cells: a reset that clears the memory (refuted at W = 5, mem[1] = 9 vs 0) and an $lt with swapped operands (refuted at W = 5, count = 0, inReady true vs false)",
     "crosscheck": "scripts/crosscheck/yosys-fifo-param.py",
     "crosscheck_content": "standard-library Python, no Lean import: (1) re-implement L1..L12 and the cell rules from this contract, not from the emitter; (2) fit the width law over the checked-in family and require the fitted classes to equal translation.connection_width_census; (3) interpret each family JSON and compare with a from-scratch Python transcription of rtl/sync_fifo.sv at DEPTH = 2, exhaustively at W = 1 and W = 2 (64 and 256 state-input classes before the memory words, times the 2^W memory words) and by seeded sampling at W = 5, 8, 32 (200k pairs each), with rst_n true and false; (4) re-emit the symbolic template from every member and require identical text; (5) require the refusal of data/fifo_d2_w0_refused.json; (6) sabotage runs that must fail: classify the 2-bit count as data at W = 2, read always mem[0], drop the memory hold on reset, classify the 32-bit $lt.B as data at W = 32",
     "family_check": "python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-fifo-param/data/manifest.json exits 0: six members, six identical templates, one refusal",

@@ -309,6 +309,9 @@ import SilicaMine
 #print axioms SilicaMine.Spec.yosysFifoParam_one_step
 #print axioms SilicaMine.Spec.yosysFifoParam_inv
 #print axioms SilicaMine.Spec.yosysFifoParam_output
+#print axioms SilicaMine.Spec.yosysFifoParam_inStep_eq
+#print axioms SilicaMine.Spec.yosysFifoParam_outStep_eq
+#print axioms SilicaMine.Spec.yosysFifoParam_step_queue_eq
 #print axioms SilicaMine.Spec.yosysFifoParam_output_stable
 #print axioms SilicaMine.Spec.yosysFifoParam_data_integrity
 #print axioms SilicaMine.Spec.yosysFifoParam_bounded_occupancy
