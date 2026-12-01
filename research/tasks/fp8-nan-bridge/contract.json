@@ -1,0 +1,196 @@
+{
+  "task_id": "fp8-nan-bridge",
+  "title": "A value-level bridge from the SilicaMine E4M3 surrogate to FloatLib's OCP E4M3 semantics, with the two NaN codes as exact counterexamples",
+  "novelty_status": "REFORMALIZATION (library integration / consistency certificate; no mathematical novelty)",
+  "issue": 36,
+  "follow_up_of": null,
+  "depends_on": "SilicaMine/Approx/FP8.lean (fp8ToReal), SilicaMine/Approx/MXFP8.lean",
+  "external_semantics": {
+    "name": "FloatLib",
+    "repo": "https://github.com/lean-dojo/FloatLib",
+    "license": "MIT",
+    "tag": "v4.2.0",
+    "tag_object": "ce83a913378dc07ea1be93fc319febab2b8c68fe",
+    "rev": "977034049972c6d559debd6ba7603b9619ec98df",
+    "commit_date": "2026-11-27",
+    "lean_toolchain": "leanprover/lean4:v4.36.0",
+    "mathlib_rev": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "main_after_pin": "1 commit ahead of the pin, README.md only (gh compare, 2026-12-02)",
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "trust_file": "TRUST.md; no native_decide in library proofs"
+  },
+  "nl_spec": "SilicaMine.Approx.fp8ToReal (SilicaMine/Approx/FP8.lean) is a total decoder from the 256 eight-bit words to real numbers: the sign bit is bit 7, the exponent field is bits 6-3 with bias 7, the mantissa field is bits 2-0, so a code with exponent field e >= 1 and mantissa m denotes sign * 2^(e-7) * (1 + m/8) and a code with e = 0 denotes sign * m/512. The decoder assigns a finite value to every one of the 256 codes, including the two codes that the OCP 8-bit Floating Point Specification revision 1.0 (2023-12-01) section 5.1 and 5.2.3 reserve for NaN in E4M3: 0x7F denotes 480 and 0xFF denotes -480 in the surrogate, while the specification has no infinity for E4M3, exactly two NaN codes 0x7F and 0xFF, and a largest finite magnitude of 448 at 0x7E. FloatLib v4.2.0 at commit 977034049972c6d559debd6ba7603b9619ec98df (MIT) formalizes the same format as FloatFormat.e4m3 := .finiteMaxNaN 4 3 (FloatLib/Floats/Formats/BinaryInterchange/Format/Catalog.lean:183), with the policy-aware predicate Model.isNaN (Model/Carrier.lean:172) and the total real interpretation Model.toReal (Model/RealSemantics.lean:130), which maps NaN and infinity to 0, and whose exact dyadic decode is Model.toDyadic? (Dyadic/Decode.lean:48). The task defines a bit-level predicate fp8IsNaN x := (fp8Exp x == 15) && (fp8Mant x == 7) on BitVec 8, proves that it is true exactly on 0x7F and 0xFF, proves that it equals Model.isNaN (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) for every code, and proves that for every code with fp8IsNaN x = false the surrogate equals FloatLib's value: fp8ToReal x = Model.toReal (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat). Because E4M3 has no infinity, no side condition beyond non-NaN is required: no Option, no WithTop, no sub-range and no conversion. The task also proves that the non-NaN range of the surrogate is contained in [-448, 448], that the bound is attained at 0x7E, and records the two failure witnesses 0x7F |-> 480 and 0xFF |-> -480 against FloatLib's 0 for both. The equality is established by a three-way case split on the exponent field (zero and zero mantissa, zero exponent with nonzero mantissa, nonzero exponent), rewriting the word to FloatLib's ofFields form and using the closed forms Model.toReal_ofFields_subnormal, Model.toReal_ofFields_normal and Model.toReal_ofFields_normal_of_isFinite; the finiteness premise of the normal closed form is discharged from the non-NaN hypothesis through the equivalence of the two NaN predicates. The only arithmetic content is the identity (8 + m) * 2^(e-10) = 2^(e-7) * (1 + m/8) over the integers and a zpow addition law. No statement is made about rounding, about code-level equality, about NaN or infinity arithmetic, about hardware, or about IEEE/OCP conformance of the surrogate beyond the equality on the 254 non-NaN codes. The transport of existing error bounds through the equality is a rewrite and is explicitly not part of the contribution. The rounding rule roundToInt x = floor (x + 1/2) is round-half-toward-positive-infinity, not truncation and not round-to-nearest-even, and it is frozen because SparseMask.roundToInt_asym and MXScaleGap.roundToInt_eq_one_of_mem depend on tie behaviour; the bridge itself does not depend on rounding.",
+  "formal": {
+    "module": "SilicaMine.Approx.FP8Bridge",
+    "file": "SilicaMine/Approx/FP8Bridge.lean",
+    "namespace": "SilicaMine.Approx",
+    "imports": [
+      "Mathlib.Tactic",
+      "SilicaMine.Approx.FP8",
+      "FloatLib.Floats.Formats.BinaryInterchange.Format.Catalog",
+      "FloatLib.Floats.Formats.BinaryInterchange.Model.RealSemantics",
+      "FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof",
+      "FloatLib.Floats.Formats.BinaryInterchange.Model.Lean"
+    ],
+    "open": "open FloatLib.Floats.Formats.BinaryInterchange (Module only; the frozen statement is the fully qualified one below)",
+    "local_notation": "local notation \"E4M3\" => FloatLib.Floats.Formats.BinaryInterchange.FloatFormat.e4m3, section-local and not exported; it abbreviates the format only, never the semantics",
+    "definitions_frozen": {
+      "fp8IsNaN": "def fp8IsNaN (x : BitVec 8) : Bool := (fp8Exp x == 15) && (fp8Mant x == 7)"
+    },
+    "headline": "fp8ToReal_eq_toReal_of_nonNan",
+    "statement": "theorem fp8ToReal_eq_toReal_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : fp8ToReal x = Model.toReal (Model.ofNatBits (fmt := E4M3) x.toNat)",
+    "statement_fully_qualified": "theorem fp8ToReal_eq_toReal_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : SilicaMine.Approx.fp8ToReal x = FloatLib.Floats.Formats.BinaryInterchange.Model.toReal (FloatLib.Floats.Formats.BinaryInterchange.Model.ofNatBits (fmt := FloatLib.Floats.Formats.BinaryInterchange.FloatFormat.e4m3) x.toNat)",
+    "headline_polarity": "The equality is stated with fp8ToReal on the left and FloatLib's toReal on the right. Do not restate it as an iff: the iff is false at 0x7F and 0xFF, and the direction that fails must stay visible as bridge_fails_on_nanCode.",
+    "supporting_theorems": {
+      "fp8IsNaN_iff": "∀ x : BitVec 8, fp8IsNaN x = true ↔ x = BitVec.ofNat 8 0x7F ∨ x = BitVec.ofNat 8 0xFF",
+      "fp8IsNaN_eq_model_isNaN": "∀ x : BitVec 8, fp8IsNaN x = Model.isNaN (Model.ofNatBits (fmt := E4M3) x.toNat)",
+      "abs_fp8ToReal_le_448": "∀ (x : BitVec 8), fp8IsNaN x = false → |fp8ToReal x| ≤ 448",
+      "abs_fp8ToReal_le_448_sharp": "|fp8ToReal (BitVec.ofNat 8 0x7E)| = 448",
+      "abs_fp8ToReal_eq_mag": "∀ x : BitVec 8, |fp8ToReal x| = fp8Mag x",
+      "fp8ToReal_nanCode_pos": "fp8ToReal (BitVec.ofNat 8 0x7F) = 480",
+      "fp8ToReal_nanCode_neg": "fp8ToReal (BitVec.ofNat 8 0xFF) = -480",
+      "fp8ToReal_maxFinite": "fp8ToReal (BitVec.ofNat 8 0x7E) = 448",
+      "model_toReal_nanCode_pos": "Model.toReal (Model.ofNatBits (fmt := E4M3) 0x7F) = 0",
+      "model_toReal_nanCode_neg": "Model.toReal (Model.ofNatBits (fmt := E4M3) 0xFF) = 0",
+      "bridge_fails_on_nanCode": "fp8ToReal (BitVec.ofNat 8 0x7F) ≠ Model.toReal (Model.ofNatBits (fmt := E4M3) 0x7F)",
+      "fp8Mant_le_six_of_nonNan": "∀ (x : BitVec 8), fp8IsNaN x = false → fp8Exp x = 15 → fp8Mant x ≤ 6",
+      "model_isFinite_of_nonNan": "∀ (x : BitVec 8), fp8IsNaN x = false → Model.isFinite (Model.ofFields E4M3 (decide (128 ≤ x.toNat)) (fp8Exp x) (fp8Mant x)) = true"
+    },
+    "proof_shape": "Three-way case split on fp8Exp x. e = 0, m = 0: both sides are zero (Model.toReal_eq_zero_of_isZero on the signed zero; the surrogate's zero). e = 0, m ≠ 0: Model.toReal_ofFields_subnormal gives m * 2^(-9), and bpow_binaryRadix + norm_num give m/512. e ≥ 1: Model.toReal_ofFields_normal_of_isFinite gives (8+m) * 2^(e-7-3); the finiteness premise is model_isFinite_of_nonNan, derived from fp8IsNaN_eq_model_isNaN and h; the arithmetic is (8+m) * 2^(e-10) = 2^(e-7) * (1+m/8). Field extraction (expField/fracField/signBit of ofNatBits x.toNat) and the two 256-code statements are proved by decide, which is kernel-checked and adds no axiom.",
+    "theorem_kind": "hand proof; decide is used only for finite Bool/Nat statements over BitVec 8 (kernel reduction, not native_decide)",
+    "witnesses": {
+      "positive_nan_code": "fp8ToReal 0x7F = 480; Model.toReal (ofNatBits 0x7F) = 0; |fp8ToReal 0x7F| = 480 > 448",
+      "negative_nan_code": "fp8ToReal 0xFF = -480; Model.toReal (ofNatBits 0xFF) = 0",
+      "sharp_bound": "fp8ToReal 0x7E = 448 = max finite E4M3",
+      "subnormal": "fp8ToReal 0x01 = 1/512",
+      "nonzero_normal": "fp8ToReal 0x38 = 1"
+    }
+  },
+  "dependency": {
+    "decision": "A. Add FloatLib to the main package as a pinned git require, import only the 41-module leaf closure, cache its build directory in CI. Do not use a tag in the require: pin the commit so the manifest is unambiguous.",
+    "lakefile_toml_entry": "[[require]]\nname = \"floatlib\"\ngit = \"https://github.com/lean-dojo/FloatLib\"\nrev = \"977034049972c6d559debd6ba7603b9619ec98df\"",
+    "lakefile_placement": "after the existing mathlib require in lakefile.toml; keep defaultTargets and the SilicaMine lean_lib unchanged",
+    "update_command": "export PATH=\"$HOME/.elan/bin:$PATH\"; lake update floatlib",
+    "manifest_expectation": "lake-manifest.json gains exactly one package entry {url: https://github.com/lean-dojo/FloatLib, type: git, rev: 977034049972c6d559debd6ba7603b9619ec98df, name: floatlib, inputRev: 977034049972c6d559debd6ba7603b9619ec98df, inherited: false, configFile: lakefile.lean}. The mathlib entry must stay exactly one (name mathlib, rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842); a second mathlib entry is a hard failure of G1.",
+    "no_double_mathlib_check": "python3 -c 'import json;d=json.load(open(\"lake-manifest.json\"));ms=[p for p in d[\"packages\"] if p[\"name\"]==\"mathlib\"];assert len(ms)==1 and ms[0][\"rev\"]==\"fc4f59e577feb1a4956671bc04ac18aaaf8cd842\", ms'",
+    "import_closure": "41 modules / 11 488 lines / 484 KB for Format.Catalog + Model.RealSemantics + Model.Fields.Proof + Model.Lean (computed from the pinned checkout). Never import FloatLib or FloatLib.Floats.Formats.OCP.FP8.E4M3 from the bridge: the OCP/FP8/E4M3 closure is 331 modules / 81k lines and ~4 440 Lake targets.",
+    "ci": {
+      "network": "CI already needs network for 'lake exe cache get' (Mathlib). FloatLib is a second GitHub fetch at the same host; no new credential.",
+      "fetch": "actions/checkout does not fetch it; Lake clones the pinned rev on the first build.",
+      "cache_step": "actions/cache@v4 with key floatlib-977034049972c6d559debd6ba7603b9619ec98df-${{ runner.os }}-${{ hashFiles('lake-manifest.json') }} and paths .lake/packages/floatlib/.lake/build plus .lake/packages/floatlib/.lake/packages; fail the job with a clear message if the cold build exceeds the 15 min budget.",
+      "measured": "probe workspace /tmp/opencode/fp8bridge: full OCP/FP8/E4M3 closure reached 4 403 of 4 440 targets in about 12 min wall on an 8-core machine (run stopped there); the bridge closure is a strict subset. Budget: <= 5 min cold, <= 30 s warm. Stage 3 must record the actual cold and warm times in research/logs/proof_log.jsonl."
+    },
+    "build_effect": "lake build compiles FloatLib once per clean checkout; incremental builds after the first are unaffected. verify.sh needs no change beyond the existing 'lake build'; the axiom audit in scripts/check_axioms.lean must add #print axioms for the new theorems.",
+    "fallback": {
+      "F1": "If the pinned commit is unreachable but the repository exists, re-pin to another commit or tag whose seven relevant files have the SHA-256 recorded in definitions_frozen.external; verify the hashes before changing the require, and record the new rev in the manifest and in this contract.",
+      "F2": "If the repository is gone or the rev is deleted, vendor the 41-module closure under external/floatlib/ (preserving the FloatLib/ directory layout so the public import paths are unchanged), add external/floatlib/LICENSE verbatim, record per-file SHA-256 in external/floatlib/MANIFEST.sha256, and switch the require to a path: [[require]] name = \"floatlib\" path = \"external/floatlib\". The vendored tree is generated by a script (scripts/vendor_floatlib.sh) and checked by a CI step; it is never hand-edited.",
+      "F3": "Kill. A transcription of FloatLib's definitions into SilicaMine is not an acceptable fallback: it would put the external semantics inside our TCB and make the certificate circular.",
+      "F4": "If the cold CI build exceeds 15 min and caching does not fix it, move the bridge to a separate Lake workspace under research/tasks/fp8-nan-bridge/ (its own lakefile.toml and lake-manifest.json, mathlib by path, floatlib by git) and keep it out of the SilicaMine import graph; the theorem is then a research artefact, not a library module. Prefer F1/F2 to F4; prefer F4 to F3."
+    }
+  },
+  "definitions_frozen": [
+    "SilicaMine/Approx/FP8.lean",
+    "SilicaMine/Approx/MXFP8.lean",
+    "SilicaMine/Approx/SparseMask.lean",
+    "SilicaMine/Approx/MXScaleGap.lean",
+    "SilicaMine/Approx/MXScale.lean",
+    "SilicaMine/Approx/UniformQuant.lean",
+    "lakefile.toml",
+    "lake-manifest.json",
+    "SilicaMine.lean",
+    "scripts/check_axioms.lean",
+    "scripts/verify.sh",
+    "SilicaMine/Approx/FP8Bridge.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c1fa913f0d657cc2d3b99b130cadf6a9c70e8f7d3fd1afa9d",
+    "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3c829fd820d52336251f830407d0b0a2452e52aed0153c628",
+    "SilicaMine/Approx/SparseMask.lean": "088837ca881d390934330cc4544f6ae15c916275744648fb15056926aafb6751",
+    "SilicaMine/Approx/MXScaleGap.lean": "72e119e658ec6787aa4f6bb23d7cd166adbf72dc12dbc2ce4e14fe3a0112c0f1",
+    "SilicaMine/Approx/MXScale.lean": "e75ef5d526d5323a9355cf680e5b9739ba578cb90519764acd03d9ee58554e2b",
+    "SilicaMine/Approx/UniformQuant.lean": "f14e5cccf51b5d81caffe7bc9fbd4e8d85c1942a1443458b67c1daea50768858",
+    "lakefile.toml": "94d157df869d505d7f6c1e3170ee9f8eee3364c750f7d7b198e1145f7b6e11ce (pre-dependency; Stage 3 may change this file only by appending the floatlib require)",
+    "lake-manifest.json": "8b90b9e7178af0b0d7fe7296986bc7b514a4ecefc8add8fd3253f64ab0a3957b (pre-dependency; Stage 3 may change this file only through lake update floatlib)",
+    "SilicaMine.lean": "49257fcd9152f40c278bdbc6425ad3139c0108b63141226adcf7f308141c147c",
+    "scripts/check_axioms.lean": "8b5941b13471c74b65544b658fa0c0c99b8ccff40b82c4bc673a4e1e4f8c4f64",
+    "scripts/verify.sh": "56e357de77923d4c37c2a55e1705a486b8f8470fce60bf3cd6bed38c2f35d829",
+    "external": {
+      "FloatLib/Floats/Formats/BinaryInterchange/Format/Catalog.lean": "b7acde1a5c706dc381737c094c7eccbf7498e5b14a3dc7f395d7fc5c178a3175",
+      "FloatLib/Floats/Formats/BinaryInterchange/Format/Definition.lean": "189dd11fa8c3f7efd3bd7aa60bc9429a140d9386987c8e492f6db63d038f3c93",
+      "FloatLib/Floats/Formats/BinaryInterchange/Format/Properties.lean": "3451ccbda9fa34a5e57f022967b3817c2e5ea9fe05271e33e72cddfd545abd95",
+      "FloatLib/Floats/Formats/BinaryInterchange/Format/Storage.lean": "142d772e5a33f4682032d21e49745a500d5a1f30566c03db9079b67fb83e69cd",
+      "FloatLib/Floats/Formats/BinaryInterchange/Model/Carrier.lean": "8f6ab7feae3aa7f7740d087214a9065718470ce1906585cc049e4cf8699b8ec6",
+      "FloatLib/Floats/Formats/BinaryInterchange/Model/RealSemantics.lean": "e5f4f224e3ddf7d2b49da401c63f64d7ab3e6e0ab255a9bbad475b6952179f59",
+      "FloatLib/Floats/Formats/BinaryInterchange/Model/Fields/Proof.lean": "e26b42d4fc0d59ddcf3832f87268efc2efa3dfc693cb615ea5ab0b9a0dc10bcc",
+      "FloatLib/Floats/Formats/BinaryInterchange/Model/Lean.lean": "6abbe70acc13172e50261e335c807b7ea75af61460156f495775703c75bb2b23",
+      "FloatLib/Floats/Formats/BinaryInterchange/Dyadic/Decode.lean": "ed878c71d310915f1288226235ca0c03dc37aaebd6944287b8a0928406b18290",
+      "FloatLib/Floats/Formats/BinaryInterchange/DirectedSemantics/Dyadic/Packing.lean": "5d513de194fa0c93c759e2de2fba24fb1b91175cbf51c5e2ed1b73b03bf3bc9b",
+      "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+      "lake-manifest.json": "8c54916547cedcaa8d0cb3196fdb2faf738bb65953a2d7baef70503cffa9e99e",
+      "LICENSE": "8954e456b3d125b797af11d55d70ded0a04e47564fd3f7d9897ac1bd380472a3"
+    }
+  },
+  "acceptance": {
+    "vacuity_witness": {
+      "file": "research/tasks/fp8-nan-bridge/audit/vacuity.lean",
+      "must_prove": [
+        "fp8IsNaN (BitVec.ofNat 8 0x38) = false (the hypothesis is satisfiable)",
+        "fp8ToReal (BitVec.ofNat 8 0x38) = 1 ∧ Model.toReal (Model.ofNatBits (fmt := E4M3) 0x38) = 1 (a nontrivial instantiation, not 0 = 0)",
+        "fp8ToReal (BitVec.ofNat 8 0x01) = 1/512 ∧ Model.toReal (Model.ofNatBits (fmt := E4M3) 0x01) = 1/512 (the subnormal branch is inhabited)",
+        "abs_fp8ToReal_le_448 (BitVec.ofNat 8 0x7E) (by decide) = le_refl 448 (the bound is attained)",
+        "fp8IsNaN (BitVec.ofNat 8 0x7F) = true ∧ fp8IsNaN (BitVec.ofNat 8 0xFF) = true (the excluded set is nonempty)"
+      ],
+      "rationale": "A mutant that sets fp8IsNaN := true would make the headline vacuous; the 0x38 and 0x01 witnesses are what kills it. The 0x7F/0xFF witnesses show the hypothesis is not a no-op."
+    },
+    "mutants": {
+      "directory": "research/tasks/fp8-nan-bridge/audit/mutants",
+      "rule": "each mutant must be a copy of the module with one changed definition (or one changed bound) and must fail `lake env lean`; a mutant that compiles is a failure of G4",
+      "required": [
+        {"name": "mut_isnan_negonly.lean", "change": "fp8IsNaN x := x.toNat == 255", "killed_by": "headline at 0x7F (480 ≠ 0)"},
+        {"name": "mut_isnan_false.lean", "change": "fp8IsNaN x := false", "killed_by": "headline at 0x7F and 0xFF"},
+        {"name": "mut_isnan_true.lean", "change": "fp8IsNaN x := true", "killed_by": "vacuity (0x38 and 0x01 witnesses), not by compilation"},
+        {"name": "mut_subnormal_grid.lean", "change": "fp8Mag subnormal branch m/256 instead of m/512", "killed_by": "headline at 0x01"},
+        {"name": "mut_bias.lean", "change": "fp8Scale e := 2^(e-8)", "killed_by": "headline at 0x38 and 0x7E"},
+        {"name": "mut_bound_440.lean", "change": "the bound stated as ≤ 440", "killed_by": "0x7E (448 ≤ 440 is false)"},
+        {"name": "mut_wrong_format.lean", "change": "the RHS uses FloatFormat.e5m2 instead of e4m3", "killed_by": "headline at 0x38 (FloatLib E5M2 reads 0x38 differently)"}
+      ],
+      "independent": "at least 2 reviewer-authored indep_*.lean files at Stage 4, written from the contract only; suggested: (i) an e4m3fnuz RHS, (ii) a claim with ≤ 448 replaced by < 448 (killed by the sharpness witness), (iii) an isNaN defined by the exponent field alone (killed at 0x7E)"
+    },
+    "crosscheck": {
+      "file": "scripts/crosscheck/fp8-nan-bridge.py",
+      "method": "independent re-implementation of both decoders in exact arithmetic (fractions.Fraction), with no Lean import and no FloatLib import",
+      "checks": [
+        "for all 256 codes: surrogate value and FloatLib value, both as exact Fractions",
+        "exactly 254 equalities and exactly the two mismatches 0x7F (480 vs 0) and 0xFF (-480 vs 0)",
+        "max |surrogate| over non-NaN codes = 448, attained exactly at 0x7E and 0xFE",
+        "max |surrogate| over all codes = 480, attained at 0x7F",
+        "the set {x : fp8IsNaN-equivalent bit test} is exactly {0x7F, 0xFF}"
+      ]
+    },
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_audit": "scripts/check_axioms.lean gains #print axioms for fp8ToReal_eq_toReal_of_nonNan, abs_fp8ToReal_le_448, fp8IsNaN_iff, fp8IsNaN_eq_model_isNaN, bridge_fails_on_nanCode; every line must be a subset of the whitelist. The probe already reports exactly [propext, Classical.choice, Quot.sound] for the headline and the bound.",
+    "faithfulness": "independent reverse translation at Stage 4: read only contract.json and FP8Bridge.lean, confirm (i) the hypothesis is non-NaN, not isFinite, not e ≤ 14; (ii) the RHS is FloatLib's total toReal on ofNatBits x.toNat, not toReal? and not a Dyadic; (iii) the bound is ≤ 448, not < 448 and not ≤ 480; (iv) no statement silently excludes 0x7E; (v) the two witnesses are the ones named.",
+    "no_sorry": "verify.sh step 2 (grep for sorry/admit in SilicaMine/) must be clean; the module is added to SilicaMine.lean so it is inside the grep.",
+    "build": "bash scripts/verify.sh exits 0 with the new dependency and the new module"
+  },
+  "budget": {
+    "max_rounds": 20,
+    "max_wall_min": 240,
+    "milestones": {
+      "G1": "dependency added and manifest single-mathlib check green; contract lint passes",
+      "G2": "sketches/Skeleton.lean typechecks inside the repo workspace (it already typechecks in the probe workspace)",
+      "G3": "module in SilicaMine/Approx/FP8Bridge.lean, lake build SilicaMine.Approx.FP8Bridge = 0, zero sorry",
+      "G4": "vacuity green, 7/7 mutants killed + 2 independent mutants, crosscheck green",
+      "G5": "verify.sh 0, axioms whitelisted, committed and pushed"
+    }
+  },
+  "non_claims": [
+    "C1 value-level bridge only: no statement about arithmetic, rounding, or equality of produced codes; round-half-up vs round-to-nearest-even is not reconciled.",
+    "C2 E4M3 has no infinity; no NaN/Inf arithmetic is modelled or claimed.",
+    "C3 no claim that fp8ToReal is IEEE/OCP-conformant beyond the equality on the 254 non-NaN codes; 0x7F |-> 480 and 0xFF |-> -480 are not E4M3 values and 448 is not a bound on NaN codes.",
+    "C4 no hardware claim and no claim about MX block arithmetic; FloatLib's toReal is used as the cited external semantics, not proved to be the OCP reference here.",
+    "C5 error-bound preservation is deliberately NOT claimed as a contribution: transporting mx_block_dot_error_bound through the equality is a 3-5 line rw and may appear only as a corollary in the PR body.",
+    "C6 the rounding rule is frozen: roundToInt x = floor (x + 1/2) is round-half-toward-+infinity; SparseMask.roundToInt_asym and MXScaleGap.roundToInt_eq_one_of_mem are tie-sensitive and must not be altered; the bridge does not depend on rounding."
+  ],
+  "prior_art_verdict": "No Lean/Coq/Isabelle artefact states this bridge for this surrogate. Value-level E4M3 decoders already exist (FloatLib Model.toReal; mlc-ai/tx-verify Layout.decode_field_e4m3; hiloopai/silmaril-lean exactValue?; compute-verification/verity e4m3_product_total). FLoPS is P3109-only; Flocq has no E4M3 layout. The novelty is the explicit two-code discrepancy certificate for SilicaMine's fp8ToReal, not the decoder."
+}
