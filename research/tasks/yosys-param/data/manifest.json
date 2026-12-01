@@ -1,0 +1,35 @@
+{
+  "family": "skid_buffer",
+  "source": "rtl/skid_buffer.sv",
+  "yosys_version": "0.33 (git sha1 2584903a060)",
+  "install": [
+    "mkdir -p /tmp/opencode/yosys-pkg && cd /tmp/opencode/yosys-pkg",
+    "apt-get download yosys",
+    "dpkg-deb -x yosys_0.33-5build2_amd64.deb root",
+    "mkdir -p /tmp/opencode/yosys && cp -a root/usr/. /tmp/opencode/yosys/",
+    "/tmp/opencode/yosys/bin/yosys -V"
+  ],
+  "pipeline_template": "read_verilog -sv rtl/skid_buffer.sv; chparam -set DATA_W <N> skid_buffer; hierarchy -top skid_buffer; proc; opt_clean; write_json <out>",
+  "width_parameter": "DATA_W",
+  "accepted_widths": [1, 2, 3, 5, 8, 32],
+  "members": {
+    "1": {
+      "path": "research/tasks/yosys-translator/data/skid_dw1.json",
+      "sha256": "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d",
+      "note": "the frozen DATA_W = 1 JSON of task yosys-translator; verified byte-identical to a fresh DATA_W = 1 regeneration, so it is the W = 1 member and is not duplicated here"
+    },
+    "2": {"path": "research/tasks/yosys-param/data/skid_w2.json", "sha256": "7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a"},
+    "3": {"path": "research/tasks/yosys-param/data/skid_w3.json", "sha256": "124f3924e611fb3b7882c1b22b1a27a2c20edcc83a3fddd4fd2a38db0a3b722f"},
+    "5": {"path": "research/tasks/yosys-param/data/skid_w5.json", "sha256": "9fb900e13ba05eb5a74ede7d23766c9b37cf4518057b654cb583c9d8b5d9828e"},
+    "8": {"path": "research/tasks/yosys-param/data/skid_w8.json", "sha256": "992d03395f9324d9f3c8781c52f6931e6578a120ae2cc99d0c87e08c65b9eeac"},
+    "32": {"path": "research/tasks/yosys-param/data/skid_w32.json", "sha256": "48210c8292686b8b1e6bc674423d5eb16bd1c6fff4b8f850dd29fc4a662bf093"}
+  },
+  "refusal_witness": {
+    "path": "research/tasks/yosys-param/data/skid_w0_refused.json",
+    "sha256": "2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d",
+    "why": "DATA_W = 0 makes `logic [DATA_W-1:0]` the range [-1:0], i.e. a 2-bit vector, so payload lengths are 2 and 6 instead of k*0; the width law does not fit and the emitter must return none on this file. Checked in as a negative test for --check-family."
+  },
+  "cell_count": {"1": 32, "2": 32, "3": 32, "5": 32, "8": 32, "32": 32},
+  "cell_inventory": {"$adff": 4, "$mux": 14, "$pmux": 3, "$eq": 7, "$not": 1, "$logic_not": 3},
+  "reproducibility": "DATA_W = 5 regenerated in a second yosys run and compared with cmp: byte-identical"
+}
