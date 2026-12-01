@@ -236,7 +236,7 @@ Stage 0 の候補整理（#11）の結論。ラダーを「意味論そのもの
 | V0 skid_buffer | one-step + trace + 性質移送 | merged | #10 / PR #12 |
 | V1-b `sync_fifo` | メモリ + パラメータ + 幅演算の trace を `fifoCircuit` に移送 | 進行中 | #17 |
 | V2-a 4-state | `XFree` の下で 4-state trace が 2-state に refine、逆は反例 | 進行中 | #14 |
-| V1-a 階層 | instantiation を含む合成性 | **未起票**（`rtl/` に top が無く、新規 RTL が前提） | — |
+| V1-a 階層 | instantiation を含む合成性 | **kill**（#29）。`Rtl.step` が純関数なので `hier_abs_comp` は `rfl`、`hier_one_step` は `Prod.ext`＋子の one-step。`Core.ApproxRefinement.seq` に合成則が既にある。Rocq 2025 にも階層定理はない（方法論のみ） | ~~#29~~ |
 | V5-a ストール下の潜時 | チェーン全体の遅延 | **kill**（#26）。容量 $\sum d_i$ のチェーンは $\sum d_i$ の 1 FIFO と遅延同値で、`cdc_delay_bound` ＋3 行に還元。正しい界は $\sum d_i \cdot k$（issue の $L_1+L_2+k$ は偽） | ~~#26~~ |
 | CDC-a multi-clock | 2 段同期の定理化 | **kill**（`+L` は偽。正しくは `(depth+L)·P−1` で depth 1 のみ tight、論文節にならない）。二側面 stale モデルは新規テーマ | ~~#22~~ |
 | M3.5 トランスレータ | `SV → Yosys JSON → Lean Rtl`（2-state 同期サブセット） | 起票済み | **#23** |
