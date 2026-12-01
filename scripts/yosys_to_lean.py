@@ -30,6 +30,27 @@ unsupported `$type`, an `x`/`z` constant, an undriven or multi-driven net, a
 combinational cycle, a width mismatch, a non-literal parameter, an `x` in
 `ARST_VALUE`, or a port/register name outside the frozen name map makes the
 script exit 2 **without writing an output file**.
+
+Width-symbolic mode (task `yosys-param`, follow-up F1)
+------------------------------------------------------
+
+The monomorphic mode above stays byte-identical (`--check` on
+`SilicaMine/Spec/Gen/SkidDw1.lean` is the regression gate).  Two flags add a
+*family* mode that emits one template at `{W : Nat}`:
+
+    python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-param/data/manifest.json
+    python3 scripts/yosys_to_lean.py --width-symbol --family research/tasks/yosys-param/data/manifest.json \
+        --out SilicaMine/Spec/YosysSkidParam.lean
+
+`--check-family` reads the manifest (paths + sha256 + the `DATA_W = 0` refusal
+witness), checks L1-L7 of the contract (uniform cell/port/parameter structure;
+every width parameter and word source is a constant `c` or `k*DATA_W` with
+`1 <= k <= 16`; derived lengths are products; data connections are whole words;
+no comparator/adder on the payload; zero data constants and `ARST_VALUE`),
+re-emits the template from every member and requires byte-identical text, and
+requires the law to *not* fit the `DATA_W = 0` witness.  A single-width family
+is refused: at `DATA_W = 1` the constants `1` and `W` coincide, so the law is
+not identifiable.  Any violation exits 2 and writes no file.
 """
 
 from __future__ import annotations
@@ -470,10 +491,617 @@ def translate(json_path: Path, module_name: str, params: dict) -> tuple[str, str
     return netlist.render(json_sha256), json_sha256
 
 
+# ---------------------------------------------------------------------------
+# Width-symbolic mode (task `yosys-param`, follow-up F1)
+#
+# The monomorphic path above is untouched: `--check` on
+# `SilicaMine/Spec/Gen/SkidDw1.lean` must stay byte-identical (contract
+# `emission.modes.monomorphic`, the regression gate).  The mode below fits a
+# width law over a *family* of JSONs (`DATA_W` in F, |F| >= 2) and renders one
+# template at `{W : Nat}`.  A single `DATA_W = 1` JSON cannot identify the law
+# (`1` and `1*W` coincide), which is why the family, not one file, is the input.
+# ---------------------------------------------------------------------------
+
+WIDTH_KEYS = ("WIDTH", "A_WIDTH", "B_WIDTH", "Y_WIDTH", "S_WIDTH")
+# Contract L5: a data-class port on any of these cells is a refusal (the
+# issue's falsifier).  `$logic_not` stays legal on a control net.
+PAYLOAD_ARITHMETIC = (
+    "$eq", "$ne", "$lt", "$le", "$gt", "$ge", "$add", "$sub", "$mul", "$div",
+    "$mod", "$and", "$or", "$xor", "$xnor", "$shl", "$shr", "$sshl", "$sshr",
+    "$shift", "$shiftx", "$reduce_bool", "$logic_and", "$logic_or",
+)
+DATA_K_MAX = 16
+SYM_NAMESPACE = "SilicaMine.Spec.YosysSkidParam"
+SYM_OUT = ROOT / "SilicaMine" / "Spec" / "YosysSkidParam.lean"
+FAMILY_MANIFEST = ROOT / "research" / "tasks" / "yosys-param" / "data" / "manifest.json"
+EXPECTED_CENSUS = {"ctrl_1": 63, "ctrl_2": 17, "ctrl_3": 5, "data_1": 27, "data_3": 1}
+
+
+def fit(values: list[int], widths: list[int]) -> tuple[str, int] | None:
+    """Fit one length sequence against the family widths.
+
+    Returns `('ctrl', c)` when every member has the same length `c`,
+    `('data', k)` when every member has length `k * DATA_W` with
+    `1 <= k <= DATA_K_MAX`, `('ambiguous', 0)` when both fit, else `None`.
+    `|F| >= 2` makes constant and `k * W` candidates distinguishable in
+    principle (they coincide only on a single-width family).
+    """
+    ctrl = ("ctrl", values[0]) if len(set(values)) == 1 else None
+    data = None
+    for k in range(1, DATA_K_MAX + 1):
+        if all(v == k * w for v, w in zip(values, widths)):
+            data = ("data", k)
+            break
+    if ctrl and data:
+        return ("ambiguous", 0)
+    return ctrl or data
+
+
+def rel(path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+class Family:
+    """A checked-in family of Yosys JSONs at `DATA_W = f`, and its width law.
+
+    Construction checks L1 (uniformity), L2 (the fit over `F`), L3 (derived
+    connection lengths), and L5 (no comparator/arithmetic on the payload).
+    L4 (whole words) and L6/L7 (zero payload reset) are checked while
+    rendering.  Every violation raises `Refusal`: the caller exits 2 and
+    writes no file.
+    """
+
+    def __init__(self, manifest_path: Path) -> None:
+        self.manifest_path = Path(manifest_path)
+        try:
+            manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"{self.manifest_path}: cannot read the family manifest: {exc}")
+        self.wparam = manifest.get("width_parameter")
+        if not isinstance(self.wparam, str) or not self.wparam:
+            fail("manifest: missing 'width_parameter'")
+        self.module_name = manifest.get("family", DEFAULT_MODULE)
+        self.pipeline = manifest.get("pipeline_template", "")
+        entries = manifest.get("members")
+        if not isinstance(entries, dict) or len(entries) < 2:
+            fail("manifest: need at least two members; one width cannot identify the law")
+        self.members: dict[int, dict] = {}
+        for key in sorted(entries, key=int):
+            width = int(key)
+            entry = entries[key]
+            path = ROOT / entry["path"]
+            try:
+                raw = path.read_bytes()
+            except OSError as exc:
+                fail(f"{path}: cannot read family member: {exc}")
+            digest = hashlib.sha256(raw).hexdigest()
+            if digest != entry.get("sha256"):
+                fail(f"{rel(path)}: sha256 {digest} != manifest {entry.get('sha256')}")
+            try:
+                modules = json.loads(raw.decode("utf-8"))["modules"]
+            except (UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
+                fail(f"{rel(path)}: not a Yosys JSON with modules: {exc}")
+            if self.module_name not in modules:
+                fail(f"{rel(path)}: module {self.module_name!r} not found")
+            self.members[width] = modules[self.module_name]
+        self.widths = sorted(self.members)
+        declared = manifest.get("accepted_widths")
+        if declared is not None and sorted(int(w) for w in declared) != self.widths:
+            fail(f"manifest: accepted_widths {declared} != member keys {self.widths}")
+        for width, module in self.members.items():
+            defaults = module.get("parameter_default_values", {})
+            if set(defaults) != {self.wparam}:
+                fail(
+                    f"member {width}: parameter set {sorted(defaults)} is not "
+                    f"exactly {{{self.wparam!r}}}"
+                )
+            got = parse_bin(defaults[self.wparam], f"member {width}: {self.wparam}")
+            if got != width:
+                fail(f"member {width}: {self.wparam} = {got} does not match the file key")
+        self.refusal = manifest.get("refusal_witness")
+        self.wlaw = self._width_law()
+        self.wordlaw = self._word_law()
+        self._check_uniformity()
+        self._check_derived_lengths()
+        self._check_payload_arithmetic()
+
+    # -- L1 -----------------------------------------------------------------
+
+    def _check_uniformity(self) -> None:
+        base = self.members[self.widths[0]]
+        cells = set(base.get("cells", {}))
+        if not cells:
+            fail("member family: no cells")
+        ports = set(base.get("ports", {}))
+        for width, module in self.members.items():
+            if set(module.get("cells", {})) != cells:
+                fail(f"L1: member {width} has a different cell-name set")
+            if set(module.get("ports", {})) != ports:
+                fail(f"L1: member {width} has a different port set")
+            for name in ports:
+                if module["ports"][name].get("direction") != base["ports"][name].get("direction"):
+                    fail(f"L1: member {width}: port {name!r} direction differs")
+            for name in cells:
+                a = base["cells"][name]
+                b = module["cells"][name]
+                if a["type"] != b["type"]:
+                    fail(f"L1: member {width}: cell {name!r} type differs")
+                if set(a["connections"]) != set(b["connections"]):
+                    fail(f"L1: member {width}: cell {name!r} port set differs")
+                if set(a.get("parameters", {})) != set(b.get("parameters", {})):
+                    fail(f"L1: member {width}: cell {name!r} parameter set differs")
+
+    # -- L2 -----------------------------------------------------------------
+
+    def _width_law(self) -> dict:
+        law = {}
+        base = self.members[self.widths[0]]
+        for cell in sorted(base["cells"]):
+            for key in sorted(base["cells"][cell].get("parameters", {})):
+                if key not in WIDTH_KEYS:
+                    continue
+                values = [
+                    parse_bin(self.members[w]["cells"][cell]["parameters"][key],
+                              f"member {w}: {cell}.{key}")
+                    for w in self.widths
+                ]
+                got = fit(values, self.widths)
+                if got is None:
+                    fail(f"L2: {cell}.{key} lengths {values} fit neither c nor k*DATA_W")
+                if got[0] == "ambiguous":
+                    fail(f"L2: {cell}.{key} lengths {values} are ambiguous (constant and k*DATA_W)")
+                law[(cell, key)] = got
+        return law
+
+    def _word_law(self) -> dict:
+        law = {}
+        base = self.members[self.widths[0]]
+        sources: list[tuple[str, str]] = [
+            ("port", p) for p, e in sorted(base["ports"].items())
+            if e.get("direction") == "input"
+        ]
+        sources += [("Q", n) for n, c in sorted(base["cells"].items()) if c["type"] == "$adff"]
+        sources += [("Y", n) for n, c in sorted(base["cells"].items()) if c["type"] != "$adff"]
+        for kind, name in sources:
+            values = []
+            for w in self.widths:
+                module = self.members[w]
+                if kind == "port":
+                    values.append(len(module["ports"][name].get("bits", [])))
+                else:
+                    values.append(len(module["cells"][name]["connections"][kind]))
+            got = fit(values, self.widths)
+            if got is None:
+                fail(f"L2: word {kind}:{name} lengths {values} fit neither c nor k*DATA_W")
+            if got[0] == "ambiguous":
+                fail(f"L2: word {kind}:{name} lengths {values} are ambiguous")
+            law[(kind, name)] = got
+        return law
+
+    def cell_class(self, cell: str) -> tuple[str, int]:
+        for key in ("WIDTH", "A_WIDTH", "B_WIDTH", "Y_WIDTH", "S_WIDTH"):
+            if (cell, key) in self.wlaw:
+                return self.wlaw[(cell, key)]
+        fail(f"L3: cell {cell!r} has no width parameter")
+
+    def port_class(self, cell: str, port: str) -> tuple[str, int]:
+        """Class of one cell port, derived from the cell's width parameters (L3)."""
+        entry = self.members[self.widths[0]]["cells"][cell]
+        ctype = entry["type"]
+        params = entry.get("parameters", {})
+        if ctype == "$adff":
+            table = {"D": self.wlaw[(cell, "WIDTH")], "Q": self.wlaw[(cell, "WIDTH")],
+                     "ARST": ("ctrl", 1), "CLK": ("ctrl", 1)}
+        elif ctype == "$mux":
+            table = {"A": self.wlaw[(cell, "WIDTH")], "B": self.wlaw[(cell, "WIDTH")],
+                     "Y": self.wlaw[(cell, "WIDTH")], "S": ("ctrl", 1)}
+        elif ctype == "$pmux":
+            wcls = self.wlaw[(cell, "WIDTH")]
+            sw = parse_bin(params["S_WIDTH"], f"{cell}.S_WIDTH")
+            if port == "B" and wcls[0] == "data":
+                table = {"A": wcls, "Y": wcls, "S": ("ctrl", sw)}
+                table["B"] = ("data", wcls[1] * sw)
+            else:
+                table = {"A": wcls, "Y": wcls, "B": ("ctrl", sw * wcls[1]),
+                         "S": ("ctrl", sw)}
+        elif ctype == "$eq":
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "B": self.wlaw[(cell, "B_WIDTH")],
+                     "Y": ("ctrl", 1)}
+        else:  # $not, $logic_not
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "Y": self.wlaw[(cell, "Y_WIDTH")]}
+        if port not in table:
+            fail(f"L3: cell {cell!r} ({ctype}) has no width rule for port {port!r}")
+        return table[port]
+
+    # -- L3 -----------------------------------------------------------------
+
+    def _check_derived_lengths(self) -> None:
+        for width in self.widths:
+            module = self.members[width]
+            for cell, entry in sorted(module["cells"].items()):
+                ctype = entry["type"]
+                params = entry.get("parameters", {})
+                conns = entry["connections"]
+
+                def p(key: str) -> int:
+                    return parse_bin(params[key], f"member {width}: {cell}.{key}")
+
+                if ctype == "$adff":
+                    expect = {"D": p("WIDTH"), "Q": p("WIDTH"), "ARST": 1, "CLK": 1}
+                elif ctype == "$mux":
+                    expect = {"A": p("WIDTH"), "B": p("WIDTH"), "Y": p("WIDTH"), "S": 1}
+                elif ctype == "$pmux":
+                    expect = {"A": p("WIDTH"), "Y": p("WIDTH"),
+                              "B": p("S_WIDTH") * p("WIDTH"), "S": p("S_WIDTH")}
+                elif ctype == "$eq":
+                    expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": 1}
+                elif ctype in ("$not", "$logic_not"):
+                    expect = {"A": p("A_WIDTH"), "Y": p("Y_WIDTH")}
+                else:
+                    fail(f"unsupported cell type {ctype!r} at cell {cell!r}")
+                if set(conns) != set(expect):
+                    fail(f"L3: member {width}: cell {cell!r} ports {sorted(conns)} "
+                         f"have no width rule {sorted(expect)}")
+                for port, want in expect.items():
+                    if len(conns[port]) != want:
+                        fail(f"L3: member {width}: {cell}.{port} has "
+                             f"{len(conns[port])} bits, the law says {want}")
+
+    # -- L5 -----------------------------------------------------------------
+
+    def _check_payload_arithmetic(self) -> None:
+        base = self.members[self.widths[0]]
+        for cell in sorted(base["cells"]):
+            ctype = base["cells"][cell]["type"]
+            if ctype not in PAYLOAD_ARITHMETIC:
+                continue
+            for port in sorted(base["cells"][cell]["connections"]):
+                cls = self.port_class(cell, port)
+                if cls[0] == "data":
+                    fail(f"L5: data-class port {cell}.{port} on a {ctype} cell")
+
+    # -- census -------------------------------------------------------------
+
+    def census(self, width: int) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        module = self.members[width]
+        for cell, entry in module["cells"].items():
+            for port in entry["connections"]:
+                cls, k = self.port_class(cell, port)
+                key = f"data_{k}" if cls == "data" else f"ctrl_{k}"
+                counts[key] = counts.get(key, 0) + 1
+        return counts
+
+    # -- emission (L4, L6, L7) ----------------------------------------------
+
+    def _render_body(self, width: int) -> str:
+        module = self.members[width]
+        # The family law is the source of truth; the member data only supplies
+        # the netlist topology and the net numbers.
+        words: dict[tuple, tuple[str, str]] = {}
+        producers: dict[object, tuple] = {}
+        for name, entry in module["ports"].items():
+            if entry.get("direction") == "input":
+                words[tuple(entry["bits"])] = ("port", name)
+                for idx, bit in enumerate(entry["bits"]):
+                    producers[bit] = ("input", name, idx)
+        for name, cell in module["cells"].items():
+            key = "Q" if cell["type"] == "$adff" else "Y"
+            words[tuple(cell["connections"][key])] = (key, name)
+            for idx, bit in enumerate(cell["connections"][key]):
+                producers[bit] = (key, name, idx)
+        memo: dict[tuple, str] = {}
+
+        def state_field(bits: list) -> str:
+            for net, entry in module["netnames"].items():
+                if net in STATE_MAP and entry.get("bits") == list(bits):
+                    return STATE_MAP[net][0]
+            fail(f"L4: register bits {bits} have no name in the frozen state map")
+
+        def state_class(field: str) -> str:
+            for _net, (name, kind) in STATE_MAP.items():
+                if name == field:
+                    return "ctrl" if kind == "bool" else "data"
+            fail(f"internal: unknown state field {field!r}")
+
+        def bit_leaf(bit, stack: frozenset) -> str:
+            if isinstance(bit, str):
+                if bit == "0":
+                    return "false"
+                if bit == "1":
+                    return "true"
+                fail(f"x/z connection constant {bit!r}")
+            if bit not in producers:
+                fail(f"net bit {bit} is undriven")
+            kind, name, idx = producers[bit]
+            if kind == "input":
+                field, klass = INPUT_MAP[name]
+                if klass != "bool":
+                    fail(f"L4: control bit taken from the data port {name!r}")
+                return f"i.{field}"
+            if kind == "Q":
+                field = state_field([bit])
+                if state_class(field) != "ctrl":
+                    fail(f"L4: control bit taken from the data register {field!r}")
+                return f"s.{field}"
+            if kind == "Y":
+                if self.cell_class(name)[0] != "ctrl":
+                    fail(f"L4: control bit taken from the data cell {name!r}")
+                if name in stack:
+                    fail(f"L4: combinational cycle through cell {name!r}")
+                if (name, idx) not in memo:
+                    memo[(name, idx)] = ctrl_cell(name, stack | {name})
+                return memo[(name, idx)]
+            fail(f"internal: unknown producer {kind!r}")
+
+        def ctrl_word(bits: list, stack: frozenset) -> str:
+            if len(bits) != 1:
+                fail(f"L4: control word of {len(bits)} bits")
+            return bit_leaf(bits[0], stack)
+
+        def ctrl_cell(name: str, stack: frozenset) -> str:
+            cell = module["cells"][name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$mux":
+                select = bit_leaf(conns["S"][0], stack)
+                if_true = ctrl_word(conns["B"], stack)
+                if_false = ctrl_word(conns["A"], stack)
+                return f"(if {select} then {if_true} else {if_false})"
+            if ctype == "$pmux":
+                s_width = parse_bin(params["S_WIDTH"], f"{name}.S_WIDTH")
+                acc = ctrl_word(conns["A"], stack)
+                for i in reversed(range(s_width)):
+                    select = bit_leaf(conns["S"][i], stack)
+                    acc = f"(if {select} then {ctrl_word(conns['B'][i:i + 1], stack)} else {acc})"
+                return acc
+            if ctype == "$eq":
+                parts = [
+                    f"({bit_leaf(a, stack)} == {bit_leaf(b, stack)})"
+                    for a, b in zip(conns["A"], conns["B"])
+                ]
+                return "(" + " && ".join(parts) + ")"
+            if ctype == "$not":
+                return f"(!{bit_leaf(conns['A'][0], stack)})"
+            if ctype == "$logic_not":
+                parts = [bit_leaf(a, stack) for a in conns["A"]]
+                return "(!(" + " || ".join(parts) + "))"
+            fail(f"L5: control cell {ctype!r} at {name!r}")
+
+        def data_chunks(bits: list, k: int, stack: frozenset, what: str) -> list[str]:
+            if k < 1 or len(bits) % k:
+                fail(f"L4: {what}: {len(bits)} bits are not {k} whole words")
+            size = len(bits) // k
+            out: list[str] = []
+            for i in range(k):
+                block = tuple(bits[i * size:(i + 1) * size])
+                if any(isinstance(b, str) for b in block):
+                    if any(b != "0" for b in block):
+                        fail(f"L6: {what}: constant payload word is not all-zero")
+                    out.append("BitVec.ofNat W 0")
+                    continue
+                source = words.get(block)
+                if source is None:
+                    fail(f"L4: {what}: block {i} is not a whole word in its own bit order")
+                kind, name = source
+                if kind == "port":
+                    field, klass = INPUT_MAP[name]
+                    if klass != "bits":
+                        fail(f"L4: {what}: block {i} is the control port {name!r}")
+                    out.append(f"i.{field}")
+                elif kind == "Q":
+                    field = state_field(list(block))
+                    if state_class(field) != "data":
+                        fail(f"L4: {what}: block {i} is the control register {field!r}")
+                    out.append(f"s.{field}")
+                else:
+                    if self.cell_class(name)[0] != "data":
+                        fail(f"L4: {what}: block {i} is the control cell {name!r}")
+                    if name in stack:
+                        fail(f"L4: combinational cycle through cell {name!r}")
+                    if (name, i) not in memo:
+                        memo[(name, i)] = data_cell(name, stack | {name})
+                    out.append(memo[(name, i)])
+            return out
+
+        def data_word(bits: list, stack: frozenset, what: str) -> str:
+            return data_chunks(bits, 1, stack, what)[0]
+
+        def data_cell(name: str, stack: frozenset) -> str:
+            cell = module["cells"][name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype in PAYLOAD_ARITHMETIC:
+                fail(f"L5: data-class {ctype!r} at cell {name!r}")
+            _cls, k = self.cell_class(name)
+            if ctype == "$mux":
+                if_false = data_word(conns["A"], stack, f"{name}.A")
+                if_true = data_word(conns["B"], stack, f"{name}.B")
+                select = bit_leaf(conns["S"][0], stack)
+                return f"(if {select} then {if_true} else {if_false})"
+            if ctype == "$pmux":
+                s_width = parse_bin(params["S_WIDTH"], f"{name}.S_WIDTH")
+                acc = data_word(conns["A"], stack, f"{name}.A")
+                arms = data_chunks(conns["B"], s_width * k, stack, f"{name}.B")
+                for i in reversed(range(s_width)):
+                    select = bit_leaf(conns["S"][i], stack)
+                    acc = f"(if {select} then {arms[i]} else {acc})"
+                return acc
+            fail(f"L5: data cell {ctype!r} at {name!r}")
+
+        def register(field: str) -> tuple[dict, str, str]:
+            for name, cell in module["cells"].items():
+                if cell["type"] != "$adff":
+                    continue
+                if state_field(cell["connections"]["Q"]) == field:
+                    return cell, name, ("ctrl" if state_class(field) == "ctrl" else "data")
+            fail(f"no $adff drives the state field {field!r}")
+
+        def step_field(field: str) -> str:
+            cell, name, klass = register(field)
+            params = cell["parameters"]
+            polarity = parse_bin(params["ARST_POLARITY"], f"{name}.ARST_POLARITY")
+            arst = params["ARST_VALUE"]
+            if klass == "ctrl":
+                data = bit_leaf(cell["connections"]["D"][0], frozenset())
+                value = "true" if arst[-1] == "1" else "false"
+            else:
+                _cls, k = self.cell_class(name)
+                data = data_word(cell["connections"]["D"], frozenset(), f"{name}.D")
+                if any(ch != "0" for ch in arst):
+                    fail(f"L7: {name}: data-class ARST_VALUE is not all-zero")
+                value = "BitVec.ofNat W 0"
+            # ARST_POLARITY = 0 => active-low `rst_n`: reset when rst_n is false.
+            return f"(if rst_n then {data} else {value})" if polarity == 0 \
+                else f"(if rst_n then {value} else {data})"
+
+        body = ",\n    ".join(f"{field} := {step_field(field)}" for field in STATE_ORDER)
+        out_valid = bit_leaf(module["ports"]["out_valid"]["bits"][0], frozenset())
+        out_data = data_word(module["ports"]["out_data"]["bits"], frozenset(), "out_data")
+        in_ready = bit_leaf(module["ports"]["in_ready"]["bits"][0], frozenset())
+        init_body = ",\n    ".join(
+            f"{field} := {'false' if state_class(field) == 'ctrl' else 'BitVec.ofNat W 0'}"
+            for field in STATE_ORDER
+        )
+        return (
+            f"def step {{W : Nat}} (s : RtlSkidState (BitVec W)) (rst_n : Bool)\n"
+            f"    (i : SkidInput (BitVec W)) : RtlSkidState (BitVec W) :=\n"
+            f"  {{ {body} }}\n"
+            f"\n"
+            f"def out {{W : Nat}} (s : RtlSkidState (BitVec W)) : SkidOutput (BitVec W) :=\n"
+            f"  {{ outValid := {out_valid}\n"
+            f"    outData := if {out_valid} then some ({out_data}) else none\n"
+            f"    inReady := {in_ready} }}\n"
+            f"\n"
+            f"def init (W : Nat) : RtlSkidState (BitVec W) :=\n"
+            f"  {{ {init_body} }}"
+        )
+
+    def text(self, width: int) -> str:
+        module = self.members[width]
+        inventory: dict[str, int] = {}
+        for cell in module["cells"].values():
+            inventory[cell["type"]] = inventory.get(cell["type"], 0) + 1
+        inv = ", ".join(f"{t} {inventory[t]}" for t in sorted(inventory))
+        widths = ", ".join(str(w) for w in self.widths)
+        counts = self.census(width)
+        census = json.dumps(dict(sorted(counts.items())))
+        lines = [
+            "-- Generated by scripts/yosys_to_lean.py --width-symbol; DO NOT EDIT.",
+            "-- DO NOT EDIT: re-run the emitter instead.",
+            "--",
+            f"-- family manifest: {rel(self.manifest_path)}",
+            f"-- family: {self.module_name}, {self.wparam} in {{{widths}}} "
+            f"({len(self.widths)} members)",
+            f"-- source: rtl/skid_buffer.sv",
+            f"-- yosys: {YOSYS_VERSION}",
+            f"-- pipeline: {self.pipeline}",
+            f"-- module: {self.module_name}  parameter: {self.wparam} = W (symbolic)",
+            f"-- cells: {len(module['cells'])} ({inv})",
+            f"-- accepted cells: {' '.join(ACCEPTED_CELLS)}",
+            f"-- width law: every cell width parameter ({', '.join(WIDTH_KEYS)}) and",
+            f"-- every word source (an input port, an $adff Q, a cell Y) is either",
+            f"-- c for all family members or k*DATA_W, 1 <= k <= {DATA_K_MAX}; the law",
+            "-- is fitted over the family, not typed by hand from one instance.",
+            f"-- connection census (identical at every member): {census}",
+            "-- the only port wider than one word is $pmux$19.B = S_WIDTH*WIDTH =",
+            "-- 3*DATA_W; it is sliced into three W arms at emission time, never",
+            "-- materialised as BitVec (3*W). DATA_W = 0 is refused by the law.",
+            "-- no bv_decide, no native_decide, no custom axiom: the link file",
+            "-- closes the 16 control cases with `simp` at an arbitrary W.",
+            "",
+            "import SilicaMine.Spec.RtlSkid",
+            "",
+            "set_option autoImplicit false",
+            "",
+            f"namespace {SYM_NAMESPACE}",
+            "",
+            "open SilicaMine.Spec SilicaMine.Protocol",
+            "",
+            "/-- Netlist-derived clock-edge transition at a symbolic data width.",
+            "Every `$adff` contributes one state field; its asynchronous reset is",
+            "applied per register from `ARST_POLARITY`/`ARST_VALUE` (`rst_n` is the",
+            "frozen async-reset port). -/",
+        ]
+        lines.append(self._render_body(width))
+        lines += ["", f"end {SYM_NAMESPACE}", ""]
+        return "\n".join(lines)
+
+    # -- family checks ------------------------------------------------------
+
+    def refusal_witness(self) -> tuple[bool, str]:
+        """The fitted law must NOT fit the checked-in `DATA_W = 0` witness."""
+        if not isinstance(self.refusal, dict) or "path" not in self.refusal:
+            fail("manifest: missing 'refusal_witness'")
+        path = ROOT / self.refusal["path"]
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            fail(f"{path}: cannot read the refusal witness: {exc}")
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != self.refusal.get("sha256"):
+            fail(f"{rel(path)}: sha256 {digest} != manifest {self.refusal.get('sha256')}")
+        module = json.loads(raw.decode("utf-8"))["modules"][self.module_name]
+        defaults = module.get("parameter_default_values", {})
+        zero = parse_bin(defaults.get(self.wparam, ""), f"{rel(path)}: {self.wparam}")
+        if zero != 0:
+            return True, f"{rel(path)}: {self.wparam} = {zero}, not the W = 0 witness"
+        for (kind, name), (cls, k) in sorted(self.wordlaw.items()):
+            if kind == "port":
+                observed = len(module["ports"][name]["bits"])
+            else:
+                observed = len(module["cells"][name]["connections"][kind])
+            predicted = 0 if cls == "data" else k
+            if observed != predicted:
+                return True, (
+                    f"{kind} {name!r} is {observed} bits, the law predicts "
+                    f"{predicted} at DATA_W = 0"
+                )
+        return False, "the fitted law also fits DATA_W = 0"
+
+    def family_report(self) -> dict:
+        texts = {w: self.text(w) for w in self.widths}
+        base_width = self.widths[0]
+        base = texts[base_width]
+        same = all(t == base for t in texts.values())
+        counts = {w: self.census(w) for w in self.widths}
+        census_ok = all(c == counts[base_width] for c in counts.values())
+        census = counts[base_width]
+        refused, why = self.refusal_witness()
+        ok = (same and census_ok and refused and census == EXPECTED_CENSUS)
+        lines = [
+            f"family widths: {self.widths}",
+            f"members: {len(self.widths)} (sha256 verified against the manifest)",
+            f"width law: {len(self.wlaw)} cell width parameters and "
+            f"{len(self.wordlaw)} word sources fitted (c or k*DATA_W, 1 <= k <= {DATA_K_MAX})",
+            f"connection census: {json.dumps(dict(sorted(census.items())))}",
+            f"template: {len(base)} chars, identical across the family: {same}",
+            f"DATA_W = 0 refusal witness: {'refused' if refused else 'NOT refused'} ({why})",
+        ]
+        if not census_ok:
+            lines.append(f"census differs across the family: {counts}")
+        if census != EXPECTED_CENSUS:
+            lines.append(f"census {json.dumps(dict(sorted(census.items())))} "
+                         f"!= contract {json.dumps(dict(sorted(EXPECTED_CENSUS.items())))}")
+        return {"ok": ok, "lines": lines, "text": base, "census": census,
+                "template_length": len(base), "identical": same, "refused": refused}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", type=Path, default=DEFAULT_JSON, help="Yosys JSON input")
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Lean output file")
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help=f"Lean output file (default: {rel(DEFAULT_OUT)} monomorphic, "
+        f"{rel(SYM_OUT)} with --width-symbol)",
+    )
     ap.add_argument("--module", default=DEFAULT_MODULE, help="top module name")
     ap.add_argument(
         "--param",
@@ -487,8 +1115,86 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="re-emit and diff against --out; write nothing",
     )
+    ap.add_argument(
+        "--family",
+        type=Path,
+        default=None,
+        metavar="MANIFEST",
+        help="family manifest for the width-symbolic mode",
+    )
+    ap.add_argument(
+        "--width-symbol",
+        action="store_true",
+        help="emit one template at {W : Nat} from --family (width law, L1-L7)",
+    )
+    ap.add_argument(
+        "--check-family",
+        type=Path,
+        default=None,
+        metavar="MANIFEST",
+        help="fit the law over the family, re-emit from every member, require "
+        "identical text and refuse the DATA_W = 0 witness",
+    )
     args = ap.parse_args(argv)
 
+    # -- width-symbolic family checks (task `yosys-param`) ------------------
+    if args.check_family is not None:
+        try:
+            report = Family(args.check_family).family_report()
+        except Refusal as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            print("no output file written", file=sys.stderr)
+            return 2
+        for line in report["lines"]:
+            print(line)
+        if not report["ok"]:
+            print("check-family FAILED", file=sys.stderr)
+            return 1
+        print("check-family OK")
+        return 0
+
+    if args.width_symbol:
+        if args.family is None:
+            print("error: --width-symbol requires --family MANIFEST", file=sys.stderr)
+            return 2
+        out = args.out or SYM_OUT
+        try:
+            report = Family(args.family).family_report()
+            if not report["ok"]:
+                for line in report["lines"]:
+                    print(line)
+                fail("the family failed the width-law checks")
+            text = report["text"]
+        except Refusal as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            print("no output file written", file=sys.stderr)
+            return 2
+        if args.check:
+            if not out.exists():
+                print(f"check failed: {out} does not exist", file=sys.stderr)
+                return 1
+            existing = out.read_text(encoding="utf-8")
+            if existing == text:
+                print(f"check OK: {out} is byte-identical to a fresh symbolic "
+                      f"emission ({report['template_length']} chars)")
+                return 0
+            diff = difflib.unified_diff(
+                existing.splitlines(keepends=True),
+                text.splitlines(keepends=True),
+                fromfile=str(out),
+                tofile="fresh symbolic emission",
+            )
+            sys.stderr.writelines(diff)
+            print(f"check failed: {out} differs from a fresh symbolic emission",
+                  file=sys.stderr)
+            return 1
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out} ({len(text.splitlines())} lines, symbolic at "
+              f"{{W : Nat}}, census {report['census']})")
+        return 0
+
+    out = args.out or DEFAULT_OUT
     params = dict(DEFAULT_PARAM)
     for item in args.param:
         if "=" not in item:
@@ -509,7 +1215,6 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.check:
-        out = args.out
         if not out.exists():
             print(f"check failed: {out} does not exist", file=sys.stderr)
             return 1
@@ -527,9 +1232,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"check failed: {out} differs from a fresh emission", file=sys.stderr)
         return 1
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(text, encoding="utf-8")
-    print(f"wrote {args.out} ({len(text.splitlines())} lines, json sha256 {sha})")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines, json sha256 {sha})")
     return 0
 
 

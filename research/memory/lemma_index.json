@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-01T02:09:42+09:00",
-  "total_entries": 976,
-  "theorem_count": 600,
-  "def_count": 376,
+  "generated_at": "2026-12-01T11:44:05+09:00",
+  "total_entries": 999,
+  "theorem_count": 614,
+  "def_count": 385,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -47,7 +47,9 @@
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
-    "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9"
+    "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
+    "SilicaMine/Spec/YosysSkidParam.lean": "52064b8ada2d3e90",
+    "SilicaMine/Spec/YosysSkidParamLink.lean": "6f72e815715f26c4"
   },
   "entries": [
     {
@@ -7857,6 +7859,190 @@
       "file": "SilicaMine/Spec/YosysSkid.lean",
       "line": 197,
       "signature": "theorem yosysSkid_bounded_occupancy (inp : Nat → SkidInput (BitVec 1)) (t : Nat) : (rtlSkidAbs (genSkidRun inp t)).queue.length ≤ 2 := by"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.YosysSkidParam",
+      "file": "SilicaMine/Spec/YosysSkidParam.lean",
+      "line": 35,
+      "signature": "def step {W : Nat} (s : RtlSkidState (BitVec W)) (rst_n : Bool) (i : SkidInput (BitVec W)) : RtlSkidState (BitVec W) :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.YosysSkidParam",
+      "file": "SilicaMine/Spec/YosysSkidParam.lean",
+      "line": 42,
+      "signature": "def out {W : Nat} (s : RtlSkidState (BitVec W)) : SkidOutput (BitVec W) := { outValid := s.mainValid"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.YosysSkidParam",
+      "file": "SilicaMine/Spec/YosysSkidParam.lean",
+      "line": 47,
+      "signature": "def init (W : Nat) : RtlSkidState (BitVec W) := { mainValid := false,"
+    },
+    {
+      "kind": "abbrev",
+      "name": "genStepParam",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 57,
+      "signature": "abbrev genStepParam {W : Nat} (s : RtlSkidState (BitVec W)) (rst_n : Bool) (i : SkidInput (BitVec W)) : RtlSkidState (BitVec W) :="
+    },
+    {
+      "kind": "abbrev",
+      "name": "genOutParam",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 62,
+      "signature": "abbrev genOutParam {W : Nat} (s : RtlSkidState (BitVec W)) : SkidOutput (BitVec W) := YosysSkidParam.out s"
+    },
+    {
+      "kind": "abbrev",
+      "name": "genInitParam",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 66,
+      "signature": "abbrev genInitParam (W : Nat) : RtlSkidState (BitVec W) := YosysSkidParam.init W"
+    },
+    {
+      "kind": "def",
+      "name": "genParamRun",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 71,
+      "signature": "def genParamRun {W : Nat} (inp : Nat → SkidInput (BitVec W)) : Nat → RtlSkidState (BitVec W) | 0 => genInitParam W"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_step",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 80,
+      "signature": "theorem yosysSkidParam_step (W : Nat) (s : RtlSkidState (BitVec W)) (i : SkidInput (BitVec W)) : genStepParam s true i = rtlSkidStep s i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_reset",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 91,
+      "signature": "theorem yosysSkidParam_reset (W : Nat) (s : RtlSkidState (BitVec W)) (i : SkidInput (BitVec W)) : genStepParam s false i = genInitParam W := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_init",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 103,
+      "signature": "theorem yosysSkidParam_init (W : Nat) : genInitParam W = rtlSkidInit (α := BitVec W) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_out",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 110,
+      "signature": "theorem yosysSkidParam_out (W : Nat) (s : RtlSkidState (BitVec W)) : genOutParam s = rtlSkidOut s := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_one_step",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 117,
+      "signature": "theorem yosysSkidParam_one_step (W : Nat) (s : RtlSkidState (BitVec W)) (i : SkidInput (BitVec W)) : rtlSkidAbs (genStepParam s true i) = skidStep (rtlSkidAbs s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_run",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 126,
+      "signature": "theorem yosysSkidParam_run (W : Nat) (inp : Nat → SkidInput (BitVec W)) : ∀ t, genParamRun inp t = rtlSkidRun inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_trace",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 136,
+      "signature": "theorem yosysSkidParam_trace (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : rtlSkidAbs (genParamRun inp t) = (skidCircuit (BitVec W)).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_inv",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 145,
+      "signature": "theorem yosysSkidParam_inv (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : (rtlSkidAbs (genParamRun inp t)).inv := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_output",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 152,
+      "signature": "theorem yosysSkidParam_output (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : genOutParam (genParamRun inp t) = (skidCircuit (BitVec W)).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_inStepList_eq",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 159,
+      "signature": "theorem yosysSkidParam_inStepList_eq (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : rtlInStepList (genParamRun inp t) (inp t) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_outStepList_eq",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 167,
+      "signature": "theorem yosysSkidParam_outStepList_eq (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : rtlOutStepList (genParamRun inp t) (inp t) ="
+    },
+    {
+      "kind": "def",
+      "name": "genParamAcceptedTrace",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 175,
+      "signature": "def genParamAcceptedTrace {W : Nat} (inp : Nat → SkidInput (BitVec W)) : Nat → List (BitVec W) | 0 => []"
+    },
+    {
+      "kind": "def",
+      "name": "genParamEmittedTrace",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 181,
+      "signature": "def genParamEmittedTrace {W : Nat} (inp : Nat → SkidInput (BitVec W)) : Nat → List (BitVec W) | 0 => []"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_output_stable",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 188,
+      "signature": "theorem yosysSkidParam_output_stable (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) (hval : (genOutParam (genParamRun inp t)).outValid = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_data_integrity",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 202,
+      "signature": "theorem yosysSkidParam_data_integrity (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : genParamEmittedTrace inp t ++ (rtlSkidAbs (genParamRun inp t)).queue ="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysSkidParam_bounded_occupancy",
+      "module": "SilicaMine.Spec.YosysSkidParamLink",
+      "file": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "line": 223,
+      "signature": "theorem yosysSkidParam_bounded_occupancy (W : Nat) (inp : Nat → SkidInput (BitVec W)) (t : Nat) : (rtlSkidAbs (genParamRun inp t)).queue.length ≤ 2 := by"
     }
   ]
 }

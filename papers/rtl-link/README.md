@@ -20,13 +20,18 @@ the link for three blocks and attaches a cycle cost:
 - the generated Yosys model at `DATA_W = 1`: 32 cells, six accepted cell types,
   refusal modes, `--check`, `yosysSkid_step/reset/init/out/run/trace`, axioms
   `[propext, Quot.sound]`;
+- the width-symbolic lift: a checked-in family of six Yosys netlists
+  (`DATA_W in {1,2,3,5,8,32}`), a fitted and refusable width law (constant `c`
+  or `k*DATA_W`, whole-word data connections, no payload arithmetic,
+  `DATA_W = 0` refused), one emitted template at `{W : Nat}`, and
+  `yosysSkidParam_step/reset/init/out/run/trace` for every `W`;
 - the quantitative layer: `axi_write_cost_eq` (cost `1 + skew`), the sharp WCET
   2, `axi_write_costRefines`, `axi_write_no_const_latency`, the `CostRefines`
   relation, and the ONFI 6.0 timing contract.
 
 ## Counts and audit
 
-The seven modules own **118 theorems among 177 declarations**:
+The eight modules own **132 theorems among 197 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -34,17 +39,18 @@ The seven modules own **118 theorems among 177 declarations**:
 | `SilicaMine.Spec.RtlSkid` | 15 | 25 |
 | `SilicaMine.Spec.RtlSyncFifo` | 37 | 53 |
 | `SilicaMine.Spec.YosysSkid` | 14 | 20 |
+| `SilicaMine.Spec.YosysSkidParamLink` | 14 | 20 |
 | `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.RtlCost` | 25 | 29 |
 | `SilicaMine.Spec.OnfiTiming` | 22 | 41 |
-| **Total (7 modules)** | **118** | **177** |
+| **Total (8 modules)** | **132** | **197** |
 
-The corpus is 581 theorems among 951 declarations over 43 modules.
+The corpus is 614 theorems among 999 declarations over 46 modules.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
-`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 5 tasks and
-kills 21/21 mutants:
+`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 6 tasks and
+kills 26/26 mutants:
 
 | Task | Vacuity | Mutants | Reviewer-authored | Cross-check |
 | --- | --- | ---: | ---: | --- |
@@ -52,6 +58,7 @@ kills 21/21 mutants:
 | `rtl-skid-link` | 1.91 s | 3/3 | 0 | --- |
 | `sync-fifo-rtl` | 2.43 s | 5/5 | 2 | 344333 checks |
 | `yosys-translator` | 1.53 s | 5/5 | 2 | 543 checks |
+| `yosys-param` | 1.79 s | 5/5 | 2 | 9823 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
 
 ## Consistency check
@@ -66,7 +73,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(118 theorems, 7 modules) match the index.
+(132 theorems, 8 modules) match the index.
 
 ## Build
 
@@ -89,8 +96,11 @@ shell escape, TikZ, or external figure is required.
 
 - Two of the three links rest on a manual SystemVerilog-to-Lean transcription;
   co-simulation and the Python cross-checks are evidence, not proof.
-- The generated link trusts Yosys 0.33, the JSON serialisation, the ten-name map
-  and the emitter's six refusal rules, and is fixed at `DATA_W = 1`.
+- The generated links trust Yosys 0.33, the JSON serialisation, the ten-name map
+  and the emitter's refusal rules.  The width-symbolic lift is proved for every
+  `W : Nat`, but the width law is fitted on six checked-in instances and the
+  uniformity of Yosys' elaboration outside that family is a hypothesis, not a
+  theorem; `DATA_W = 0` is refused and outside the fidelity claim.
 - Every link is a shallow one-clock, two-state model with reset deasserted; no
   X/Z, delays, hierarchy, multiple clocks or reset sequence.
 - No synthesis, placement, timing closure, glitch or metastability claim.
