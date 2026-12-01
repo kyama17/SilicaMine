@@ -695,9 +695,11 @@ The boundary is part of the claim.  No theorem here quantifies over a generated
 model at an arbitrary \texttt{DEPTH}: the depth set is sampled ($\{2,3,4\}$ at
 \texttt{DATA\_W = 1}), \texttt{DEPTH = 8} is $128\times$ the table and outside
 \texttt{decide} reach, and every forall-depth statement in the artifact is a
-theorem about the hand model \lean{rtlFifo\_trace}.  The audit kills four
-mutants (read \texttt{head+1}, write \texttt{tail+1}, drop the
-\texttt{count < DEPTH} gate, compute the counter at one bit) and an independent
+theorem about the hand model \lean{rtlFifo\_trace}.  The audit kills six
+mutants (four implementer: read \texttt{head+1}, write \texttt{tail+1}, drop the
+\texttt{count < DEPTH} gate, compute the counter at one bit; two reviewer: the
+invariant-free \texttt{DEPTH = 3} row and \texttt{head+1} at \texttt{DEPTH = 4})
+and an independent
 cross-check re-interprets the three JSONs bit by bit over the whole space
 (52\,997 checks).  Yosys remains trusted; the novelty is the harness and the
 stated boundary, not new FIFO mathematics.
@@ -944,6 +946,8 @@ Sampled-DEPTH vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.45\,s)
 \texttt{mutant\_push\_ignores\_full}    & killed (2.69\,s) \\
 \texttt{mutant\_write\_tail\_plus\_one} & killed (2.80\,s) \\
 \texttt{mutant\_count\_width\_one}      & killed (2.58\,s) \\
+\texttt{indep\_drop\_inv\_d3}          & killed (2.65\,s, reviewer) \\
+\texttt{indep\_read\_head\_plus\_one\_d4} & killed (2.77\,s, reviewer) \\
 \midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
@@ -952,7 +956,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 35/35 (100\%) \\
+Mutants killed & 37/37 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -982,8 +986,13 @@ the reset convention, the counter width, the write index or the comparison
 direction cannot pass.  In the sampled-depth table, the four implementer mutants read
 \texttt{head+1}, write \texttt{tail+1}, drop the \texttt{count < DEPTH} gate
 and compute the counter at one bit; each is refuted at a concrete invariant
-state at \texttt{DEPTH = 3}, and the invariant-free row is separately shown
-false by the schema witness.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
+state at \texttt{DEPTH = 3}.  The two reviewer mutants are written from the
+contract alone: the invariant-free \texttt{DEPTH = 3} row is false at
+\texttt{head = tail = 3} (the two-bit pointer wraps to $0$ where the comparison
+wrap gives $4$), and \texttt{head+1} at \texttt{DEPTH = 4} is false at
+\texttt{head = 0, count = 1} (\texttt{some 1} for \texttt{some 0}), so the
+deepest invariant-free row is checked independently of the
+\texttt{rtlFifoInv} hypothesis.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
 costs $r$ attempts and that a timeout never fires.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the

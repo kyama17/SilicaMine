@@ -5,7 +5,7 @@ import SilicaMine.Spec.FifoDepthLink
 
 The read port addresses `mem[(head + 1) % DEPTH]` instead of `mem[head % DEPTH]`.
 
-Refuting state (in the invariant, `DEPTH = 3`): `s = {head = 2, tail = 0, count = 1, mem = [1,2,5]}`: the correct `outData` is `some 5`, the mutant reads `mem[0]` and gives `some 1`.
+Refuting state (in the invariant, `DEPTH = 3`): `s = {head = 2, tail = 0, count = 1, mem = [0,1,1]}`: the correct `outData` is `some 1` (word 2), the mutant reads `mem[0]` and gives `some 0`.  The words must differ at `mem[0]` and `mem[2]` for the state to refute the mutant: at `DATA_W = 1` the memory holds one bit per word, so `mem = [1,2,5]` would be `[1,0,1]` and word 0 would collide with word 2.
 The file asserts the translation equality for the mutant; `decide` must find the
 counterexample and the file must **fail** to elaborate (the audit runner counts a
 non-zero exit as a kill).
@@ -59,7 +59,8 @@ def mutantOut (s : FifoD3.GState) : FifoOutput (BitVec 1) :=
     inReady := decide (s.count.toNat < 3) }
 
 /-- The translation equality claimed for the mutant output.  It is **false** at
-`head = 2` (`some 1` instead of `some 5`), so this file must fail. -/
+`head = 2` with `mem = [0,1,1]` (`some 0` instead of `some 1`), so this file
+must fail. -/
 example :
     ∀ (h t : BitVec 2) (c : BitVec 2) (m : Fin (fifoDepth 2) → BitVec 1),
       rtlFifoInv 2 (toRtl3 ⟨h, t, c, m⟩) →

@@ -5,7 +5,7 @@ import SilicaMine.Spec.FifoDepthLink
 
 The counter update is evaluated at one bit (wrapping at `2`) and zero-extended instead of stopping at `DEPTH`.
 
-Refuting state (in the invariant, `DEPTH = 3`): `s = {head = 0, tail = 0, count = 2, mem = [1,2,3]}` with a push-only input: the correct count is `3`, the mutant gives `0`.
+Refuting state (in the invariant, `DEPTH = 3`): `s = {head = 0, tail = 0, count = 2, mem = [1,2,3]}` with a push-only input: the correct count is `3`, the mutant gives `1` (the low bit of `3`, not `0`: the one-bit sum is `3 &&& 1 = 1`).
 The file asserts the translation equality for the mutant; `decide` must find the
 counterexample and the file must **fail** to elaborate (the audit runner counts a
 non-zero exit as a kill).
@@ -58,7 +58,7 @@ def mutantStep (s : FifoD3.GState) (rst_n : Bool)
     mem := if rst_n && push then Function.update s.mem ⟨s.tail.toNat % fifoDepth 2, Nat.mod_lt _ (fifoDepth_pos 2)⟩ i.inData else s.mem }
 
 /-- The translation equality claimed for the mutant.  It is **false**, so this
-file must fail: at `count = 2` the one-bit counter wraps to `0` instead of reaching `3`. -/
+file must fail: at `count = 2` the one-bit counter gives `1` (the low bit of `3`) instead of reaching `3`. -/
 example :
     ∀ (h t : BitVec 2) (c : BitVec 2) (m : Fin (fifoDepth 2) → BitVec 1)
       (iv : Bool) (d : BitVec 1) (ory : Bool),

@@ -180,14 +180,17 @@
       ],
       "fifoD2_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ],
       "fifoD3_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ],
       "fifoD4_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ]
     },
@@ -207,7 +210,7 @@
       {
         "name": "mutant_read_head_plus_one",
         "mutation": "the read index is head + 1 instead of head",
-        "witness": "DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [1, 2, 5]}: correct outData = some 5, mutant gives some 1 (wrapped to mem[0]), so fifoD3_out fails"
+        "witness": "DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [0, 1, 1]}: correct outData = some 1 (word 2), mutant reads mem[0] and gives some 0, so fifoD3_out fails (before the Stage-4 fix the witness read [1, 2, 5], which at DATA_W = 1 is [1, 0, 1] and collides word 0 with word 2)"
       },
       {
         "name": "mutant_push_ignores_full",
@@ -222,14 +225,15 @@
       {
         "name": "mutant_count_width_one",
         "mutation": "the occupancy counter is computed at one bit and zero-extended (wraps at 2 instead of stopping at DEPTH)",
-        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 2, mem = [1, 2, 3]}, push-only: the correct count is 3, the mutant gives 0"
+        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 2, mem = [1, 2, 3]}, push-only: the correct count is 3, the mutant gives 1 (the low bit of 3)"
       }
     ],
-    "independent_mutants": 1,
+    "independent_mutants": 2,
     "independent_mutant_names": [
-      "indep_drop_inv_d3"
+      "indep_drop_inv_d3",
+      "indep_read_head_plus_one_d4"
     ],
-    "independent_mutant_example": "the DEPTH = 3 step equality stated with no rtlFifoInv hypothesis; it must be false at head = tail = 3 (the same witness as fifoSchema_step_fails_d3), so a file asserting it must fail to elaborate",
+    "independent_mutant_example": "the DEPTH = 3 step equality stated with no rtlFifoInv hypothesis; it must be false at head = tail = 3 (the same witness as fifoSchema_step_fails_d3), so a file asserting it must fail to elaborate.  The second reviewer mutant reads mem[(head + 1) % DEPTH] at DEPTH = 4, the deepest invariant-free row, and must be false at head = 0, count = 1, mem = [0, 1, 0, 0]",
     "crosscheck": "scripts/crosscheck/fifo-depth-harness.py",
     "crosscheck_content": "standard-library Python, no Lean import: (1) re-implement the SV transition and read at DEPTH in {2,3,4} from this contract, not from the emitter; (2) interpret each checked-in JSON directly (one-hot read select, x default, comparison wrap, $lt, unique-case count, $dff array with hold) and compare with the from-scratch model over the whole state and input space, 512 / 4096 / 16384 pairs, with rst_n true and false, gated by the invariant at DEPTH = 3; (3) check that the one-hot read decode covers the pointer space iff DEPTH = 2^PTR_W, and that the covered set is {2,4}; (4) check the emitted Lean text contains mem (head.toNat % D), the width literals and the reset hold for each depth; (5) sabotage runs that must fail: read head + 1, push ignores count < DEPTH, count width one bit too small, inv dropped at DEPTH = 3",
     "harness_runner": "scripts/fifo_depth_check.py runs lake env lean on research/tasks/fifo-depth-harness/checks/{d2,d3,d4}.lean (each imports SilicaMine.Spec.FifoDepthLink and restates the row as examples), prints one JSON line per depth with the depth set, the pair count and the exit code, and re-runs --check --depth D. d3 gets timeout 300, d4 timeout 900, d2 timeout 120",

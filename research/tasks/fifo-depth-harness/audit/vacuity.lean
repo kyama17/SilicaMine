@@ -65,7 +65,8 @@ def mem3 (a b c : BitVec 1) : Fin (fifoDepth 2) → BitVec 1 :=
 def d3Read : FifoD3.GState :=
   { head := 2, tail := 0, count := 1, mem := mem3 1 2 5 }
 
-/-- (1) The read follows `head`: `head = 2` addresses the third word (`5`). -/
+/-- (1) The read follows `head`: `head = 2` addresses the third word (`5`, i.e.
+`1` at `DATA_W = 1`). -/
 example : (FifoD3.out d3Read).outData = some (5 : BitVec 1) := by
   decide
 
@@ -73,6 +74,16 @@ example : (FifoD3.out d3Read).outValid = true := by
   decide
 
 example : (FifoD3.out d3Read).inReady = true := by
+  decide
+
+/-- (1') The read is not pinned to word 0: at `head = 2` with
+`mem = [0,1,1]` the read returns `some 1` while `mem[0] = 0`.  The state in (1)
+has `mem[0] = mem[2]` once `[1,2,5]` is read at `DATA_W = 1` (both words are
+`1`), so this is the state that separates "reads `head`" from "reads word 0". -/
+example :
+    (FifoD3.out { head := 2, tail := 0, count := 1, mem := mem3 0 1 1 }).outData =
+        some (1 : BitVec 1) ∧
+      (mem3 0 1 1 ⟨0, by decide⟩) = 0 := by
   decide
 
 /-- (2) A push-only step at `tail = 2` writes `mem[2]` and wraps `tail` to `0`. -/
