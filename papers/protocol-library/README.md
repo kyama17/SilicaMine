@@ -31,7 +31,7 @@ The paper presents eight Lean 4 modules that together own **158 theorems among
   D, one-cycle liveness, and put-then-get.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 999 declarations (614 theorems, 46 modules); this
+cycle. The whole artifact has 1023 declarations (629 theorems, 48 modules); this
 paper owns 158 theorems over 8 modules. `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
