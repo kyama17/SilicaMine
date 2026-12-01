@@ -1,0 +1,94 @@
+{
+  "family": "sync_fifo",
+  "depth_parameter": "DEPTH",
+  "width_parameter": "DATA_W",
+  "depths": [2, 3, 4],
+  "width": 1,
+  "pipeline": "read_verilog -sv rtl/sync_fifo.sv; chparam -set DEPTH <D> -set DATA_W 1 sync_fifo; hierarchy -top sync_fifo; proc; opt_clean; write_json <out>",
+  "tool": "yosys 0.33 (git sha1 2584903a060)",
+  "run_from": "repository root, so that cell names contain the relative SV path",
+  "regenerated": "the three members below are byte-identical to a fresh Yosys 0.33 run on 2026-12-01",
+  "members": {
+    "2": {
+      "path": "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json",
+      "sha256": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
+      "cells": 28,
+      "inventory": {
+        "$add": 3,
+        "$adff": 3,
+        "$and": 2,
+        "$dff": 2,
+        "$eq": 2,
+        "$lt": 1,
+        "$mux": 10,
+        "$not": 1,
+        "$pmux": 2,
+        "$reduce_bool": 1,
+        "$sub": 1
+      },
+      "ptr_w": 1,
+      "count_w": 2,
+      "array_words": 2,
+      "read_pmux_s_width": 2,
+      "read_pmux_default": "x",
+      "pointer_space_is_covered": true
+    },
+    "3": {
+      "path": "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json",
+      "sha256": "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
+      "cells": 39,
+      "inventory": {
+        "$add": 3,
+        "$adff": 3,
+        "$and": 2,
+        "$dff": 3,
+        "$eq": 8,
+        "$logic_not": 2,
+        "$lt": 1,
+        "$mux": 13,
+        "$pmux": 2,
+        "$reduce_bool": 1,
+        "$sub": 1
+      },
+      "ptr_w": 2,
+      "count_w": 2,
+      "array_words": 3,
+      "read_pmux_s_width": 3,
+      "read_pmux_default": "x",
+      "pointer_space_is_covered": false,
+      "pointer_space_gap": "the 3 one-hot selects decode head_q = 0,1,2; the representable value head_q = 3 hits the x default, and mem[3] does not exist"
+    },
+    "4": {
+      "path": "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json",
+      "sha256": "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
+      "cells": 45,
+      "inventory": {
+        "$add": 3,
+        "$adff": 3,
+        "$and": 2,
+        "$dff": 4,
+        "$eq": 10,
+        "$logic_not": 2,
+        "$lt": 1,
+        "$mux": 16,
+        "$pmux": 2,
+        "$reduce_bool": 1,
+        "$sub": 1
+      },
+      "ptr_w": 2,
+      "count_w": 3,
+      "array_words": 4,
+      "read_pmux_s_width": 4,
+      "read_pmux_default": "x",
+      "pointer_space_is_covered": true
+    }
+  },
+  "read_decode_rule": "the read $pmux has A = x and one-hot selects {head_q == k : 0 <= k < DEPTH}, arm k = mem[k]; it is total exactly when DEPTH = 2^PTR_W, which holds at DEPTH = 2 and 4 but not at 3",
+  "depth_8": {
+    "regenerated_for_scale_only": true,
+    "path_outside_repo": "/tmp/opencode/f3b/fifo_d8_w1.json",
+    "cells": 69,
+    "state_input_pairs_at_w1": 2097152,
+    "why_excluded": "one input at DEPTH = 4 already costs 27.5 s CPU; the DEPTH = 8 table is 128x larger and was killed at 900 s"
+  }
+}

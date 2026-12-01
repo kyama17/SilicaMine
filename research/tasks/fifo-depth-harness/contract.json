@@ -1,0 +1,261 @@
+{
+  "task_id": "fifo-depth-harness",
+  "title": "Sampled-DEPTH Translation Validation Harness for the Generated sync_fifo (DEPTH in {2,3,4}, DATA_W = 1), with the 2^k Schema Boundary",
+  "novelty_status": "REFORMALIZATION (artifact/engineering; no mathematical novelty, no theorem about symbolic DEPTH)",
+  "issue": 34,
+  "follow_up_of": 32,
+  "instance_of": "yosys-fifo-param (F3a) at DEPTH = 3 and DEPTH = 4 instead of DEPTH = 2, with the width axis fixed at DATA_W = 1",
+  "nl_spec": "The reference RTL rtl/sync_fifo.sv is elaborated by Yosys 0.33 (git sha1 2584903a060) at DATA_W = 1 and DEPTH in {2,3,4}, each by 'read_verilog -sv rtl/sync_fifo.sv; chparam -set DEPTH <D> -set DATA_W 1 sync_fifo; hierarchy -top sync_fifo; proc; opt_clean; write_json <out>' run from the repository root, and the three JSONs are checked in under research/tasks/fifo-depth-harness/data/ with their sha256 in data/manifest.json. The members have 28, 39 and 45 cells; the state registers are head_q and tail_q of width PTR_W = max 1 ($clog2 DEPTH) and count_q of width COUNT_W = $clog2 (DEPTH + 1), and the memory is DEPTH $dff words mem[k][0:0]. The read path is one $pmux with A = x at every depth; at DEPTH = 2 and DEPTH = 4 its one-hot selects {head_q == k : 0 <= k < DEPTH} cover the whole 2^PTR_W pointer space and the x default is dead, while at DEPTH = 3 the representable value head_q = 3 reaches the x default and mem[3] does not exist. This is the only structural difference between the rows and it is why DEPTH = 3 is stated under the reachability invariant rtlFifoInv (DEPTH - 1) = (head < 3 and tail < 3 and count <= 3 and tail = (head + count) % 3), which is the RTL's own defined domain, while DEPTH = 2 and DEPTH = 4 are stated with no hypothesis. The task emits one monomorphic Lean model per depth with scripts/yosys_to_lean.py extended by a --depth option restricted to D in {2,3,4}: SilicaMine/Spec/Gen/FifoD2.lean, FifoD3.lean and FifoD4.lean, namespaces SilicaMine.Spec.FifoD2, FifoD3, FifoD4, each defining GState (head and tail : BitVec (max 1 (clog 2 D)), count : BitVec (clog 2 (D + 1)), mem : Fin D -> BitVec 1), step (s) (rst_n : Bool) (i : FifoInput (BitVec 1)), out (s) and init, with no hand edits. The state widths are read from the $adff cells, the array words are folded by the existing canonical-write check L9 run over all D words, and the read $pmux is accepted by the new rule L10' only when every select is an $eq of head_q against a distinct literal k < D and arm k is mem[k]; the emitted read is mem (head.toNat % D) and the emitter records whether the decode covers the pointer space (D = 2^PTR_W). The generated files must re-emit byte-identically from the checked-in JSON with --check --depth D. The bridge SilicaMine/Spec/FifoDepthLink.lean defines the decodes toRtl2, toRtl3 and toRtl4 (head, tail, count := BitVec.toNat; mem unchanged) and proves four kinds of statement per depth, all by kernel evaluation (decide) of a closed Decidable proposition over the finite state and input space: (1) the step equality, with the three input fields (iv : Bool), (d : BitVec 1), (ory : Bool) as explicit binders because FifoInput has no Fintype instance; (2) the init equality toRtlD (init D) = rtlFifoInit (D - 1); (3) the reset equality step s false i = {head := 0, tail := 0, count := 0, mem := s.mem}, i.e. the $adff words are cleared and the $dff memory is held; (4) the output equality gOutD s = rtlFifoOut (D - 1) (toRtlD s) anyInput, where anyInput is the canonical input and the input argument of rtlFifoOut is a phantom. The D = 3 step and output theorems carry the hypothesis rtlFifoInv 2 (toRtl3 s); the D = 2 and D = 4 step theorems carry no hypothesis; the D = 4 output theorem is unconditional because head : BitVec 2 forces head.toNat < 4. The state counts at DATA_W = 1 are 64, 512 and 2048 and the input space has 8 elements, so the tables are 512, 4096 and 16384 state-input pairs; a single closed decide at DEPTH = 4 over all 2048 states and one input takes 27.5 s CPU, and DEPTH = 8 (262144 states) is excluded as out of reach. The schema SilicaMine/Spec/FifoDepthSchema.lean defines ptrW D = max 1 (clog 2 D), cntW D = clog 2 (D + 1), the state SState N W with mem : Fin (fifoDepth N) -> BitVec W (Lean N = DEPTH - 1; Fin D is not definitionally the index type of RtlFifoState N), the BitVec-styled transition sStep and the decode sToRtl, and proves fifoSchema_step_pow2: for every k >= 1, every N with fifoDepth N = 2^k, every state and every input, sToRtl (sStep s i) = rtlFifoStep N (sToRtl s) i with no invariant, i.e. the netlist-styled comparison wrap, $add and $sub agree with the Nat model exactly in the power-of-two regime. It also proves fifoSchema_step_fails_d3: the concrete state head = tail = 3, count = 0 at DEPTH = 3 is a counterexample (the 2-bit pointer computes 3 + 1 = 0 while rtlFifoWrap 2 3 = 4), so an unconditional schema theorem is false and the invariant is the RTL's domain, not a proof convenience. The schema theorem is a transcription lemma about a hand schema; it is not a theorem about the netlist and it is not rfl. No theorem in this task quantifies over the generated model at an arbitrary DEPTH: the generated models are checked one sampled depth at a time at DEPTH in {2,3,4} with DATA_W = 1, while every forall-depth statement in the repository is a theorem about the hand-written model Spec/RtlSyncFifo (forall N alpha), reused here by instantiation and not re-proved. Yosys 0.33 and its write_json are trusted. The novelty is artifact and engineering.",
+  "formal": {
+    "schema_module": "SilicaMine.Spec.FifoDepthSchema",
+    "theorem_module": "SilicaMine.Spec.FifoDepthLink",
+    "generated_modules": [
+      "SilicaMine/Spec/Gen/FifoD2.lean",
+      "SilicaMine/Spec/Gen/FifoD3.lean",
+      "SilicaMine/Spec/Gen/FifoD4.lean"
+    ],
+    "hand_model_module": "SilicaMine.Spec.RtlSyncFifo",
+    "abstract_module": "SilicaMine.Protocol.SyncFifo",
+    "supporting_modules": [
+      "SilicaMine.Spec.Rtl",
+      "SilicaMine.Core.Circuit",
+      "SilicaMine.Protocol.ValidReady"
+    ],
+    "namespace": "SilicaMine.Spec for the schema and the link (names fifoSchema_* and fifoD2_*/fifoD3_*/fifoD4_*), SilicaMine.Spec.FifoD2/3/4 for the emitted defs",
+    "theorem": "fifoD4_step",
+    "statement": "theorem fifoD4_step (s : FifoD4.GState) (iv : Bool) (d : BitVec 1) (ory : Bool) : toRtl4 (FifoD4.step s true ⟨iv, d, ory⟩) = rtlFifoStep 3 (toRtl4 s) ⟨iv, d, ory⟩",
+    "binder_order": "s first, then the three input fields in FifoInput order (inValid, inData, outReady); the DEPTH row is encoded in the type (GState of namespace FifoD4 and the numeral 3 = 4 - 1). Do not state the table over i : FifoInput (BitVec 1): FifoInput has no Fintype instance, so Decidable (forall i, ...) does not synthesize and decide fails (probe error reproduced).",
+    "inv": "none on fifoD4_step and fifoD2_step; fifoD3_step and fifoD3_out take (h : rtlFifoInv 2 (toRtl3 s)); fifoD2_out and fifoD4_out are unconditional (head : BitVec 1 or BitVec 2 forces head.toNat < DEPTH)",
+    "statement_bodies": {
+      "fifoD2_step": "∀ (s : FifoD2.GState) (iv : Bool) (d : BitVec 1) (ory : Bool), toRtl2 (FifoD2.step s true ⟨iv, d, ory⟩) = rtlFifoStep 1 (toRtl2 s) ⟨iv, d, ory⟩",
+      "fifoD3_step": "∀ (s : FifoD3.GState) (iv : Bool) (d : BitVec 1) (ory : Bool), rtlFifoInv 2 (toRtl3 s) → toRtl3 (FifoD3.step s true ⟨iv, d, ory⟩) = rtlFifoStep 2 (toRtl3 s) ⟨iv, d, ory⟩",
+      "fifoD4_step": "∀ (s : FifoD4.GState) (iv : Bool) (d : BitVec 1) (ory : Bool), toRtl4 (FifoD4.step s true ⟨iv, d, ory⟩) = rtlFifoStep 3 (toRtl4 s) ⟨iv, d, ory⟩",
+      "fifoD2_init": "toRtl2 (FifoD2.init) = rtlFifoInit (α := BitVec 1) 1",
+      "fifoD3_init": "toRtl3 (FifoD3.init) = rtlFifoInit (α := BitVec 1) 2",
+      "fifoD4_init": "toRtl4 (FifoD4.init) = rtlFifoInit (α := BitVec 1) 3",
+      "fifoD2_reset": "∀ (s : FifoD2.GState) (i : FifoInput (BitVec 1)), FifoD2.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem }",
+      "fifoD3_reset": "∀ (s : FifoD3.GState) (i : FifoInput (BitVec 1)), FifoD3.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem }",
+      "fifoD4_reset": "∀ (s : FifoD4.GState) (i : FifoInput (BitVec 1)), FifoD4.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem }",
+      "fifoD2_out": "∀ (s : FifoD2.GState), FifoD2.out s = rtlFifoOut 1 (toRtl2 s) anyInput",
+      "fifoD3_out": "∀ (s : FifoD3.GState), rtlFifoInv 2 (toRtl3 s) → FifoD3.out s = rtlFifoOut 2 (toRtl3 s) anyInput",
+      "fifoD4_out": "∀ (s : FifoD4.GState), FifoD4.out s = rtlFifoOut 3 (toRtl4 s) anyInput",
+      "fifoSchema_step_pow2": "{N W k : Nat} → 1 ≤ k → fifoDepth N = 2 ^ k → ∀ (s : SState N W) (i : FifoInput (BitVec W)), sToRtl (sStep s i) = rtlFifoStep N (sToRtl s) i",
+      "fifoSchema_step_fails_d3": "sToRtl (sStep s3 i3) ≠ rtlFifoStep 2 (sToRtl s3) i3, where s3 : SState 2 1 is head = 3, tail = 3, count = 0, mem = 0 and i3 = ⟨true, 0, false⟩"
+    },
+    "theorem_kind": "fifoSchema_step_pow2 and fifoSchema_step_fails_d3 are hand proofs; every fifoD* theorem is proved by decide on a closed Decidable proposition, i.e. an exhaustive kernel computation over one finite JSON image. The contract, the docstrings and the ledger must call the latter a checked table, not a symbolic proof.",
+    "anyInput": "anyInput : FifoInput (BitVec 1) := ⟨false, 0, false⟩; rtlFifoOut's input argument is a phantom (_i) and the generated out takes no input, so the canonical input is the full output statement",
+    "same_state": "the table theorems use structure equality; the link module defines a local DecidableEq (RtlFifoState (BitVec 1) N) instance for the decide proofs by decidable_of_iff over the four fields with cases a <;> cases b <;> simp. The instance lives in the link module, not in the frozen Spec/RtlSyncFifo.lean, and changes no definition."
+  },
+  "depth_set": {
+    "sampled": [
+      2,
+      3,
+      4
+    ],
+    "width": 1,
+    "state_input_pairs": {
+      "2": 512,
+      "3": 4096,
+      "4": 16384
+    },
+    "d2_role": "calibration row: subsumed by F3a at W = 1, kept to validate the new --depth emission path",
+    "d3_role": "boundary row: inv-relative, the only row whose pointer space is not covered by the one-hot read decode",
+    "d4_role": "deepest inv-free row and the only new power-of-two depth",
+    "d8_excluded": "262144 states x 8 inputs = 2097152 pairs, 128x the DEPTH = 4 table; Stage 1 killed one input at 900 s; estimated 1 h per input, about 8 h for the row",
+    "d1_excluded": "DEPTH = 1 is degenerate (PTR_W = 1, DEPTH - 1 = 0) and the comparison wrap is not expressible as a total 1-bit wrap",
+    "measured": {
+      "4_one_input_s_user": 27.5,
+      "4_all_inputs_s_user": 151.34,
+      "4_all_inputs_s_wall": 251.45,
+      "exit_code": 0
+    }
+  },
+  "emitter": {
+    "script": "scripts/yosys_to_lean.py",
+    "g0_baseline_sha256": "517afbeef2e707e397f57f80b0c628e57cb83586c3b18ed8fe57c5966c42ca61",
+    "new_option": "--depth D on the fifo block, D in {2,3,4}, DATA_W = 1 monomorphic; refuse other depths including 8 with the reason",
+    "l12_prime": "L12 is relaxed from 'DEPTH = 2 only' to the whitelist {2,3,4}; everything else is refused",
+    "state_widths": "head/tail width from the $adff WIDTH parameters, count width from its $adff WIDTH, mem : Fin (fifoDepth (D - 1)) -> BitVec 1 from the D array words; no hand-written width constants",
+    "l9": "the existing canonical-write fold is already depth-parameterized (for other in range(depth)); it must pass for every k < D at D = 3,4",
+    "l10_prime": "accept the x default of the read $pmux iff every select is an $eq of head_q against a distinct literal k < D and arm k is mem[k]; emit mem (head.toNat % D); record pointer_space_is_covered = (D = 2 ^ PTR_W). Off cover, the emitted read is a totalization and only inv-relative statements are claimed",
+    "check": "python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d2_w1.json --depth 2 --out SilicaMine/Spec/Gen/FifoD2.lean --check (likewise 3 and 4) must exit 0 byte-identically",
+    "regression": "the F3a width-symbolic path is untouched: --width-symbol --module fifo --family research/tasks/yosys-fifo-param/data/manifest.json --out SilicaMine/Spec/YosysFifoParam.lean --check and --check-family research/tasks/yosys-fifo-param/data/manifest.json must still exit 0, and SilicaMine/Spec/YosysFifoParam.lean must stay byte-identical",
+    "fallback": "if L10' or the width derivation is not green within 60 min, ship scripts/fifo_depth_emit.py with the same four rules and freeze it instead; never hand-edit a generated file"
+  },
+  "definitions_frozen": [
+    "rtl/sync_fifo.sv",
+    "research/tasks/fifo-depth-harness/data/manifest.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json",
+    "scripts/yosys_to_lean.py",
+    "SilicaMine/Spec/Gen/FifoD2.lean",
+    "SilicaMine/Spec/Gen/FifoD3.lean",
+    "SilicaMine/Spec/Gen/FifoD4.lean",
+    "SilicaMine/Spec/FifoDepthSchema.lean",
+    "SilicaMine/Spec/FifoDepthLink.lean",
+    "SilicaMine/Spec/RtlSyncFifo.lean",
+    "SilicaMine/Protocol/SyncFifo.lean",
+    "SilicaMine/Spec/Rtl.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean",
+    "research/tasks/yosys-fifo-param/data/manifest.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w1.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w2.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w3.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w5.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w8.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w32.json",
+    "research/tasks/yosys-fifo-param/data/fifo_d2_w0_refused.json",
+    "SilicaMine/Spec/YosysFifoParam.lean",
+    "SilicaMine/Spec/YosysFifoParamLink.lean",
+    "scripts/fifo_depth_check.py",
+    "scripts/crosscheck/fifo-depth-harness.py"
+  ],
+  "frozen_hashes": {
+    "rtl/sync_fifo.sv": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+    "research/tasks/fifo-depth-harness/data/manifest.json": "pinned at G1 exit (this file)",
+    "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
+    "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json": "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
+    "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json": "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
+    "scripts/yosys_to_lean.py": "517afbeef2e707e397f57f80b0c628e57cb83586c3b18ed8fe57c5966c42ca61 at G0; the --depth extension is this task's work and the hash is re-pinned at G3, with the F3a --check/--check-family byte checks unchanged",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+    "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+    "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+    "research/tasks/yosys-fifo-param/data/manifest.json": "0a73e717fbd1c03d7b51a836712d3e8b8e77643189ba54ea7cb054939db0ff0d",
+    "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365ff498fa122083b044ae101afd44174e2601e7f4d3d172fb9a",
+    "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6e8f8f7135da54abe8b6e791ff045f364f64851f63d161387",
+    "SilicaMine/Spec/Gen/FifoD2.lean": "pinned at G3 (fresh --depth 2 emission)",
+    "SilicaMine/Spec/Gen/FifoD3.lean": "pinned at G3 (fresh --depth 3 emission)",
+    "SilicaMine/Spec/Gen/FifoD4.lean": "pinned at G3 (fresh --depth 4 emission)",
+    "SilicaMine/Spec/FifoDepthSchema.lean": "pinned at G3",
+    "SilicaMine/Spec/FifoDepthLink.lean": "pinned at G3"
+  },
+  "transcription_obligations": [
+    "the emitted GState fields are exactly the $adff words; head and tail are BitVec (max 1 (clog 2 DEPTH)) and count is BitVec (clog 2 (DEPTH + 1)), read from the netlist, not typed by hand",
+    "the pointer next-state is (p == DEPTH - 1) ? 0 : p + 1 at the pointer width; at DEPTH = 2 and 4 this is a total wrap, at DEPTH = 3 it is total only on p < 3",
+    "the count next-state is the unique case on (push, pop): push and not pop adds one at COUNT_W, pop and not push subtracts one, otherwise hold; the counter therefore stops at DEPTH because push is gated by count < DEPTH, not by a width wrap",
+    "the $lt cell computes in_ready = count_q < DEPTH as an unsigned toNat comparison against the literal DEPTH",
+    "the memory write is the canonical fold: if rst_n and push then Function.update at tail else hold; the $dff words carry no reset, so the reset branch holds the memory",
+    "the read $pmux is the one-hot decode head_q == k with arm mem[k] and A = x; the emitted read is mem (head.toNat % DEPTH) and the pointer-space cover is D = 2^PTR_W, true at 2 and 4 and false at 3",
+    "outData is gated into Option by out_valid, as in F3a; this is the interface encoding, not a netlist cell",
+    "the emitted out has no input argument and rtlFifoOut's input is a phantom, so the canonical input is the full output statement",
+    "the decode toRtlD maps head, tail and count by BitVec.toNat and leaves mem unchanged; no cast on the Fin index is needed because both sides use Fin (fifoDepth (D - 1))"
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "expected_axioms": {
+      "fifoSchema_step_pow2": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fifoSchema_step_fails_d3": [
+        "propext",
+        "Quot.sound"
+      ],
+      "fifoD2_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fifoD3_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fifoD4_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fifoD2_out": [
+        "propext",
+        "Quot.sound"
+      ],
+      "fifoD3_out": [
+        "propext",
+        "Quot.sound"
+      ],
+      "fifoD4_out": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    "forbidden": [
+      "native_decide",
+      "bv_decide",
+      "Lean.ofReduceBool",
+      "sorry",
+      "admit",
+      "axiom",
+      "decide at DEPTH = 8"
+    ],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_content": "DEPTH = 2 and DEPTH = 3 evaluations of the generated model with a non-empty memory, probe-checked by simp/rfl: at DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [1, 2, 5]} gives outData = some 5 (head addresses the third word); a push-only step at {head = 0, tail = 2, count = 2} writes mem[2] and moves tail to 0 (the comparison wrap); the full state {head = 0, tail = 0, count = 3} has inReady = false and outValid = true and a push-only input leaves it unchanged while a pop moves head to 1 and count to 2; init satisfies rtlFifoInv 2; and the out-of-range state head = tail = 3 witnesses the failure of the inv-free equality (the DEPTH = 3 row is non-vacuous). At DEPTH = 2 the analogous cases cover both words and the 1-bit wrap. Every state has a non-empty memory except the explicit empty case.",
+    "mutants": 4,
+    "mutant_targets": [
+      {
+        "name": "mutant_read_head_plus_one",
+        "mutation": "the read index is head + 1 instead of head",
+        "witness": "DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [1, 2, 5]}: correct outData = some 5, mutant gives some 1 (wrapped to mem[0]), so fifoD3_out fails"
+      },
+      {
+        "name": "mutant_push_ignores_full",
+        "mutation": "push is in_valid alone (the count < DEPTH gate is dropped), so count_q wraps at 2^COUNT_W instead of stopping at DEPTH",
+        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 3, mem = [1, 2, 3]} (in range and full), push-only: the correct step holds the state, the mutant sets tail = 1 and count = 0, so fifoD3_step fails"
+      },
+      {
+        "name": "mutant_write_tail_plus_one",
+        "mutation": "the memory write index is tail + 1 instead of tail",
+        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 0, mem = [1, 2, 3]} (in range), push-only with inData = 7: the correct memory is [7, 2, 3], the mutant gives [1, 7, 3], so fifoD3_step fails on the mem field"
+      },
+      {
+        "name": "mutant_count_width_one",
+        "mutation": "the occupancy counter is computed at one bit and zero-extended (wraps at 2 instead of stopping at DEPTH)",
+        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 2, mem = [1, 2, 3]}, push-only: the correct count is 3, the mutant gives 0"
+      }
+    ],
+    "independent_mutants": 1,
+    "independent_mutant_names": [
+      "indep_drop_inv_d3"
+    ],
+    "independent_mutant_example": "the DEPTH = 3 step equality stated with no rtlFifoInv hypothesis; it must be false at head = tail = 3 (the same witness as fifoSchema_step_fails_d3), so a file asserting it must fail to elaborate",
+    "crosscheck": "scripts/crosscheck/fifo-depth-harness.py",
+    "crosscheck_content": "standard-library Python, no Lean import: (1) re-implement the SV transition and read at DEPTH in {2,3,4} from this contract, not from the emitter; (2) interpret each checked-in JSON directly (one-hot read select, x default, comparison wrap, $lt, unique-case count, $dff array with hold) and compare with the from-scratch model over the whole state and input space, 512 / 4096 / 16384 pairs, with rst_n true and false, gated by the invariant at DEPTH = 3; (3) check that the one-hot read decode covers the pointer space iff DEPTH = 2^PTR_W, and that the covered set is {2,4}; (4) check the emitted Lean text contains mem (head.toNat % D), the width literals and the reset hold for each depth; (5) sabotage runs that must fail: read head + 1, push ignores count < DEPTH, count width one bit too small, inv dropped at DEPTH = 3",
+    "harness_runner": "scripts/fifo_depth_check.py runs lake env lean on research/tasks/fifo-depth-harness/checks/{d2,d3,d4}.lean (each imports SilicaMine.Spec.FifoDepthLink and restates the row as examples), prints one JSON line per depth with the depth set, the pair count and the exit code, and re-runs --check --depth D. d3 gets timeout 300, d4 timeout 900, d2 timeout 120",
+    "ci": "separate GitHub Actions job fifo-depth-harness (not scripts/verify.sh): build the library modules, then run the runner. Measured: 27.5 s user for 2048 states x 1 input at DEPTH = 4, and 151 s user / 251 s wall for the full 16384-pair row in one nested decide (exit 0); the job is about 5-6 min wall including the Mathlib import. If it exceeds 10 min, split d4.lean into eight per-input examples and shard",
+    "emitter_check": "python3 scripts/yosys_to_lean.py --json .../fifo_d{2,3,4}_w1.json --depth {2,3,4} --out SilicaMine/Spec/Gen/FifoD{2,3,4}.lean --check exits 0 for all three",
+    "f3a_regression": "python3 scripts/yosys_to_lean.py --width-symbol --module fifo --family research/tasks/yosys-fifo-param/data/manifest.json --out SilicaMine/Spec/YosysFifoParam.lean --check exits 0, --check-family research/tasks/yosys-fifo-param/data/manifest.json exits 0, and both F3a modules keep their frozen sha256"
+  },
+  "budget": {
+    "max_rounds": 12,
+    "max_wall_min": 240
+  },
+  "non_claims": [
+    "no forall-DEPTH claim for the generated model; the depth set is sampled and stated ({2,3,4} at DATA_W = 1)",
+    "the forall N alpha theorems are Spec/RtlSyncFifo's; this task only instantiates them at N = DEPTH - 1 and alpha = BitVec 1",
+    "DEPTH = 3 is inv-relative because the RTL itself is only defined there (the one-hot read default is x and mem[3] does not exist); the invariant is not a proof convenience",
+    "DEPTH = 8 is outside decide reach (about 8 h) and is excluded; its cell count is recorded for a later symbolic method",
+    "DEPTH = 2 is subsumed by F3a at W = 1 and is kept only as a calibration row",
+    "Yosys 0.33, its SystemVerilog front end, proc, opt_clean and write_json are trusted",
+    "the schema theorem is a transcription lemma about a hand schema, not a theorem about the netlist, and it is not rfl",
+    "the table theorems are exhaustive kernel checks on checked-in JSON images, not symbolic proofs",
+    "no synthesis, timing, reset-sequence, SystemVerilog-conformance or width-symbolic claim (the width axis belongs to F3a)",
+    "novelty is artifact/engineering; there is no new FIFO mathematics"
+  ],
+  "follow_ups": [
+    "a decide-free (symbolic or SAT-free) method for DEPTH = 8 and for non-power-of-two depths, so the inv boundary can be checked beyond the table",
+    "a width-symbolic and depth-symbolic emitter, which is a different contract because the netlist topology changes with DEPTH (28/39/45/69 cells)",
+    "an interface-level corollary: for DEPTH = 4, transport Protocol.SyncFifo properties to the generated model through RtlSyncFifo, to show the table is usable, not just true"
+  ]
+}
