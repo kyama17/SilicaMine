@@ -89,10 +89,10 @@ quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, a deadline-indexed cost relation can state this cost while a fixed-shift
 latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
-read, page program and block erase.  The development contains 147 theorems
-among 217 declarations in 9 modules, has no \texttt{sorry}, no \texttt{admit}
-and no custom axiom, and an adversarial audit exercises seven tasks and kills
-all 31 mutants.  Two of the three links still rest on a manual transcription and
+read, page program and block erase.  The development contains 176 theorems
+among 261 declarations in 11 modules, has no \texttt{sorry}, no \texttt{admit}
+and no custom axiom, and an adversarial audit exercises eight tasks and kills
+every mutant in those tasks.  Two of the three links still rest on a manual transcription and
 the generated links trust Yosys; we state those boundaries explicitly.
 \end{abstract}
 
@@ -651,6 +651,59 @@ state $p = 3$ would wrap differently from the comparison wrap, so a
 Yosys is trusted, the zero memory is a convention, and no claim is made about a
 run from a non-zero memory or about bits inside a payload word.
 
+\subsection{Sampled \texttt{DEPTH} and the $2^k$ boundary}
+\label{sec:yosys-fifo-depth}
+
+The fixed \texttt{DEPTH = 2} of the previous subsection is not a proof artefact
+but a shape: a generated model is one finite Yosys image per
+$(\texttt{DEPTH}, \texttt{DATA\_W})$ pair, so there is nothing to quantify over
+at a symbolic depth.  The honest question at the depth parameter is therefore a
+table, one row per sampled depth, plus the one hand lemma that explains where
+the rows change shape.  At \texttt{DATA\_W = 1} and \texttt{DEPTH} in
+$\{2,3,4\}$ (28, 39 and 45 cells) the emitter's \texttt{--depth D} path derives
+the pointer and counter widths from the \texttt{\$adff} cells, re-runs the
+canonical write fold for all $D$ memory words, and accepts the read
+\texttt{\$pmux} only when its selects decode \texttt{head\_q} against every
+literal $k < D$ and arm $k$ is \texttt{mem[k]}.  The emitted read is
+\texttt{mem (head \% DEPTH)} and the former \texttt{x} default is recorded as a
+totalisation, not proved dead.  The three modules \file{FifoD2}, \file{FifoD3}
+and \file{FifoD4} are byte-checked against the checked-in JSONs.
+
+\begin{theorem}[The $2^k$ schema boundary, \lean{fifoSchema\_step\_pow2} and
+\lean{fifoSchema\_step\_fails\_d3}]
+For every $k \geq 1$, every $N$ with $\mathit{fifoDepth}\,N = 2^k$, every state
+and every input, the \texttt{BitVec}-styled schema decodes to
+$\mathit{rtlFifoStep}$, with no invariant.  The hypothesis is needed: at
+\texttt{DEPTH = 3} the state \texttt{head = tail = 3, count = 0} makes the
+two-bit pointer compute $3+1=0$ while the comparison wrap gives $4$, so the
+invariant-free equality is false and \lean{rtlFifoInv} is the RTL's own
+defined domain rather than a proof convenience.
+\end{theorem}
+
+Each row is checked in the kernel by one \texttt{decide} over the whole state
+and input space: 512 pairs at \texttt{DEPTH = 2} (3.4\,s CPU), 4096 at
+\texttt{DEPTH = 3} under the invariant (6.0\,s, the boundary row) and 16384 at
+\texttt{DEPTH = 4} with no hypothesis (105\,s, the deepest invariant-free row).
+The \texttt{DEPTH = 3} row is invariant-relative because the netlist is only
+defined there: the one-hot decode $\{0,1,2\}$ leaves the representable pointer
+$3$ on the \texttt{x} default and \texttt{mem[3]} does not exist; at
+\texttt{DEPTH = 2} and $4$ the decode covers the pointer space, i.e.\
+$\texttt{DEPTH} = 2^{\texttt{PTR\_W}}$.  The rows run in a separate CI job, not
+in the library's verification script.
+
+The boundary is part of the claim.  No theorem here quantifies over a generated
+model at an arbitrary \texttt{DEPTH}: the depth set is sampled ($\{2,3,4\}$ at
+\texttt{DATA\_W = 1}), \texttt{DEPTH = 8} is $128\times$ the table and outside
+\texttt{decide} reach, and every forall-depth statement in the artifact is a
+theorem about the hand model \lean{rtlFifo\_trace}.  The audit kills six
+mutants (four implementer: read \texttt{head+1}, write \texttt{tail+1}, drop the
+\texttt{count < DEPTH} gate, compute the counter at one bit; two reviewer: the
+invariant-free \texttt{DEPTH = 3} row and \texttt{head+1} at \texttt{DEPTH = 4})
+and an independent
+cross-check re-interprets the three JSONs bit by bit over the whole space
+(52\,997 checks).  Yosys remains trusted; the novelty is the harness and the
+stated boundary, not new FIFO mathematics.
+
 
 % =====================================================================
 \section{Exact Cycle Costs}
@@ -774,15 +827,15 @@ statements.  The module contributes 22 theorems.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the nine modules: 217 declarations, of which 147
+Table~\ref{tab:blocks} lists the eleven modules: 261 declarations, of which 176
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1023 declarations---629 theorems over 48 modules---so this
-paper owns 147 of the 629 theorems and 9 of the 48 modules.
+whole artifact has 1079 declarations---659 theorems over 53 modules---so this
+paper owns 176 of the 659 theorems and 11 of the 53 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The nine RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The eleven RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -801,19 +854,22 @@ FIFO link        & RtlSyncFifo    & head, tail, count, mem   & $N$, $\alpha$    
 Yosys JSON link  & YosysSkid      & main/skid valid+data     & \texttt{DATA\_W}=1     & \lean{yosysSkid\_trace}            & 14 & 20 \\
 Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=$W$   & \lean{yosysSkidParam\_trace}       & 14 & 20 \\
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
+Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
+Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 ONFI timing      & OnfiTiming     & (timing profile)         & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 9 modules      &                          &                        &                                    & \textbf{147} & \textbf{217} \\
+\textbf{Total}   & 11 modules     &                          &                        &                                    & \textbf{176} & \textbf{261} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two observations follow.  First, the five links dominate the slice: the skid
-link, the FIFO link, the generated link and its two width-symbolic lifts account
-for 95 of the 147 theorems, and the FIFO links alone carry the pointer
-arithmetic and the memory.  Second, the
+Two observations follow.  First, the six links and the schema module dominate the
+slice: the skid link, the FIFO link, the generated link, its two width-symbolic
+lifts, the sampled-\texttt{DEPTH} table and the schema account for 124 of the
+176 theorems, and the FIFO links alone carry the pointer arithmetic and the
+memory.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The cost and ONFI modules are the
 quantitative entries: their theorems are inequalities or equalities over
@@ -823,9 +879,9 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers seven tasks---the ONFI timing contract, the skid link, the FIFO
-link, the Yosys link, the two width-symbolic Yosys links and the AXI4-Lite write
-cost---and kills all 31 mutants
+G4 audit covers eight tasks---the ONFI timing contract, the skid link, the FIFO
+link, the Yosys link, the two width-symbolic Yosys links, the sampled-depth
+table and the AXI4-Lite write cost---and kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
 importing Lean; the symbolic FIFO cross-check interprets every family member
@@ -885,6 +941,14 @@ Symbolic FIFO vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (12.66\,s
 \texttt{indep\_reset\_clears\_mem}  & killed (97.12\,s, reviewer) \\
 \texttt{indep\_lt\_swapped}         & killed (106.87\,s, reviewer) \\
 \midrule
+Sampled-DEPTH vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.45\,s) \\
+\texttt{mutant\_read\_head\_plus\_one}  & killed (2.45\,s) \\
+\texttt{mutant\_push\_ignores\_full}    & killed (2.69\,s) \\
+\texttt{mutant\_write\_tail\_plus\_one} & killed (2.80\,s) \\
+\texttt{mutant\_count\_width\_one}      & killed (2.58\,s) \\
+\texttt{indep\_drop\_inv\_d3}          & killed (2.65\,s, reviewer) \\
+\texttt{indep\_read\_head\_plus\_one\_d4} & killed (2.77\,s, reviewer) \\
+\midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
 \texttt{mutant\_const\_shift\_one}   & killed (403.1\,s) \\
@@ -892,7 +956,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 31/31 (100\%) \\
+Mutants killed & 37/37 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -919,7 +983,16 @@ memory on reset and swap the two \texttt{\$lt} operands.  Each is refuted by a
 state with a non-empty memory at \texttt{W = 5}, by \texttt{mem[1] = 9} on reset
 and by \texttt{count = 0, inReady = true}, so a model that collapsed the array,
 the reset convention, the counter width, the write index or the comparison
-direction cannot pass.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
+direction cannot pass.  In the sampled-depth table, the four implementer mutants read
+\texttt{head+1}, write \texttt{tail+1}, drop the \texttt{count < DEPTH} gate
+and compute the counter at one bit; each is refuted at a concrete invariant
+state at \texttt{DEPTH = 3}.  The two reviewer mutants are written from the
+contract alone: the invariant-free \texttt{DEPTH = 3} row is false at
+\texttt{head = tail = 3} (the two-bit pointer wraps to $0$ where the comparison
+wrap gives $4$), and \texttt{head+1} at \texttt{DEPTH = 4} is false at
+\texttt{head = 0, count = 1} (\texttt{some 1} for \texttt{some 0}), so the
+deepest invariant-free row is checked independently of the
+\texttt{rtlFifoInv} hypothesis.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
 costs $r$ attempts and that a timeout never fires.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the

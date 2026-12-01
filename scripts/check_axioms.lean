@@ -315,3 +315,19 @@ import SilicaMine
 #print axioms SilicaMine.Spec.yosysFifoParam_output_stable
 #print axioms SilicaMine.Spec.yosysFifoParam_data_integrity
 #print axioms SilicaMine.Spec.yosysFifoParam_bounded_occupancy
+
+-- Sampled-DEPTH translation validation and the 2^k schema boundary (fifo-depth-harness, F3b)
+#print axioms SilicaMine.Spec.fifoSchema_step_pow2
+#print axioms SilicaMine.Spec.fifoSchema_step_fails_d3
+#print axioms SilicaMine.Spec.fifoD2_step
+#print axioms SilicaMine.Spec.fifoD3_step
+#print axioms SilicaMine.Spec.fifoD4_step
+#print axioms SilicaMine.Spec.fifoD2_init
+#print axioms SilicaMine.Spec.fifoD3_init
+#print axioms SilicaMine.Spec.fifoD4_init
+#print axioms SilicaMine.Spec.fifoD2_reset
+#print axioms SilicaMine.Spec.fifoD3_reset
+#print axioms SilicaMine.Spec.fifoD4_reset
+#print axioms SilicaMine.Spec.fifoD2_out
+#print axioms SilicaMine.Spec.fifoD3_out
+#print axioms SilicaMine.Spec.fifoD4_out

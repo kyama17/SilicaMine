@@ -118,7 +118,7 @@
     "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
     "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json": "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
     "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json": "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
-    "scripts/yosys_to_lean.py": "517afbeef2e707e397f57f80b0c628e57cb83586c3b18ed8fe57c5966c42ca61 at G0; the --depth extension is this task's work and the hash is re-pinned at G3, with the F3a --check/--check-family byte checks unchanged",
+    "scripts/yosys_to_lean.py": "e04cbbc73bce936be7fc845929aa095a826d052556d4ce67b9dfa32e7146e475 (pinned at G3; the --depth extension is this task's work and the F3a --check/--check-family byte checks are unchanged)",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
@@ -127,11 +127,11 @@
     "research/tasks/yosys-fifo-param/data/manifest.json": "0a73e717fbd1c03d7b51a836712d3e8b8e77643189ba54ea7cb054939db0ff0d",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365ff498fa122083b044ae101afd44174e2601e7f4d3d172fb9a",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6e8f8f7135da54abe8b6e791ff045f364f64851f63d161387",
-    "SilicaMine/Spec/Gen/FifoD2.lean": "pinned at G3 (fresh --depth 2 emission)",
-    "SilicaMine/Spec/Gen/FifoD3.lean": "pinned at G3 (fresh --depth 3 emission)",
-    "SilicaMine/Spec/Gen/FifoD4.lean": "pinned at G3 (fresh --depth 4 emission)",
-    "SilicaMine/Spec/FifoDepthSchema.lean": "pinned at G3",
-    "SilicaMine/Spec/FifoDepthLink.lean": "pinned at G3"
+    "SilicaMine/Spec/Gen/FifoD2.lean": "6c9f4c2056c3fc4556bda53818a6d308a63d24fef36b65baa4be21170a1d824f (fresh --depth 2 emission)",
+    "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2f5948451114b0d8042a5c2bf2114bc6725b3d501eb1a610e (fresh --depth 3 emission)",
+    "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42bc29dea2b3620ddcf2e5ab22e858f12e61bd5dfadba3c069 (fresh --depth 4 emission)",
+    "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a33653b9b09a1b9022e0183591e31e23c3ece70919e24b995 (pinned at G3)",
+    "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d56b6379a1d94c83e46b04a669f4f9a2dc63d463d4fc30345b (pinned at G3)"
   },
   "transcription_obligations": [
     "the emitted GState fields are exactly the $adff words; head and tail are BitVec (max 1 (clog 2 DEPTH)) and count is BitVec (clog 2 (DEPTH + 1)), read from the netlist, not typed by hand",
@@ -180,14 +180,17 @@
       ],
       "fifoD2_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ],
       "fifoD3_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ],
       "fifoD4_out": [
         "propext",
+        "Classical.choice",
         "Quot.sound"
       ]
     },
@@ -207,7 +210,7 @@
       {
         "name": "mutant_read_head_plus_one",
         "mutation": "the read index is head + 1 instead of head",
-        "witness": "DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [1, 2, 5]}: correct outData = some 5, mutant gives some 1 (wrapped to mem[0]), so fifoD3_out fails"
+        "witness": "DEPTH = 3, s = {head = 2, tail = 0, count = 1, mem = [0, 1, 1]}: correct outData = some 1 (word 2), mutant reads mem[0] and gives some 0, so fifoD3_out fails (before the Stage-4 fix the witness read [1, 2, 5], which at DATA_W = 1 is [1, 0, 1] and collides word 0 with word 2)"
       },
       {
         "name": "mutant_push_ignores_full",
@@ -222,14 +225,15 @@
       {
         "name": "mutant_count_width_one",
         "mutation": "the occupancy counter is computed at one bit and zero-extended (wraps at 2 instead of stopping at DEPTH)",
-        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 2, mem = [1, 2, 3]}, push-only: the correct count is 3, the mutant gives 0"
+        "witness": "DEPTH = 3, s = {head = 0, tail = 0, count = 2, mem = [1, 2, 3]}, push-only: the correct count is 3, the mutant gives 1 (the low bit of 3)"
       }
     ],
-    "independent_mutants": 1,
+    "independent_mutants": 2,
     "independent_mutant_names": [
-      "indep_drop_inv_d3"
+      "indep_drop_inv_d3",
+      "indep_read_head_plus_one_d4"
     ],
-    "independent_mutant_example": "the DEPTH = 3 step equality stated with no rtlFifoInv hypothesis; it must be false at head = tail = 3 (the same witness as fifoSchema_step_fails_d3), so a file asserting it must fail to elaborate",
+    "independent_mutant_example": "the DEPTH = 3 step equality stated with no rtlFifoInv hypothesis; it must be false at head = tail = 3 (the same witness as fifoSchema_step_fails_d3), so a file asserting it must fail to elaborate.  The second reviewer mutant reads mem[(head + 1) % DEPTH] at DEPTH = 4, the deepest invariant-free row, and must be false at head = 0, count = 1, mem = [0, 1, 0, 0]",
     "crosscheck": "scripts/crosscheck/fifo-depth-harness.py",
     "crosscheck_content": "standard-library Python, no Lean import: (1) re-implement the SV transition and read at DEPTH in {2,3,4} from this contract, not from the emitter; (2) interpret each checked-in JSON directly (one-hot read select, x default, comparison wrap, $lt, unique-case count, $dff array with hold) and compare with the from-scratch model over the whole state and input space, 512 / 4096 / 16384 pairs, with rst_n true and false, gated by the invariant at DEPTH = 3; (3) check that the one-hot read decode covers the pointer space iff DEPTH = 2^PTR_W, and that the covered set is {2,4}; (4) check the emitted Lean text contains mem (head.toNat % D), the width literals and the reset hold for each depth; (5) sabotage runs that must fail: read head + 1, push ignores count < DEPTH, count width one bit too small, inv dropped at DEPTH = 3",
     "harness_runner": "scripts/fifo_depth_check.py runs lake env lean on research/tasks/fifo-depth-harness/checks/{d2,d3,d4}.lean (each imports SilicaMine.Spec.FifoDepthLink and restates the row as examples), prints one JSON line per depth with the depth set, the pair count and the exit code, and re-runs --check --depth D. d3 gets timeout 300, d4 timeout 900, d2 timeout 120",

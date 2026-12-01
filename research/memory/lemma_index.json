@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-01T15:31:53+09:00",
-  "total_entries": 1023,
-  "theorem_count": 629,
-  "def_count": 394,
+  "generated_at": "2026-12-01T23:20:29+09:00",
+  "total_entries": 1079,
+  "theorem_count": 659,
+  "def_count": 420,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -40,6 +40,11 @@
     "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
+    "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
+    "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
+    "SilicaMine/Spec/Gen/FifoD2.lean": "6c9f4c2056c3fc45",
+    "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2",
+    "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
@@ -6149,6 +6154,454 @@
       "file": "SilicaMine/Spec/BVDecideBridge.lean",
       "line": 214,
       "signature": "theorem prefixAdder_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
+    },
+    {
+      "kind": "def",
+      "name": "anyInput",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 59,
+      "signature": "def anyInput : FifoInput (BitVec 1) := ⟨false, 0, false⟩"
+    },
+    {
+      "kind": "def",
+      "name": "toRtl2",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 102,
+      "signature": "def toRtl2 (s : FifoD2.GState) : RtlFifoState (BitVec 1) 1 where head := s.head.toNat"
+    },
+    {
+      "kind": "def",
+      "name": "toRtl3",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 109,
+      "signature": "def toRtl3 (s : FifoD3.GState) : RtlFifoState (BitVec 1) 2 where head := s.head.toNat"
+    },
+    {
+      "kind": "def",
+      "name": "toRtl4",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 116,
+      "signature": "def toRtl4 (s : FifoD4.GState) : RtlFifoState (BitVec 1) 3 where head := s.head.toNat"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_step_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 132,
+      "signature": "private theorem fifoD2_step_aux : ∀ (h t : BitVec 1) (c : BitVec 2) (m : Fin (fifoDepth 1) → BitVec 1) (iv : Bool) (d : BitVec 1) (ory : Bool),"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_out_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 139,
+      "signature": "private theorem fifoD2_out_aux : ∀ (h t : BitVec 1) (c : BitVec 2) (m : Fin (fifoDepth 1) → BitVec 1), FifoD2.out ⟨h, t, c, m⟩ = rtlFifoOut 1 (toRtl2 ⟨h, t, c, m⟩) anyInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_step",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 146,
+      "signature": "theorem fifoD2_step (s : FifoD2.GState) (iv : Bool) (d : BitVec 1) (ory : Bool) : toRtl2 (FifoD2.step s true ⟨iv, d, ory⟩) = rtlFifoStep 1 (toRtl2 s) ⟨iv, d, ory⟩ := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_init",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 153,
+      "signature": "theorem fifoD2_init : toRtl2 (FifoD2.init) = rtlFifoInit (α := BitVec 1) 1 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_reset",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 157,
+      "signature": "theorem fifoD2_reset (s : FifoD2.GState) (i : FifoInput (BitVec 1)) : FifoD2.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem } := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD2_out",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 165,
+      "signature": "theorem fifoD2_out (s : FifoD2.GState) : FifoD2.out s = rtlFifoOut 1 (toRtl2 s) anyInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_step_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 172,
+      "signature": "private theorem fifoD3_step_aux : ∀ (h t : BitVec 2) (c : BitVec 2) (m : Fin (fifoDepth 2) → BitVec 1) (iv : Bool) (d : BitVec 1) (ory : Bool),"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_out_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 180,
+      "signature": "private theorem fifoD3_out_aux : ∀ (h t : BitVec 2) (c : BitVec 2) (m : Fin (fifoDepth 2) → BitVec 1), rtlFifoInv 2 (toRtl3 ⟨h, t, c, m⟩) →"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_step",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 189,
+      "signature": "theorem fifoD3_step (s : FifoD3.GState) (iv : Bool) (d : BitVec 1) (ory : Bool) (h : rtlFifoInv 2 (toRtl3 s)) : toRtl3 (FifoD3.step s true ⟨iv, d, ory⟩) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_init",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 197,
+      "signature": "theorem fifoD3_init : toRtl3 (FifoD3.init) = rtlFifoInit (α := BitVec 1) 2 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_reset",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 201,
+      "signature": "theorem fifoD3_reset (s : FifoD3.GState) (i : FifoInput (BitVec 1)) : FifoD3.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem } := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD3_out",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 208,
+      "signature": "theorem fifoD3_out (s : FifoD3.GState) (h : rtlFifoInv 2 (toRtl3 s)) : FifoD3.out s = rtlFifoOut 2 (toRtl3 s) anyInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_step_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 215,
+      "signature": "private theorem fifoD4_step_aux : ∀ (h t : BitVec 2) (c : BitVec 3) (m : Fin (fifoDepth 3) → BitVec 1) (iv : Bool) (d : BitVec 1) (ory : Bool),"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_out_aux",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 222,
+      "signature": "private theorem fifoD4_out_aux : ∀ (h t : BitVec 2) (c : BitVec 3) (m : Fin (fifoDepth 3) → BitVec 1), FifoD4.out ⟨h, t, c, m⟩ = rtlFifoOut 3 (toRtl4 ⟨h, t, c, m⟩) anyInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_step",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 231,
+      "signature": "theorem fifoD4_step (s : FifoD4.GState) (iv : Bool) (d : BitVec 1) (ory : Bool) : toRtl4 (FifoD4.step s true ⟨iv, d, ory⟩) = rtlFifoStep 3 (toRtl4 s) ⟨iv, d, ory⟩ := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_init",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 238,
+      "signature": "theorem fifoD4_init : toRtl4 (FifoD4.init) = rtlFifoInit (α := BitVec 1) 3 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_reset",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 242,
+      "signature": "theorem fifoD4_reset (s : FifoD4.GState) (i : FifoInput (BitVec 1)) : FifoD4.step s false i = { head := 0, tail := 0, count := 0, mem := s.mem } := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoD4_out",
+      "module": "SilicaMine.Spec.FifoDepthLink",
+      "file": "SilicaMine/Spec/FifoDepthLink.lean",
+      "line": 250,
+      "signature": "theorem fifoD4_out (s : FifoD4.GState) : FifoD4.out s = rtlFifoOut 3 (toRtl4 s) anyInput := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "of",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 8,
+      "signature": "lemma of task `fifo-depth-harness`: at a power-of-two depth the `BitVec` pointer comparison wrap, the `BitVec` counter `+1`/`-1` and the `%`-indexed memory agree with the `Nat` model `Spec/RtlSyncFifo`."
+    },
+    {
+      "kind": "def",
+      "name": "ptrW",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 42,
+      "signature": "def ptrW (D : Nat) : Nat := max 1 (Nat.clog 2 D)"
+    },
+    {
+      "kind": "def",
+      "name": "cntW",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 45,
+      "signature": "def cntW (D : Nat) : Nat := Nat.clog 2 (D + 1)"
+    },
+    {
+      "kind": "structure",
+      "name": "SState",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 49,
+      "signature": "structure SState (N W : Nat) where /-- `head_q`. -/ head : BitVec (ptrW (fifoDepth N))"
+    },
+    {
+      "kind": "def",
+      "name": "ptrNext",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 60,
+      "signature": "def ptrNext {N : Nat} (p : BitVec (ptrW (fifoDepth N))) : BitVec (ptrW (fifoDepth N)) := if p = BitVec.ofNat (ptrW (fifoDepth N)) (fifoDepth N - 1) then 0 else p + 1"
+    },
+    {
+      "kind": "def",
+      "name": "sPush",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 64,
+      "signature": "def sPush {N W : Nat} (s : SState N W) (i : FifoInput (BitVec W)) : Bool := i.inValid && decide (s.count.toNat < fifoDepth N)"
+    },
+    {
+      "kind": "def",
+      "name": "sPop",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 68,
+      "signature": "def sPop {N W : Nat} (s : SState N W) (i : FifoInput (BitVec W)) : Bool := i.outReady && decide (0 < s.count.toNat)"
+    },
+    {
+      "kind": "def",
+      "name": "sStep",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 74,
+      "signature": "def sStep {N W : Nat} (s : SState N W) (i : FifoInput (BitVec W)) : SState N W := let push := sPush s i"
+    },
+    {
+      "kind": "def",
+      "name": "sToRtl",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 89,
+      "signature": "def sToRtl {N W : Nat} (s : SState N W) : RtlFifoState (BitVec W) N where head := s.head.toNat"
+    },
+    {
+      "kind": "theorem",
+      "name": "clog_two_pow",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 98,
+      "signature": "theorem clog_two_pow (k : Nat) : Nat.clog 2 (2 ^ k) = k := Nat.clog_pow 2 k (by decide)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ptrW_eq_of_pow2",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 102,
+      "signature": "theorem ptrW_eq_of_pow2 {N k : Nat} (hk : 1 ≤ k) (hD : fifoDepth N = 2 ^ k) : ptrW (fifoDepth N) = k := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "cntW_pos",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 109,
+      "signature": "theorem cntW_pos (N : Nat) : 0 < cntW (fifoDepth N) := by have hle : fifoDepth N + 1 ≤ 2 ^ Nat.clog 2 (fifoDepth N + 1) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "toNat_one_of_pos",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 122,
+      "signature": "theorem toNat_one_of_pos {w : Nat} (hw : 0 < w) : BitVec.toNat (1 : BitVec w) = 1 := by simpa using BitVec.toNat_one (w := w) hw"
+    },
+    {
+      "kind": "theorem",
+      "name": "ptrWrap_toNat",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 131,
+      "signature": "theorem ptrWrap_toNat {N k : Nat} (p : BitVec (ptrW (fifoDepth N))) (hk : 1 ≤ k) (hD : fifoDepth N = 2 ^ k) : (ptrNext p).toNat = rtlFifoWrap N p.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "count_add_toNat",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 158,
+      "signature": "theorem count_add_toNat {N : Nat} (c : BitVec (cntW (fifoDepth N))) (h : c.toNat < fifoDepth N) : (c + 1).toNat = c.toNat + 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "count_sub_toNat",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 168,
+      "signature": "theorem count_sub_toNat {N : Nat} (c : BitVec (cntW (fifoDepth N))) (h : 0 < c.toNat) : (c - 1).toNat = c.toNat - 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ptr_ite_toNat",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 182,
+      "signature": "theorem ptr_ite_toNat {N k : Nat} (hk : 1 ≤ k) (hD : fifoDepth N = 2 ^ k) (p : BitVec (ptrW (fifoDepth N))) (b : Bool) : (if b then ptrNext p else p).toNat ="
+    },
+    {
+      "kind": "theorem",
+      "name": "count_ite_toNat",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 190,
+      "signature": "theorem count_ite_toNat {N : Nat} (c : BitVec (cntW (fifoDepth N))) (push pop : Bool) (hpush : push = true → c.toNat < fifoDepth N)"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoSchema_step_pow2",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 212,
+      "signature": "theorem fifoSchema_step_pow2 {N W k : Nat} (hk : 1 ≤ k) (hD : fifoDepth N = 2 ^ k) (s : SState N W) (i : FifoInput (BitVec W)) : sToRtl (sStep s i) = rtlFifoStep N (sToRtl s) i := by"
+    },
+    {
+      "kind": "def",
+      "name": "d3Witness",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 237,
+      "signature": "def d3Witness : SState 2 1 where head := 3"
+    },
+    {
+      "kind": "def",
+      "name": "d3Input",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 244,
+      "signature": "def d3Input : FifoInput (BitVec 1) := ⟨true, 0, false⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "fifoSchema_step_fails_d3",
+      "module": "SilicaMine.Spec.FifoDepthSchema",
+      "file": "SilicaMine/Spec/FifoDepthSchema.lean",
+      "line": 250,
+      "signature": "theorem fifoSchema_step_fails_d3 : sToRtl (sStep d3Witness d3Input) ≠ rtlFifoStep 2 (sToRtl d3Witness) d3Input := by"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.Gen.FifoD2",
+      "file": "SilicaMine/Spec/Gen/FifoD2.lean",
+      "line": 29,
+      "signature": "structure GState where /-- `head_q`, the read pointer. -/ head : BitVec 1"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.FifoD2",
+      "file": "SilicaMine/Spec/Gen/FifoD2.lean",
+      "line": 42,
+      "signature": "def step (s : GState) (rst_n : Bool) (i : FifoInput (BitVec 1)) : GState :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.FifoD2",
+      "file": "SilicaMine/Spec/Gen/FifoD2.lean",
+      "line": 51,
+      "signature": "def out (s : GState) : FifoOutput (BitVec 1) := { outValid := decide (0 < s.count.toNat)"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.FifoD2",
+      "file": "SilicaMine/Spec/Gen/FifoD2.lean",
+      "line": 56,
+      "signature": "def init : GState := { head := 0,"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.Gen.FifoD3",
+      "file": "SilicaMine/Spec/Gen/FifoD3.lean",
+      "line": 29,
+      "signature": "structure GState where /-- `head_q`, the read pointer. -/ head : BitVec 2"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.FifoD3",
+      "file": "SilicaMine/Spec/Gen/FifoD3.lean",
+      "line": 42,
+      "signature": "def step (s : GState) (rst_n : Bool) (i : FifoInput (BitVec 1)) : GState :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.FifoD3",
+      "file": "SilicaMine/Spec/Gen/FifoD3.lean",
+      "line": 51,
+      "signature": "def out (s : GState) : FifoOutput (BitVec 1) := { outValid := decide (0 < s.count.toNat)"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.FifoD3",
+      "file": "SilicaMine/Spec/Gen/FifoD3.lean",
+      "line": 56,
+      "signature": "def init : GState := { head := 0,"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.Gen.FifoD4",
+      "file": "SilicaMine/Spec/Gen/FifoD4.lean",
+      "line": 29,
+      "signature": "structure GState where /-- `head_q`, the read pointer. -/ head : BitVec 2"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.FifoD4",
+      "file": "SilicaMine/Spec/Gen/FifoD4.lean",
+      "line": 42,
+      "signature": "def step (s : GState) (rst_n : Bool) (i : FifoInput (BitVec 1)) : GState :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.FifoD4",
+      "file": "SilicaMine/Spec/Gen/FifoD4.lean",
+      "line": 51,
+      "signature": "def out (s : GState) : FifoOutput (BitVec 1) := { outValid := decide (0 < s.count.toNat)"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.FifoD4",
+      "file": "SilicaMine/Spec/Gen/FifoD4.lean",
+      "line": 56,
+      "signature": "def init : GState := { head := 0,"
     },
     {
       "kind": "def",
