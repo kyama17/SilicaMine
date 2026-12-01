@@ -52,10 +52,22 @@ def surrogate(word: int, bias: int = 7, sub_scale: int = 512) -> Fraction:
 
 
 def floatlib_e4m3(word: int) -> Fraction:
-    """FloatLib `Model.toReal` on `FloatFormat.e4m3`: NaN totalised to `0`."""
-    if word in NAN_CODES:
+    """FloatLib `Model.toReal` on `FloatFormat.e4m3`, re-derived separately.
+
+    Deliberately *not* a call to `surrogate`: FloatLib's reading is written in
+    its own shape (significand `(8 + m) / 8` times a power of two, subnormal
+    step `2^-9` from `minSubnormalExponent`), so the two sides are different
+    algebraic routes to the same value.  The only difference in policy is that
+    E4M3 has exactly two NaN codes and `Model.toReal` totalises NaN to `0`
+    (there is no infinity to handle).
+    """
+    s, e, m = fields(word)
+    sign = -1 if s else 1
+    if e == 15 and m == 7:  # NaN: the total decoder returns 0
         return Fraction(0)
-    return surrogate(word)
+    if e == 0:  # subnormal: m * 2^-9
+        return sign * Fraction(m) * pow2(-9)
+    return sign * Fraction(8 + m, 8) * pow2(e - 7)
 
 
 def is_nan_bits(word: int) -> bool:
