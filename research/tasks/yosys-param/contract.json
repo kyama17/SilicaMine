@@ -64,7 +64,7 @@
       "L7_zero_data_reset": "a data-class register's ARST_VALUE must be all-zero"
     },
     "class_table": {
-      "control": "Bool, emitted with the monomorphic bit-level rules; lengths 63 x 1, 17 x 2, 5 x 3 over the 113 connections, 40 width parameters",
+      "control": "Bool, emitted with the monomorphic bit-level rules; lengths 63 x 1, 17 x 2, 5 x 3 over the 113 connections, 43 width parameters (23 x 1, 17 x 2, 3 x 3)",
       "data_k1": "BitVec W, emitted as whole-word expressions; 27 connections, 10 width parameters",
       "data_k3": "the single $procmux$19.B port (S_WIDTH 3 x WIDTH W); sliced into three BitVec W arms, never materialised as BitVec (3*W)"
     },

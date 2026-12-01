@@ -511,7 +511,8 @@ replaced by \texttt{BitVec W} and the two payload zeros by
 the three arms of the case mux are alternatives of the payload \emph{field},
 not a concatenation.  Over the 113 cell connections the census is 27 words, one
 $3W$ port and 85 control bits ($63 \times 1$, $17 \times 2$, $5 \times 3$);
-over the 50 width parameters, 10 are data and 40 control.
+over the 53 width parameters, 10 are data and 43 control ($23 \times 1$,
+$17 \times 2$, $3 \times 3$).
 
 \begin{theorem}[Width-symbolic translation equality, \lean{yosysSkidParam\_step}]
 For every \texttt{W : Nat}, every state and every input,
