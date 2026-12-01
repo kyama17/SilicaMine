@@ -26,7 +26,7 @@ two-state.  The paper closes the gap between the two for a single block:
 ## Counts and audit
 
 The module `SilicaMine.Spec.XFreeRefinement` owns **9 theorems among 37
-declarations**.  The corpus is **581 theorems among 951 declarations over 43
+declarations**.  The corpus is **614 theorems among 999 declarations over 46
 modules**; this paper owns one module.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and

@@ -39,6 +39,8 @@ import SilicaMine.Spec.Rtl
 import SilicaMine.Spec.RtlSkid
 import SilicaMine.Spec.Gen.SkidDw1
 import SilicaMine.Spec.YosysSkid
+import SilicaMine.Spec.YosysSkidParam
+import SilicaMine.Spec.YosysSkidParamLink
 import SilicaMine.Spec.RtlSyncFifo
 import SilicaMine.Spec.RtlCost
 import SilicaMine.Spec.XFreeRefinement

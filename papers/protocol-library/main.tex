@@ -92,7 +92,7 @@ slave---contain 158 theorems among 287 declarations,
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 581 theorems across 43
+conservation lemmas.  The artifact holds 614 theorems across 46
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO and latency
@@ -888,8 +888,8 @@ paper on Verilog-to-protocol links and cycle costs; they are not counted here.
 Table~\ref{tab:blocks} lists the eight modules: 287 declarations, of which 158
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 951 declarations---581 theorems over 43 modules---so this paper
-owns 158 of the 581 theorems and 8 of the 43 modules; all 43 registry
+artifact has 999 declarations---614 theorems over 46 modules---so this paper
+owns 158 of the 614 theorems and 8 of the 46 modules; all 45 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1166,7 +1166,7 @@ declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 581 theorems over 43 modules, builds cleanly, is free of proof holes and
+has 614 theorems over 46 modules, builds cleanly, is free of proof holes and
 custom axioms, and its TileLink-UL, CDC-FIFO and CDC-latency tasks pass vacuity
 checks and kill all eleven mutants.
 

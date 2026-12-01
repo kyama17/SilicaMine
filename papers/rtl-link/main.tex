@@ -89,10 +89,10 @@ quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, a deadline-indexed cost relation can state this cost while a fixed-shift
 latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
-read, page program and block erase.  The development contains 118 theorems
-among 177 declarations in 7 modules, has no \texttt{sorry}, no \texttt{admit}
-and no custom axiom, and an adversarial audit exercises five tasks and kills all
-21 mutants.  Two of the three links still rest on a manual transcription and the
+read, page program and block erase.  The development contains 132 theorems
+among 197 declarations in 8 modules, has no \texttt{sorry}, no \texttt{admit}
+and no custom axiom, and an adversarial audit exercises six tasks and kills all
+24 mutants.  Two of the three links still rest on a manual transcription and the
 generated link trusts Yosys; we state those boundaries explicitly.
 \end{abstract}
 
@@ -135,11 +135,14 @@ with a Mealy output \texttt{out : sigma -> iota -> o}, a state trajectory
 \lean{inv}.  The single temporal induction principle \lean{inv\_holds} is the
 only proof rule in the template, and every instance supplies an initial and a
 one-step preservation proof.
-\item \textbf{Three machine-checked links} (\S\ref{sec:skid}--\S\ref{sec:yosys}):
-the skid buffer link \lean{rtlSkid\_trace}, the synchronous-FIFO link
-\lean{rtlFifo\_trace} with its comparison wrap and two \texttt{\$clog2} width
-lemmas, and the generated-model link \lean{yosysSkid\_trace}.  Each link proves
-a one-step simulation, lifts it to all cycles, and transfers the abstract
+\item \textbf{Three machine-checked links and a width-symbolic lift}
+(\S\ref{sec:skid}--\S\ref{sec:yosys-param}): the skid buffer link
+\lean{rtlSkid\_trace}, the synchronous-FIFO link \lean{rtlFifo\_trace} with
+its comparison wrap and two \texttt{\$clog2} width lemmas, and the
+generated-model link \lean{yosysSkid\_trace}, lifted from \texttt{BitVec 1} to
+\lean{yosysSkidParam\_trace} at every \texttt{W : Nat} from a checked and
+refusable width law over a family of six Yosys netlists.  Each link proves a
+one-step simulation, lifts it to all cycles, and transfers the abstract
 invariant, output function, stability, data-integrity and occupancy statements.
 \item \textbf{A quantitative layer} (\S\ref{sec:cost}--\S\ref{sec:onfi}): the
 exact AXI4-Lite write cost \lean{axi\_write\_cost\_eq} (cost $1+c$ for handshake
@@ -463,10 +466,86 @@ runs a sabotage case that must fail.
 
 The trusted base is Yosys 0.33 and its SystemVerilog front end, the JSON
 serialisation, the ten-name map and the emitter's six refusal rules.  The kernel
-proves the instance, not the translator.  The equality is at
+proves the instance, not the translator.  The equality above is at
 \texttt{DATA\_W = 1} only: it says nothing about bit-level truncation within a
 word, the SystemVerilog standard, \texttt{initial} blocks, delays, hierarchy,
-multiple clocks or latches.  The module contributes 14 theorems.
+multiple clocks or latches.  The module contributes 14 theorems.  The next
+subsection lifts the same link from \texttt{BitVec 1} to a symbolic width.
+
+\subsection{A symbolic width for the generated link}
+\label{sec:yosys-param}
+
+Replacing \texttt{BitVec 1} by \texttt{BitVec W} in the generated module is a
+typing exercise; the difficulty is the \emph{premise}.  A single
+\texttt{DATA\_W = 1} JSON cannot state that the payload has width \texttt{W},
+because at width one the constants \texttt{1} and \texttt{W} coincide, so the
+claim would be an observation rather than a checkable property.  The technical
+content is therefore a property of a \emph{family} of netlists.
+
+Six instances of \file{rtl/skid\_buffer.sv} are checked in, elaborated by the
+same Yosys 0.33 pipeline with \texttt{chparam -set DATA\_W N} for
+$N \in F = \{1,2,3,5,8,32\}$ (the $N = 1$ member is the JSON of the previous
+section, already frozen).  The emitter fits a width law over $F$: every cell
+width parameter (\texttt{WIDTH}, \texttt{A\_WIDTH}, \texttt{B\_WIDTH},
+\texttt{Y\_WIDTH}, \texttt{S\_WIDTH}) and every word source (an input port, an
+\texttt{\$adff} \texttt{Q}, or a cell \texttt{Y}) must have a length that is
+either a constant $c$ for all members or $k \cdot \texttt{DATA\_W}$ for a single
+$1 \le k \le 16$.  A length that fits neither, or both, is refused.  Derived
+lengths follow the product rule, so the one port wider than a word,
+\texttt{\$procmux\$19.B}, is \texttt{S\_WIDTH}$\cdot$\texttt{WIDTH}
+$= 3\,\texttt{DATA\_W}$, not an independent fit.  Every data-class connection
+must split into whole words in their own bit order; a comparator, adder, logic
+or shift cell on a data-class port is a refusal (the falsifier of the task, made
+executable); and a data-class constant or \texttt{ARST\_VALUE} must be all-zero.
+On any violation the emitter exits with status~2 and writes no file.
+\texttt{DATA\_W = 0} is refused by the law itself, since Yosys elaborates
+\texttt{logic [DATA\_W-1:0]} as the two-bit range $[-1:0]$; that JSON is checked
+in as a refusal witness.
+
+Because the fitted law is uniform, the emitter renders \emph{one} template at
+\texttt{\{W : Nat\}}, and \texttt{--check-family} re-emits it from each of the
+six members and requires byte-identical text (3677 characters at every width).
+The emitted module is the \texttt{DATA\_W = 1} module with \texttt{BitVec 1}
+replaced by \texttt{BitVec W} and the two payload zeros by
+\texttt{BitVec.ofNat W 0}; no term of type \texttt{BitVec (3*W)} occurs, because
+the three arms of the case mux are alternatives of the payload \emph{field},
+not a concatenation.  Over the 113 cell connections the census is 27 words, one
+$3W$ port and 85 control bits ($63 \times 1$, $17 \times 2$, $5 \times 3$);
+over the 50 width parameters, 10 are data and 40 control.
+
+\begin{theorem}[Width-symbolic translation equality, \lean{yosysSkidParam\_step}]
+For every \texttt{W : Nat}, every state and every input,
+\lean{genStepParam} \texttt{s true i = rtlSkidStep s i}, where
+\lean{genStepParam} is the emitted transition.  The reset, init and output
+equalities (\lean{yosysSkidParam\_reset}, \lean{yosysSkidParam\_init},
+\lean{yosysSkidParam\_out}) hold at the same generality, and induction gives
+\lean{yosysSkidParam\_run} and the trace theorem
+\lean{yosysSkidParam\_trace}: the abstraction of the generated trajectory is the
+\lean{skidCircuit} trajectory at \texttt{BitVec W} for every cycle and every
+input stream.  The invariant, backpressure stability, data integrity and the
+two-beat occupancy bound transfer as in the previous section.
+\end{theorem}
+
+The proof is one schema, not a per-width enumeration: after destructing the four
+state fields and the three input fields, sixteen control cases remain, and in
+each both sides carry the \emph{same atomic} \texttt{BitVec W} leaf.  That is
+what the whole-word rule buys, and it is why the proof needs no
+\texttt{BitVec.ext}, no \texttt{decide} and no bit-vector solver.  The axiom
+footprint is \texttt{[propext]} or \texttt{[propext, Quot.sound]}, and
+\lean{yosysSkidParam\_init} is \texttt{[]}; neither \texttt{native\_decide} nor
+\texttt{bv\_decide} is used.  The audit evaluates the generated model at
+\texttt{W = 1} and \texttt{W = 5} and kills three width-specific mutants: the
+$3W$ port read as a single word, a data mux that ignores its select, and a reset
+polarity flipped at symbolic width.  Each is refuted at a concrete state and
+width, so the audit is not an artefact of one width either.  The link module
+contributes 14 theorems.
+
+What is \emph{not} proved is that Yosys' elaboration is width-uniform for a
+width outside $F$: the kernel proves the emitted template at every
+\texttt{W : Nat}, and the identification of that template with the elaborate of
+the SystemVerilog source at a given width is a hypothesis on the trusted tool.
+The family contains 3 and 5 so that a \texttt{clog2}-like or
+\texttt{\$eq}-on-payload dependency would appear as a law failure; it did not.
 
 % =====================================================================
 \section{Exact Cycle Costs}
@@ -590,15 +669,15 @@ statements.  The module contributes 22 theorems.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the seven modules: 177 declarations, of which 118
+Table~\ref{tab:blocks} lists the eight modules: 197 declarations, of which 132
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 951 declarations---581 theorems over 43 modules---so this
-paper owns 118 of the 581 theorems and 7 of the 43 modules.
+whole artifact has 999 declarations---614 theorems over 46 modules---so this
+paper owns 132 of the 614 theorems and 8 of the 46 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The seven RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The eight RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -615,18 +694,20 @@ RTL template     & Rtl            & (none)                   & $\sigma$, $\iota$
 Skid link        & RtlSkid        & main/skid valid+data     & $\alpha$               & \lean{rtlSkid\_trace}              & 15 & 25 \\
 FIFO link        & RtlSyncFifo    & head, tail, count, mem   & $N$, $\alpha$          & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
 Yosys JSON link  & YosysSkid      & main/skid valid+data     & \texttt{DATA\_W}=1     & \lean{yosysSkid\_trace}            & 14 & 20 \\
+Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=$W$   & \lean{yosysSkidParam\_trace}       & 14 & 20 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 ONFI timing      & OnfiTiming     & (timing profile)         & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 7 modules      &                          &                        &                                    & \textbf{118} & \textbf{177} \\
+\textbf{Total}   & 8 modules      &                          &                        &                                    & \textbf{132} & \textbf{197} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two observations follow.  First, the three links dominate the slice: the skid
-link, the FIFO link and the generated link account for 66 of the 118 theorems,
-and the FIFO link alone carries the pointer arithmetic.  Second, the
+Two observations follow.  First, the four links dominate the slice: the skid
+link, the FIFO link, the generated link and its width-symbolic lift account for
+80 of the 132 theorems, and the FIFO link alone carries the pointer
+arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The cost and ONFI modules are the
 quantitative entries: their theorems are inequalities or equalities over
@@ -636,8 +717,9 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers five tasks---the ONFI timing contract, the skid link, the FIFO
-link, the Yosys link and the AXI4-Lite write cost---and kills all 21 mutants
+G4 audit covers six tasks---the ONFI timing contract, the skid link, the FIFO
+link, the Yosys link, the width-symbolic Yosys link and the AXI4-Lite write
+cost---and kills all 24 mutants
 (Table~\ref{tab:audit}).  The FIFO and Yosys tasks also pass independent
 cross-check scripts that re-implement the numeric content without importing
 Lean; the cost task passes a 733-check cross-check of the exact-cost
@@ -681,6 +763,11 @@ Yosys-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.53\,s) \\
 \texttt{indep\_out\_data\_ungated}   & killed (1.41\,s, reviewer) \\
 \texttt{indep\_in\_ready\_polarity}  & killed (1.53\,s, reviewer) \\
 \midrule
+Symbolic-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.58\,s) \\
+\texttt{mutant\_pmux\_3w\_law}      & killed (1.53\,s) \\
+\texttt{mutant\_data\_mux\_select}  & killed (1.58\,s) \\
+\texttt{mutant\_reset\_polarity\_w} & killed (1.49\,s) \\
+\midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
 \texttt{mutant\_const\_shift\_one}   & killed (403.1\,s) \\
@@ -688,7 +775,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 21/21 (100\%) \\
+Mutants killed & 24/24 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -703,8 +790,10 @@ The mutants target what each link most often gets wrong.  In the skid link,
 cross the push/pop boundary and read \texttt{outData} from the tail.  In the
 generated link, the three implementer mutants alter reset polarity, a mux
 select and the \texttt{\$pmux} fallback, while the two reviewer mutants ungate
-\texttt{outData} and drop the \texttt{\$not} on \texttt{in\_ready}.  In the ONFI
-task, the mutants claim that polling adds no quantisation, that the retry loop
+\texttt{outData} and drop the \texttt{\$not} on \texttt{in\_ready}.  In the
+symbolic link, the mutants read the $3W$ port as one word, ignore the select of
+a data mux, and flip the reset polarity at symbolic width; each is refuted at a
+concrete state and width.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
 costs $r$ attempts and that a timeout never fires.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the
@@ -788,15 +877,18 @@ end, the JSON serialisation, the ten-name map and the emitter's six refusal
 rules.  A bug in any of those survives the proof.  This is the largest open gap.
 
 \paragraph{One bit, one clock, two states}
-The generated equality is at \texttt{DATA\_W = 1} only.  Every link is a
-shallow one-clock, two-state model with reset deasserted: no X/Z, no delays, no
-multiple clocks, no latches and no reset sequence.  There is no hierarchical
-RTL elaboration.  Note the shape of that gap: composing the abstract models is
-already available (\lean{seq}, \lean{seq\_run}), and composing the shallow
-model itself is definitional, so a two-level top is an engineering step rather
-than a missing theorem; what is missing is the elaboration from a file that
-instantiates submodules.  A full Verilog semantics and a width-parametric
-reread of the generated term are follow-up work, not part of this contract.
+The first generated equality is at \texttt{DATA\_W = 1}; the width-symbolic
+one is proved for every \texttt{W : Nat}, but the step from the emitted
+template to the SystemVerilog source at a width outside the checked family is a
+hypothesis on Yosys, not a theorem.  Every link is a shallow one-clock,
+two-state model with reset deasserted: no X/Z, no delays, no multiple clocks, no
+latches and no reset sequence.  There is no hierarchical RTL elaboration.  Note
+the shape of that gap: composing the abstract models is already available
+(\lean{seq}, \lean{seq\_run}), and composing the shallow model itself is
+definitional, so a two-level top is an engineering step rather than a missing
+theorem; what is missing is the elaboration from a file that instantiates
+submodules.  A full Verilog semantics is follow-up work, not part of this
+contract.
 
 \paragraph{No synthesis or timing closure}
 The transition systems are clocked and discrete.  They say nothing about
@@ -817,7 +909,7 @@ program, SCA and the ECC retry policy are out of scope.  The ONFI byte-cost
 profile remains handwritten.
 
 \paragraph{Audit and count scope}
-The audit covers five of the seven modules and 21 mutants, six of them authored
+The audit covers six of the eight modules and 24 mutants, six of them authored
 by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -833,16 +925,18 @@ machine-checked links from reference SystemVerilog to abstract protocol models,
 together with a quantitative layer for the same transition systems.  The skid
 link, the synchronous-FIFO link and the generated Yosys link each prove a
 one-step simulation, lift it to all cycles, and transfer the interface
-properties; the cost layer proves an exact $1+c$ write cost, a sharp two-cycle
-WCET, the impossibility of a constant shift, and an ONFI~6.0 timing contract.
-The slice contains 118 theorems among 177 declarations in 7 modules, has no
-proof holes and no custom axioms, and kills all 21 mutants across five audited
-tasks.
+properties; the generated link is lifted once more, from \texttt{BitVec 1} to
+every \texttt{BitVec W}, from a checked width law over a family of six netlists.
+The cost layer proves an exact $1+c$ write cost, a sharp two-cycle WCET, the
+impossibility of a constant shift, and an ONFI~6.0 timing contract.  The slice
+contains 132 theorems among 197 declarations in 8 modules, has no proof holes
+and no custom axioms, and kills all 24 mutants across six audited tasks.
 
 The limitations point to the next steps: replace the two remaining manual
-transcriptions with generated models or a real Verilog semantics, lift the
-one-bit generated equality to a width-parametric statement, and connect the
-ONFI timing contract to an RTL controller by one-step co-simulation.  A second
+transcriptions with generated models or a real Verilog semantics, lift the width
+law from a checked family to a proved statement about the elaborator, and
+connect the ONFI timing contract to an RTL controller by one-step
+co-simulation.  A second
 direction is composition: the links transfer one block at a time, while a
 fabric needs deadlock freedom and response ordering across blocks.
 

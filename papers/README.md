@@ -13,7 +13,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
-| 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, and a generated Yosys-JSON model) plus the exact AXI4-Lite write cost, WCET and ONFI 6.0 timing contract | 118 |
+| 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its width-symbolic lift) plus the exact AXI4-Lite write cost, WCET and ONFI 6.0 timing contract | 132 |
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 9 |
 
 **Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +
@@ -21,10 +21,10 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 133.
 
-The theorem counts partition the whole corpus: `142 + 154 + 158 + 9 + 118 = 581`,
+The theorem counts partition the whole corpus: `142 + 173 + 158 + 9 + 132 = 614`,
 the number of theorems in
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(951 declarations over 43 Lean modules).  Paper 4 is the meta-paper and owns
+(999 declarations over 46 Lean modules).  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 Papers 7 (`rtl-link/`) and 8 (`xfree-semantics/`) were split out of paper 3;

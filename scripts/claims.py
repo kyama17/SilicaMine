@@ -99,7 +99,9 @@ def build_record(task_dir: Path, old: dict, audits: dict[str, dict],
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
     task_id = contract.get("task_id", task_dir.name)
     formal = contract.get("formal") or {}
-    module = formal.get("module", "")
+    # The contract may separate the emitted model (`module`) from the file that
+    # carries the theorems (`theorem_module`); index the latter when present.
+    module = formal.get("theorem_module") or formal.get("module", "")
     theorem = formal.get("theorem", "")
     novelty = contract.get("novelty_status", "")
     mod_path = module_path(module) if module else None
