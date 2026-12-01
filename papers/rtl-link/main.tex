@@ -688,8 +688,9 @@ The \texttt{DEPTH = 3} row is invariant-relative because the netlist is only
 defined there: the one-hot decode $\{0,1,2\}$ leaves the representable pointer
 $3$ on the \texttt{x} default and \texttt{mem[3]} does not exist; at
 \texttt{DEPTH = 2} and $4$ the decode covers the pointer space, i.e.\
-$\texttt{DEPTH} = 2^{\texttt{PTR\_W}}$.  The rows run in a separate CI job, not
-in the library's verification script.
+$\texttt{DEPTH} = 2^{\texttt{PTR\_W}}$.  The rows run as the final step of the
+library's verification script, after the build, so a weakened statement fails
+the same gate as the proofs.
 
 The boundary is part of the claim.  No theorem here quantifies over a generated
 model at an arbitrary \texttt{DEPTH}: the depth set is sampled ($\{2,3,4\}$ at

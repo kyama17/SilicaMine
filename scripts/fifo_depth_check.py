@@ -15,8 +15,9 @@ Task `fifo-depth-harness` (F3b of issue #34).  The Lean tables live in
    the Lean exit code and the emitter exit code) and a final summary line.
 
 The check files are thin instantiations of the checked tables; the exhaustive
-kernel computation is in the library module.  The runner is not part of
-`scripts/verify.sh` (the `DEPTH = 4` table is a few minutes of kernel time).
+kernel computation is in the library module.  CI runs the checks as the last
+step of `scripts/verify.sh` (18 s after the build); this runner is for local
+per-depth runs and for the timeouts/sharding above.
 """
 
 from __future__ import annotations
