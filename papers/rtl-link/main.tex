@@ -790,9 +790,13 @@ rules.  A bug in any of those survives the proof.  This is the largest open gap.
 \paragraph{One bit, one clock, two states}
 The generated equality is at \texttt{DATA\_W = 1} only.  Every link is a
 shallow one-clock, two-state model with reset deasserted: no X/Z, no delays, no
-hierarchy, no multiple clocks, no latches and no reset sequence.  A full Verilog
-semantics and a width-parametric reread of the generated term are follow-up
-work, not part of this contract.
+multiple clocks, no latches and no reset sequence.  There is no hierarchical
+RTL elaboration.  Note the shape of that gap: composing the abstract models is
+already available (\lean{seq}, \lean{seq\_run}), and composing the shallow
+model itself is definitional, so a two-level top is an engineering step rather
+than a missing theorem; what is missing is the elaboration from a file that
+instantiates submodules.  A full Verilog semantics and a width-parametric
+reread of the generated term are follow-up work, not part of this contract.
 
 \paragraph{No synthesis or timing closure}
 The transition systems are clocked and discrete.  They say nothing about
