@@ -39,6 +39,9 @@ jobs:
           python3 scripts/yosys_to_lean.py --width-symbol --family research/tasks/yosys-param/data/manifest.json --check
           python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-fifo-param/data/manifest.json
           python3 scripts/yosys_to_lean.py --width-symbol --module fifo --family research/tasks/yosys-fifo-param/data/manifest.json --out SilicaMine/Spec/YosysFifoParam.lean --check
+          python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d2_w1.json --depth 2 --out SilicaMine/Spec/Gen/FifoD2.lean --check
+          python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d3_w1.json --depth 3 --out SilicaMine/Spec/Gen/FifoD3.lean --check
+          python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d4_w1.json --depth 4 --out SilicaMine/Spec/Gen/FifoD4.lean --check
 
       - name: Independent cross-checks
         run: |
@@ -48,3 +51,37 @@ jobs:
             python3 "$f"
             echo "::endgroup::"
           done
+
+  # Sampled-DEPTH translation-validation harness (task fifo-depth-harness,
+  # issue #34).  The `decide` tables are kernel computations, not part of
+  # `scripts/verify.sh`: `lake build` of the link module already checks them
+  # once, and the `DEPTH = 4` row is a few minutes of kernel time.  This job is
+  # separate so the library's critical path stays unchanged.  Measured locally:
+  # 121 s for the link module (D=2/3/4 tables; the D=4 `decide` alone is 105 s
+  # CPU / 112 s wall), and 18 s for the runner.  If the job grows past 10 min,
+  # shard `checks/d4.lean` per input: the eight input rows are independent.
+  fifo-depth-harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean toolchain
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" show
+
+      - name: Fetch prebuilt Mathlib cache
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+
+      - name: Build the sampled-depth library modules
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build SilicaMine.Spec.FifoDepthSchema SilicaMine.Spec.FifoDepthLink
+
+      - name: Run the per-depth checks and the emitter byte checks
+        run: python3 scripts/fifo_depth_check.py

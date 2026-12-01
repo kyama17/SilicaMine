@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-01T15:31:53+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-01T23:26:46+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `49 / 49` 坑道
+- **Main 検証済み**: `54 / 54` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `629` 件
+- **観測された定理総数**: `658` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,9 +22,9 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 10 / 10 | 147 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 12 / 12 | 176 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 1 / 1 | 9 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 3 / 3 | 0 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 6 / 6 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (16/16)"]
-    Root --> V_Spec["Spec (14/14)"]
+    Root --> V_Spec["Spec (19/19)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -115,6 +115,10 @@ flowchart LR
     class T_spec_yosys_skid_param verified
     V_Spec --> T_spec_yosys_fifo_param["Width-Symbolic Yosys-JSON Link for sync_fifo with a Memory Array (DEPTH = 2, DATA_W = W)<br/>[VERIFIED] 15 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_fifo_param verified
+    V_Spec --> T_spec_fifo_depth_harness["Sampled-DEPTH Yosys-JSON Translation Validation for sync_fifo (DEPTH in {2,3,4}, DATA_W = 1) and the 2^k Schema Boundary<br/>[VERIFIED] 18 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_fifo_depth_harness verified
+    V_Spec --> T_spec_fifo_depth_schema["The 2^k Schema Boundary for the Generated sync_fifo (BitVec vs Nat Transcription)<br/>[VERIFIED] 11 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_fifo_depth_schema verified
     V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_sync_fifo verified
     V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: xfree-semantics"]
@@ -129,6 +133,12 @@ flowchart LR
     class T_spec_rtl_cost verified
     V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_template verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_FifoD2_lean["FifoD2<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_FifoD2_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_FifoD3_lean["FifoD3<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_FifoD3_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_FifoD4_lean["FifoD4<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_FifoD4_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -150,7 +160,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 16 / 16 | 0 | 214 | 0 |
-| **Spec** | Theme 2 | 14 / 14 | 0 | 174 | 0 |
+| **Spec** | Theme 2 | 19 / 19 | 0 | 203 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -201,6 +211,8 @@ flowchart LR
 | `VERIFIED` | Spec | Kernel-Checked Yosys-JSON to RTL Link for the Skid Buffer (DATA_W = 1) | [`SilicaMine/Spec/YosysSkid.lean`](../SilicaMine/Spec/YosysSkid.lean) | [`rtl-link`](../papers/rtl-link/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkid.lean)` |
 | `VERIFIED` | Spec | Width-Symbolic Yosys-JSON Link for the Skid Buffer (DATA_W = W) | [`SilicaMine/Spec/YosysSkidParamLink.lean`](../SilicaMine/Spec/YosysSkidParamLink.lean) | [`rtl-link`](../papers/rtl-link/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkidParamLink.lean)` |
 | `VERIFIED` | Spec | Width-Symbolic Yosys-JSON Link for sync_fifo with a Memory Array (DEPTH = 2, DATA_W = W) | [`SilicaMine/Spec/YosysFifoParamLink.lean`](../SilicaMine/Spec/YosysFifoParamLink.lean) | [`rtl-link`](../papers/rtl-link/) | 15 | 0 | `main (SilicaMine/Spec/YosysFifoParamLink.lean)` |
+| `VERIFIED` | Spec | Sampled-DEPTH Yosys-JSON Translation Validation for sync_fifo (DEPTH in {2,3,4}, DATA_W = 1) and the 2^k Schema Boundary | [`SilicaMine/Spec/FifoDepthLink.lean`](../SilicaMine/Spec/FifoDepthLink.lean) | [`rtl-link`](../papers/rtl-link/) | 18 | 0 | `main (SilicaMine/Spec/FifoDepthLink.lean)` |
+| `VERIFIED` | Spec | The 2^k Schema Boundary for the Generated sync_fifo (BitVec vs Nat Transcription) | [`SilicaMine/Spec/FifoDepthSchema.lean`](../SilicaMine/Spec/FifoDepthSchema.lean) | [`rtl-link`](../papers/rtl-link/) | 11 | 0 | `main (SilicaMine/Spec/FifoDepthSchema.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`rtl-link`](../papers/rtl-link/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
 | `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
@@ -208,6 +220,9 @@ flowchart LR
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
 | `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`rtl-link`](../papers/rtl-link/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
 | `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
+| `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
+| `VERIFIED` | Spec | FifoD3 | [`SilicaMine/Spec/Gen/FifoD3.lean`](../SilicaMine/Spec/Gen/FifoD3.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD3.lean)` |
+| `VERIFIED` | Spec | FifoD4 | [`SilicaMine/Spec/Gen/FifoD4.lean`](../SilicaMine/Spec/Gen/FifoD4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD4.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
@@ -772,6 +787,37 @@ flowchart LR
   - `yosysFifoParam_output_stable` (L195)
   - `yosysFifoParam_data_integrity` (L216)
   - `yosysFifoParam_bounded_occupancy` (L225)
+- **SilicaMine.Spec.FifoDepthLink** (`VERIFIED` @ `main (SilicaMine/Spec/FifoDepthLink.lean)`)
+  - `fifoD2_step_aux` (L132)
+  - `fifoD2_out_aux` (L139)
+  - `fifoD2_step` (L146)
+  - `fifoD2_init` (L153)
+  - `fifoD2_reset` (L157)
+  - `fifoD2_out` (L165)
+  - `fifoD3_step_aux` (L172)
+  - `fifoD3_out_aux` (L180)
+  - `fifoD3_step` (L189)
+  - `fifoD3_init` (L197)
+  - `fifoD3_reset` (L201)
+  - `fifoD3_out` (L208)
+  - `fifoD4_step_aux` (L215)
+  - `fifoD4_out_aux` (L222)
+  - `fifoD4_step` (L231)
+  - `fifoD4_init` (L238)
+  - `fifoD4_reset` (L242)
+  - `fifoD4_out` (L250)
+- **SilicaMine.Spec.FifoDepthSchema** (`VERIFIED` @ `main (SilicaMine/Spec/FifoDepthSchema.lean)`)
+  - `clog_two_pow` (L98)
+  - `ptrW_eq_of_pow2` (L102)
+  - `cntW_pos` (L109)
+  - `toNat_one_of_pos` (L122)
+  - `ptrWrap_toNat` (L131)
+  - `count_add_toNat` (L158)
+  - `count_sub_toNat` (L168)
+  - `ptr_ite_toNat` (L182)
+  - `count_ite_toNat` (L190)
+  - `fifoSchema_step_pow2` (L212)
+  - `fifoSchema_step_fails_d3` (L250)
 - **SilicaMine.Spec.RtlSyncFifo** (`VERIFIED` @ `main (SilicaMine/Spec/RtlSyncFifo.lean)`)
   - `fifoDepth_pos` (L54)
   - `rtlFifo_wrap_eq` (L152)

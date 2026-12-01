@@ -118,7 +118,7 @@
     "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
     "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json": "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
     "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json": "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
-    "scripts/yosys_to_lean.py": "517afbeef2e707e397f57f80b0c628e57cb83586c3b18ed8fe57c5966c42ca61 at G0; the --depth extension is this task's work and the hash is re-pinned at G3, with the F3a --check/--check-family byte checks unchanged",
+    "scripts/yosys_to_lean.py": "e04cbbc73bce936be7fc845929aa095a826d052556d4ce67b9dfa32e7146e475 (pinned at G3; the --depth extension is this task's work and the F3a --check/--check-family byte checks are unchanged)",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
@@ -127,11 +127,11 @@
     "research/tasks/yosys-fifo-param/data/manifest.json": "0a73e717fbd1c03d7b51a836712d3e8b8e77643189ba54ea7cb054939db0ff0d",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365ff498fa122083b044ae101afd44174e2601e7f4d3d172fb9a",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6e8f8f7135da54abe8b6e791ff045f364f64851f63d161387",
-    "SilicaMine/Spec/Gen/FifoD2.lean": "pinned at G3 (fresh --depth 2 emission)",
-    "SilicaMine/Spec/Gen/FifoD3.lean": "pinned at G3 (fresh --depth 3 emission)",
-    "SilicaMine/Spec/Gen/FifoD4.lean": "pinned at G3 (fresh --depth 4 emission)",
-    "SilicaMine/Spec/FifoDepthSchema.lean": "pinned at G3",
-    "SilicaMine/Spec/FifoDepthLink.lean": "pinned at G3"
+    "SilicaMine/Spec/Gen/FifoD2.lean": "6c9f4c2056c3fc4556bda53818a6d308a63d24fef36b65baa4be21170a1d824f (fresh --depth 2 emission)",
+    "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2f5948451114b0d8042a5c2bf2114bc6725b3d501eb1a610e (fresh --depth 3 emission)",
+    "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42bc29dea2b3620ddcf2e5ab22e858f12e61bd5dfadba3c069 (fresh --depth 4 emission)",
+    "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a33653b9b09a1b9022e0183591e31e23c3ece70919e24b995 (pinned at G3)",
+    "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d56b6379a1d94c83e46b04a669f4f9a2dc63d463d4fc30345b (pinned at G3)"
   },
   "transcription_obligations": [
     "the emitted GState fields are exactly the $adff words; head and tail are BitVec (max 1 (clog 2 DEPTH)) and count is BitVec (clog 2 (DEPTH + 1)), read from the netlist, not typed by hand",

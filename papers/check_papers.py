@@ -82,6 +82,8 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.YosysSkid": 14,
         "SilicaMine.Spec.YosysSkidParamLink": 14,
         "SilicaMine.Spec.YosysFifoParamLink": 15,
+        "SilicaMine.Spec.FifoDepthLink": 18,
+        "SilicaMine.Spec.FifoDepthSchema": 11,
     },
     "xfree-semantics": {
         "SilicaMine.Spec.XFreeRefinement": 9,

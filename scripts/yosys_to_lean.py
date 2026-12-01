@@ -88,6 +88,27 @@ are the contract's L8-L12:
   emitted as `BitVec 1`, so their use as a mux select is `s.head = 1`;
 * L12 `DEPTH` is pinned by the manifest (with `depth_parameter`); a family at
   another `DEPTH` is a different contract (F3b).
+
+Sampled-depth mode (task `fifo-depth-harness`, follow-up F3b)
+------------------------------------------------------------
+
+The family path above cannot express `DEPTH`: at `DEPTH = 3,4` the netlist
+topology changes (28/39/45 cells) and there is no width law to fit.  The
+monomorphic `--depth D` path therefore reads one checked-in image and emits one
+model at `DEPTH = D`, `DATA_W = 1` for `D in {2,3,4}` (anything else, including
+`DEPTH = 8`, is refused with the reason):
+
+    python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d3_w1.json \
+        --depth 3 --out SilicaMine/Spec/Gen/FifoD3.lean --check
+
+Its rules are the contract's L12' (the sampled set), L9 (the canonical write
+fold re-run for all `DEPTH` words), L10' (the read `$pmux` is accepted only
+when its selects are a one-hot literal decode of `head_q` over every `k < DEPTH`
+and arm `k` is `mem[k]`; the `$logic_not head_q` form is the accepted `k = 0`
+equivalence) and the netlist-derived `$adff` widths.  The emitted read is
+`mem (head.toNat % DEPTH)`, a totalisation when `DEPTH != 2^PTR_W`; the report
+prints `pointer_space_is_covered` so the link knows which row may drop the
+invariant.
 """
 
 from __future__ import annotations
@@ -1944,6 +1965,798 @@ class Family:
                 "template_length": len(base), "identical": same, "refused": refused}
 
 
+# ---------------------------------------------------------------------------
+# F3b: sampled `DEPTH` (`{2,3,4}`, `DATA_W = 1`) monomorphic path (task
+# `fifo-depth-harness`)
+#
+# This path is separate from the F3a family mode on purpose: at `DEPTH = 3,4`
+# the netlist topology changes (28/39/45 cells, a `D`-way one-hot read decode),
+# so there is no width law to fit.  The frozen F3a path and its byte checks are
+# untouched (`--check-family`, `--width-symbol`, `--check` above).
+#
+# The rules are the contract's L9/L10'/L12':
+#   * L12' `--depth D` accepts `D in {2,3,4}` only (`DATA_W = 1`); `D = 8` is
+#     refused with the reason (out of `decide` reach);
+#   * the state widths are read from the `$adff` `WIDTH` parameters
+#     (`PTR_W = max 1 ($clog2 DEPTH)`, `COUNT_W = $clog2 (DEPTH + 1)`) and the
+#     `Fin` index from the `$dff` word count, never typed by hand;
+#   * L9 folds every `$dff` word only if its next-state cone is the canonical
+#     write pattern `if push then (if tail = k then inData else mem k) else
+#     mem k`, evaluated under `push = false`, `push = true` with `tail = k` and
+#     with every other word index (all `D` of them);
+#   * L10' accepts the `x` default of the read `$pmux` only when its selects
+#     are a one-hot decode of `head_q` against every literal `k < DEPTH`
+#     (`$eq head_q k`, `$logic_not head_q` for `k = 0`, and the bare
+#     `head_q`/`$not head_q` forms at `PTR_W = 1`) and arm `k` is `mem[k]`;
+#     the emitted read is `mem (head.toNat % DEPTH)`, and the report records
+#     `pointer_space_is_covered = (DEPTH = 2^PTR_W)`.
+# ---------------------------------------------------------------------------
+
+DEPTH_SET = (2, 3, 4)
+DEPTH_DATA_W = 1
+DEPTH_ALLOWED_CELLS = (
+    "$adff", "$dff", "$mux", "$pmux", "$eq", "$lt", "$add", "$sub", "$and",
+    "$reduce_bool", "$not", "$logic_not",
+)
+
+
+def clog2(n: int) -> int:
+    """Yosys `$clog2`: the least `k` with `n <= 2^k` (0 for `n <= 1`)."""
+    k = 0
+    while (1 << k) < n:
+        k += 1
+    return k
+
+
+def depth_out_path(depth: int) -> Path:
+    return ROOT / "SilicaMine" / "Spec" / "Gen" / f"FifoD{depth}.lean"
+
+
+class DepthImage:
+    """One monomorphic `sync_fifo` Yosys image at a sampled `DEPTH`.
+
+    The two constructor checks are L12' (the sampled depth set and `DATA_W = 1`,
+    both read from `parameter_default_values`) and the port map.  `_analyze`
+    then derives the state widths from the `$adff` cells, folds the `$dff`
+    words (L9) and accepts the read `$pmux` (L10'), so the emitted text has no
+    hand-written width constant.
+    """
+
+    def __init__(self, json_path: Path, depth: int, module_name: str = "sync_fifo") -> None:
+        self.path = Path(json_path)
+        self.depth = depth
+        if depth not in DEPTH_SET:
+            if depth == 8:
+                fail(
+                    "L12': DEPTH = 8 is refused: its table is 262144 states x 8 "
+                    "inputs (about 8 h of kernel evaluation) and is outside this "
+                    "contract's sampled set {2,3,4}"
+                )
+            fail(f"L12': --depth {depth} is outside the contracted sampled set "
+                 f"{list(DEPTH_SET)} (DATA_W = 1 only)")
+        block = block_for(module_name)
+        if block["key"] != "fifo":
+            fail(f"--depth is only defined for the fifo block, not {module_name!r}")
+        self.block = block
+        json_name = block["module"]
+        try:
+            raw = self.path.read_bytes()
+        except OSError as exc:
+            fail(f"{self.path}: cannot read the depth image: {exc}")
+        self.sha256 = hashlib.sha256(raw).hexdigest()
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+            modules = payload["modules"]
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
+            fail(f"{self.path}: not a Yosys JSON with modules: {exc}")
+        if json_name not in modules:
+            fail(f"{self.path}: module {json_name!r} not found")
+        self.module_name = json_name
+        self.module = modules[json_name]
+        defaults = self.module.get("parameter_default_values", {})
+        if set(defaults) != {"DEPTH", "DATA_W"}:
+            fail(f"L12': parameter set {sorted(defaults)} is not exactly "
+                 f"['DATA_W', 'DEPTH']")
+        got_depth = parse_bin(defaults["DEPTH"], f"{self.path}: DEPTH")
+        got_width = parse_bin(defaults["DATA_W"], f"{self.path}: DATA_W")
+        if got_depth != depth:
+            fail(f"L12': the image was elaborated at DEPTH = {got_depth}, not {depth}")
+        if got_width != DEPTH_DATA_W:
+            fail(f"L12': DEPTH = {depth} is only contracted at DATA_W = "
+                 f"{DEPTH_DATA_W}, the image has DATA_W = {got_width}")
+        self.ptrw = max(1, clog2(depth))
+        self.cntw = clog2(depth + 1)
+        self._check_ports()
+        self._check_cell_widths()
+        self._analyze()
+
+    # -- L12', L1 -----------------------------------------------------------
+
+    def _check_ports(self) -> None:
+        ports = self.module.get("ports", {})
+        expected = {CLK_PORT, RST_PORT} | set(FIFO_INPUT_MAP) | set(FIFO_OUTPUT_MAP)
+        if set(ports) != expected:
+            fail(f"L1: module {self.module_name!r} has ports {sorted(ports)}, "
+                 f"the frozen map is {sorted(expected)}")
+        for port, entry in sorted(ports.items()):
+            if port in FIFO_INPUT_MAP or port in (CLK_PORT, RST_PORT):
+                if entry.get("direction") != "input":
+                    fail(f"L1: port {port!r} must be an input")
+            elif entry.get("direction") != "output":
+                fail(f"L1: port {port!r} must be an output")
+            if port != "in_data" and port != "out_data" and len(entry["bits"]) != 1:
+                fail(f"L1: port {port!r} is not one bit")
+        for port in ("in_data", "out_data"):
+            if len(ports[port]["bits"]) != DEPTH_DATA_W:
+                fail(f"L1: port {port!r} is {len(ports[port]['bits'])} bits, "
+                     f"DATA_W = {DEPTH_DATA_W}")
+
+    def _check_cell_widths(self) -> None:
+        """L3 for one monomorphic image: every connection length from its parameters."""
+        what = f"DEPTH {self.depth}"
+        for name, entry in sorted(self.module.get("cells", {}).items()):
+            ctype = entry["type"]
+            if ctype not in DEPTH_ALLOWED_CELLS:
+                fail(f"L5: {what}: unsupported cell type {ctype!r} at {name!r}")
+            conns = entry["connections"]
+            params = entry.get("parameters", {})
+
+            def p(key: str) -> int:
+                return parse_bin(params[key], f"{what}: {name}.{key}")
+
+            if ctype == "$adff":
+                expect = {"D": p("WIDTH"), "Q": p("WIDTH"), "ARST": 1, "CLK": 1}
+            elif ctype == "$dff":
+                expect = {"D": p("WIDTH"), "Q": p("WIDTH"), "CLK": 1}
+            elif ctype == "$mux":
+                expect = {"A": p("WIDTH"), "B": p("WIDTH"), "Y": p("WIDTH"), "S": 1}
+            elif ctype == "$pmux":
+                expect = {"A": p("WIDTH"), "Y": p("WIDTH"),
+                          "B": p("S_WIDTH") * p("WIDTH"), "S": p("S_WIDTH")}
+            elif ctype == "$eq":
+                expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": 1}
+            elif ctype == "$lt":
+                expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": 1}
+            elif ctype in ("$add", "$sub"):
+                if p("Y_WIDTH") != max(p("A_WIDTH"), p("B_WIDTH")):
+                    fail(f"L3: {what}: {name}.Y_WIDTH {p('Y_WIDTH')} != "
+                         f"max(A_WIDTH, B_WIDTH)")
+                expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": p("Y_WIDTH")}
+            elif ctype == "$and":
+                expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": p("Y_WIDTH")}
+            elif ctype == "$reduce_bool":
+                expect = {"A": p("A_WIDTH"), "Y": 1}
+            elif ctype in ("$not", "$logic_not"):
+                expect = {"A": p("A_WIDTH"), "Y": p("Y_WIDTH")}
+            else:  # pragma: no cover - the whitelist above is exhaustive
+                fail(f"L3: no width rule for {ctype!r} at {name!r}")
+            if set(conns) != set(expect):
+                fail(f"L3: {what}: cell {name!r} ports {sorted(conns)} have no "
+                     f"width rule {sorted(expect)}")
+            for port, want in expect.items():
+                if len(conns[port]) != want:
+                    fail(f"L3: {what}: {name}.{port} has {len(conns[port])} bits, "
+                         f"the parameters say {want}")
+
+    # -- L8/L9/L10' ---------------------------------------------------------
+
+    def _analyze(self) -> None:
+        module = self.module
+        cells = module["cells"]
+        ports = module["ports"]
+        netnames = module["netnames"]
+        depth = self.depth
+        what = f"DEPTH {depth}"
+
+        # L5: no comparison/arithmetic consumes the payload word.  DATA_W = 1
+        # makes the control/data widths coincide, so the check names the two
+        # payload words explicitly (the input port and the `$dff` words) rather
+        # than classifying by length.
+        payload_words = {tuple(ports["in_data"]["bits"])}
+        payload_words |= {tuple(c["connections"]["Q"]) for c in cells.values()
+                          if c["type"] == "$dff"}
+        for name, entry in sorted(cells.items()):
+            if entry["type"] not in PAYLOAD_ARITHMETIC:
+                continue
+            for port in ("A", "B"):
+                if tuple(entry["connections"].get(port, [])) in payload_words:
+                    fail(f"L5: {what}: the payload is compared/added at {name}.{port}")
+
+        producers: dict = {}
+        words: dict = {}
+        for name, entry in ports.items():
+            if entry.get("direction") != "input":
+                continue
+            words[tuple(entry["bits"])] = ("port", name)
+            for idx, bit in enumerate(entry["bits"]):
+                producers[bit] = ("port", name, idx)
+        for name, cell in cells.items():
+            if cell["type"] in FIFO_REG_CELLS:
+                bits = cell["connections"]["Q"]
+                words[tuple(bits)] = ("reg", name)
+                for idx, bit in enumerate(bits):
+                    producers[bit] = ("reg", name, idx)
+            else:
+                bits = cell["connections"]["Y"]
+                words[tuple(bits)] = ("cell", name)
+                for idx, bit in enumerate(bits):
+                    producers[bit] = ("cell", name, idx)
+
+        reg: dict[str, tuple[str, str, int]] = {}
+        array: dict[str, int] = {}
+        field_cell: dict[str, str] = {}
+        want_width = {"head": self.ptrw, "tail": self.ptrw, "count": self.cntw}
+        for name, cell in sorted(cells.items()):
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$adff":
+                q = conns["Q"]
+                hits = sorted(n for n in netnames
+                              if n in FIFO_STATE_MAP and netnames[n].get("bits") == q)
+                if len(hits) != 1:
+                    fail(f"L1: {what}: $adff {name!r} Q bits {q} name "
+                         f"{len(hits)} frozen state nets {hits}")
+                field, kind = FIFO_STATE_MAP[hits[0]]
+                if field in field_cell:
+                    fail(f"L1: {what}: state field {field!r} is driven twice")
+                if len(q) != want_width[field]:
+                    fail(f"L8: {what}: {field!r} is {len(q)} bits, "
+                         f"PTR_W/COUNT_W says {want_width[field]}")
+                if parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH") != len(q):
+                    fail(f"L8: {what}: $adff {name!r} WIDTH != its Q length")
+                if conns["ARST"] != ports[RST_PORT]["bits"]:
+                    fail(f"L8: {what}: $adff {name!r} ARST is not {RST_PORT!r}")
+                if conns["CLK"] != ports[CLK_PORT]["bits"]:
+                    fail(f"L8: {what}: $adff {name!r} is not on the frozen clock")
+                if parse_bin(params["ARST_POLARITY"], f"{what}: {name}.ARST_POLARITY") != 0:
+                    fail(f"L8: {what}: $adff {name!r} is not active-low")
+                if parse_bin(params["CLK_POLARITY"], f"{what}: {name}.CLK_POLARITY") != 1:
+                    fail(f"L8: {what}: $adff {name!r} is not rising-edge")
+                if any(ch != "0" for ch in params["ARST_VALUE"]):
+                    fail(f"L7: {what}: $adff {name!r} ARST_VALUE is not all-zero")
+                reg[name] = (field, kind, len(q))
+                field_cell[field] = name
+            elif ctype == "$dff":
+                q = conns["Q"]
+                if set(conns) != {"CLK", "D", "Q"}:
+                    fail(f"L8: {what}: $dff {name!r} has ports {sorted(conns)}")
+                if conns["CLK"] != ports[CLK_PORT]["bits"]:
+                    fail(f"L8: {what}: $dff {name!r} is not on the frozen clock")
+                if parse_bin(params["CLK_POLARITY"], f"{what}: {name}.CLK_POLARITY") != 1:
+                    fail(f"L8: {what}: $dff {name!r} is not rising-edge")
+                if len(q) != DEPTH_DATA_W:
+                    fail(f"L8: {what}: $dff {name!r} is not a DATA_W word")
+                named = sorted(n for n in netnames
+                               if FIFO_ARRAY_PLAIN_REGEX.match(n)
+                               and netnames[n].get("bits") == q)
+                if not named:
+                    fail(f"L9: {what}: $dff {name!r} Q bits {q} are not a "
+                         f"declared array word mem[k]")
+                indices = {int(FIFO_ARRAY_PLAIN_REGEX.match(n).group(1)) for n in named}
+                if len(indices) != 1:
+                    fail(f"L9: {what}: $dff {name!r} aliases several words {sorted(indices)}")
+                k = indices.pop()
+                ranged = sorted(n for n in netnames
+                                if FIFO_ARRAY_REGEX.match(n)
+                                and int(FIFO_ARRAY_REGEX.match(n).group(1)) == k)
+                if not ranged:
+                    fail(f"L9: {what}: no netname mem[{k}][DATA_W-1:0] for the word")
+                if not 0 <= k < depth:
+                    fail(f"L9: {what}: word index {k} is outside [0:{depth})")
+                if k in array.values():
+                    fail(f"L9: {what}: array word {k} is driven twice")
+                array[name] = k
+                reg[name] = (FIFO_ARRAY_FIELD, "data", len(q))
+        for field in ("head", "tail", "count"):
+            if field not in field_cell:
+                fail(f"L1: {what}: no $adff drives the state field {field!r}")
+        if set(array.values()) != set(range(depth)):
+            fail(f"L9: {what}: array words {sorted(array.values())} != {list(range(depth))}")
+        if len(field_cell) != 3 or sum(1 for c in cells.values() if c["type"] == "$dff") != depth:
+            fail(f"L8: {what}: expected 3 $adff and {depth} $dff cells")
+        # The emitted widths are the netlist `$adff` widths themselves (already
+        # checked against the RTL localparams just above): no width numeral is
+        # typed by hand.
+        self.ptrw = reg[field_cell["head"]][2]
+        self.cntw = reg[field_cell["count"]][2]
+
+        # L10': the only driver of out_data is the read $pmux.
+        read_drivers = [n for n, c in cells.items()
+                        if c["connections"].get("Y") == ports["out_data"]["bits"]]
+        if len(read_drivers) != 1:
+            fail(f"L10': {what}: out_data has {len(read_drivers)} drivers")
+        read_name = read_drivers[0]
+        read = cells[read_name]
+        if read["type"] != "$pmux":
+            fail(f"L10': {what}: the read driver is {read['type']}, not a $pmux")
+        if not all(isinstance(b, str) and b in "xz" for b in read["connections"]["A"]):
+            fail(f"L10': {what}: the read $pmux default is not x/z")
+        read_params = read["parameters"]
+        s_width = parse_bin(read_params["S_WIDTH"], f"{what}: {read_name}.S_WIDTH")
+        width = parse_bin(read_params["WIDTH"], f"{what}: {read_name}.WIDTH")
+        if width != DEPTH_DATA_W or s_width != depth:
+            fail(f"L10': {what}: the read $pmux is {s_width}x{width}, "
+                 f"expected DEPTH x DATA_W = {depth}x{DEPTH_DATA_W}")
+        head_bits = tuple(netnames["head_q"]["bits"])
+        decode: dict[int, int] = {}
+        for i in range(s_width):
+            k = self._decode_select(read["connections"]["S"][i], head_bits, producers,
+                                    cells, reg, what)
+            if not 0 <= k < depth:
+                fail(f"L10': {what}: select {i} decodes the literal {k}, "
+                     f"outside [0:{depth})")
+            if k in decode:
+                fail(f"L10': {what}: the literal {k} is decoded twice")
+            decode[k] = i
+            arm = tuple(read["connections"]["B"][i * width:(i + 1) * width])
+            src = words.get(arm)
+            if src is None or src[0] != "reg" or src[1] not in array:
+                fail(f"L10': {what}: arm {i} is not a memory word")
+            if array[src[1]] != k:
+                fail(f"L10': {what}: arm {i} is mem[{array[src[1]]}], "
+                     f"the select decodes {k}")
+        if set(decode) != set(range(depth)):
+            fail(f"L10': {what}: the read decode covers {sorted(decode)}, "
+                 f"not every literal [0:{depth})")
+
+        # The gates `push = in_valid & in_ready` and `pop = out_ready & out_valid`.
+        def and_of(x: list, y: list) -> str:
+            hits = [
+                n for n, c in cells.items()
+                if c["type"] == "$and"
+                and {tuple(c["connections"]["A"]), tuple(c["connections"]["B"])}
+                == {tuple(x), tuple(y)}
+                and len(c["connections"]["Y"]) == 1
+            ]
+            if len(hits) != 1:
+                fail(f"L9: {what}: {len(hits)} $and cells compute the frozen gate")
+            return cells[hits[0]]["connections"]["Y"][0]
+
+        self.cells = cells
+        self.ports = ports
+        self.netnames = netnames
+        self.producers = producers
+        self.words = words
+        self.reg = reg
+        self.array = array
+        self.field_cell = field_cell
+        self.read_name = read_name
+        self.read_s_width = s_width
+        self.read_decode = decode
+        self.pointer_space_is_covered = (1 << self.ptrw) == depth
+        self.push_bit = and_of(ports["in_valid"]["bits"], ports["in_ready"]["bits"])
+        self.pop_bit = and_of(ports["out_ready"]["bits"], ports["out_valid"]["bits"])
+        self._check_write_fold()
+
+    def _decode_select(self, bit, head_bits, producers, cells, reg, what: str) -> int:
+        """Decode one read `$pmux` select into the literal it tests `head_q` against.
+
+        Accepted: `$eq(head_q, k)`, `$logic_not(head_q)` (= `head_q == 0`),
+        and at `PTR_W = 1` the bare `head_q` bit (= 1) and `$not(head_q)` (= 0).
+        These are the only forms the three images contain; anything else is
+        refused (L10').
+        """
+        def lit(bits: list):
+            if not all(isinstance(b, str) and b in "01" for b in bits):
+                return None
+            return sum(int(b) << i for i, b in enumerate(bits))
+
+        if isinstance(bit, str):
+            fail(f"L10': {what}: a read select is the literal {bit!r}")
+        prod = producers.get(bit)
+        if prod is not None and prod[0] == "reg":
+            name = prod[1]
+            if reg[name][0] == "head" and len(head_bits) == 1:
+                return 1
+        if prod is not None and prod[0] == "cell":
+            name = prod[1]
+            conns = cells[name]["connections"]
+            ctype = cells[name]["type"]
+            if ctype == "$eq":
+                A, B = conns["A"], conns["B"]
+                if tuple(A) == head_bits:
+                    k = lit(B)
+                    if k is None:
+                        fail(f"L10': {what}: {name!r} compares head_q to a non-literal")
+                    return k
+                if tuple(B) == head_bits:
+                    k = lit(A)
+                    if k is None:
+                        fail(f"L10': {what}: {name!r} compares head_q to a non-literal")
+                    return k
+            if ctype == "$logic_not" and tuple(conns["A"]) == head_bits:
+                return 0
+            if ctype == "$not" and len(head_bits) == 1 and tuple(conns["A"]) == head_bits:
+                return 0
+        fail(f"L10': {what}: the read select {bit} is not a one-hot head_q literal")
+
+    def _check_write_fold(self) -> None:
+        """L9: each memory word's D cone is the canonical write pattern."""
+        cells = self.cells
+        ports = self.ports
+        reg = self.reg
+        array = self.array
+        words = self.words
+        producers = self.producers
+        depth = self.depth
+        what = f"DEPTH {depth}"
+
+        def const_int(bits: list):
+            if not all(isinstance(b, str) for b in bits):
+                return None
+            if not all(b in "01" for b in bits):
+                return None
+            return sum(int(b) << i for i, b in enumerate(bits))
+
+        def data_tree(bits: list, stack: frozenset):
+            cw = const_int(bits)
+            if cw is not None:
+                return ("const", cw)
+            src = words.get(tuple(bits))
+            if src is None:
+                fail(f"L4: {what}: {bits} is not a whole word")
+            kind, name = src
+            if kind == "port":
+                return ("in", name)
+            if kind == "reg":
+                field, _rk, _size = reg[name]
+                if field == FIFO_ARRAY_FIELD:
+                    return ("mem", array[name])
+                return ("reg", field)
+            if name in stack:
+                fail(f"L4: {what}: combinational cycle through {name!r}")
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            if ctype == "$mux":
+                return ("mux", conns["S"][0],
+                        data_tree(conns["B"], stack | {name}),
+                        data_tree(conns["A"], stack | {name}))
+            if ctype == "$pmux":
+                params = cell["parameters"]
+                sw = parse_bin(params["S_WIDTH"], f"{what}: {name}.S_WIDTH")
+                w = parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH")
+                acc = data_tree(conns["A"], stack | {name})
+                for i in reversed(range(sw)):
+                    arm = conns["B"][i * w:(i + 1) * w]
+                    acc = ("mux", conns["S"][i], data_tree(arm, stack | {name}), acc)
+                return acc
+            fail(f"L5: {what}: the data cone of {name!r} goes through {ctype}")
+
+        def eval_word(bits: list, fieldvals: dict):
+            cw = const_int(bits)
+            if cw is not None:
+                return cw
+            src = words.get(tuple(bits))
+            if src is None or src[0] != "reg":
+                return None
+            return fieldvals.get(reg[src[1]][0])
+
+        def eval_bool(bit, bitvals: dict, fieldvals: dict, fuel: int = 64):
+            if fuel == 0:
+                return None
+            if isinstance(bit, str):
+                return bit == "1" if bit in "01" else None
+            if bit in bitvals:
+                return bitvals[bit]
+            prod = producers.get(bit)
+            if prod is None:
+                return None
+            kind, name, idx = prod
+            if kind == "reg":
+                field = reg[name][0]
+                if field in fieldvals:
+                    return ((fieldvals[field] >> idx) & 1) == 1
+                return None
+            if kind != "cell":
+                return None
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            if ctype == "$not":
+                v = eval_bool(conns["A"][0], bitvals, fieldvals, fuel - 1)
+                return None if v is None else not v
+            if ctype == "$and":
+                a = eval_bool(conns["A"][0], bitvals, fieldvals, fuel - 1)
+                b = eval_bool(conns["B"][0], bitvals, fieldvals, fuel - 1)
+                return None if a is None or b is None else (a and b)
+            if ctype in ("$eq", "$lt"):
+                av = eval_word(conns["A"], fieldvals)
+                bv = eval_word(conns["B"], fieldvals)
+                if av is None or bv is None:
+                    return None
+                return av == bv if ctype == "$eq" else av < bv
+            if ctype == "$logic_not":
+                # Verilog logical not: `!(a)` is `a == 0`, not bitwise not.
+                av = eval_word(conns["A"], fieldvals)
+                return None if av is None else av == 0
+            if ctype == "$reduce_bool":
+                av = eval_word(conns["A"], fieldvals)
+                return None if av is None else av != 0
+            return None
+
+        def eval_tree(tree, bitvals: dict, fieldvals: dict):
+            if tree[0] == "mux":
+                s = eval_bool(tree[1], bitvals, fieldvals)
+                if s is None:
+                    return None
+                return eval_tree(tree[2] if s else tree[3], bitvals, fieldvals)
+            return tree
+
+        rst_bit = ports[RST_PORT]["bits"][0]
+        for name, k in sorted(array.items(), key=lambda kv: kv[1]):
+            tree = data_tree(cells[name]["connections"]["D"], frozenset())
+            if eval_tree(tree, {rst_bit: False}, {}) != ("mem", k):
+                fail(f"L9: {what}: word {k} is not held when rst_n is low")
+            if eval_tree(tree, {rst_bit: True, self.push_bit: False}, {}) != ("mem", k):
+                fail(f"L9: {what}: word {k} does not hold itself when push is low")
+            if eval_tree(tree, {rst_bit: True, self.push_bit: True},
+                         {"tail": k}) != ("in", "in_data"):
+                fail(f"L9: {what}: word {k} is not written from in_data when "
+                     f"push and tail = {k}")
+            for other in range(depth):
+                if other != k and eval_tree(tree, {rst_bit: True, self.push_bit: True},
+                                            {"tail": other}) != ("mem", k):
+                    fail(f"L9: {what}: word {k} is overwritten when tail = {other}")
+
+    # -- emission -----------------------------------------------------------
+
+    def _bool_bit(self, bit, stack: frozenset, use_alias: bool = True) -> str:
+        if isinstance(bit, str):
+            if bit == "0":
+                return "false"
+            if bit == "1":
+                return "true"
+            fail(f"L10': x/z connection constant {bit!r} in a control position")
+        if use_alias and bit == self.push_bit:
+            return "push"
+        if use_alias and bit == self.pop_bit:
+            return "pop"
+        prod = self.producers.get(bit)
+        if prod is None:
+            fail(f"L4: net bit {bit} is undriven")
+        kind, name, idx = prod
+        if kind == "port":
+            field, _klass = FIFO_INPUT_MAP[name]
+            return "rst_n" if name == RST_PORT else f"i.{field}"
+        if kind == "reg":
+            field, rk, _size = self.reg[name]
+            if rk == "bool":
+                return f"s.{field}"
+            if rk == "bv1":
+                return f"(s.{field} = 1)"
+            fail(f"L11: a single bit of the {rk} register {field!r} is not a Bool")
+        cell = self.cells[name]
+        if cell["type"] not in BOOL_CELLS:
+            fail(f"L11: control bit taken from the {cell['type']} cell {name!r}")
+        if name in stack:
+            fail(f"L4: combinational cycle through {name!r}")
+        key = ("b", name, idx)
+        if key not in self.memo:
+            self.memo[key] = self._bool_cell(name, stack | {name})
+        return self.memo[key]
+
+    def _bool_cell(self, name: str, stack: frozenset) -> str:
+        cell = self.cells[name]
+        ctype = cell["type"]
+        conns = cell["connections"]
+        params = cell.get("parameters", {})
+        if ctype == "$eq":
+            whole = self.words.get(tuple(conns["A"]))
+            literal = all(isinstance(b, str) and b in "01" for b in conns["B"])
+            if whole is not None and literal:
+                lhs = self._bv_word(conns["A"], stack, f"{name}.A")
+                k = sum(int(b) << i for i, b in enumerate(conns["B"]))
+                return f"({lhs} = {k})"
+            parts: list[str] = []
+            for a, b in zip(conns["A"], conns["B"]):
+                lhs = self._bool_bit(a, stack)
+                if isinstance(b, str):
+                    if b == "1":
+                        parts.append(lhs)
+                    elif b == "0":
+                        parts.append(f"(!{lhs})")
+                    else:
+                        fail(f"L10': x/z constant in the $eq {name!r}")
+                else:
+                    parts.append(f"({lhs} == {self._bool_bit(b, stack)})")
+            return "(" + " && ".join(parts) + ")"
+        if ctype == "$and":
+            if len(conns["A"]) != 1 or len(conns["B"]) != 1:
+                fail(f"L11: {name!r}: only 1-bit $and is supported")
+            return f"({self._bool_bit(conns['A'][0], stack)} && " \
+                   f"{self._bool_bit(conns['B'][0], stack)})"
+        if ctype == "$not":
+            return f"(!{self._bool_bit(conns['A'][0], stack)})"
+        if ctype == "$logic_not":
+            if self.words.get(tuple(conns["A"])) is not None:
+                lhs = self._bv_word(conns["A"], stack, f"{name}.A")
+                return f"({lhs} = 0)"
+            parts = [self._bool_bit(a, stack) for a in conns["A"]]
+            return "(!(" + " || ".join(parts) + "))"
+        if ctype == "$lt":
+            lhs = self._bv_word(conns["A"], stack, f"{name}.A")
+            k = sum(int(b) << i for i, b in enumerate(conns["B"])) \
+                if all(isinstance(b, str) and b in "01" for b in conns["B"]) else None
+            if k is None:
+                fail(f"L11: {name!r}: $lt.B is not a literal")
+            return f"decide ({lhs}.toNat < {k})"
+        if ctype == "$reduce_bool":
+            lhs = self._bv_word(conns["A"], stack, f"{name}.A")
+            return f"decide (0 < {lhs}.toNat)"
+        fail(f"L11: control cell {ctype!r} at {name!r}")
+
+    def _bv_word(self, bits: list, stack: frozenset, what: str) -> str:
+        if all(isinstance(b, str) and b in "01" for b in bits):
+            return str(sum(int(b) << i for i, b in enumerate(bits)))
+        src = self.words.get(tuple(bits))
+        if src is None:
+            fail(f"L4: {what}: {bits} is not a whole word")
+        kind, name = src
+        if kind == "port":
+            fail(f"L11: {what}: the port {name!r} is not a control word")
+        if kind == "reg":
+            field, rk, _size = self.reg[name]
+            if rk == "data":
+                fail(f"L11: {what}: the payload register {field!r} is not control")
+            return f"s.{field}"
+        if self.cells[name]["type"] not in FIFO_BV_CELLS:
+            fail(f"L11: {what}: {name!r} is not a control word")
+        if name in stack:
+            fail(f"L4: combinational cycle through {name!r}")
+        key = ("w", name)
+        if key not in self.memo:
+            self.memo[key] = self._bv_cell(name, stack | {name})
+        return self.memo[key]
+
+    def _bv_cell(self, name: str, stack: frozenset) -> str:
+        cell = self.cells[name]
+        ctype = cell["type"]
+        conns = cell["connections"]
+        params = cell.get("parameters", {})
+        what = f"DEPTH {self.depth}"
+        if ctype == "$mux":
+            select = self._bool_bit(conns["S"][0], stack)
+            if_true = self._bv_word(conns["B"], stack, f"{name}.B")
+            if_false = self._bv_word(conns["A"], stack, f"{name}.A")
+            return f"(if {select} then {if_true} else {if_false})"
+        if ctype == "$pmux":
+            s_width = parse_bin(params["S_WIDTH"], f"{what}: {name}.S_WIDTH")
+            w = parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH")
+            acc = self._bv_word(conns["A"], stack, f"{name}.A")
+            for i in reversed(range(s_width)):
+                select = self._bool_bit(conns["S"][i], stack)
+                arm = self._bv_word(conns["B"][i * w:(i + 1) * w], stack, f"{name}.B[{i}]")
+                acc = f"(if {select} then {arm} else {acc})"
+            return acc
+        if ctype in ("$add", "$sub"):
+            y_width = parse_bin(params["Y_WIDTH"], f"{what}: {name}.Y_WIDTH")
+            lhs = self._bv_word(conns["A"], stack, f"{name}.A")
+            if all(isinstance(b, str) and b in "01" for b in conns["B"]):
+                rhs = str(sum(int(b) << i for i, b in enumerate(conns["B"])))
+            elif len(conns["B"]) == y_width:
+                rhs = self._bv_word(conns["B"], stack, f"{name}.B")
+            else:
+                fail(f"L11: {name!r}: zero-extension of a non-constant operand")
+            return f"({lhs} {'+' if ctype == '$add' else '-'} {rhs})"
+        fail(f"L11: control cell {ctype!r} at {name!r}")
+
+    def _step_field(self, field: str) -> str:
+        name = self.field_cell[field]
+        data = self._bv_word(self.cells[name]["connections"]["D"], frozenset(), f"{field}.D")
+        return f"(if rst_n then {data} else 0)"
+
+    def body(self) -> str:
+        self.memo = {}
+        push = self._bool_bit(self.push_bit, frozenset(), use_alias=False)
+        pop = self._bool_bit(self.pop_bit, frozenset(), use_alias=False)
+        head = self._step_field("head")
+        tail = self._step_field("tail")
+        count = self._step_field("count")
+        n = self.depth - 1
+        mem = (f"(if (rst_n && push) then Function.update s.mem "
+               f"⟨s.tail.toNat % fifoDepth {n}, Nat.mod_lt _ (fifoDepth_pos {n})⟩ "
+               f"i.inData else s.mem)")
+        out_valid = self._bool_bit(self.ports["out_valid"]["bits"][0], frozenset())
+        in_ready = self._bool_bit(self.ports["in_ready"]["bits"][0], frozenset())
+        read = (f"s.mem ⟨s.head.toNat % fifoDepth {n}, "
+                f"Nat.mod_lt _ (fifoDepth_pos {n})⟩")
+        return (
+            f"def step (s : GState) (rst_n : Bool)\n"
+            f"    (i : FifoInput (BitVec {DEPTH_DATA_W})) : GState :=\n"
+            f"  let push := {push}\n"
+            f"  let pop := {pop}\n"
+            f"  {{ head := {head},\n"
+            f"    tail := {tail},\n"
+            f"    count := {count},\n"
+            f"    mem := {mem} }}\n"
+            f"\n"
+            f"def out (s : GState) : FifoOutput (BitVec {DEPTH_DATA_W}) :=\n"
+            f"  {{ outValid := {out_valid}\n"
+            f"    outData := if {out_valid} then some ({read}) else none\n"
+            f"    inReady := {in_ready} }}\n"
+            f"\n"
+            f"def init : GState :=\n"
+            f"  {{ head := 0,\n"
+            f"    tail := 0,\n"
+            f"    count := 0,\n"
+            f"    mem := fun _ => 0 }}"
+        )
+
+    def text(self) -> str:
+        module = self.module
+        inventory: dict[str, int] = {}
+        for cell in module["cells"].values():
+            inventory[cell["type"]] = inventory.get(cell["type"], 0) + 1
+        inv = ", ".join(f"{t} {inventory[t]}" for t in sorted(inventory))
+        n = self.depth - 1
+        lines = [
+            f"-- Generated by scripts/yosys_to_lean.py --depth {self.depth}; DO NOT EDIT.",
+            "-- DO NOT EDIT: re-run the emitter instead.",
+            "--",
+            f"-- task: fifo-depth-harness (F3b), sampled DEPTH, DATA_W = {DEPTH_DATA_W}",
+            f"-- image: {rel(self.path)}",
+            f"-- image sha256: {self.sha256}",
+            f"-- module: {self.module_name}  parameters: DEPTH = {self.depth}, "
+            f"DATA_W = {DEPTH_DATA_W} (monomorphic)",
+            f"-- yosys: {YOSYS_VERSION}",
+            f"-- cells: {len(module['cells'])} ({inv})",
+            f"-- PTR_W = max 1 ($clog2 DEPTH) = {self.ptrw}; COUNT_W = "
+            f"$clog2 (DEPTH + 1) = {self.cntw}; array words: {self.depth}",
+            f"-- read $pmux: S_WIDTH = {self.read_s_width}, A = x, one-hot decode "
+            f"of head_q for every k in [0:{self.depth}); arms are mem[k]",
+            f"-- pointer space covered by the decode (DEPTH = 2^PTR_W): "
+            f"{'yes' if self.pointer_space_is_covered else 'NO (read totalised with % DEPTH)'}",
+            "-- state widths are read from the $adff WIDTH parameters; the array is a",
+            "-- checked fold of the $dff words (L9) and the read is mem (head % DEPTH) (L10').",
+            "-- no bv_decide, no native_decide, no custom axiom.",
+            "",
+            f"import {self.block['imports'][0]}",
+            "",
+            "set_option autoImplicit false",
+            "",
+            f"namespace SilicaMine.Spec.FifoD{self.depth}",
+            "",
+            "open SilicaMine.Spec SilicaMine.Protocol",
+            "",
+            f"/-- Generated state of `sync_fifo` at `DEPTH = {self.depth}` "
+            f"(Lean `N = {n}`): {self.ptrw}-bit pointers, a",
+            f"{self.cntw}-bit occupancy counter and the {self.depth}-word memory array.",
+            "The `$dff` words carry no reset; `mem` is a checked fold of them (L9),",
+            "and `init` assigns zero by convention (L8). -/",
+            "structure GState where",
+            "  /-- `head_q`, the read pointer. -/",
+            f"  head : BitVec {self.ptrw}",
+            "  /-- `tail_q`, the write pointer. -/",
+            f"  tail : BitVec {self.ptrw}",
+            "  /-- `count_q`, the occupancy. -/",
+            f"  count : BitVec {self.cntw}",
+            f"  /-- `mem[0:{n}]`, folded from the {self.depth} `$dff` words. -/",
+            f"  mem : Fin (fifoDepth {n}) → BitVec {DEPTH_DATA_W}",
+            "",
+            "/-- Netlist-derived clock-edge transition at a monomorphic data width:",
+            "the `$adff` cones with the active-low reset, and the `$dff` memory with",
+            "the checked canonical write (hold on reset, L8/L9). -/",
+            self.body(),
+            "",
+            f"end SilicaMine.Spec.FifoD{self.depth}",
+            "",
+        ]
+        return "\n".join(lines)
+
+    def report(self) -> dict:
+        return {
+            "depth": self.depth,
+            "cells": len(self.module["cells"]),
+            "ptr_w": self.ptrw,
+            "count_w": self.cntw,
+            "array_words": self.depth,
+            "read_s_width": self.read_s_width,
+            "pointer_space_is_covered": self.pointer_space_is_covered,
+        }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", type=Path, default=DEFAULT_JSON, help="Yosys JSON input")
@@ -1989,7 +2802,62 @@ def main(argv: list[str] | None = None) -> int:
         help="fit the law over the family, re-emit from every member, require "
         "identical text and refuse the DATA_W = 0 witness",
     )
+    ap.add_argument(
+        "--depth",
+        type=int,
+        default=None,
+        metavar="D",
+        help="emit one monomorphic sync_fifo model at DEPTH = D in {2,3,4} "
+        "(DATA_W = 1, task fifo-depth-harness); refused for other depths",
+    )
     args = ap.parse_args(argv)
+
+    # -- sampled-DEPTH monomorphic mode (task `fifo-depth-harness`) ---------
+    if args.depth is not None:
+        if args.json == DEFAULT_JSON:
+            print("error: --depth requires --json PATH (the checked-in depth image)",
+                  file=sys.stderr)
+            return 2
+        try:
+            image = DepthImage(args.json, args.depth, args.module or "sync_fifo")
+        except Refusal as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            print("no output file written", file=sys.stderr)
+            return 2
+        text = image.text()
+        out = args.out or depth_out_path(args.depth)
+        report = image.report()
+        summary = (f"depth {report['depth']}: {report['cells']} cells, "
+                   f"PTR_W {report['ptr_w']}, COUNT_W {report['count_w']}, "
+                   f"array words {report['array_words']}, read S_WIDTH "
+                   f"{report['read_s_width']}, pointer_space_is_covered "
+                   f"{report['pointer_space_is_covered']}")
+        if args.check:
+            if not out.exists():
+                print(f"check failed: {out} does not exist", file=sys.stderr)
+                return 1
+            existing = out.read_text(encoding="utf-8")
+            if existing == text:
+                print(f"{summary}")
+                print(f"check OK: {out} is byte-identical to a fresh --depth "
+                      f"{args.depth} emission (image sha256 {image.sha256})")
+                return 0
+            diff = difflib.unified_diff(
+                existing.splitlines(keepends=True),
+                text.splitlines(keepends=True),
+                fromfile=str(out),
+                tofile=f"fresh --depth {args.depth} emission",
+            )
+            sys.stderr.writelines(diff)
+            print(f"check failed: {out} differs from a fresh --depth "
+                  f"{args.depth} emission", file=sys.stderr)
+            return 1
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"{summary}")
+        print(f"wrote {out} ({len(text.splitlines())} lines, image sha256 "
+              f"{image.sha256})")
+        return 0
 
     # -- width-symbolic family checks (task `yosys-param`) ------------------
     if args.check_family is not None:
