@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-01T11:44:05+09:00",
-  "total_entries": 999,
-  "theorem_count": 614,
-  "def_count": 385,
+  "generated_at": "2026-12-01T15:31:53+09:00",
+  "total_entries": 1023,
+  "theorem_count": 629,
+  "def_count": 394,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -47,6 +47,8 @@
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
+    "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
+    "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
     "SilicaMine/Spec/YosysSkidParam.lean": "52064b8ada2d3e90",
     "SilicaMine/Spec/YosysSkidParamLink.lean": "6f72e815715f26c4"
@@ -7699,6 +7701,198 @@
       "file": "SilicaMine/Spec/XFreeRefinement.lean",
       "line": 380,
       "signature": "theorem rtlSkid_xfree_necessary : ∃ (inp : Nat → SkidInput4) (t : Nat), ¬ xfreeInput (inp 0) ∧"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.YosysFifoParam",
+      "file": "SilicaMine/Spec/YosysFifoParam.lean",
+      "line": 37,
+      "signature": "structure GState (W : Nat) where /-- `head_q`, the read pointer. -/ head : BitVec 1"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.YosysFifoParam",
+      "file": "SilicaMine/Spec/YosysFifoParam.lean",
+      "line": 50,
+      "signature": "def step {W : Nat} (s : GState W) (rst_n : Bool) (i : FifoInput (BitVec W)) : GState W :="
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.YosysFifoParam",
+      "file": "SilicaMine/Spec/YosysFifoParam.lean",
+      "line": 59,
+      "signature": "def out {W : Nat} (s : GState W) : FifoOutput (BitVec W) := { outValid := decide (0 < s.count.toNat)"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.YosysFifoParam",
+      "file": "SilicaMine/Spec/YosysFifoParam.lean",
+      "line": 64,
+      "signature": "def init (W : Nat) : GState W := { head := 0,"
+    },
+    {
+      "kind": "def",
+      "name": "toRtl",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 63,
+      "signature": "def toRtl {W : Nat} (s : GState W) : RtlFifoState (BitVec W) 1 where head := s.head.toNat"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gStep",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 70,
+      "signature": "abbrev gStep {W : Nat} (s : GState W) (rst_n : Bool) (i : FifoInput (BitVec W)) : GState W :="
+    },
+    {
+      "kind": "abbrev",
+      "name": "gOut",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 75,
+      "signature": "abbrev gOut {W : Nat} (s : GState W) : FifoOutput (BitVec W) := YosysFifoParam.out s"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gInit",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 80,
+      "signature": "abbrev gInit (W : Nat) : GState W := YosysFifoParam.init W"
+    },
+    {
+      "kind": "def",
+      "name": "gRun",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 85,
+      "signature": "def gRun {W : Nat} (inp : Nat → FifoInput (BitVec W)) : Nat → GState W | 0 => gInit W | t + 1 => gStep (gRun inp t) true (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_step",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 90,
+      "signature": "theorem yosysFifoParam_step (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : toRtl (gStep s true i) = rtlFifoStep 1 (toRtl s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_reset",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 105,
+      "signature": "theorem yosysFifoParam_reset (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : gStep s false i = { head := 0, tail := 0, count := 0, mem := s.mem } := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_init",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 114,
+      "signature": "theorem yosysFifoParam_init (W : Nat) : toRtl (gInit W) = rtlFifoInit (α := BitVec W) 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_out",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 121,
+      "signature": "theorem yosysFifoParam_out (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) : gOut s = rtlFifoOut 1 (toRtl s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_run",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 130,
+      "signature": "theorem yosysFifoParam_run (W : Nat) (inp : Nat → FifoInput (BitVec W)) : ∀ t, toRtl (gRun inp t) = rtlFifoRun 1 inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_trace",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 143,
+      "signature": "theorem yosysFifoParam_trace (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : rtlFifoAbs 1 (toRtl (gRun inp t)) = (fifoCircuit 1 (BitVec W)).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_one_step",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 152,
+      "signature": "theorem yosysFifoParam_one_step (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) (h : rtlFifoInv 1 (toRtl s)) : rtlFifoAbs 1 (toRtl (gStep s true i)) = fifoStep 1 (rtlFifoAbs 1 (toRtl s)) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_inv",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 159,
+      "signature": "theorem yosysFifoParam_inv (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : rtlFifoInv 1 (toRtl (gRun inp t)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_output",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 166,
+      "signature": "theorem yosysFifoParam_output (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : gOut (gRun inp t) = (fifoCircuit 1 (BitVec W)).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_inStep_eq",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 172,
+      "signature": "theorem yosysFifoParam_inStep_eq (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : rtlFifoInStep 1 (toRtl (gRun inp t)) (inp t) = fifoInStep 1 (rtlFifoAbs 1 (toRtl (gRun inp t))) (inp t) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_outStep_eq",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 178,
+      "signature": "theorem yosysFifoParam_outStep_eq (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : rtlFifoOutStep 1 (toRtl (gRun inp t)) (inp t) = fifoOutStep (rtlFifoAbs 1 (toRtl (gRun inp t))) (inp t) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_step_queue_eq",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 186,
+      "signature": "theorem yosysFifoParam_step_queue_eq (W : Nat) (s : GState W) (i : FifoInput (BitVec W)) (h : rtlFifoInv 1 (toRtl s)) : rtlFifoOutStep 1 (toRtl s) i ++ rtlFifoAbs 1 (toRtl (gStep s true i)) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_output_stable",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 195,
+      "signature": "theorem yosysFifoParam_output_stable (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) (hval : (gOut (gRun inp t)).outValid = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_data_integrity",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 216,
+      "signature": "theorem yosysFifoParam_data_integrity (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : rtlFifoEmittedTrace 1 inp t ++ rtlFifoAbs 1 (toRtl (gRun inp t)) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "yosysFifoParam_bounded_occupancy",
+      "module": "SilicaMine.Spec.YosysFifoParamLink",
+      "file": "SilicaMine/Spec/YosysFifoParamLink.lean",
+      "line": 225,
+      "signature": "theorem yosysFifoParam_bounded_occupancy (W : Nat) (inp : Nat → FifoInput (BitVec W)) (t : Nat) : (rtlFifoAbs 1 (toRtl (gRun inp t))).length ≤ fifoDepth 1 := by"
     },
     {
       "kind": "abbrev",

@@ -51,6 +51,43 @@ re-emits the template from every member and requires byte-identical text, and
 requires the law to *not* fit the `DATA_W = 0` witness.  A single-width family
 is refused: at `DATA_W = 1` the constants `1` and `W` coincide, so the law is
 not identifiable.  Any violation exits 2 and writes no file.
+
+Memory-array mode (task `yosys-fifo-param`, follow-up F3a)
+---------------------------------------------------------
+
+The block family is selected by the manifest's `family` (Yosys module name), so
+the F1 `skid_buffer` map is never touched: `--module fifo` is accepted as an
+alias for `sync_fifo` and must agree with the manifest when it is given.
+
+    python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-fifo-param/data/manifest.json
+    python3 scripts/yosys_to_lean.py --width-symbol --module fifo \
+        --family research/tasks/yosys-fifo-param/data/manifest.json \
+        --out SilicaMine/Spec/YosysFifoParam.lean
+
+`sync_fifo` at fixed `DEPTH = 2` adds, on top of F1's cells, `$dff` (no reset),
+`$add`/`$sub`/`$lt`/`$and`/`$reduce_bool`, multi-bit control (`count_q : 2`),
+the 32-bit `$lt.B` literal `DEPTH` and a two-word `$dff` array.  The extra laws
+are the contract's L8-L12:
+
+* L8  a `$dff` word is a state field with no reset; `init` assigns zero (a
+  convention: the RTL holds the memory on reset, so no reset equality is
+  claimed for it);
+* L9  the two `$dff` words are folded into `mem : Fin (fifoDepth 1) -> BitVec W`
+  **only if** each word's next-state cone is the canonical write pattern
+  `if push then (if tail = k then inData else mem k) else mem k`, checked by
+  evaluating the cone under `push = false`, `push = true, tail = k` and
+  `push = true, tail = 1-k` (so the `$eq x 0 = $not x` equivalence and either
+  arm order are accepted); otherwise the emitter refuses;
+* L10 an `x` connection is accepted only as the `A` port of a `$pmux` whose
+  selects are a literal and its `$not` (complementary, hence exhaustive); the
+  dead default arm is not emitted;
+* L11 control-class words of width `c > 1` are `BitVec c` (`$add`/`$sub`
+  arithmetic, `$lt` an unsigned `toNat` comparison against a literal,
+  `$reduce_bool` as `decide (0 < x.toNat)`), while 1-bit control stays `Bool`;
+  the 1-bit `head_q`/`tail_q` registers are *counters* (`$add`-driven) and are
+  emitted as `BitVec 1`, so their use as a mux select is `s.head = 1`;
+* L12 `DEPTH` is pinned by the manifest (with `depth_parameter`); a family at
+  another `DEPTH` is a different contract (F3b).
 """
 
 from __future__ import annotations
@@ -59,6 +96,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -513,8 +551,102 @@ PAYLOAD_ARITHMETIC = (
 DATA_K_MAX = 16
 SYM_NAMESPACE = "SilicaMine.Spec.YosysSkidParam"
 SYM_OUT = ROOT / "SilicaMine" / "Spec" / "YosysSkidParam.lean"
+FIFO_SYM_OUT = ROOT / "SilicaMine" / "Spec" / "YosysFifoParam.lean"
 FAMILY_MANIFEST = ROOT / "research" / "tasks" / "yosys-param" / "data" / "manifest.json"
 EXPECTED_CENSUS = {"ctrl_1": 63, "ctrl_2": 17, "ctrl_3": 5, "data_1": 27, "data_3": 1}
+
+# ---------------------------------------------------------------------------
+# F3a: the `sync_fifo` block (`DEPTH = 2`, symbolic `DATA_W`)
+#
+# The name map is keyed by the Yosys module name (`manifest.family`), so the
+# frozen F1 `skid_buffer` map above is not touched.  State kinds:
+#   "bool"  a 1-bit control register (`Bool` in Lean),
+#   "bv1"   a 1-bit counter (`$add`-driven, `BitVec 1`),
+#   "bv2"   the occupancy counter (`BitVec c`, c > 1),
+#   "data"  a payload word (`BitVec W`), or the folded array.
+# ---------------------------------------------------------------------------
+
+FIFO_STATE_MAP = {
+    "head_q": ("head", "bv1"),
+    "tail_q": ("tail", "bv1"),
+    "count_q": ("count", "bv2"),
+}
+FIFO_STATE_ORDER = ["head", "tail", "count", "mem"]
+FIFO_INPUT_MAP = {
+    "in_valid": ("inValid", "bool"),
+    "in_data": ("inData", "data"),
+    "out_ready": ("outReady", "bool"),
+}
+FIFO_OUTPUT_MAP = {
+    "out_valid": ("outValid", "bool"),
+    "out_data": ("outData", "data"),
+    "in_ready": ("inReady", "bool"),
+}
+FIFO_ARRAY_FIELD = "mem"
+# `mem[k][DATA_W-1:0]`: the contract's regex, with Yosys' escaped-alias prefix
+# `$0\` and the concrete width range both handled explicitly.  The fold also
+# requires the plain alias `mem[k]` on the very same bits, i.e. the SV-declared
+# array word, not a guess.
+FIFO_ARRAY_REGEX = re.compile(r"^(?:\$0\\)?mem\[([0-9]+)\]\[[0-9]+:0\]$")
+# The register side of the same SV array element: Yosys names it `mem[k]`.
+FIFO_ARRAY_PLAIN_REGEX = re.compile(r"^(?:\$0\\)?mem\[([0-9]+)\]$")
+BOOL_CELLS = ("$eq", "$lt", "$reduce_bool", "$and", "$not", "$logic_not")
+FIFO_BV_CELLS = ("$mux", "$pmux", "$add", "$sub")
+FIFO_REG_CELLS = ("$adff", "$dff")
+
+SKID_BLOCK = {
+    "key": "skid",
+    "module": DEFAULT_MODULE,
+    "aliases": ("skid", "skid_buffer"),
+    "source": "rtl/skid_buffer.sv",
+    "namespace": SYM_NAMESPACE,
+    "imports": ("SilicaMine.Spec.RtlSkid",),
+    "state_map": STATE_MAP,
+    "state_order": STATE_ORDER,
+    "input_map": INPUT_MAP,
+    "output_map": OUTPUT_MAP,
+    "array_field": None,
+    "census": EXPECTED_CENSUS,
+    "width_census": None,
+    "accepted": " ".join(ACCEPTED_CELLS),
+    "word_sources": "an input port, an $adff Q, a cell Y",
+    "notes": [
+        "-- the only port wider than one word is $pmux$19.B = S_WIDTH*WIDTH =",
+        "-- 3*DATA_W; it is sliced into three W arms at emission time, never",
+        "-- materialised as BitVec (3*W). DATA_W = 0 is refused by the law.",
+        "-- no bv_decide, no native_decide, no custom axiom: the link file",
+        "-- closes the 16 control cases with `simp` at an arbitrary W.",
+    ],
+}
+FIFO_BLOCK = {
+    "key": "fifo",
+    "module": "sync_fifo",
+    "aliases": ("fifo", "sync_fifo"),
+    "source": "rtl/sync_fifo.sv",
+    "namespace": "SilicaMine.Spec.YosysFifoParam",
+    "imports": ("SilicaMine.Spec.RtlSyncFifo",),
+    "state_map": FIFO_STATE_MAP,
+    "state_order": FIFO_STATE_ORDER,
+    "input_map": FIFO_INPUT_MAP,
+    "output_map": FIFO_OUTPUT_MAP,
+    "array_field": FIFO_ARRAY_FIELD,
+    "census": {"ctrl_1": 54, "ctrl_2": 16, "ctrl_4": 1, "ctrl_32": 1,
+               "data_1": 24, "data_2": 1},
+    "width_census": {"ctrl_1": 26, "ctrl_2": 14, "ctrl_32": 1, "data_1": 9},
+    "word_sources": "an input port, an $adff Q, a $dff Q, a cell Y",
+    "accepted": "$adff $dff $mux $pmux $eq $lt $add $sub $and $reduce_bool $not $logic_not",
+    "notes": [
+        "-- the two $dff words mem[0], mem[1] are folded into the array field",
+        "-- mem : Fin (fifoDepth 1) -> BitVec W only after L9 checks each word's",
+        "-- next-state cone is the canonical write pattern; the read $pmux$77 has",
+        "-- A = x with the complementary select set {head_q, !head_q} (L10), so",
+        "-- its dead default arm is not emitted. DATA_W = 0 is refused by the law.",
+        "-- no bv_decide, no native_decide, no custom axiom: the link file",
+        "-- enumerates the 64 control/input cases at an arbitrary W.",
+    ],
+}
+BLOCKS = {"skid": SKID_BLOCK, "fifo": FIFO_BLOCK}
+DEFAULT_DEPTH_PARAMETER = "DEPTH"
 
 
 def fit(values: list[int], widths: list[int]) -> tuple[str, int] | None:
@@ -544,6 +676,25 @@ def rel(path) -> str:
         return str(path)
 
 
+def block_for(module_name: str) -> dict:
+    """Select the frozen name map by Yosys module name (F1 skid / F3a fifo)."""
+    for block in BLOCKS.values():
+        if module_name in block["aliases"]:
+            return block
+    fail(f"no frozen name map for module {module_name!r}; known: "
+         f"{sorted(b['module'] for b in BLOCKS.values())}")
+
+
+def resolve_block(hint: str | None, module_name: str) -> dict:
+    """`--module` may name an alias (`fifo`) or the Yosys module (`sync_fifo`)."""
+    block = block_for(module_name)
+    if hint is None:
+        return block
+    if hint in block["aliases"]:
+        return block
+    fail(f"--module {hint!r} does not belong to the family module {module_name!r}")
+
+
 class Family:
     """A checked-in family of Yosys JSONs at `DATA_W = f`, and its width law.
 
@@ -564,7 +715,18 @@ class Family:
         if not isinstance(self.wparam, str) or not self.wparam:
             fail("manifest: missing 'width_parameter'")
         self.module_name = manifest.get("family", DEFAULT_MODULE)
-        self.pipeline = manifest.get("pipeline_template", "")
+        self.block = block_for(self.module_name)
+        self.dparam = manifest.get("depth_parameter", DEFAULT_DEPTH_PARAMETER)
+        self.depth = manifest.get("depth")
+        if self.block["key"] == "fifo":
+            if not isinstance(self.dparam, str) or not self.dparam:
+                fail("manifest: missing 'depth_parameter' for a memory-array block")
+            if not isinstance(self.depth, int) or self.depth < 1:
+                fail("manifest: 'depth' must be a positive integer")
+            if self.depth != 2:
+                fail(f"L12: DEPTH = {self.depth}; this contract pins DEPTH = 2")
+        self.pipeline = manifest.get("pipeline_template") \
+            or manifest.get("pipeline", "")
         entries = manifest.get("members")
         if not isinstance(entries, dict) or len(entries) < 2:
             fail("manifest: need at least two members; one width cannot identify the law")
@@ -593,14 +755,19 @@ class Family:
             fail(f"manifest: accepted_widths {declared} != member keys {self.widths}")
         for width, module in self.members.items():
             defaults = module.get("parameter_default_values", {})
-            if set(defaults) != {self.wparam}:
+            fixed = {self.dparam: self.depth} if self.block["key"] == "fifo" else {}
+            if set(defaults) != {self.wparam} | set(fixed):
                 fail(
                     f"member {width}: parameter set {sorted(defaults)} is not "
-                    f"exactly {{{self.wparam!r}}}"
+                    f"exactly {sorted({self.wparam} | set(fixed))}"
                 )
             got = parse_bin(defaults[self.wparam], f"member {width}: {self.wparam}")
             if got != width:
                 fail(f"member {width}: {self.wparam} = {got} does not match the file key")
+            for key, want in fixed.items():
+                got = parse_bin(defaults[key], f"member {width}: {key}")
+                if got != want:
+                    fail(f"member {width}: {key} = {got}, the manifest pins {want}")
         self.refusal = manifest.get("refusal_witness")
         self.wlaw = self._width_law()
         self.wordlaw = self._word_law()
@@ -616,6 +783,11 @@ class Family:
         if not cells:
             fail("member family: no cells")
         ports = set(base.get("ports", {}))
+        expected_ports = {CLK_PORT, RST_PORT} | set(self.block["input_map"]) \
+            | set(self.block["output_map"])
+        if ports != expected_ports:
+            fail(f"L1: module {self.module_name!r} has ports {sorted(ports)}, "
+                 f"the frozen map is {sorted(expected_ports)}")
         for width, module in self.members.items():
             if set(module.get("cells", {})) != cells:
                 fail(f"L1: member {width} has a different cell-name set")
@@ -633,6 +805,32 @@ class Family:
                     fail(f"L1: member {width}: cell {name!r} port set differs")
                 if set(a.get("parameters", {})) != set(b.get("parameters", {})):
                     fail(f"L1: member {width}: cell {name!r} parameter set differs")
+        for port, (field, kind) in sorted(self.block["input_map"].items()):
+            entry = base["ports"][port]
+            if entry.get("direction") != "input":
+                fail(f"L1: port {port!r} must be an input")
+            if kind == "bool" and len(entry["bits"]) != 1:
+                fail(f"L1: control port {port!r} is not one bit")
+        for port, (field, kind) in sorted(self.block["output_map"].items()):
+            entry = base["ports"][port]
+            if entry.get("direction") != "output":
+                fail(f"L1: port {port!r} must be an output")
+            if kind == "bool" and len(entry["bits"]) != 1:
+                fail(f"L1: control port {port!r} is not one bit")
+        if len(base["ports"][CLK_PORT]["bits"]) != 1 or len(base["ports"][RST_PORT]["bits"]) != 1:
+            fail(f"L1: {CLK_PORT!r}/{RST_PORT!r} are not one bit")
+        for net, (field, kind) in sorted(self.block["state_map"].items()):
+            for width, module in self.members.items():
+                entry = module["netnames"].get(net)
+                if entry is None:
+                    fail(f"L1: member {width}: state net {net!r} is missing")
+                nbits = len(entry["bits"])
+                if kind == "bv1" and nbits != 1:
+                    fail(f"L1: member {width}: {net!r} is not one bit")
+                if kind == "bv2" and nbits < 2:
+                    fail(f"L1: member {width}: {net!r} is not a multi-bit control word")
+        if self.block["key"] == "fifo":
+            self._check_fifo_structure()
 
     # -- L2 -----------------------------------------------------------------
 
@@ -664,7 +862,9 @@ class Family:
             if e.get("direction") == "input"
         ]
         sources += [("Q", n) for n, c in sorted(base["cells"].items()) if c["type"] == "$adff"]
-        sources += [("Y", n) for n, c in sorted(base["cells"].items()) if c["type"] != "$adff"]
+        sources += [("Q", n) for n, c in sorted(base["cells"].items()) if c["type"] == "$dff"]
+        sources += [("Y", n) for n, c in sorted(base["cells"].items())
+                    if c["type"] not in FIFO_REG_CELLS]
         for kind, name in sources:
             values = []
             for w in self.widths:
@@ -695,6 +895,9 @@ class Family:
         if ctype == "$adff":
             table = {"D": self.wlaw[(cell, "WIDTH")], "Q": self.wlaw[(cell, "WIDTH")],
                      "ARST": ("ctrl", 1), "CLK": ("ctrl", 1)}
+        elif ctype == "$dff":
+            table = {"D": self.wlaw[(cell, "WIDTH")], "Q": self.wlaw[(cell, "WIDTH")],
+                     "CLK": ("ctrl", 1)}
         elif ctype == "$mux":
             table = {"A": self.wlaw[(cell, "WIDTH")], "B": self.wlaw[(cell, "WIDTH")],
                      "Y": self.wlaw[(cell, "WIDTH")], "S": ("ctrl", 1)}
@@ -710,11 +913,303 @@ class Family:
         elif ctype == "$eq":
             table = {"A": self.wlaw[(cell, "A_WIDTH")], "B": self.wlaw[(cell, "B_WIDTH")],
                      "Y": ("ctrl", 1)}
-        else:  # $not, $logic_not
+        elif ctype in ("$lt", "$le", "$gt", "$ge"):
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "B": self.wlaw[(cell, "B_WIDTH")],
+                     "Y": ("ctrl", 1)}
+        elif ctype in ("$add", "$sub", "$mul"):
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "B": self.wlaw[(cell, "B_WIDTH")],
+                     "Y": self.wlaw[(cell, "Y_WIDTH")]}
+        elif ctype in ("$and", "$or", "$xor", "$xnor"):
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "B": self.wlaw[(cell, "B_WIDTH")],
+                     "Y": self.wlaw[(cell, "Y_WIDTH")]}
+        elif ctype == "$reduce_bool":
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "Y": ("ctrl", 1)}
+        elif ctype in ("$not", "$neg"):
             table = {"A": self.wlaw[(cell, "A_WIDTH")], "Y": self.wlaw[(cell, "Y_WIDTH")]}
+        elif ctype == "$logic_not":
+            table = {"A": self.wlaw[(cell, "A_WIDTH")], "Y": self.wlaw[(cell, "Y_WIDTH")]}
+        else:
+            fail(f"L3: no width rule for cell type {ctype!r} at {cell!r}")
         if port not in table:
             fail(f"L3: cell {cell!r} ({ctype}) has no width rule for port {port!r}")
         return table[port]
+
+    # -- L8-L10 (the sync_fifo block) ---------------------------------------
+
+    def _check_fifo_structure(self) -> None:
+        self.fifo_info: dict[int, dict] = {
+            width: self._fifo_analyze(width) for width in self.widths
+        }
+
+    def _fifo_analyze(self, width: int) -> dict:
+        """Resolve the frozen fifo name map and check L8-L10 on one member.
+
+        Everything the renderer needs is derived here from the JSON alone: the
+        producers, the register/array fold, `push`/`pop`, and the L9 check of
+        each `$dff` word's next-state cone.  Any violation raises `Refusal`.
+        """
+        module = self.members[width]
+        cells = module["cells"]
+        ports = module["ports"]
+        netnames = module["netnames"]
+        depth = self.depth
+        what = f"member {width}"
+
+        def const_int(bits: list):
+            """Integer value of an all-literal connection word (`x`/`z`: None)."""
+            if not all(isinstance(b, str) for b in bits):
+                return None
+            if not all(b in "01" for b in bits):
+                return None
+            return sum(int(b) << i for i, b in enumerate(bits))
+
+        producers: dict = {}
+        words: dict = {}
+        for name, entry in ports.items():
+            if entry.get("direction") != "input":
+                continue
+            words[tuple(entry["bits"])] = ("port", name)
+            for idx, bit in enumerate(entry["bits"]):
+                producers[bit] = ("port", name, idx)
+        for name, cell in cells.items():
+            if cell["type"] in FIFO_REG_CELLS:
+                bits = cell["connections"]["Q"]
+                words[tuple(bits)] = ("reg", name)
+                for idx, bit in enumerate(bits):
+                    producers[bit] = ("reg", name, idx)
+            else:
+                bits = cell["connections"]["Y"]
+                words[tuple(bits)] = ("cell", name)
+                for idx, bit in enumerate(bits):
+                    producers[bit] = ("cell", name, idx)
+
+        reg: dict[str, tuple[str, str, int]] = {}
+        array: dict[str, int] = {}
+        field_cell: dict[str, str] = {}
+        for name, cell in sorted(cells.items()):
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$adff":
+                q = conns["Q"]
+                hits = sorted(n for n in netnames
+                              if n in FIFO_STATE_MAP and netnames[n].get("bits") == q)
+                if len(hits) != 1:
+                    fail(f"L1: {what}: $adff {name!r} Q bits {q} name "
+                         f"{len(hits)} frozen state nets {hits}")
+                field, kind = FIFO_STATE_MAP[hits[0]]
+                if field in field_cell:
+                    fail(f"L1: {what}: state field {field!r} is driven twice")
+                if kind == "bv1" and len(q) != 1:
+                    fail(f"L1: {what}: counter {field!r} is not one bit")
+                if kind == "bv2" and len(q) < 2:
+                    fail(f"L11: {what}: {field!r} is not a multi-bit control word")
+                if self.cell_class(name) != ("ctrl", len(q)):
+                    fail(f"L8: {what}: control register {name!r} has class "
+                         f"{self.cell_class(name)}")
+                reg[name] = (field, kind, len(q))
+                field_cell[field] = name
+            elif ctype == "$dff":
+                q = conns["Q"]
+                if set(conns) != {"CLK", "D", "Q"}:
+                    fail(f"L8: {what}: $dff {name!r} has ports {sorted(conns)} "
+                         f"(a $dff carries no reset)")
+                if conns["CLK"] != ports[CLK_PORT]["bits"]:
+                    fail(f"L8: {what}: $dff {name!r} is not on the frozen clock")
+                if parse_bin(params["CLK_POLARITY"], f"{what}: {name}.CLK_POLARITY") != 1:
+                    fail(f"L8: {what}: $dff {name!r} is not rising-edge")
+                if self.cell_class(name)[0] != "data":
+                    fail(f"L8: {what}: $dff {name!r} is not a payload word")
+                named = sorted(n for n in netnames
+                               if FIFO_ARRAY_PLAIN_REGEX.match(n)
+                               and netnames[n].get("bits") == q)
+                if not named:
+                    fail(f"L9: {what}: $dff {name!r} Q bits {q} are not a "
+                         f"declared array word mem[k]")
+                indices = {int(FIFO_ARRAY_PLAIN_REGEX.match(n).group(1)) for n in named}
+                if len(indices) != 1:
+                    fail(f"L9: {what}: $dff {name!r} aliases several array words {sorted(indices)}")
+                k = indices.pop()
+                # The contract's `mem[k][DATA_W-1:0]` form must exist for the
+                # same index (the escaped alias of the D-side of the element).
+                ranged = sorted(n for n in netnames
+                                if FIFO_ARRAY_REGEX.match(n)
+                                and int(FIFO_ARRAY_REGEX.match(n).group(1)) == k)
+                if not ranged:
+                    fail(f"L9: {what}: no netname mem[{k}][DATA_W-1:0] for the array word")
+                if not 0 <= k < depth:
+                    fail(f"L9: {what}: array word index {k} is outside [0:{depth})")
+                if k in array.values():
+                    fail(f"L9: {what}: array word {k} is driven twice")
+                array[name] = k
+                reg[name] = (FIFO_ARRAY_FIELD, "data", len(q))
+        for field in ("head", "tail", "count"):
+            if field not in field_cell:
+                fail(f"L1: {what}: no $adff drives the state field {field!r}")
+        if set(array.values()) != set(range(depth)):
+            fail(f"L9: {what}: array words {sorted(array.values())} != "
+                 f"{list(range(depth))}")
+
+        # Register parameters, signedness and the frozen clock/reset ports.
+        for name, cell in sorted(cells.items()):
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$adff":
+                if conns["ARST"] != ports[RST_PORT]["bits"]:
+                    fail(f"L8: {what}: $adff {name!r} ARST is not the frozen {RST_PORT!r}")
+                if conns["CLK"] != ports[CLK_PORT]["bits"]:
+                    fail(f"L8: {what}: $adff {name!r} is not on the frozen clock")
+                if parse_bin(params["ARST_POLARITY"], f"{what}: {name}.ARST_POLARITY") != 0:
+                    fail(f"L8: {what}: $adff {name!r} is not active-low")
+                if parse_bin(params["CLK_POLARITY"], f"{what}: {name}.CLK_POLARITY") != 1:
+                    fail(f"L8: {what}: $adff {name!r} is not rising-edge")
+                if any(ch != "0" for ch in params["ARST_VALUE"]):
+                    fail(f"L7: {what}: $adff {name!r} ARST_VALUE is not all-zero")
+            elif ctype in PAYLOAD_ARITHMETIC:
+                for key in ("A_SIGNED", "B_SIGNED"):
+                    if key in params and parse_bin(params[key], f"{what}: {name}.{key}") != 0:
+                        fail(f"L11: {what}: {name!r}.{key} is signed")
+
+        # `push = in_valid & in_ready`, found structurally, never by name.
+        def and_of(x: list, y: list) -> str:
+            hits = [
+                n for n, c in cells.items()
+                if c["type"] == "$and"
+                and {tuple(c["connections"]["A"]), tuple(c["connections"]["B"])}
+                == {tuple(x), tuple(y)}
+                and len(c["connections"]["Y"]) == 1
+            ]
+            if len(hits) != 1:
+                fail(f"L9: {what}: {len(hits)} $and cells compute the frozen gate")
+            return cells[hits[0]]["connections"]["Y"][0]
+
+        push_bit = and_of(ports["in_valid"]["bits"], ports["in_ready"]["bits"])
+        pop_bit = and_of(ports["out_ready"]["bits"], ports["out_valid"]["bits"])
+
+        # L9: each word's D cone is the canonical write pattern, checked by
+        # evaluating the cone under push = 0, push = 1 with tail = k and with
+        # tail = j != k.  The `$eq x 0 = $not x` equivalence and either arm
+        # order are handled by the evaluator, not by string matching.
+        def data_tree(bits: list, stack: frozenset):
+            cw = const_int(bits)
+            if cw is not None:
+                return ("const", cw)
+            src = words.get(tuple(bits))
+            if src is None:
+                fail(f"L4: {what}: {bits} is not a whole word")
+            kind, name = src
+            if kind == "port":
+                return ("in", name)
+            if kind == "reg":
+                field, _rk, _size = reg[name]
+                if field == FIFO_ARRAY_FIELD:
+                    return ("mem", array[name])
+                return ("reg", field)
+            if name in stack:
+                fail(f"L4: {what}: combinational cycle through {name!r}")
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            if ctype == "$mux":
+                return ("mux", conns["S"][0],
+                        data_tree(conns["B"], stack | {name}),
+                        data_tree(conns["A"], stack | {name}))
+            if ctype == "$pmux":
+                params = cell["parameters"]
+                sw = parse_bin(params["S_WIDTH"], f"{what}: {name}.S_WIDTH")
+                w = parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH")
+                acc = data_tree(conns["A"], stack | {name})
+                for i in reversed(range(sw)):
+                    arm = conns["B"][i * w:(i + 1) * w]
+                    acc = ("mux", conns["S"][i], data_tree(arm, stack | {name}), acc)
+                return acc
+            fail(f"L5: {what}: the data cone of {name!r} goes through {ctype}")
+
+        def eval_word(bits: list, fieldvals: dict):
+            cw = const_int(bits)
+            if cw is not None:
+                return cw
+            src = words.get(tuple(bits))
+            if src is None or src[0] != "reg":
+                return None
+            field = reg[src[1]][0]
+            return fieldvals.get(field)
+
+        def eval_bool(bit, bitvals: dict, fieldvals: dict, fuel: int = 64):
+            if fuel == 0:
+                return None
+            if isinstance(bit, str):
+                return bit == "1" if bit in "01" else None
+            if bit in bitvals:
+                return bitvals[bit]
+            prod = producers.get(bit)
+            if prod is None:
+                return None
+            kind, name, idx = prod
+            if kind == "reg":
+                field = reg[name][0]
+                if field in fieldvals:
+                    return ((fieldvals[field] >> idx) & 1) == 1
+                return None
+            if kind != "cell":
+                return None
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            if ctype == "$not":
+                v = eval_bool(conns["A"][0], bitvals, fieldvals, fuel - 1)
+                return None if v is None else not v
+            if ctype == "$and":
+                a = eval_bool(conns["A"][0], bitvals, fieldvals, fuel - 1)
+                b = eval_bool(conns["B"][0], bitvals, fieldvals, fuel - 1)
+                return None if a is None or b is None else (a and b)
+            if ctype in ("$eq", "$lt"):
+                av = eval_word(conns["A"], fieldvals)
+                bv = eval_word(conns["B"], fieldvals)
+                if av is None or bv is None:
+                    return None
+                return av == bv if ctype == "$eq" else av < bv
+            if ctype == "$reduce_bool":
+                av = eval_word(conns["A"], fieldvals)
+                return None if av is None else av != 0
+            return None
+
+        def eval_tree(tree, bitvals: dict, fieldvals: dict):
+            if tree[0] == "mux":
+                s = eval_bool(tree[1], bitvals, fieldvals)
+                if s is None:
+                    return None
+                return eval_tree(tree[2] if s else tree[3], bitvals, fieldvals)
+            return tree
+
+        for name, k in sorted(array.items(), key=lambda kv: kv[1]):
+            tree = data_tree(cells[name]["connections"]["D"], frozenset())
+            rst_bit = ports[RST_PORT]["bits"][0]
+            if eval_tree(tree, {rst_bit: False}, {}) != ("mem", k):
+                fail(f"L9: {what}: word {k} is not held when rst_n is low")
+            if eval_tree(tree, {rst_bit: True, push_bit: False}, {}) != ("mem", k):
+                fail(f"L9: {what}: word {k} does not hold itself when push is low")
+            if eval_tree(tree, {rst_bit: True, push_bit: True},
+                         {"tail": k}) != ("in", "in_data"):
+                fail(f"L9: {what}: word {k} is not written from in_data when "
+                     f"push and tail = {k}")
+            for other in range(depth):
+                if other != k and eval_tree(tree, {rst_bit: True, push_bit: True},
+                                            {"tail": other}) != ("mem", k):
+                    fail(f"L9: {what}: word {k} is overwritten when tail = {other}")
+
+        return {
+            "module": module,
+            "const_int": const_int,
+            "producers": producers,
+            "words": words,
+            "reg": reg,
+            "array": array,
+            "field_cell": field_cell,
+            "push_bit": push_bit,
+            "pop_bit": pop_bit,
+        }
 
     # -- L3 -----------------------------------------------------------------
 
@@ -731,6 +1226,8 @@ class Family:
 
                 if ctype == "$adff":
                     expect = {"D": p("WIDTH"), "Q": p("WIDTH"), "ARST": 1, "CLK": 1}
+                elif ctype == "$dff":
+                    expect = {"D": p("WIDTH"), "Q": p("WIDTH"), "CLK": 1}
                 elif ctype == "$mux":
                     expect = {"A": p("WIDTH"), "B": p("WIDTH"), "Y": p("WIDTH"), "S": 1}
                 elif ctype == "$pmux":
@@ -738,6 +1235,17 @@ class Family:
                               "B": p("S_WIDTH") * p("WIDTH"), "S": p("S_WIDTH")}
                 elif ctype == "$eq":
                     expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": 1}
+                elif ctype in ("$lt", "$le", "$gt", "$ge"):
+                    expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": 1}
+                elif ctype in ("$add", "$sub"):
+                    if p("Y_WIDTH") != max(p("A_WIDTH"), p("B_WIDTH")):
+                        fail(f"L3: member {width}: {cell}.Y_WIDTH {p('Y_WIDTH')} != "
+                             f"max(A_WIDTH, B_WIDTH)")
+                    expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": p("Y_WIDTH")}
+                elif ctype in ("$and", "$or", "$xor", "$xnor"):
+                    expect = {"A": p("A_WIDTH"), "B": p("B_WIDTH"), "Y": p("Y_WIDTH")}
+                elif ctype == "$reduce_bool":
+                    expect = {"A": p("A_WIDTH"), "Y": 1}
                 elif ctype in ("$not", "$logic_not"):
                     expect = {"A": p("A_WIDTH"), "Y": p("Y_WIDTH")}
                 else:
@@ -775,9 +1283,26 @@ class Family:
                 counts[key] = counts.get(key, 0) + 1
         return counts
 
+    def width_census(self, width: int) -> dict[str, int]:
+        """Census of the cell *width parameters*, as in the contract's table."""
+        counts: dict[str, int] = {}
+        module = self.members[width]
+        for cell, entry in module["cells"].items():
+            for key, _raw in sorted(entry.get("parameters", {}).items()):
+                if key in WIDTH_KEYS:
+                    cls, k = self.wlaw[(cell, key)]
+                    label = f"data_{k}" if cls == "data" else f"ctrl_{k}"
+                    counts[label] = counts.get(label, 0) + 1
+        return counts
+
     # -- emission (L4, L6, L7) ----------------------------------------------
 
     def _render_body(self, width: int) -> str:
+        if self.block["key"] == "fifo":
+            return self._render_body_fifo(width)
+        return self._render_body_skid(width)
+
+    def _render_body_skid(self, width: int) -> str:
         module = self.members[width]
         # The family law is the source of truth; the member data only supplies
         # the netlist topology and the net numbers.
@@ -982,6 +1507,295 @@ class Family:
             f"  {{ {init_body} }}"
         )
 
+    def _render_body_fifo(self, width: int) -> str:
+        """Render the `sync_fifo` template at a symbolic `DATA_W`.
+
+        Control words follow L11: `$add`/`$sub` are `BitVec c` arithmetic,
+        `$eq` is a bitwise conjunction, `$lt` an unsigned `toNat` comparison
+        against the literal, `$reduce_bool` a `decide (0 < x.toNat)`, and 1-bit
+        control stays `Bool`.  The 1-bit `head_q`/`tail_q` counters are
+        `BitVec 1`, so their use as a mux select is `s.head = 1` (L11).  The
+        array field is the canonical `Function.update` at `tail`, which is
+        sound only because L9 checked each `$dff` word's cone.
+        """
+        info = self.fifo_info[width] if hasattr(self, "fifo_info") \
+            else self._fifo_analyze(width)
+        module = info["module"]
+        cells = module["cells"]
+        ports = module["ports"]
+        reg = info["reg"]
+        array = info["array"]
+        producers = info["producers"]
+        words = info["words"]
+        push_bit = info["push_bit"]
+        pop_bit = info["pop_bit"]
+        const_int = info["const_int"]
+        depth = self.depth
+        n = depth - 1
+        memo: dict = {}
+        what = f"member {width}"
+
+        def bool_bit(bit, stack: frozenset, use_alias: bool = True) -> str:
+            if isinstance(bit, str):
+                if bit == "0":
+                    return "false"
+                if bit == "1":
+                    return "true"
+                fail(f"L10: x/z connection constant {bit!r} in a control position")
+            if use_alias and bit == push_bit:
+                return "push"
+            if use_alias and bit == pop_bit:
+                return "pop"
+            prod = producers.get(bit)
+            if prod is None:
+                fail(f"L4: net bit {bit} is undriven")
+            kind, name, idx = prod
+            if kind == "port":
+                field, klass = FIFO_INPUT_MAP[name]
+                if klass != "bool":
+                    fail(f"L11: control bit taken from the data port {name!r}")
+                return "rst_n" if name == RST_PORT else f"i.{field}"
+            if kind == "reg":
+                field, rk, _size = reg[name]
+                if rk == "bool":
+                    return f"s.{field}"
+                if rk == "bv1":
+                    return f"(s.{field} = 1)"
+                fail(f"L11: a single bit of the {rk} register {field!r} is not a Bool")
+            cell = cells[name]
+            if cell["type"] not in BOOL_CELLS:
+                fail(f"L11: control bit taken from the {cell['type']} cell {name!r}")
+            if name in stack:
+                fail(f"L4: combinational cycle through {name!r}")
+            key = ("b", name, idx)
+            if key not in memo:
+                memo[key] = bool_cell(name, stack | {name})
+            return memo[key]
+
+        def bool_cell(name: str, stack: frozenset) -> str:
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$eq":
+                parts: list[str] = []
+                for a, b in zip(conns["A"], conns["B"]):
+                    lhs = bool_bit(a, stack)
+                    if isinstance(b, str):
+                        if b == "1":
+                            parts.append(lhs)
+                        elif b == "0":
+                            parts.append(f"(!{lhs})")
+                        else:
+                            fail(f"L10: x/z constant in the $eq {name!r}")
+                    else:
+                        parts.append(f"({lhs} == {bool_bit(b, stack)})")
+                return "(" + " && ".join(parts) + ")"
+            if ctype == "$and":
+                if len(conns["A"]) != 1 or len(conns["B"]) != 1:
+                    fail(f"L11: {name!r}: only 1-bit $and is supported")
+                return f"({bool_bit(conns['A'][0], stack)} && {bool_bit(conns['B'][0], stack)})"
+            if ctype == "$not":
+                return f"(!{bool_bit(conns['A'][0], stack)})"
+            if ctype == "$logic_not":
+                parts = [bool_bit(a, stack) for a in conns["A"]]
+                return "(!(" + " || ".join(parts) + "))"
+            if ctype == "$lt":
+                lhs = bv_word(conns["A"], stack, f"{name}.A")
+                k = const_int(conns["B"])
+                if k is None:
+                    fail(f"L11: {name!r}: $lt.B is not a literal")
+                return f"decide ({lhs}.toNat < {k})"
+            if ctype == "$reduce_bool":
+                lhs = bv_word(conns["A"], stack, f"{name}.A")
+                return f"decide (0 < {lhs}.toNat)"
+            fail(f"L11: control cell {ctype!r} at {name!r}")
+
+        def bv_cell(name: str, stack: frozenset) -> str:
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype == "$mux":
+                select = bool_bit(conns["S"][0], stack)
+                if_true = bv_word(conns["B"], stack, f"{name}.B")
+                if_false = bv_word(conns["A"], stack, f"{name}.A")
+                return f"(if {select} then {if_true} else {if_false})"
+            if ctype == "$pmux":
+                s_width = parse_bin(params["S_WIDTH"], f"{what}: {name}.S_WIDTH")
+                w = parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH")
+                acc = bv_word(conns["A"], stack, f"{name}.A")
+                for i in reversed(range(s_width)):
+                    select = bool_bit(conns["S"][i], stack)
+                    arm = bv_word(conns["B"][i * w:(i + 1) * w], stack,
+                                  f"{name}.B[{i}]")
+                    acc = f"(if {select} then {arm} else {acc})"
+                return acc
+            if ctype in ("$add", "$sub"):
+                y_width = parse_bin(params["Y_WIDTH"], f"{what}: {name}.Y_WIDTH")
+                lhs = bv_word(conns["A"], stack, f"{name}.A")
+                rhs_const = const_int(conns["B"])
+                if rhs_const is not None:
+                    rhs = str(rhs_const)
+                elif len(conns["B"]) == y_width:
+                    rhs = bv_word(conns["B"], stack, f"{name}.B")
+                else:
+                    fail(f"L11: {name!r}: zero-extension of a non-constant operand")
+                return f"({lhs} {'+' if ctype == '$add' else '-'} {rhs})"
+            fail(f"L11: control cell {ctype!r} at {name!r}")
+
+        def bv_word(bits: list, stack: frozenset, what_: str) -> str:
+            cw = const_int(bits)
+            if cw is not None:
+                return str(cw)
+            src = words.get(tuple(bits))
+            if src is None:
+                fail(f"L4: {what_}: {bits} is not a whole word")
+            kind, name = src
+            if kind == "port":
+                fail(f"L11: {what_}: the port {name!r} is not a control word")
+            if kind == "reg":
+                field, rk, _size = reg[name]
+                if rk == "data":
+                    fail(f"L11: {what_}: the payload register {field!r} is not control")
+                return f"s.{field}"
+            if self.cell_class(name)[0] != "ctrl":
+                fail(f"L11: {what_}: {name!r} is not a control word")
+            if name in stack:
+                fail(f"L4: combinational cycle through {name!r}")
+            key = ("w", name)
+            if key not in memo:
+                memo[key] = bv_cell(name, stack | {name})
+            return memo[key]
+
+        def complement_of(a, b) -> bool:
+            """`a` is the literal complement of `b`: `$not b` or `$eq b 0`."""
+            if isinstance(a, str) or isinstance(b, str):
+                return False
+            prod = producers.get(a)
+            if prod is None or prod[0] != "cell":
+                return False
+            cell = cells[prod[1]]
+            if cell["type"] == "$not":
+                return cell["connections"]["A"] == [b]
+            if cell["type"] == "$eq":
+                conns = cell["connections"]
+                if conns["A"] == [b] and const_int(conns["B"]) == 0:
+                    return True
+                if conns["B"] == [b] and const_int(conns["A"]) == 0:
+                    return True
+            return False
+
+        def data_cell(name: str, stack: frozenset) -> str:
+            cell = cells[name]
+            ctype = cell["type"]
+            conns = cell["connections"]
+            params = cell.get("parameters", {})
+            if ctype in PAYLOAD_ARITHMETIC:
+                fail(f"L5: data-class {ctype!r} at cell {name!r}")
+            if ctype == "$mux":
+                select = bool_bit(conns["S"][0], stack)
+                if_true = data_word(conns["B"], stack, f"{name}.B")
+                if_false = data_word(conns["A"], stack, f"{name}.A")
+                return f"(if {select} then {if_true} else {if_false})"
+            if ctype == "$pmux":
+                s_width = parse_bin(params["S_WIDTH"], f"{what}: {name}.S_WIDTH")
+                w = parse_bin(params["WIDTH"], f"{what}: {name}.WIDTH")
+                arms = [conns["B"][i * w:(i + 1) * w] for i in range(s_width)]
+                default = conns["A"]
+                if any(isinstance(b, str) for b in default):
+                    if not all(isinstance(b, str) and b in "xz" for b in default):
+                        fail(f"L10: {name!r}: the default arm mixes x/z and nets")
+                    # L10: the dead default is dropped only when the selects are
+                    # a literal and its complement (hence exhaustive).
+                    if s_width != 2:
+                        fail(f"L10: {name!r}: an x default needs a two-way $pmux")
+                    s0, s1 = conns["S"]
+                    if complement_of(s1, s0):
+                        pos, neg = 0, 1
+                    elif complement_of(s0, s1):
+                        pos, neg = 1, 0
+                    else:
+                        fail(f"L10: {name!r}: the x default is not dead "
+                             f"(selects are not complementary literals)")
+                    arm_pos = data_word(arms[pos], stack, f"{name}.B[{pos}]")
+                    arm_neg = data_word(arms[neg], stack, f"{name}.B[{neg}]")
+                    return (f"(if {bool_bit(conns['S'][pos], stack)} then "
+                            f"{arm_pos} else {arm_neg})")
+                acc = data_word(default, stack, f"{name}.A")
+                for i in reversed(range(s_width)):
+                    select = bool_bit(conns["S"][i], stack)
+                    acc = f"(if {select} then {data_word(arms[i], stack, f'{name}.B[{i}]')} else {acc})"
+                return acc
+            fail(f"L5: data cell {ctype!r} at {name!r}")
+
+        def data_word(bits: list, stack: frozenset, what_: str) -> str:
+            cw = const_int(bits)
+            if cw is not None:
+                if cw != 0:
+                    fail(f"L6: {what_}: constant payload word {cw} is not all-zero")
+                return "BitVec.ofNat W 0"
+            src = words.get(tuple(bits))
+            if src is None:
+                fail(f"L4: {what_}: {bits} is not a whole word")
+            kind, name = src
+            if kind == "port":
+                field, klass = FIFO_INPUT_MAP[name]
+                if klass != "data":
+                    fail(f"L4: {what_}: the control port {name!r} is not a payload word")
+                return f"i.{field}"
+            if kind == "reg":
+                if name in array:
+                    return f"s.mem ⟨{array[name]}, by simp [fifoDepth]⟩"
+                fail(f"L4: {what_}: the register {name!r} is not an array word")
+            if self.cell_class(name)[0] != "data":
+                fail(f"L5: {what_}: the control cell {name!r} is not a payload word")
+            if name in stack:
+                fail(f"L4: combinational cycle through {name!r}")
+            key = ("w", name)
+            if key not in memo:
+                memo[key] = data_cell(name, stack | {name})
+            return memo[key]
+
+        push = bool_bit(push_bit, frozenset(), use_alias=False)
+        pop = bool_bit(pop_bit, frozenset(), use_alias=False)
+
+        def step_field(field: str, reset_value: str) -> str:
+            name = info["field_cell"][field]
+            data = bv_word(cells[name]["connections"]["D"], frozenset(), f"{field}.D")
+            return f"(if rst_n then {data} else {reset_value})"
+
+        head = step_field("head", "0")
+        tail = step_field("tail", "0")
+        count = step_field("count", "0")
+        mem = (f"(if (rst_n && push) then Function.update s.mem "
+               f"⟨s.tail.toNat % fifoDepth {n}, Nat.mod_lt _ (fifoDepth_pos {n})⟩ "
+               f"i.inData else s.mem)")
+        out_valid = bool_bit(ports["out_valid"]["bits"][0], frozenset())
+        out_data = data_word(ports["out_data"]["bits"], frozenset(), "out_data")
+        in_ready = bool_bit(ports["in_ready"]["bits"][0], frozenset())
+        return (
+            f"def step {{W : Nat}} (s : GState W) (rst_n : Bool)\n"
+            f"    (i : FifoInput (BitVec W)) : GState W :=\n"
+            f"  let push := {push}\n"
+            f"  let pop := {pop}\n"
+            f"  {{ head := {head},\n"
+            f"    tail := {tail},\n"
+            f"    count := {count},\n"
+            f"    mem := {mem} }}\n"
+            f"\n"
+            f"def out {{W : Nat}} (s : GState W) : FifoOutput (BitVec W) :=\n"
+            f"  {{ outValid := {out_valid}\n"
+            f"    outData := if {out_valid} then some ({out_data}) else none\n"
+            f"    inReady := {in_ready} }}\n"
+            f"\n"
+            f"def init (W : Nat) : GState W :=\n"
+            f"  {{ head := 0,\n"
+            f"    tail := 0,\n"
+            f"    count := 0,\n"
+            f"    mem := fun _ => 0 }}"
+        )
+
     def text(self, width: int) -> str:
         module = self.members[width]
         inventory: dict[str, int] = {}
@@ -998,38 +1812,57 @@ class Family:
             f"-- family manifest: {rel(self.manifest_path)}",
             f"-- family: {self.module_name}, {self.wparam} in {{{widths}}} "
             f"({len(self.widths)} members)",
-            f"-- source: rtl/skid_buffer.sv",
+            f"-- source: {self.block['source']}",
             f"-- yosys: {YOSYS_VERSION}",
             f"-- pipeline: {self.pipeline}",
             f"-- module: {self.module_name}  parameter: {self.wparam} = W (symbolic)",
             f"-- cells: {len(module['cells'])} ({inv})",
-            f"-- accepted cells: {' '.join(ACCEPTED_CELLS)}",
+            f"-- accepted cells: {self.block['accepted']}",
             f"-- width law: every cell width parameter ({', '.join(WIDTH_KEYS)}) and",
-            f"-- every word source (an input port, an $adff Q, a cell Y) is either",
+            f"-- every word source ({self.block['word_sources']}) is either",
             f"-- c for all family members or k*DATA_W, 1 <= k <= {DATA_K_MAX}; the law",
             "-- is fitted over the family, not typed by hand from one instance.",
             f"-- connection census (identical at every member): {census}",
-            "-- the only port wider than one word is $pmux$19.B = S_WIDTH*WIDTH =",
-            "-- 3*DATA_W; it is sliced into three W arms at emission time, never",
-            "-- materialised as BitVec (3*W). DATA_W = 0 is refused by the law.",
-            "-- no bv_decide, no native_decide, no custom axiom: the link file",
-            "-- closes the 16 control cases with `simp` at an arbitrary W.",
+            *self.block["notes"],
             "",
-            "import SilicaMine.Spec.RtlSkid",
+            f"import {self.block['imports'][0]}",
             "",
             "set_option autoImplicit false",
             "",
-            f"namespace {SYM_NAMESPACE}",
+            f"namespace {self.block['namespace']}",
             "",
             "open SilicaMine.Spec SilicaMine.Protocol",
             "",
-            "/-- Netlist-derived clock-edge transition at a symbolic data width.",
-            "Every `$adff` contributes one state field; its asynchronous reset is",
-            "applied per register from `ARST_POLARITY`/`ARST_VALUE` (`rst_n` is the",
-            "frozen async-reset port). -/",
         ]
+        if self.block["key"] == "fifo":
+            lines += [
+                "/-- Generated state of `sync_fifo` at `DEPTH = 2` (Lean `N = 1`):",
+                "1-bit pointers, a 2-bit occupancy counter and the two-word memory",
+                "array.  The `$dff` words carry no reset; `mem` is a checked fold of",
+                "them (L9), and `init` assigns zero by convention (L8). -/",
+                "structure GState (W : Nat) where",
+                "  /-- `head_q`, the read pointer. -/",
+                "  head : BitVec 1",
+                "  /-- `tail_q`, the write pointer. -/",
+                "  tail : BitVec 1",
+                "  /-- `count_q`, the occupancy. -/",
+                "  count : BitVec 2",
+                "  /-- `mem[0:1]`, folded from the two `$dff` words. -/",
+                "  mem : Fin (fifoDepth 1) → BitVec W",
+                "",
+                "/-- Netlist-derived clock-edge transition at a symbolic data width:",
+                "the `$adff` cones with the active-low reset, and the `$dff` memory",
+                "with the checked canonical write (hold on reset, L8/L9). -/",
+            ]
+        else:
+            lines += [
+                "/-- Netlist-derived clock-edge transition at a symbolic data width.",
+                "Every `$adff` contributes one state field; its asynchronous reset is",
+                "applied per register from `ARST_POLARITY`/`ARST_VALUE` (`rst_n` is the",
+                "frozen async-reset port). -/",
+            ]
         lines.append(self._render_body(width))
-        lines += ["", f"end {SYM_NAMESPACE}", ""]
+        lines += ["", f"end {self.block['namespace']}", ""]
         return "\n".join(lines)
 
     # -- family checks ------------------------------------------------------
@@ -1053,9 +1886,15 @@ class Family:
             return True, f"{rel(path)}: {self.wparam} = {zero}, not the W = 0 witness"
         for (kind, name), (cls, k) in sorted(self.wordlaw.items()):
             if kind == "port":
-                observed = len(module["ports"][name]["bits"])
+                entry = module["ports"].get(name)
+                if entry is None:
+                    return True, f"the witness has no port {name!r}"
+                observed = len(entry["bits"])
             else:
-                observed = len(module["cells"][name]["connections"][kind])
+                entry = module["cells"].get(name)
+                if entry is None:
+                    return True, f"the witness has no cell {name!r}"
+                observed = len(entry["connections"][kind])
             predicted = 0 if cls == "data" else k
             if observed != predicted:
                 return True, (
@@ -1072,8 +1911,9 @@ class Family:
         counts = {w: self.census(w) for w in self.widths}
         census_ok = all(c == counts[base_width] for c in counts.values())
         census = counts[base_width]
+        expected = self.block["census"]
         refused, why = self.refusal_witness()
-        ok = (same and census_ok and refused and census == EXPECTED_CENSUS)
+        ok = (same and census_ok and refused and census == expected)
         lines = [
             f"family widths: {self.widths}",
             f"members: {len(self.widths)} (sha256 verified against the manifest)",
@@ -1083,11 +1923,23 @@ class Family:
             f"template: {len(base)} chars, identical across the family: {same}",
             f"DATA_W = 0 refusal witness: {'refused' if refused else 'NOT refused'} ({why})",
         ]
+        if self.block["width_census"] is not None:
+            wcounts = {w: self.width_census(w) for w in self.widths}
+            wcensus = wcounts[base_width]
+            width_ok = (all(c == wcensus for c in wcounts.values())
+                        and wcensus == self.block["width_census"])
+            ok = ok and width_ok
+            lines.append(f"width-parameter census: {json.dumps(dict(sorted(wcensus.items())))}")
+            if not width_ok:
+                lines.append(
+                    f"width-parameter census {json.dumps(dict(sorted(wcensus.items())))} "
+                    f"!= contract {json.dumps(dict(sorted(self.block['width_census'].items())))}"
+                )
         if not census_ok:
             lines.append(f"census differs across the family: {counts}")
-        if census != EXPECTED_CENSUS:
+        if census != expected:
             lines.append(f"census {json.dumps(dict(sorted(census.items())))} "
-                         f"!= contract {json.dumps(dict(sorted(EXPECTED_CENSUS.items())))}")
+                         f"!= contract {json.dumps(dict(sorted(expected.items())))}")
         return {"ok": ok, "lines": lines, "text": base, "census": census,
                 "template_length": len(base), "identical": same, "refused": refused}
 
@@ -1102,7 +1954,9 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Lean output file (default: {rel(DEFAULT_OUT)} monomorphic, "
         f"{rel(SYM_OUT)} with --width-symbol)",
     )
-    ap.add_argument("--module", default=DEFAULT_MODULE, help="top module name")
+    ap.add_argument("--module", default=None,
+                    help=f"top module name (default {DEFAULT_MODULE}); in the "
+                    f"width-symbolic mode a block alias such as `fifo` is accepted")
     ap.add_argument(
         "--param",
         action="append",
@@ -1157,9 +2011,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.family is None:
             print("error: --width-symbol requires --family MANIFEST", file=sys.stderr)
             return 2
-        out = args.out or SYM_OUT
         try:
-            report = Family(args.family).family_report()
+            family = Family(args.family)
+            resolve_block(args.module, family.module_name)
+            out = args.out or (FIFO_SYM_OUT if family.block["key"] == "fifo" else SYM_OUT)
+            report = family.family_report()
             if not report["ok"]:
                 for line in report["lines"]:
                     print(line)
@@ -1208,7 +2064,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     try:
-        text, sha = translate(args.json, args.module, params)
+        text, sha = translate(args.json, args.module or DEFAULT_MODULE, params)
     except Refusal as exc:
         print(f"refused: {exc}", file=sys.stderr)
         print("no output file written", file=sys.stderr)

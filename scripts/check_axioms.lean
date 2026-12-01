@@ -298,3 +298,20 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlSkid_xfree_step
 #print axioms SilicaMine.Spec.rtlSkid_xfree_trace
 #print axioms SilicaMine.Spec.rtlSkid_xfree_necessary
+
+-- Generated sync_fifo at DEPTH = 2, symbolic DATA_W (yosys-fifo-param, F3a)
+#print axioms SilicaMine.Spec.yosysFifoParam_step
+#print axioms SilicaMine.Spec.yosysFifoParam_reset
+#print axioms SilicaMine.Spec.yosysFifoParam_init
+#print axioms SilicaMine.Spec.yosysFifoParam_out
+#print axioms SilicaMine.Spec.yosysFifoParam_run
+#print axioms SilicaMine.Spec.yosysFifoParam_trace
+#print axioms SilicaMine.Spec.yosysFifoParam_one_step
+#print axioms SilicaMine.Spec.yosysFifoParam_inv
+#print axioms SilicaMine.Spec.yosysFifoParam_output
+#print axioms SilicaMine.Spec.yosysFifoParam_inStep_eq
+#print axioms SilicaMine.Spec.yosysFifoParam_outStep_eq
+#print axioms SilicaMine.Spec.yosysFifoParam_step_queue_eq
+#print axioms SilicaMine.Spec.yosysFifoParam_output_stable
+#print axioms SilicaMine.Spec.yosysFifoParam_data_integrity
+#print axioms SilicaMine.Spec.yosysFifoParam_bounded_occupancy

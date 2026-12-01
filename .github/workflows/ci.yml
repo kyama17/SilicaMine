@@ -37,6 +37,8 @@ jobs:
           python3 scripts/yosys_to_lean.py --check
           python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-param/data/manifest.json
           python3 scripts/yosys_to_lean.py --width-symbol --family research/tasks/yosys-param/data/manifest.json --check
+          python3 scripts/yosys_to_lean.py --check-family research/tasks/yosys-fifo-param/data/manifest.json
+          python3 scripts/yosys_to_lean.py --width-symbol --module fifo --family research/tasks/yosys-fifo-param/data/manifest.json --out SilicaMine/Spec/YosysFifoParam.lean --check
 
       - name: Independent cross-checks
         run: |

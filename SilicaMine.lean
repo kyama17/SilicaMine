@@ -42,5 +42,7 @@ import SilicaMine.Spec.YosysSkid
 import SilicaMine.Spec.YosysSkidParam
 import SilicaMine.Spec.YosysSkidParamLink
 import SilicaMine.Spec.RtlSyncFifo
+import SilicaMine.Spec.YosysFifoParam
+import SilicaMine.Spec.YosysFifoParamLink
 import SilicaMine.Spec.RtlCost
 import SilicaMine.Spec.XFreeRefinement

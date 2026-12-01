@@ -25,13 +25,18 @@ the link for three blocks and attaches a cycle cost:
   or `k*DATA_W`, whole-word data connections, no payload arithmetic,
   `DATA_W = 0` refused), one emitted template at `{W : Nat}`, and
   `yosysSkidParam_step/reset/init/out/run/trace` for every `W`;
+- the same lift for `sync_fifo` at fixed `DEPTH = 2`: `$dff` memory words folded
+  into one array field under a checked write pattern, a 2-bit counter,
+  multi-bit control, an exhaustive `x` default, and
+  `yosysFifoParam_step/reset/init/out/run/trace` for every `W` with **no
+  invariant hypothesis** on the step;
 - the quantitative layer: `axi_write_cost_eq` (cost `1 + skew`), the sharp WCET
   2, `axi_write_costRefines`, `axi_write_no_const_latency`, the `CostRefines`
   relation, and the ONFI 6.0 timing contract.
 
 ## Counts and audit
 
-The eight modules own **132 theorems among 197 declarations**:
+The nine modules own **147 theorems among 217 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -40,17 +45,18 @@ The eight modules own **132 theorems among 197 declarations**:
 | `SilicaMine.Spec.RtlSyncFifo` | 37 | 53 |
 | `SilicaMine.Spec.YosysSkid` | 14 | 20 |
 | `SilicaMine.Spec.YosysSkidParamLink` | 14 | 20 |
+| `SilicaMine.Spec.YosysFifoParamLink` | 15 | 20 |
 | `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.RtlCost` | 25 | 29 |
 | `SilicaMine.Spec.OnfiTiming` | 22 | 41 |
-| **Total (8 modules)** | **132** | **197** |
+| **Total (9 modules)** | **147** | **217** |
 
-The corpus is 614 theorems among 999 declarations over 46 modules.
+The corpus is 629 theorems among 1023 declarations over 48 modules.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
-`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 6 tasks and
-kills 26/26 mutants:
+`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 7 tasks and
+kills 31/31 mutants:
 
 | Task | Vacuity | Mutants | Reviewer-authored | Cross-check |
 | --- | --- | ---: | ---: | --- |
@@ -59,6 +65,7 @@ kills 26/26 mutants:
 | `sync-fifo-rtl` | 2.43 s | 5/5 | 2 | 344333 checks |
 | `yosys-translator` | 1.53 s | 5/5 | 2 | 543 checks |
 | `yosys-param` | 1.79 s | 5/5 | 2 | 9823 checks |
+| `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
 
 ## Consistency check
@@ -73,7 +80,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(132 theorems, 8 modules) match the index.
+(147 theorems, 9 modules) match the index.
 
 ## Build
 
