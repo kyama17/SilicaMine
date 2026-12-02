@@ -72,6 +72,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Protocol.TileLinkUL": 24,
         "SilicaMine.Protocol.CdcFifo": 39,
         "SilicaMine.Protocol.CdcLatency": 28,
+        "SilicaMine.Spec.OnfiTiming": 22,
     },
     "rtl-link": {
         "SilicaMine.Spec.Rtl": 3,
@@ -80,7 +81,6 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.RtlArbiter": 19,
         "SilicaMine.Spec.RtlCost": 25,
         "SilicaMine.Core.CostRefinement": 2,
-        "SilicaMine.Spec.OnfiTiming": 22,
         "SilicaMine.Spec.YosysSkid": 14,
         "SilicaMine.Spec.YosysSkidParamLink": 14,
         "SilicaMine.Spec.YosysFifoParamLink": 15,

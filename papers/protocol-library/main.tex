@@ -83,28 +83,30 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: eight
+present a Lean~4 library that proves such properties uniformly: nine
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
 synchronous FIFO, a two-clock FIFO with Gray-coded pointers and a bounded-gap
 end-to-end latency layer for it, an $(N{+}1)$-way round-robin arbiter, a
-single-outstanding AXI4-Lite register-file slave, and a TileLink-UL register-file
-slave---contain 158 theorems among 287 declarations,
+single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
+slave, and a datasheet-parameterised ONFI~6.0 NAND timing profile---contain
+180 theorems among 328 declarations,
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
 conservation lemmas.  The artifact holds 746 theorems across 58
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
-TileLink-UL, two-clock-FIFO and latency
-tasks compiles concrete vacuity witnesses and kills eleven mutants.  The
-machine-checked RTL links and the quantitative cost and timing layer are
+TileLink-UL, two-clock-FIFO, latency and NAND-timing
+tasks compiles concrete vacuity witnesses and kills fourteen mutants.  The
+machine-checked RTL links and the exact cycle-cost layer are
 developed in the companion paper on Verilog-to-protocol links.  We scope every
 other claim accordingly.
 \end{abstract}
 
 \begin{IEEEkeywords}
 formal verification, Lean~4, handshake protocols, valid/ready, AXI4-Lite,
-TileLink, round-robin arbitration, unbounded-time proofs, theorem libraries
+TileLink, round-robin arbitration, unbounded-time proofs, theorem libraries,
+NAND timing
 \end{IEEEkeywords}
 
 % =====================================================================
@@ -132,7 +134,8 @@ This paper fills a small part of that gap: an importable Lean~4 theorem library
 for handshake and bus blocks.  We claim no new protocol mathematics; what is new
 is the packaging: six parameterized blocks, all instances of one circuit type,
 with statements quantifying over payload type or bit width and over every cycle,
-proved in a kernel-checked development a design team can import.
+proved in a kernel-checked development a design team can import, plus one
+datasheet-parameterised timing profile for the NAND device a controller waits on.
 
 \subsection{Contributions}
 \label{sec:contrib}
@@ -144,23 +147,25 @@ system with trajectory \lean{run}, observation \lean{eval}, handshake predicate
 \lean{fire}, and contracts \lean{StableUnderBackpressure} and
 \lean{ResetInactive}.  Payloads are type parameters, so one proof serves every
 data type and bit width.
-\item \textbf{Six protocol blocks plus a bounded-gap latency layer}
-(\S\ref{sec:vr}--\S\ref{sec:cdc}): a registered
+\item \textbf{Six protocol blocks, a bounded-gap latency layer and a NAND timing
+profile} (\S\ref{sec:vr}--\S\ref{sec:onfi}): a registered
 skid buffer (11 theorems), an arbitrary-depth FIFO (12), a two-clock
 Gray-pointer FIFO (39) with a bounded-gap end-to-end latency layer (28), an
 $(N{+}1)$-way
-round-robin arbiter (21), an AXI4-Lite slave (22), and a TileLink-UL slave (24),
-plus handshake primitives (1), for exactly 158 theorems over 8 modules.  Properties include
+round-robin arbiter (21), an AXI4-Lite slave (22), a TileLink-UL slave (24), and
+an ONFI~6.0 timing profile (22),
+plus handshake primitives (1), for exactly 180 theorems over 9 modules.  Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
-cycles, absence of spurious responses, bounded latency, and write-then-read
-consistency.
+cycles, absence of spurious responses, bounded latency, write-then-read
+consistency, and poll, timer, timeout and retry bounds for page read, page
+program and block erase.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
-eight modules share one invariant principle and one stability predicate, and the two
+nine modules share one invariant principle and one stability predicate, and the two
 deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the second reusing
 the first's structure.  We report declaration and theorem counts, artifact-wide
-purity, and the TileLink-UL, CDC and CDC-latency audits:
-vacuity witnesses at concrete widths and eleven mutants the specifications kill.
+purity, and the TileLink-UL, CDC, CDC-latency and NAND-timing audits:
+vacuity witnesses at concrete widths and fourteen mutants the specifications kill.
 \end{enumerate}
 
 \subsection{Scope}
@@ -172,9 +177,12 @@ per-bit mask.  TileLink is uncached lightweight with Channels~A and~D only, no
 coherence or denial.  The model is Moore-style, so no output depends
 combinationally on an input in the same cycle; all protocol mathematics is
 textbook, and the contribution is reusable, width- and time-generic packaging,
-as \S\ref{sec:limits} details.  The RTL links, the generated Yosys model, the
-exact write cost and the ONFI timing contract are developed in the companion
-paper on Verilog-to-protocol links and cycle costs; they are not counted here.
+as \S\ref{sec:limits} details.  The RTL links, the generated Yosys model and the
+exact write cost are developed in the companion paper on
+Verilog-to-protocol links and cycle costs; they are not counted here.  The
+ONFI timing profile in \S\ref{sec:onfi} is a datasheet-level contract in
+controller cycles, not an RTL implementation, and the paper claims no link to a
+NAND controller.
 
 % =====================================================================
 \section{A Lean~4 Model of Cycled Hardware}
@@ -874,10 +882,61 @@ explicit non-degeneracy hypotheses at implementation time (\texttt{hd} and
 contract.
 
 \paragraph{Elsewhere in this artifact}
-The machine-checked RTL links, the generated Yosys-JSON model, the exact
-AXI4-Lite write cost with its WCET and no-constant-shift results, and the
-ONFI~6.0 timing contract for NAND controllers are developed in the companion
-paper on Verilog-to-protocol links and cycle costs; they are not counted here.
+The machine-checked RTL links, the generated Yosys-JSON model, and the exact
+AXI4-Lite write cost with its WCET and no-constant-shift results are developed
+in the companion paper on Verilog-to-protocol links and cycle costs; they are
+not counted here.  The timing profile of the next section is a datasheet-level
+contract rather than an RTL link, so it is counted here.
+
+% =====================================================================
+\section{An ONFI 6.0 Timing Contract for NAND Controllers}
+\label{sec:onfi}
+
+A protocol block bounds what may happen on the wires; a storage controller also
+needs a timing budget for how long the device behind the wires can take.  A NAND
+controller hands a command to the device and then waits, so the library needs
+one timing profile alongside its protocol blocks: how long a page read, a page
+program and a block erase can take.  The ONFI~6.0 specification (final revision
+of 2025-12-18) fixes the commands (Table~6-1), the status field (\S6.13) and the
+array timing parameters (Table~4-29), but the numbers are device dependent.  We
+formalise the timing contract a controller relies on, with the datasheet values
+as parameters; it is a timing profile, not a further protocol block.
+
+\paragraph{Analogue time and digital quantisation}
+A controller never observes the array time $t_R$, $t_{\mathit{PROG}}$ or
+$t_{\mathit{ERS}}$ directly.  It observes a busy indication and decides when to
+look again, so the digital side fixes the \emph{quantisation} of the wait while
+the datasheet supplies the \emph{bound} on the busy window.  The module makes
+the split explicit: every theorem quantifies over an actual busy window $b$
+subject to $b \le t_R$ (or $t_{\mathit{PROG}}$, $t_{\mathit{ERS}}$), so a
+faster or slower device changes a hypothesis, not the proof.  This is the
+datasheet-driven design flow, and it is the reason no analogue model is needed.
+
+\paragraph{Polling}
+\lean{pollWait} rounds $b$ up to the next multiple of the poll period:
+\lean{pollWait\_ge} shows it never completes early, \lean{pollWait\_lt} shows
+the overshoot is strictly less than one period, and \lean{pollWait\_least}
+shows it is the earliest safe aligned instant.  The contract theorem
+\lean{read\_poll\_wcet} bounds a whole read by
+$\mathit{issue} + t_R + (\mathit{poll}-1) + \mathit{data}$ cycles.
+
+\paragraph{Open and closed loop}
+An open-loop timer costs exactly its value (\lean{read\_timer\_wcet}) and is
+correct exactly when $t_R \le \mathit{timer}$ (\lean{not\_premature\_iff}); a
+timeout at least as large as the busy window never fires early
+(\lean{timeout\_safe}), and a timed-out controller stops by
+$\mathit{timeout}+\mathit{poll}-1$ (\lean{timeout\_bounded}).  Program retries
+cost at most $(\mathit{maxRetry}+1)$ attempts (\lean{program\_retry\_wcet}), and
+the bounds are monotone in $t_R$ and $t_{\mathit{PROG}}$
+(\lean{readBound\_mono\_tR}, \lean{programBound\_mono\_tPROG}).
+
+\paragraph{Scope}
+Times are controller cycles; the datasheet conversion is a profile boundary.
+The analogue array is an assumption, not a theorem, and multi-plane, cache
+program, SCA and the ECC retry policy are out of scope.  We deliberately anchor
+the model to the public ONFI document rather than a fabricated RTL controller;
+a future RTL can be connected by one-step co-simulation without changing these
+statements.  The module contributes 22 theorems.
 
 % =====================================================================
 \section{Evaluation}
@@ -885,16 +944,16 @@ paper on Verilog-to-protocol links and cycle costs; they are not counted here.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the eight modules: 287 declarations, of which 158
+Table~\ref{tab:blocks} lists the nine modules: 328 declarations, of which 180
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
 artifact has 1216 declarations---746 theorems over 58 modules---so this paper
-owns 158 of the 746 theorems and 8 of the 58 modules; all 51 registry
+owns 180 of the 746 theorems and 9 of the 58 modules; all 51 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The eight protocol modules.  ``Decl'' counts every indexed declaration
+\caption{The nine protocol and timing modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline names are the end-to-end
 statements; the per-step lemmas are cited in the text.}
@@ -915,14 +974,16 @@ AXI4-Lite slave  & Axi4Lite          & mem, 10 registers      & $A$, $D$        
 TL-UL slave      & TileLinkUL        & mem, 6 registers       & $A$, $D$, $S$        & \lean{tlul\_slave\_put\_then\_get} & 24 & 54 \\
 CDC FIFO         & CdcFifo           & pushed, pops lists     & depth, $\alpha$      & \lean{kth\_pop}                    & 39 & 50 \\
 CDC latency      & CdcLatency        & pushed, pops lists     & depth, $P$, $\alpha$ & \lean{cdc\_delay\_bound}           & 28 & 33 \\
+ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 8 modules         &                        &                      &                                    & \textbf{158} & \textbf{287} \\
+\textbf{Total}   & 9 modules         &                        &                      &                                    & \textbf{180} & \textbf{328} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 158 theorems are in the two bus
-slaves and the arbiter, the CDC FIFO contributes 39 and its latency layer 28.
+Three observations follow.  First, 67 of the 180 theorems are in the two bus
+slaves and the arbiter, the CDC FIFO contributes 39, its latency layer 28 and
+the NAND timing profile 22.
 Second, the declaration-to-theorem ratio is roughly 2 to 1, because every
 record and helper gets a name.  Third, the handshake module is tiny (one
 theorem, three definitions) yet imported by every protocol block.  The two-clock
@@ -933,8 +994,8 @@ relations over schedules and cycles, not only Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers three tasks: TileLink-UL, the CDC FIFO and the CDC latency
-layer (Table~\ref{tab:audit}).  The vacuity
+The G4 audit covers four tasks: TileLink-UL, the CDC FIFO, the CDC latency
+layer and the NAND timing profile (Table~\ref{tab:audit}).  The vacuity
 witness instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
 back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
@@ -945,7 +1006,8 @@ every theorem.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the TileLink-UL, CDC-FIFO and CDC-latency tasks.  A mutant is a semantically broken
+\caption{G4 audit for the TileLink-UL, CDC-FIFO, CDC-latency and NAND-timing
+tasks.  A mutant is a semantically broken
 implementation paired with the original claim; it is \emph{killed} when Lean
 rejects the file.  Wall times are single runs on the artifact host.}
 \label{tab:audit}
@@ -972,7 +1034,12 @@ CDC-latency vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (109.9\,s) 
 \texttt{indep\_room\_le}             & killed (106.0\,s, reviewer) \\
 \texttt{indep\_gap\_window\_doubled} & killed (110.4\,s, reviewer) \\
 \midrule
-Mutants killed & 11/11 (100\%) \\
+ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
+\texttt{mutant\_poll\_no\_quantisation} & killed (4.03\,s) \\
+\texttt{mutant\_retry\_off\_by\_one}  & killed (3.87\,s) \\
+\texttt{mutant\_timeout\_never\_fires} & killed (4.13\,s) \\
+\midrule
+Mutants killed & 14/14 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -989,7 +1056,10 @@ depth-zero FIFO stores nothing; the mutants claim that every Gray step flips
 bit~0, that the writer needs no depth guard, and that the synchronizer always
 delivers the old pointer.  The latency layer has its own vacuity witness and
 five mutants, including two written at review time from the contract alone
-(\texttt{indep\_room\_le}, \texttt{indep\_gap\_window\_doubled}).
+(\texttt{indep\_room\_le}, \texttt{indep\_gap\_window\_doubled}).  The ONFI
+timing profile has a witness and three mutants that claim polling adds no
+quantisation, that the retry loop costs $r$ attempts, and that a timeout never
+fires; each is refuted by the corresponding bound theorem.
 
 \subsection{RTL correspondence}
 \label{sec:rtl-anchor}
@@ -1054,9 +1124,11 @@ independent specification, and give no composition rule; the latency-
 insensitive-design line establishes that stalling preserves values but not
 latency.  The Lean~4 RTL translation work above mentions no cost, cycle count or
 timing quantity at all.  The exact write cost, its sharp WCET and the
-impossibility of a fixed-shift statement, together with the ONFI timing
-contract, are developed in the companion paper on RTL links and cycle costs;
-they are not counted here.
+impossibility of a fixed-shift statement are developed in the companion paper
+on RTL links and cycle costs; they are not counted here.  The ONFI profile of
+\S\ref{sec:onfi} is the same kind of statement one level down---a
+datasheet-parameterised bound on device time in controller cycles---rather than
+a cost model extracted from RTL.
 Table~\ref{tab:related} places the approaches along the axes that matter; the
 assessments rest on public information surveyed in November~2026 and are not
 vendor capability claims.
@@ -1130,6 +1202,12 @@ coherence, no Channels B/C/E, no arithmetic or logical opcodes, and no denial:
 but not interpreted, so the model does not check that a request stays within
 its size window.  The slave is single-outstanding, and the mask is bit-granular.
 
+\paragraph{NAND timing scope}
+The ONFI profile is a set of bounds in controller cycles with datasheet values
+as parameters, not an RTL implementation: the datasheet-to-cycle conversion,
+the analogue array, multi-plane operation, cache program, SCA and the ECC retry
+policy are out of scope, and this paper connects no NAND controller to it.
+
 \paragraph{List-state FIFO and its pointer link}
 The verified FIFO itself is a list, not a circular buffer.  The circular-buffer
 encoding is connected to it in the companion paper on RTL links, where the
@@ -1141,8 +1219,8 @@ $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers three of the eight modules (TileLink-UL, the CDC
-FIFO and the CDC latency layer) and eleven
+The adversarial audit covers four of the nine modules (TileLink-UL, the CDC
+FIFO, the CDC latency layer and the NAND timing profile) and fourteen
 mutants (two of them authored by the reviewer from the contract alone).  The
 vacuity witness is a file of concrete instantiations, not a
 mechanized non-vacuity proof for every theorem.  The theorem counts are read
@@ -1156,23 +1234,23 @@ new protocol theory, and there is no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of eight parameterized protocol modules and a
-bounded-gap latency layer---a
+We have presented a Lean~4 library of eight parameterized protocol modules, a
+bounded-gap latency layer and a NAND timing profile---a
 valid/ready contract, a skid buffer, an arbitrary-depth FIFO, a two-clock
 Gray-pointer FIFO with its bounded-gap latency layer, a round-robin arbiter, an
-AXI4-Lite slave and a
-TileLink-UL slave---with 158 theorems among 287
+AXI4-Lite slave, a
+TileLink-UL slave and an ONFI~6.0 timing profile---with 180 theorems among 328
 declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
 has 746 theorems over 58 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
-adversarial audit of its TileLink-UL, CDC-FIFO and CDC-latency tasks passes
-vacuity checks and kills all eleven mutants.
+adversarial audit of its TileLink-UL, CDC-FIFO, CDC-latency and NAND-timing
+tasks passes vacuity checks and kills all fourteen mutants.
 
-The RTL links, the generated Yosys model, the exact write cost and the ONFI
-timing contract live in the companion paper on Verilog-to-protocol links, so
+The RTL links, the generated Yosys model and the exact write cost live in the
+companion paper on Verilog-to-protocol links, so
 that ``verified against the RTL'' is a separate claim with its own trusted base.
 The limitations here point to composition: a fabric needs deadlock freedom and
 response ordering across blocks, which are properties of the composition rather

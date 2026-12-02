@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents eight Lean 4 modules that together own **158 theorems among
-287 declarations**:
+The paper presents nine Lean 4 modules that together own **180 theorems among
+328 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -28,18 +28,21 @@ The paper presents eight Lean 4 modules that together own **158 theorems among
   no-spurious-response, one-cycle liveness, and write-then-read theorems;
 - a TileLink-UL (uncached lightweight, Channels A/D) register-file slave with
   opcode/source/size matching, masked writes, D-channel stability, no spurious
-  D, one-cycle liveness, and put-then-get.
+  D, one-cycle liveness, and put-then-get;
+- an ONFI 6.0 NAND timing profile, datasheet-parameterised in controller
+  cycles: poll quantisation, open-loop timer, timeout safety and retry bounds
+  for page read, page program and block erase.
 
 All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 1023 declarations (629 theorems, 48 modules); this
-paper owns 158 theorems over 8 modules. `verify.sh` exits 0 and the sources
+cycle. The whole artifact has 1216 declarations (746 theorems, 58 modules); this
+paper owns 180 theorems over 9 modules. `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
 The machine-checked RTL links for the skid buffer and the synchronous FIFO, the
-generated Yosys-JSON model, the exact AXI4-Lite write cost with its WCET and
-no-constant-shift results, and the ONFI 6.0 timing contract belong to the
-companion paper `rtl-link` and are not counted here.  The four-state refinement
-and its X-optimism witness belong to the companion paper `xfree-semantics`.
+generated Yosys-JSON model, and the exact AXI4-Lite write cost with its WCET and
+no-constant-shift results belong to the companion paper `rtl-link` and are not
+counted here.  The four-state refinement and its X-optimism witness belong to
+the companion paper `xfree-semantics`.
 
 The G4 audit for the TileLink-UL task compiles a vacuity witness (1.97 s) and
 kills 3/3 mutants: `mutant_drop_backpressure` (1.79 s),
@@ -50,7 +53,9 @@ and `mutant_sample_is_old` (6.12 s).  The CDC-latency task compiles its witness
 (109.9 s) and kills 5/5 mutants: `mutant_no_gap` (92.5 s),
 `mutant_bound_minus_one` (96.3 s), `mutant_sharp_at_P2` (103.0 s), and the two
 reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
-(110.4 s); its cross-check passes 114 checks.
+(110.4 s); its cross-check passes 114 checks.  The NAND-timing task compiles its
+witness (3.99 s) and kills 3/3 mutants: `mutant_poll_no_quantisation` (4.03 s),
+`mutant_retry_off_by_one` (3.87 s) and `mutant_timeout_never_fires` (4.13 s).
 
 ## Section-to-module table
 
@@ -65,7 +70,8 @@ reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
 | VII (TileLink-UL) | `Protocol/TileLinkUL.lean` | 24 | 54 |
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | VIII (CDC latency) | `Protocol/CdcLatency.lean` | 28 | 33 |
-| **Total** | **8 modules** | **158** | **287** |
+| IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
+| **Total** | **9 modules** | **180** | **328** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.
@@ -86,8 +92,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (158 theorems,
-8 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (180 theorems,
+9 modules) match the index.
 
 ## Build
 
@@ -123,10 +129,15 @@ TikZ, or external figure is required.
   about pointer wrap or the specific `sync_fifo.sv` encoding; paper 7 carries
   that link.
 - The RTL correspondence is manual and not machine-checked here.  Paper 7
-  develops the machine-checked links, the generated Yosys model, the cost layer
-  and the ONFI timing contract.
-- The adversarial audit covers three of the eight modules (TileLink-UL, CDC
-  FIFO, CDC latency) and eleven mutants; the vacuity witness is a file of
+  develops the machine-checked links, the generated Yosys model and the cost
+  layer.
+- The ONFI profile is a set of bounds in controller cycles, not an RTL
+  implementation: the datasheet-to-cycle conversion, the analogue array,
+  multi-plane operation, cache program, SCA and the ECC retry policy are out of
+  scope.
+- The adversarial audit covers four of the nine modules (TileLink-UL, CDC
+  FIFO, CDC latency, NAND timing) and fourteen mutants; the vacuity witness is a
+  file of
   concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the

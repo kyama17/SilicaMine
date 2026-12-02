@@ -7,14 +7,14 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 
 | # | Directory | Target venue | Core claim | Theorems |
 | :-: | --- | --- | --- | :-: |
-| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 142 |
-| 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, a latency-indexed extension for registered pipelines, a deadline-indexed anytime extension with a certified early exit, a deadline-indexed stochastic-rounding mean-error contract, plus the `bv_decide`/induction verification bridge for parameterized arithmetic, the sharp $\ell^\infty\to\ell^1$ sensitivity of softmax with an MXFP8 interface, and the W-bit truncated-divider feasible region | 154 |
-| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) plus a two-clock CDC FIFO and its bounded-gap latency layer | 158 |
+| 1 | [`mxfp8-accelerator/`](mxfp8-accelerator/) | DAC / ICCAD | Quantitative error theory for low-precision accelerator datapaths: INT4/INT8, FP8 E4M3, MXFP8 block scales, E8M0 policy cost, systolic chain, saturating accumulator, saturated reduction trees, stochastic rounding | 174 |
+| 2 | [`approx-refinement/`](approx-refinement/) | CPP / FMCAD / ITP | A compositional error-indexed refinement calculus over sequential circuits, a latency-indexed extension for registered pipelines, a deadline-indexed anytime extension with a certified early exit, a deadline-indexed stochastic-rounding mean-error contract, plus the `bv_decide`/induction verification bridge for parameterized arithmetic, the sharp $\ell^\infty\to\ell^1$ sensitivity of softmax with an MXFP8 interface, and the W-bit truncated-divider feasible region | 173 |
+| 3 | [`protocol-library/`](protocol-library/) | FMCAD / CAV (tool) | A Lean 4 library of arbitrary-width, unbounded-cycle handshake and bus protocols (valid/ready, skid buffer, FIFO, round-robin arbiter, AXI4-Lite, TileLink-UL) plus a two-clock CDC FIFO and its bounded-gap latency layer, and a datasheet-parameterised ONFI 6.0 NAND timing profile | 180 |
 | 4 | [`agent-audit/`](agent-audit/) | CAV / NeurIPS D&B | SilicaMine v2: role separation, gates G0--G5, lemma memory, and adversarial audit (vacuity + mutation adequacy) for LLM-assisted Lean 4 hardware verification | --- |
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
-| 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array) plus the exact AXI4-Lite write cost, WCET and ONFI 6.0 timing contract | 147 |
-| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 9 |
+| 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array) plus the exact AXI4-Lite write cost and WCET | 186 |
+| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 32 |
 
 **Where the PDFs are.** Every push that touches `papers/` builds all eight
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
@@ -25,12 +25,14 @@ published release with a new DOI; the artifact DOI is
 **Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +
 `Approx/MXScaleGap.lean` and `Approx/SatTree.lean` respectively; the registry
 assigns those modules to paper 1, so the companions own no separate target
-slice and their 10 + 9 theorems are already counted in paper 1's 133.
+slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
-The theorem counts partition the whole corpus: `142 + 173 + 158 + 9 + 147 = 629`,
-the number of theorems in
+The theorem counts partition the whole corpus: `174 + 173 + 180 + 186 + 32 = 745`,
+the sum of the `EXPECTED` per-module figures in
+[`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-(1023 declarations over 48 Lean modules).  Paper 4 is the meta-paper and owns
+reports 746 theorems because it also counts one `lemma` declaration; it holds
+1216 declarations over 58 Lean modules.  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 Papers 7 (`rtl-link/`) and 8 (`xfree-semantics/`) were split out of paper 3;

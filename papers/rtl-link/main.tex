@@ -87,18 +87,18 @@ buffer at one-bit data.  Each link proves a one-step simulation and a trace
 theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
-cycles, a deadline-indexed cost relation can state this cost while a fixed-shift
-latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
-read, page program and block erase.  The development contains 208 theorems
-among 312 declarations in 13 modules, has no \texttt{sorry}, no \texttt{admit}
-and no custom axiom, and an adversarial audit exercises ten tasks and kills
-every mutant in those tasks.  Three of the four links still rest on a manual transcription and
-the generated links trust Yosys; we state those boundaries explicitly.
+cycles, and a deadline-indexed cost relation can state this cost while a
+fixed-shift latency relation provably cannot.  The development contains 186
+theorems among 271 declarations in 12 modules, has no \texttt{sorry}, no
+\texttt{admit} and no custom axiom, and an adversarial audit exercises eight
+tasks and kills every mutant in those tasks.  Three of the four links still rest
+on a manual transcription and the generated links trust Yosys; we state those
+boundaries explicitly.
 \end{abstract}
 
 \begin{IEEEkeywords}
 RTL verification, refinement, Lean~4, pointer arithmetic, Yosys, cycle cost,
-WCET, ONFI timing
+WCET
 \end{IEEEkeywords}
 
 % =====================================================================
@@ -122,8 +122,7 @@ than by truncation, a round-robin arbiter with an unrolled cyclic scan and a
 rotating pointer, and a skid buffer obtained from a Yosys-generated netlist
 rather than from a hand transcription.  The cost layer turns the same
 transition systems into cycle budgets: an exact write cost, a sharp WCET, a
-negative result for fixed-shift latency, and a datasheet-parameterised ONFI
-timing contract.
+negative result for fixed-shift latency.
 
 \subsection{Contributions}
 \label{sec:contrib}
@@ -151,12 +150,11 @@ control: \lean{yosysFifoParam\_step} holds with no invariant hypothesis and
 \lean{yosysFifoParam\_trace} closes the trajectory at every width.  Each link
 proves a one-step simulation, lifts it to all cycles, and transfers the abstract
 invariant, output function, stability, data-integrity and occupancy statements.
-\item \textbf{A quantitative layer} (\S\ref{sec:cost}--\S\ref{sec:onfi}): the
+\item \textbf{A quantitative layer} (\S\ref{sec:cost}): the
 exact AXI4-Lite write cost \lean{axi\_write\_cost\_eq} (cost $1+c$ for handshake
 skew $c$), the sharp WCET \lean{axi\_write\_wcet}, the negative result
-\lean{axi\_write\_no\_const\_latency}, the deadline-indexed relation
-\lean{CostRefines}, and an ONFI~6.0 timing contract with polling, timer,
-timeout and retry bounds.
+\lean{axi\_write\_no\_const\_latency}, and the deadline-indexed relation
+\lean{CostRefines}.
 \end{enumerate}
 
 \subsection{Differentiation}
@@ -187,9 +185,7 @@ has no parser, no X/Z, no delays, no hierarchy and no synthesis claim.  The
 FIFO link uses pointer and count widths only through two arithmetic bounds, not
 through a \texttt{\$clog2} semantics.  The generated link is fixed at
 \texttt{DATA\_W = 1}.  The cost results are theorems about the Lean transition
-system; the ONFI layer uses controller cycles and treats the datasheet
-conversion as a profile boundary.  Section~\ref{sec:limits} keeps each of these
-boundaries explicit.
+system.  Section~\ref{sec:limits} keeps each of these boundaries explicit.
 
 % =====================================================================
 \section{A Mealy Template with a Reachability Invariant}
@@ -962,67 +958,20 @@ specification.  The cost is proved about the transition system; nothing is
 extracted from SystemVerilog.
 
 % =====================================================================
-\section{An ONFI 6.0 Timing Contract for NAND Controllers}
-\label{sec:onfi}
-
-A storage controller needs a timing budget, not only a protocol: it must know
-how long a page read, a page program and a block erase can take.  The ONFI~6.0
-specification (final revision of 2025-12-18) fixes the commands (Table~6-1),
-the status field (\S6.13) and the array timing parameters (Table~4-29), but the
-numbers are device dependent.  We formalise the timing contract a controller
-relies on, with the datasheet values as parameters.
-
-\paragraph{Analogue time and digital quantisation}
-A controller never observes the array time $t_R$, $t_{\mathit{PROG}}$ or
-$t_{\mathit{ERS}}$ directly.  It observes a busy indication and decides when to
-look again, so the digital side fixes the \emph{quantisation} of the wait while
-the datasheet supplies the \emph{bound} on the busy window.  The module makes
-the split explicit: every theorem quantifies over an actual busy window $b$
-subject to $b \le t_R$ (or $t_{\mathit{PROG}}$, $t_{\mathit{ERS}}$), so a
-faster or slower device changes a hypothesis, not the proof.  This is the
-datasheet-driven design flow, and it is the reason no analogue model is needed.
-
-\paragraph{Polling}
-\lean{pollWait} rounds $b$ up to the next multiple of the poll period:
-\lean{pollWait\_ge} shows it never completes early, \lean{pollWait\_lt} shows
-the overshoot is strictly less than one period, and \lean{pollWait\_least}
-shows it is the earliest safe aligned instant.  The contract theorem
-\lean{read\_poll\_wcet} bounds a whole read by
-$\mathit{issue} + t_R + (\mathit{poll}-1) + \mathit{data}$ cycles.
-
-\paragraph{Open and closed loop}
-An open-loop timer costs exactly its value (\lean{read\_timer\_wcet}) and is
-correct exactly when $t_R \le \mathit{timer}$ (\lean{not\_premature\_iff}); a
-timeout at least as large as the busy window never fires early
-(\lean{timeout\_safe}), and a timed-out controller stops by
-$\mathit{timeout}+\mathit{poll}-1$ (\lean{timeout\_bounded}).  Program retries
-cost at most $(\mathit{maxRetry}+1)$ attempts (\lean{program\_retry\_wcet}), and
-the bounds are monotone in $t_R$ and $t_{\mathit{PROG}}$
-(\lean{readBound\_mono\_tR}, \lean{programBound\_mono\_tPROG}).
-
-\paragraph{Scope}
-Times are controller cycles; the datasheet conversion is a profile boundary.
-The analogue array is an assumption, not a theorem, and multi-plane, cache
-program, SCA and the ECC retry policy are out of scope.  We deliberately anchor
-the model to the public ONFI document rather than a fabricated RTL controller;
-a future RTL can be connected by one-step co-simulation without changing these
-statements.  The module contributes 22 theorems.
-
-% =====================================================================
 \section{Evaluation}
 \label{sec:eval}
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the thirteen modules: 312 declarations, of which 208
+Table~\ref{tab:blocks} lists the twelve modules: 271 declarations, of which 186
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
 whole artifact has 1216 declarations---746 theorems over 58 modules---so this
-paper owns 208 of the 746 theorems and 13 of the 58 modules.
+paper owns 186 of the 746 theorems and 12 of the 58 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The thirteen RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The twelve RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -1047,20 +996,19 @@ Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ 
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
-ONFI timing      & OnfiTiming     & (timing profile)         & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 13 modules     &                          &                        &                                    & \textbf{208} & \textbf{312} \\
+\textbf{Total}   & 12 modules     &                          &                        &                                    & \textbf{186} & \textbf{271} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two observations follow.  First, the eight links and the schema module dominate
-the slice: the skid link, the FIFO link, the arbiter link, the generated link,
-its two width-symbolic lifts, the generated bit-level arbiter, the
-sampled-\texttt{DEPTH} table and the schema account for 156 of the 208
-theorems, and the FIFO and arbiter links alone carry the pointer arithmetic.  Second, the
+Two observations follow.  First, the ten link and schema modules dominate the
+slice: the skid link, the FIFO link, the arbiter link, the generated link, its
+two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
+table and the schema account for 159 of the 186 theorems, and the FIFO and
+arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
-abstraction map and step lemma gets a name.  The cost and ONFI modules are the
+abstraction map and step lemma gets a name.  The two cost modules are the
 quantitative entries: their theorems are inequalities or equalities over
 cycles, not Boolean safety properties.
 
@@ -1068,7 +1016,7 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers nine tasks---the ONFI timing contract, the skid link, the FIFO
+G4 audit covers eight tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
 sampled-depth table and the AXI4-Lite write cost---and kills every mutant in
 those tasks
@@ -1081,7 +1029,7 @@ of the exact-cost enumeration.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the RTL-link, Yosys-link, ONFI-timing and write-cost
+\caption{G4 audit for the RTL-link, Yosys-link and write-cost
 tasks.  A mutant is a semantically broken implementation paired with the
 original claim; it is \emph{killed} when Lean rejects the file.  ``Reviewer''
 marks a mutant written at Stage~4 from the contract alone.  Wall times are
@@ -1092,11 +1040,6 @@ single runs on the artifact host.}
 \begin{tabular}{@{}l l@{}}
 \toprule
 \textbf{Check} & \textbf{Result (wall time)} \\
-\midrule
-ONFI vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.99\,s) \\
-\texttt{mutant\_poll\_no\_quantisation} & killed (4.03\,s) \\
-\texttt{mutant\_retry\_off\_by\_one}  & killed (3.87\,s) \\
-\texttt{mutant\_timeout\_never\_fires} & killed (4.13\,s) \\
 \midrule
 Skid-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.91\,s) \\
 \texttt{mutant\_in\_ready\_polarity}  & killed (1.92\,s) \\
@@ -1151,7 +1094,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 40/40 (100\%) \\
+Mutants killed & 37/37 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1187,8 +1130,7 @@ contract alone: the invariant-free \texttt{DEPTH = 3} row is false at
 wrap gives $4$), and \texttt{head+1} at \texttt{DEPTH = 4} is false at
 \texttt{head = 0, count = 1} (\texttt{some 1} for \texttt{some 0}), so the
 deepest invariant-free row is checked independently of the
-\texttt{rtlFifoInv} hypothesis.  In the ONFI task, the mutants claim that polling adds no quantisation, that the retry loop
-costs $r$ attempts and that a timeout never fires.  In the cost task, the
+\texttt{rtlFifoInv} hypothesis.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the
 contract alone and fail the same exact-cost statements.
@@ -1291,20 +1233,17 @@ synthesis, placement, glitches, metastability or timing closure.  The pointer
 width lemmas bound the arithmetic; they are not a \texttt{\$clog2} semantics
 and they do not model bit-level truncation inside a word.
 
-\paragraph{Cost and ONFI scope}
+\paragraph{Cost scope}
 The write cost is a theorem about the Lean transition system, not an extraction
 from SystemVerilog.  The impossibility is stated for the pointwise B-valid
 observation and the cycle-local specification; it does not claim that no stream
 specification whatsoever can be shifted, nor anything for coarse observations
 such as cumulative response counts or final memory contents.  Reads,
 multi-outstanding writes, ordering and backpressure on B are outside the cost
-contract.  ONFI times are controller cycles; the datasheet conversion is a
-profile boundary, the analogue array is an assumption, and multi-plane, cache
-program, SCA and the ECC retry policy are out of scope.  The ONFI byte-cost
-profile remains handwritten.
+contract.
 
 \paragraph{Audit and count scope}
-The audit covers seven of the nine modules and 31 mutants, ten of them
+The audit covers eight of the twelve modules and 37 mutants, twelve of them
 authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1325,17 +1264,14 @@ properties; the generated links are lifted once more, from \texttt{BitVec 1} to
 every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
-two-cycle WCET, the impossibility of a constant shift, and an ONFI~6.0 timing
-contract.  The slice contains 208 theorems among 312 declarations in 13 modules,
-has no proof holes and no custom axioms, and kills all 43 mutants across ten
-audited tasks.
+two-cycle WCET and the impossibility of a constant shift.  The slice contains
+186 theorems among 271 declarations in 12 modules, has no proof holes and no
+custom axioms, and kills all 37 mutants across eight audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
-transcriptions with generated models or a real Verilog semantics, lift the width
-law from a checked family to a proved statement about the elaborator, and
-connect the ONFI timing contract to an RTL controller by one-step
-co-simulation.  A second
-direction is composition: the links transfer one block at a time, while a
+transcriptions with generated models or a real Verilog semantics, and lift the
+width law from a checked family to a proved statement about the elaborator.  A
+second direction is composition: the links transfer one block at a time, while a
 fabric needs deadlock freedom and response ordering across blocks.
 
 \section*{Artifact Availability}

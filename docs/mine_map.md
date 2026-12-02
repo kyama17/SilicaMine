@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-03T03:58:25+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-03T04:44:44+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,11 +18,11 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 12 / 12 | 174 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 16 / 16 | 173 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 8 / 8 | 158 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 9 / 9 | 180 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 14 / 14 | 208 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 13 / 13 | 186 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 2 / 2 | 32 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 7 / 7 | 0 | - |
 
@@ -101,7 +101,7 @@ flowchart LR
     class T_spec_bv_decide_bridge verified
     V_Spec --> T_spec_rtl_correspondence["SystemVerilog RTL Correspondence Map<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_correspondence verified
-    V_Spec --> T_spec_onfi_timing["ONFI 6.0 Timing Contract for NAND Controllers<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: rtl-link"]
+    V_Spec --> T_spec_onfi_timing["ONFI 6.0 Timing Contract for NAND Controllers<br/>[VERIFIED] 22 thm / 0 sorry<br/>paper: protocol-library"]
     class T_spec_onfi_timing verified
     V_Approx --> T_approx_anytime_refinement["Deadline-Indexed Anytime Refinement with a Certified Early Exit<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_anytime_refinement verified
@@ -174,9 +174,7 @@ flowchart LR
 
 ## 5. 稼働中マイナー & Worktree
 
-| Branch | Worktree | Worker | Status | Lean Files |
-| --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 1 changed |
+_現在アクティブな worktree はありません。_
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -214,7 +212,7 @@ flowchart LR
 | `VERIFIED` | Core | Latency-Indexed Approximate Refinement | [`SilicaMine/Core/LatencyRefinement.lean`](../SilicaMine/Core/LatencyRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Core/LatencyRefinement.lean)` |
 | `VERIFIED` | Spec | Hybrid bv_decide Fixed-Width Bridge & Scaling Benchmark | [`SilicaMine/Spec/BVDecideBridge.lean`](../SilicaMine/Spec/BVDecideBridge.lean) | [`approx-refinement`](../papers/approx-refinement/) | 20 | 0 | `main (SilicaMine/Spec/BVDecideBridge.lean)` |
 | `VERIFIED` | Spec | SystemVerilog RTL Correspondence Map | [`docs/rtl_correspondence.md`](../docs/rtl_correspondence.md) | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (docs/rtl_correspondence.md)` |
-| `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`rtl-link`](../papers/rtl-link/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
+| `VERIFIED` | Spec | ONFI 6.0 Timing Contract for NAND Controllers | [`SilicaMine/Spec/OnfiTiming.lean`](../SilicaMine/Spec/OnfiTiming.lean) | [`protocol-library`](../papers/protocol-library/) | 22 | 0 | `main (SilicaMine/Spec/OnfiTiming.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Anytime Refinement with a Certified Early Exit | [`SilicaMine/Approx/AnytimeRefinement.lean`](../SilicaMine/Approx/AnytimeRefinement.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/AnytimeRefinement.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed Stochastic-Rounding Mean-Error Contract | [`SilicaMine/Approx/StochasticDeadline.lean`](../SilicaMine/Approx/StochasticDeadline.lean) | [`approx-refinement`](../papers/approx-refinement/) | 10 | 0 | `main (SilicaMine/Approx/StochasticDeadline.lean)` |
 | `VERIFIED` | Approx | Deadline-Indexed 2:4-versus-Dense Policy Crossover | [`SilicaMine/Approx/DeadlinePolicy.lean`](../SilicaMine/Approx/DeadlinePolicy.lean) | [`approx-refinement`](../papers/approx-refinement/) | 19 | 0 | `main (SilicaMine/Approx/DeadlinePolicy.lean)` |

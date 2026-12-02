@@ -839,7 +839,7 @@
     },
     {
       "id": "spec_onfi_timing",
-      "paper": "rtl-link",
+      "paper": "protocol-library",
       "vein": "Spec",
       "name": "ONFI 6.0 Timing Contract for NAND Controllers",
       "module": "SilicaMine.Spec.OnfiTiming",
