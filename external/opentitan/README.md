@@ -92,8 +92,11 @@ compile.  The adaptation is exactly this, and nothing else:
 6. **`NeverClears = 0`** keeps the `clr_i` path; the parameter only affects the
    secure `prim_count` configuration and an assertion at this commit.
 
-The shim and the patch are part of the trusted base and are named in the task's
-`contract.json` non-claims.
+Every fetched `.sv`/`.svh` file starts with the upstream Apache-2.0 header
+(`// Copyright lowRISC contributors (OpenTitan project).` and
+`// SPDX-License-Identifier: Apache-2.0`); the license text is the `LICENSE`
+file in this directory.  The shim and the patch are part of the trusted base
+and are named in the task's `contract.json` non-claims.
 
 ## Build
 
