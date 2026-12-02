@@ -45,10 +45,11 @@ jobs:
       - name: Build and verify proofs
         run: bash scripts/verify.sh
 
-      - name: Claims ledger and wording guard
+      - name: Claims ledger, wording guard and paper counts
         run: |
           python3 scripts/claims.py check
           python3 scripts/claim_guard.py scan --strict
+          python3 scripts/check_counts.py --strict
 
       - name: Generated models are byte-reproducible
         run: |

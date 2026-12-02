@@ -58,6 +58,10 @@ Each paper is self-contained and uses only standard TeX Live packages
 > appendix or artifact supplement, and keep the limitations section.
 
 
+Counts quoted in the papers are checked twice: `papers/check_papers.py` verifies
+each paper's own totals, and `scripts/check_counts.py --strict` rejects a stale
+**corpus** total (the number moves with every merge).  Both run in CI.
+
 ```bash
 cd papers/mxfp8-accelerator
 make                      # latexmk: pdflatex + bibtex + reruns
