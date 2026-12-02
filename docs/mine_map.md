@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-02T08:26:46+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-02T13:45:43+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `55 / 55` 坑道
+- **Main 検証済み**: `56 / 56` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `690` 件
+- **観測された定理総数**: `709` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,7 +22,7 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 12 / 12 | 176 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 13 / 13 | 195 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 1 / 1 | 9 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 6 / 6 | 0 | - |
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (19/19)"]
+    Root --> V_Spec["Spec (20/20)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -123,6 +123,8 @@ flowchart LR
     class T_spec_fifo_depth_schema verified
     V_Spec --> T_spec_rtl_sync_fifo["RTL Refinement Link for the Synchronous FIFO<br/>[VERIFIED] 37 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_sync_fifo verified
+    V_Spec --> T_spec_rtl_arbiter["RTL Refinement Link for the Four-Requester Round-Robin Arbiter<br/>[VERIFIED] 19 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_rtl_arbiter verified
     V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_xfree_refinement verified
     V_Approx --> T_approx_softmax_l1_sensitivity["Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: approx-refinement"]
@@ -162,7 +164,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 19 / 19 | 0 | 203 | 0 |
+| **Spec** | Theme 2 | 20 / 20 | 0 | 222 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -217,6 +219,7 @@ flowchart LR
 | `VERIFIED` | Spec | Sampled-DEPTH Yosys-JSON Translation Validation for sync_fifo (DEPTH in {2,3,4}, DATA_W = 1) and the 2^k Schema Boundary | [`SilicaMine/Spec/FifoDepthLink.lean`](../SilicaMine/Spec/FifoDepthLink.lean) | [`rtl-link`](../papers/rtl-link/) | 18 | 0 | `main (SilicaMine/Spec/FifoDepthLink.lean)` |
 | `VERIFIED` | Spec | The 2^k Schema Boundary for the Generated sync_fifo (BitVec vs Nat Transcription) | [`SilicaMine/Spec/FifoDepthSchema.lean`](../SilicaMine/Spec/FifoDepthSchema.lean) | [`rtl-link`](../papers/rtl-link/) | 11 | 0 | `main (SilicaMine/Spec/FifoDepthSchema.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`rtl-link`](../papers/rtl-link/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
+| `VERIFIED` | Spec | RTL Refinement Link for the Four-Requester Round-Robin Arbiter | [`SilicaMine/Spec/RtlArbiter.lean`](../SilicaMine/Spec/RtlArbiter.lean) | [`rtl-link`](../papers/rtl-link/) | 19 | 0 | `main (SilicaMine/Spec/RtlArbiter.lean)` |
 | `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
@@ -892,6 +895,26 @@ flowchart LR
   - `rtlFifoStep_output_stable` (L616)
   - `rtlFifo_output_stable` (L645)
   - `rtlFifo_data_integrity` (L656)
+- **SilicaMine.Spec.RtlArbiter** (`VERIFIED` @ `main (SilicaMine/Spec/RtlArbiter.lean)`)
+  - `rtlArbiterScan_eq` (L119)
+  - `findGrant_lt` (L123)
+  - `rtlArbiterGrant_none` (L131)
+  - `rtlArbiterGrant_onehot` (L137)
+  - `grantFun_abs_eq` (L152)
+  - `rtlArbiterAbs_init` (L164)
+  - `rtlArbiter_one_step` (L179)
+  - `rtlArbiter_trace` (L194)
+  - `rtlArbiter_out_eq` (L205)
+  - `rtlArbiter_output` (L210)
+  - `rtlArbiterInv_init` (L218)
+  - `rtlArbiterInv_step` (L222)
+  - `rtlArbiterInv_holds` (L236)
+  - `rtlArbiterInv_iff_grantShape` (L243)
+  - `rtlArbiter_inv` (L296)
+  - `rtlArbiter_onehot0` (L306)
+  - `rtlArbiter_grant_implies_req` (L316)
+  - `rtlArbiter_work_conserving` (L324)
+  - `rtlArbiter_starvation_free` (L334)
 - **SilicaMine.Spec.XFreeRefinement** (`VERIFIED` @ `main (SilicaMine/Spec/XFreeRefinement.lean)`)
   - `alpha_eq_some_iff` (L137)
   - `eq_of_alpha_eq_some` (L142)
