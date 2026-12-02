@@ -199,6 +199,7 @@ byte-identical.
 | Tarball SHA-256 | `0c8a46ef2026f4672916534f2c417c55eb378988ad5961bb01b9c09ff7c1bb93` |
 | Binary | `<oss-cad-suite>/bin/yosys` |
 | Version | `Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)` |
+| Local paths | `/tmp/opencode/oss/oss-cad-suite/bin/yosys` (0.71) and `/tmp/opencode/yosys/bin/yosys` (0.33); environment paths, not repo dependencies |
 
 The **old** JSONs stay on Yosys **0.33** (`git sha1 2584903a060`); regenerating
 them with 0.71 would change their SHA-256 (the arbiter netlist even changes

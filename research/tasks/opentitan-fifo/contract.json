@@ -68,7 +68,10 @@
       "OutputZeroIfEmpty": 1,
       "Secure": 0,
       "NeverClears": 0
-    }
+    },
+    "local_path": "/tmp/opencode/oss/oss-cad-suite/bin/yosys",
+    "local_tarball": "/tmp/opencode/oss/oss-cad-suite-linux-x64-20261201.tgz",
+    "old_local_path": "/tmp/opencode/yosys/bin/yosys"
   },
   "formal": {
     "generated_module": "SilicaMine.Spec.Gen.PrimFifoD2",
