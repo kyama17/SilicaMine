@@ -84,10 +84,9 @@
 - `bv_decide` 固定幅スイート純粋証明時間: `W = 4` (`0.2790s`) → `W = 64` (`2.226s`)（**7.98× 増加**）
 - 任意幅 `∀ W` 構造帰納法: `RippleCarryAdder.lean` (`2.511s`) / `PrefixAdder.lean` (`2.559s`) で全ビット幅を一括証明
 
-### 論文（`papers/`、6 本）
-- `papers/{mxfp8-accelerator,approx-refinement,protocol-library,agent-audit,mx-scale-gap,sat-tree}/`（各 `main.tex` / `references.bib` / `Makefile` / `README.md`）
-- 圧縮後の行数: mxfp8 937、approx-refinement 1197、protocol 1010、agent-audit 820、mx-scale-gap 735、sat-tree 817。
-- 旧統合稿 `paper/` はアーカイブ。CI は `.github/workflows/paper.yml` の matrix で 6 PDF を独立 Artifact 出力。
+### 論文（`papers/`、8 本）
+- `papers/{mxfp8-accelerator,approx-refinement,protocol-library,agent-audit,mx-scale-gap,sat-tree,rtl-link,xfree-semantics}/`（各 `main.tex` / `references.bib` / `Makefile` / `README.md`）
+- 旧統合稿 `paper/` はアーカイブ。CI は `.github/workflows/paper.yml` の matrix で 8 PDF を独立 Artifact 出力。
 
 ---
 
@@ -99,14 +98,16 @@
 
 | ディレクトリ | 想定投稿先 | 焦点 | 定理数 |
 | --- | --- | --- | :---: |
-| `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め, 2:4 スパース mask 最適性） | 142 |
-| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算（並列 max/add・直列 Lipschitz・線形蓄積・収縮 `ε/(1-α)`）、レイテンシ添字付き refinement（register・直列・k段パイプライン）、期限付き anytime refinement（残差停止則・early exit）、`bv_decide` ハイブリッド検証＋厳密乗算器・近似/厳密の refinement 接続、W ビット切り詰め除算器の feasible region | 154 |
-| `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO, ONFI 6.0 timing, RTL link, RR Arbiter, AXI4-Lite, TileLink-UL | 167 |
+| `papers/mxfp8-accelerator/` | DAC / ICCAD | 低精度アクセラレータの定量誤差保証（INT4/INT8, FP8 E4M3 と NaN 境界, MXFP8, E8M0 スケール選択コスト, systolic, 飽和アキュムレータ, 飽和リダクションツリー, 確率的丸め, 2:4 スパース mask 最適性） | 174 |
+| `papers/approx-refinement/` | CPP / FMCAD / ITP | `ApproxRefines` 合成計算、レイテンシ添字付き refinement、期限付き anytime、`bv_decide` ハイブリッド、W ビット切り詰め除算器、softmax の sharp ℓ∞→ℓ1 感度、期限付き SR 契約、期限 policy crossover | 173 |
+| `papers/protocol-library/` | FMCAD / CAV (Tool) | 任意幅・無界サイクルの valid/ready, Skid Buffer, FIFO, CDC FIFO と latency 層, ONFI 6.0 timing, RR Arbiter, AXI4-Lite, TileLink-UL | 180 |
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
+| `papers/rtl-link/` | FMCAD (tool) / DATE | SystemVerilog → Lean の性質移送（手転記 3 ブロック＋Yosys 生成 3 ブロック、任意幅）と厳密サイクルコスト | 186 |
+| `papers/xfree-semantics/` | CPP / CAV | 4-state → 2-state refinement、X-optimism witness、構文的 X-optimism 判定器 | 32 |
 
-- 定理数は全体 463 本を重複なく分割: `142 + 154 + 167 = 463`（4 本目はメタ論文でモジュールを持たない）。
+- 定理数は `EXPECTED` の合計 745 本を重複なく分割: `174 + 173 + 180 + 186 + 32 = 745`（メタ論文はモジュールを持たず、short 2 本は paper 1 の再利用）。index は lemma を 1 本含むため 746 と表示する。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。
