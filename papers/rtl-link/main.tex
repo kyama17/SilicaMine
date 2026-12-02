@@ -324,7 +324,7 @@ structural invariant (\lean{rtlSkid\_inv}), the output function
 next cycle.  The module contributes 15 theorems.
 
 What remains trusted is the SystemVerilog-to-model transcription.
-\file{scripts/rtl\_cosim.py} drives both sides through Icarus on six cases and
+\file{scripts/rtl\_cosim.py} drives both sides through Icarus on seven cases and
 is evidence against a transcription slip, not a proof of it.  A companion
 manuscript develops a four-state refinement of this same link and an
 X-optimism witness; those results are not counted here.
@@ -843,6 +843,12 @@ $3+l$, compared at cycle~4.  The implementation's response is on the wire at
 cycle $4+l$, while the specification's cycle~4 is empty because only a W beat is
 offered there, so the error is $1$ for every $l$.
 \end{theorem}
+
+The constants of this section are also reproduced by \file{scripts/rtl\_cosim.py}
+on the AXI4-Lite case: skews $c=0,1,2$ put B at $u+c+1$, the response is held
+stable while \texttt{bready} is low, and the witness lands at cycles $4,5,6$ for
+$l=0,1,2$.  As elsewhere, that is evidence about the transcription, not a proof
+of the transition system.
 
 The positive counterpart is the deadline relation \lean{CostRefines}
 (\file{Core/CostRefinement.lean}): from a cycle $t$ at which an event predicate
