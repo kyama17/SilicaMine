@@ -596,8 +596,11 @@ constants (\texttt{mutant\_bound\_440}, \texttt{mutant\_const\_shift\_one}), and
 statements made vacuous rather than false (\texttt{mut\_isnan\_true}).  The
 reviewer-authored set is what makes the taxonomy informative: an implementer
 mutant tests the reading the implementer had, while an independent mutant tests
-the reading a second party has from the contract alone, and several of the
-former survived until the latter was added.
+the reading a second party has from the contract alone.  In this artifact every
+mutant, implementer or reviewer, is killed, so the independent set is not
+evidence of a higher kill rate; its value is coverage of failure modes the
+implementer did not think to encode, and a survivor in either set would indicate
+a statement too weak to distinguish that bug.
 
 \section{Case Study: \texttt{mxfp8-block-dot}}
 \label{sec:case}
