@@ -1292,6 +1292,29 @@
       ]
     },
     {
+      "id": "spec_xoptimism_check",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "A Syntactic X-Optimism Checker with a Conservativeness Witness",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "lean_path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "keywords": [
+        "four-state",
+        "x-optimism",
+        "abstract interpretation",
+        "taint analysis",
+        "conservativeness witness",
+        "finite classification"
+      ],
+      "expected_theorems": [
+        "taint_sound",
+        "absE_sound",
+        "muxA_sound",
+        "taint_conservative",
+        "classification_counts"
+      ]
+    },
+    {
       "id": "approx_softmax_l1_sensitivity",
       "paper": "approx-refinement",
       "vein": "Approx",

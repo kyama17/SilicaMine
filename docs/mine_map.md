@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-02T13:45:43+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-02T22:29:44+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `56 / 56` 坑道
+- **Main 検証済み**: `57 / 57` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `709` 件
+- **観測された定理総数**: `732` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -23,7 +23,7 @@
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 13 / 13 | 195 | [`papers/rtl-link/`](../papers/rtl-link/) |
-| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 1 / 1 | 9 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
+| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 2 / 2 | 32 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 6 / 6 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (20/20)"]
+    Root --> V_Spec["Spec (21/21)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -127,6 +127,8 @@ flowchart LR
     class T_spec_rtl_arbiter verified
     V_Spec --> T_spec_xfree_refinement["Four-State to Two-State RTL Refinement with an X-Free Witness<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_xfree_refinement verified
+    V_Spec --> T_spec_xoptimism_check["A Syntactic X-Optimism Checker with a Conservativeness Witness<br/>[VERIFIED] 23 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_xoptimism_check verified
     V_Approx --> T_approx_softmax_l1_sensitivity["Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface<br/>[VERIFIED] 25 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_approx_softmax_l1_sensitivity verified
     V_Approx --> T_approx_width_div["W-bit Truncated Divider Feasible Region<br/>[VERIFIED] 8 thm / 0 sorry<br/>paper: approx-refinement"]
@@ -164,13 +166,13 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 20 / 20 | 0 | 222 | 0 |
+| **Spec** | Theme 2 | 21 / 21 | 0 | 245 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 0 changed |
+| `main` | `SilicaMine` | `t27` (opencode) | working | 1 changed |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -221,6 +223,7 @@ flowchart LR
 | `VERIFIED` | Spec | RTL Refinement Link for the Synchronous FIFO | [`SilicaMine/Spec/RtlSyncFifo.lean`](../SilicaMine/Spec/RtlSyncFifo.lean) | [`rtl-link`](../papers/rtl-link/) | 37 | 0 | `main (SilicaMine/Spec/RtlSyncFifo.lean)` |
 | `VERIFIED` | Spec | RTL Refinement Link for the Four-Requester Round-Robin Arbiter | [`SilicaMine/Spec/RtlArbiter.lean`](../SilicaMine/Spec/RtlArbiter.lean) | [`rtl-link`](../papers/rtl-link/) | 19 | 0 | `main (SilicaMine/Spec/RtlArbiter.lean)` |
 | `VERIFIED` | Spec | Four-State to Two-State RTL Refinement with an X-Free Witness | [`SilicaMine/Spec/XFreeRefinement.lean`](../SilicaMine/Spec/XFreeRefinement.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 9 | 0 | `main (SilicaMine/Spec/XFreeRefinement.lean)` |
+| `VERIFIED` | Spec | A Syntactic X-Optimism Checker with a Conservativeness Witness | [`SilicaMine/Spec/XOptimismCheck.lean`](../SilicaMine/Spec/XOptimismCheck.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 23 | 0 | `main (SilicaMine/Spec/XOptimismCheck.lean)` |
 | `VERIFIED` | Approx | Sharp l-infinity to l-1 Sensitivity of Softmax with an MXFP8 Interface | [`SilicaMine/Approx/SoftmaxSensitivity.lean`](../SilicaMine/Approx/SoftmaxSensitivity.lean) | [`approx-refinement`](../papers/approx-refinement/) | 25 | 0 | `main (SilicaMine/Approx/SoftmaxSensitivity.lean)` |
 | `VERIFIED` | Approx | W-bit Truncated Divider Feasible Region | [`SilicaMine/Approx/WidthDivider.lean`](../SilicaMine/Approx/WidthDivider.lean) | [`approx-refinement`](../papers/approx-refinement/) | 8 | 0 | `main (SilicaMine/Approx/WidthDivider.lean)` |
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
@@ -925,6 +928,30 @@ flowchart LR
   - `rtlSkid_xfree_step` (L314)
   - `rtlSkid_xfree_trace` (L345)
   - `rtlSkid_xfree_necessary` (L380)
+- **SilicaMine.Spec.XOptimismCheck** (`VERIFIED` @ `main (SilicaMine/Spec/XOptimismCheck.lean)`)
+  - `sound` (L71)
+  - `join_left` (L86)
+  - `join_right` (L106)
+  - `andA_sound` (L177)
+  - `orA_sound` (L210)
+  - `notA_sound` (L243)
+  - `muxTop_left` (L254)
+  - `muxTop_right` (L270)
+  - `muxTop_same` (L286)
+  - `muxTop_eq_top` (L303)
+  - `mux4_same` (L322)
+  - `muxA_sound` (L325)
+  - `eq_iff` (L378)
+  - `absE_sound` (L419)
+  - `taint_sound` (L437)
+  - `taint_conservative` (L457)
+  - `allExprs_length` (L549)
+  - `acceptedExprs_length` (L552)
+  - `conservativeExprs_length` (L555)
+  - `unsoundExprs_length` (L558)
+  - `rejectedExprs_length` (L561)
+  - `rejectedUnsafeExprs_length` (L564)
+  - `classification_counts` (L570)
 - **SilicaMine.Approx.SoftmaxSensitivity** (`VERIFIED` @ `main (SilicaMine/Approx/SoftmaxSensitivity.lean)`)
   - `softmax_pos` (L58)
   - `softmax_nonneg` (L63)

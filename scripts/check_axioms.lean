@@ -323,6 +323,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlSkid_xfree_trace
 #print axioms SilicaMine.Spec.rtlSkid_xfree_necessary
 
+-- Syntactic X-optimism checker (issue #40)
+#print axioms SilicaMine.Spec.absE_sound
+#print axioms SilicaMine.Spec.taint_sound
+#print axioms SilicaMine.Spec.taint_conservative
+#print axioms SilicaMine.Spec.classification_counts
+#print axioms SilicaMine.Spec.Expr.eq_iff
+#print axioms SilicaMine.Spec.muxA_sound
+
 -- Generated sync_fifo at DEPTH = 2, symbolic DATA_W (yosys-fifo-param, F3a)
 #print axioms SilicaMine.Spec.yosysFifoParam_step
 #print axioms SilicaMine.Spec.yosysFifoParam_reset

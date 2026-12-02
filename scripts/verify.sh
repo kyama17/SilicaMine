@@ -38,7 +38,8 @@ if echo "$AXIOM_OUTPUT" | grep -qi "error:"; then
 fi
 
 echo "[5/5] Running the sampled-depth runner checks..."
-for f in research/tasks/fifo-depth-harness/checks/*.lean; do
+for f in research/tasks/fifo-depth-harness/checks/*.lean \
+         research/tasks/xoptimism-check/checks/*.lean; do
   [ -e "$f" ] || continue
   echo "  $f"
   lake env lean "$f"
