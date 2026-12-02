@@ -82,6 +82,14 @@ import SilicaMine
 #print axioms SilicaMine.Approx.quant_dot_product_error_bound
 #print axioms SilicaMine.Approx.fp8_neg_real
 #print axioms SilicaMine.Approx.fp8_e4m3_round_error_bound
+
+-- The E4M3 surrogate--FloatLib bridge (fp8-nan-bridge, issue #36)
+#print axioms SilicaMine.Approx.fp8ToReal_eq_toReal_of_nonNan
+#print axioms SilicaMine.Approx.abs_fp8ToReal_le_448
+#print axioms SilicaMine.Approx.abs_fp8ToReal_le_448_sharp
+#print axioms SilicaMine.Approx.fp8IsNaN_iff
+#print axioms SilicaMine.Approx.fp8IsNaN_eq_model_isNaN
+#print axioms SilicaMine.Approx.bridge_fails_on_nanCode
 #print axioms SilicaMine.Approx.approxMul_toNat
 #print axioms SilicaMine.Approx.approxMul_error_bound
 

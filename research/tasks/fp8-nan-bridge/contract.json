@@ -38,6 +38,7 @@
       "fp8IsNaN": "def fp8IsNaN (x : BitVec 8) : Bool := (fp8Exp x == 15) && (fp8Mant x == 7)"
     },
     "headline": "fp8ToReal_eq_toReal_of_nonNan",
+    "theorem": "fp8ToReal_eq_toReal_of_nonNan",
     "statement": "theorem fp8ToReal_eq_toReal_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : fp8ToReal x = Model.toReal (Model.ofNatBits (fmt := E4M3) x.toNat)",
     "statement_fully_qualified": "theorem fp8ToReal_eq_toReal_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : SilicaMine.Approx.fp8ToReal x = FloatLib.Floats.Formats.BinaryInterchange.Model.toReal (FloatLib.Floats.Formats.BinaryInterchange.Model.ofNatBits (fmt := FloatLib.Floats.Formats.BinaryInterchange.FloatFormat.e4m3) x.toNat)",
     "headline_polarity": "The equality is stated with fp8ToReal on the left and FloatLib's toReal on the right. Do not restate it as an iff: the iff is false at 0x7F and 0xFF, and the direction that fails must stay visible as bridge_fails_on_nanCode.",

@@ -24,6 +24,24 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lake exe cache get
 
+      - name: Cache the pinned FloatLib build
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/packages/floatlib/.lake/build
+            .lake/packages/floatlib/.lake/packages
+          key: floatlib-977034049972c6d559debd6ba7603b9619ec98df-${{ runner.os }}-${{ hashFiles('lake-manifest.json') }}
+
+      - name: Build the FloatLib import closure (cold-build budget)
+        timeout-minutes: 15
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build \
+            FloatLib.Floats.Formats.BinaryInterchange.Format.Catalog \
+            FloatLib.Floats.Formats.BinaryInterchange.Model.RealSemantics \
+            FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof \
+            FloatLib.Floats.Formats.BinaryInterchange.Model.Lean
+
       - name: Build and verify proofs
         run: bash scripts/verify.sh
 

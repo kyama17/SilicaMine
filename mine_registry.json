@@ -520,6 +520,34 @@
       ]
     },
     {
+      "id": "approx_fp8_bridge",
+      "paper": "mxfp8-accelerator",
+      "vein": "Approx",
+      "name": "E4M3 Surrogate-to-FloatLib Bridge and Its Two NaN Codes",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "lean_path": "SilicaMine/Approx/FP8Bridge.lean",
+      "rtl_path": null,
+      "keywords": [
+        "fp8",
+        "e4m3",
+        "NaN",
+        "FloatLib",
+        "OCP",
+        "surrogate bridge",
+        "448 bound"
+      ],
+      "expected_theorems": [
+        "fp8ToReal_eq_toReal_of_nonNan",
+        "fp8IsNaN_iff",
+        "fp8IsNaN_eq_model_isNaN",
+        "abs_fp8ToReal_le_448",
+        "abs_fp8ToReal_le_448_sharp",
+        "fp8ToReal_nanCode_pos",
+        "fp8ToReal_nanCode_neg",
+        "bridge_fails_on_nanCode"
+      ]
+    },
+    {
       "id": "approx_mul",
       "paper": "mxfp8-accelerator",
       "vein": "Approx",

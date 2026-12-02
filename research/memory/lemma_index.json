@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-12-01T23:20:29+09:00",
-  "total_entries": 1079,
-  "theorem_count": 659,
-  "def_count": 420,
+  "generated_at": "2026-12-02T08:26:12+09:00",
+  "total_entries": 1112,
+  "theorem_count": 691,
+  "def_count": 421,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
     "SilicaMine/Approx/DeadlinePolicy.lean": "c2927ead6bb8bbfa",
     "SilicaMine/Approx/FP8.lean": "b057e25f86c0946c",
+    "SilicaMine/Approx/FP8Bridge.lean": "23c67bf4d0d893bc",
     "SilicaMine/Approx/MXFP8.lean": "a44055b6bbbbb6a3",
     "SilicaMine/Approx/MXFP8Systolic.lean": "7cf7950a2ac69a19",
     "SilicaMine/Approx/MXScale.lean": "e75ef5d526d5323a",
@@ -602,6 +603,270 @@
       "file": "SilicaMine/Approx/FP8.lean",
       "line": 166,
       "signature": "theorem fp8_e4m3_round_error_bound (e : Nat) (he1 : 1 ≤ e) (he2 : e ≤ 14) (x : ℝ) (hlo : fp8Scale e ≤ x) (hhi : x ≤ 2 * fp8Scale e - fp8ULP e) :"
+    },
+    {
+      "kind": "def",
+      "name": "fp8IsNaN",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 77,
+      "signature": "def fp8IsNaN (x : BitVec 8) : Bool := (fp8Exp x == 15) && (fp8Mant x == 7)"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8IsNaN_iff",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 80,
+      "signature": "theorem fp8IsNaN_iff (x : BitVec 8) : fp8IsNaN x = true ↔ x = BitVec.ofNat 8 0x7F ∨ x = BitVec.ofNat 8 0xFF := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8IsNaN_eq_model_isNaN",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 88,
+      "signature": "theorem fp8IsNaN_eq_model_isNaN (x : BitVec 8) : fp8IsNaN x = Model.isNaN (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "expWidth_e4m3",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 96,
+      "signature": "theorem expWidth_e4m3 : FloatFormat.e4m3.expWidth = 4 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "fracWidth_e4m3",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 98,
+      "signature": "theorem fracWidth_e4m3 : FloatFormat.e4m3.fracWidth = 3 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "exponentBias_e4m3",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 100,
+      "signature": "theorem exponentBias_e4m3 : FloatFormat.e4m3.exponentBias = 7 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "pow2_fracWidth_e4m3",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 102,
+      "signature": "theorem pow2_fracWidth_e4m3 : Model.pow2 FloatFormat.e4m3.fracWidth = 8 := by rw [Model.pow2_eq_two_pow, fracWidth_e4m3] norm_num"
+    },
+    {
+      "kind": "theorem",
+      "name": "model_ofNatBits_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 106,
+      "signature": "theorem model_ofNatBits_eq (x : BitVec 8) : Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat ="
+    },
+    {
+      "kind": "theorem",
+      "name": "model_expField_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 115,
+      "signature": "theorem model_expField_eq (x : BitVec 8) : Model.expField (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "model_fracField_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 122,
+      "signature": "theorem model_fracField_eq (x : BitVec 8) : Model.fracField (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "model_signBit_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 129,
+      "signature": "theorem model_signBit_eq (x : BitVec 8) : Model.signBit (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "ofFields_eq_ofNatBits",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 137,
+      "signature": "theorem ofFields_eq_ofNatBits (x : BitVec 8) : Model.ofFields FloatFormat.e4m3 (decide (128 ≤ x.toNat)) (fp8Exp x) (fp8Mant x) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8Exp_lt_sixteen",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 145,
+      "signature": "theorem fp8Exp_lt_sixteen (x : BitVec 8) : fp8Exp x < 16 := by unfold fp8Exp have h : x.toNat % 128 < 128 := Nat.mod_lt _ (by norm_num)"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8Mant_lt_eight",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 150,
+      "signature": "theorem fp8Mant_lt_eight (x : BitVec 8) : fp8Mant x < 8 := by unfold fp8Mant exact Nat.mod_lt _ (by norm_num)"
+    },
+    {
+      "kind": "theorem",
+      "name": "model_isFinite_of_nonNan",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 156,
+      "signature": "theorem model_isFinite_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : Model.isFinite (Model.ofFields FloatFormat.e4m3 (decide (128 ≤ x.toNat)) (fp8Exp x) (fp8Mant x)) = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sign_ite_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 167,
+      "signature": "theorem sign_ite_eq (x : BitVec 8) : (if decide (128 ≤ x.toNat) then (-1 : ℝ) else 1) = fp8Sign x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "minSubnormal_eq",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 176,
+      "signature": "theorem minSubnormal_eq : (FloatFormat.e4m3.minSubnormalExponent : ℤ) = -9 := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8Mag_of_ne",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 178,
+      "signature": "theorem fp8Mag_of_ne (x : BitVec 8) (h : fp8Exp x ≠ 0) : fp8Mag x = fp8Scale (fp8Exp x) * (1 + (fp8Mant x : ℝ) / 8) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8Mag_of_eq_zero",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 183,
+      "signature": "theorem fp8Mag_of_eq_zero (x : BitVec 8) (h : fp8Exp x = 0) : fp8Mag x = (fp8Mant x : ℝ) / 512 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "normal_arith",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 190,
+      "signature": "theorem normal_arith (e m : Nat) : ((8 + m : ℕ) : ℝ) * (2 : ℝ) ^ ((e : ℤ) - 10) = (2 : ℝ) ^ ((e : ℤ) - 7) * (1 + (m : ℝ) / 8) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "normal_arith'",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 201,
+      "signature": "theorem normal_arith' (x : BitVec 8) : ((Model.pow2 FloatFormat.e4m3.fracWidth + fp8Mant x : ℕ) : ℝ) * (2 : ℝ) ^ (Int.ofNat (fp8Exp x) - Int.ofNat FloatFormat.e4m3.exponentBias -"
+    },
+    {
+      "kind": "theorem",
+      "name": "toReal_ofFields_zero",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 215,
+      "signature": "theorem toReal_ofFields_zero (s : Bool) : Model.toReal (Model.ofFields FloatFormat.e4m3 s 0 0) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8ToReal_eq_toReal_of_nonNan",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 227,
+      "signature": "theorem fp8ToReal_eq_toReal_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) : fp8ToReal x = Model.toReal (Model.ofNatBits (fmt := FloatFormat.e4m3) x.toNat) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8Mant_le_six_of_nonNan",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 257,
+      "signature": "theorem fp8Mant_le_six_of_nonNan (x : BitVec 8) (h : fp8IsNaN x = false) (he : fp8Exp x = 15) : fp8Mant x ≤ 6 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_fp8ToReal_eq_mag",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 270,
+      "signature": "theorem abs_fp8ToReal_eq_mag (x : BitVec 8) : |fp8ToReal x| = fp8Mag x := by rw [fp8ToReal, abs_mul] have hs : |fp8Sign x| = 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_fp8ToReal_le_448",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 287,
+      "signature": "theorem abs_fp8ToReal_le_448 (x : BitVec 8) (h : fp8IsNaN x = false) : |fp8ToReal x| ≤ 448 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8ToReal_nanCode_pos",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 323,
+      "signature": "theorem fp8ToReal_nanCode_pos : fp8ToReal (BitVec.ofNat 8 0x7F) = 480 := by have h := fp8ToReal_ofExpMant 15 7 (by norm_num) (by norm_num) (by norm_num)"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8ToReal_nanCode_neg",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 330,
+      "signature": "theorem fp8ToReal_nanCode_neg : fp8ToReal (BitVec.ofNat 8 0xFF) = -480 := by have h : (BitVec.ofNat 8 0xFF) = fp8Neg (BitVec.ofNat 8 0x7F) := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "fp8ToReal_maxFinite",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 335,
+      "signature": "theorem fp8ToReal_maxFinite : fp8ToReal (BitVec.ofNat 8 0x7E) = 448 := by have h := fp8ToReal_ofExpMant 15 6 (by norm_num) (by norm_num) (by norm_num)"
+    },
+    {
+      "kind": "theorem",
+      "name": "abs_fp8ToReal_le_448_sharp",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 342,
+      "signature": "theorem abs_fp8ToReal_le_448_sharp : |fp8ToReal (BitVec.ofNat 8 0x7E)| = 448 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "model_toReal_nanCode_pos",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 349,
+      "signature": "theorem model_toReal_nanCode_pos : Model.toReal (Model.ofNatBits (fmt := FloatFormat.e4m3) 0x7F) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "model_toReal_nanCode_neg",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 356,
+      "signature": "theorem model_toReal_nanCode_neg : Model.toReal (Model.ofNatBits (fmt := FloatFormat.e4m3) 0xFF) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "bridge_fails_on_nanCode",
+      "module": "SilicaMine.Approx.FP8Bridge",
+      "file": "SilicaMine/Approx/FP8Bridge.lean",
+      "line": 364,
+      "signature": "theorem bridge_fails_on_nanCode : fp8ToReal (BitVec.ofNat 8 0x7F) ≠ Model.toReal (Model.ofNatBits (fmt := FloatFormat.e4m3) 0x7F) := by"
     },
     {
       "kind": "def",
