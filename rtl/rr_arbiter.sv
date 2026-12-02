@@ -26,7 +26,7 @@ module rr_arbiter #(
     found   = 1'b0;
     for (int m = 0; m < N_REQ; m++) begin
       int idx;
-      idx = (int'(ptr_q) + m) % N_REQ;
+      idx = (ptr_q + m) % N_REQ;   // ptr_q is PTR_W bits; the sum is widened
       if (!found && req[idx]) begin
         grant_d[idx] = 1'b1;
         ptr_d        = (idx == N_REQ - 1) ? '0 : PTR_W'(idx + 1);

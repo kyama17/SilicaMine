@@ -492,11 +492,13 @@ only bit 0).  Icarus co-simulation passes 22/22 checks at \texttt{N\_REQ = 4}
 plus the \texttt{N\_REQ = 2} testbench instance; it is evidence against a
 transcription slip, not a proof.
 
-The generated route is out of scope for this block.  Yosys 0.33 does not parse
-the checked-in file (\texttt{int'(ptr\_q)} at line 29), and a value-equivalent
-patch yields 73 cells, 28 of which are outside the accepted emitter set
-(\texttt{\$mod} 4, \texttt{\$shiftx} 4, \texttt{\$shift} 7, \texttt{\$neg} 7,
-\texttt{\$or} 3, \texttt{\$logic\_and} 3).  The module contributes 19 theorems.
+The generated route is out of scope for this block, for a reason that is not
+the parser: the file now reads in Yosys 0.33 after the \texttt{int'(ptr\_q)}
+cast was replaced by an implicit conversion, but the elaborated netlist has 73
+cells, 28 of which are outside the accepted emitter set (\texttt{\$mod} 4,
+\texttt{\$shiftx} 4, \texttt{\$shift} 7, \texttt{\$neg} 7, \texttt{\$or} 3,
+\texttt{\$logic\_and} 3).  The emitter therefore refuses it rather than emit a
+model it cannot justify.  The module contributes 19 theorems.
 Scope: one clock, two-state values, reset deasserted, no X/Z, no delays, no
 synthesis or timing claim, and \texttt{N\_REQ = 4} only.
 
