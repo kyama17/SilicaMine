@@ -1233,6 +1233,42 @@
       ]
     },
     {
+      "id": "spec_rtl_arbiter",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "RTL Refinement Link for the Four-Requester Round-Robin Arbiter",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "lean_path": "SilicaMine/Spec/RtlArbiter.lean",
+      "rtl_path": "rtl/rr_arbiter.sv",
+      "keywords": [
+        "rtl link",
+        "refinement",
+        "one-step simulation",
+        "round-robin arbiter",
+        "rotating priority pointer",
+        "loop expansion",
+        "registered output",
+        "property transfer",
+        "rtl semantics"
+      ],
+      "expected_theorems": [
+        "rtlArbiter_one_step",
+        "rtlArbiter_trace",
+        "rtlArbiter_out_eq",
+        "rtlArbiter_output",
+        "rtlArbiterAbs_init",
+        "rtlArbiterInv_init",
+        "rtlArbiterInv_step",
+        "rtlArbiterInv_holds",
+        "rtlArbiterInv_iff_grantShape",
+        "rtlArbiter_inv",
+        "rtlArbiter_onehot0",
+        "rtlArbiter_grant_implies_req",
+        "rtlArbiter_work_conserving",
+        "rtlArbiter_starvation_free"
+      ]
+    },
+    {
       "id": "spec_xfree_refinement",
       "paper": "xfree-semantics",
       "vein": "Spec",

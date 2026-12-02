@@ -77,6 +77,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.Rtl": 3,
         "SilicaMine.Spec.RtlSkid": 15,
         "SilicaMine.Spec.RtlSyncFifo": 37,
+        "SilicaMine.Spec.RtlArbiter": 19,
         "SilicaMine.Spec.RtlCost": 25,
         "SilicaMine.Core.CostRefinement": 2,
         "SilicaMine.Spec.OnfiTiming": 22,

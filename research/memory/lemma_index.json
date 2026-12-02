@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-02T08:26:12+09:00",
-  "total_entries": 1112,
-  "theorem_count": 691,
-  "def_count": 421,
+  "generated_at": "2026-12-02T13:36:43+09:00",
+  "total_entries": 1142,
+  "theorem_count": 710,
+  "def_count": 432,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -49,6 +49,7 @@
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
+    "SilicaMine/Spec/RtlArbiter.lean": "7d627448fbd25aaf",
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
@@ -7267,6 +7268,246 @@
       "file": "SilicaMine/Spec/Rtl.lean",
       "line": 60,
       "signature": "theorem inv_holds (R : Rtl σ ι ο) (hinit : R.inv R.init) (hstep : ∀ s i, R.inv s → R.inv (R.step s i)) (inp : Nat → ι) : ∀ t, R.inv (R.run inp t)"
+    },
+    {
+      "kind": "structure",
+      "name": "RtlArbiterState",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 47,
+      "signature": "structure RtlArbiterState where /-- `ptr_q`: the rotating priority pointer. -/ ptr : Fin 4"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterInit",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 54,
+      "signature": "def rtlArbiterInit : RtlArbiterState := ⟨0, fun _ => false⟩"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterScan",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 58,
+      "signature": "def rtlArbiterScan (p : Nat) (req : Nat → Bool) : Option Nat := if req (p % 4) then some (p % 4) else if req ((p + 1) % 4) then some ((p + 1) % 4)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterGrant",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 67,
+      "signature": "def rtlArbiterGrant (o : Option Nat) : Fin 4 → Bool := fun k => decide (o = some k.val)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterNextPtr",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 72,
+      "signature": "def rtlArbiterNextPtr (p : Fin 4) (req : Nat → Bool) : Fin 4 := ⟨arbNextPtr 3 p.val req, by unfold arbNextPtr"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterStep",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 82,
+      "signature": "def rtlArbiterStep (s : RtlArbiterState) (i : ArbInput) : RtlArbiterState where ptr := rtlArbiterNextPtr s.ptr i.req"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterOut",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 88,
+      "signature": "def rtlArbiterOut (s : RtlArbiterState) : ArbOutput where grant := fun i => if h : i < 4 then s.grant ⟨i, h⟩ else false"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterAbs",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 92,
+      "signature": "def rtlArbiterAbs (s : RtlArbiterState) : ArbState where ptr := s.ptr.val"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterInv",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 99,
+      "signature": "def rtlArbiterInv (s : RtlArbiterState) : Prop := s.grant = (fun _ => false) ∨ ∃ j : Fin 4, s.grant = fun k => decide (k = j)"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterCircuit",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 105,
+      "signature": "def rtlArbiterCircuit : Rtl RtlArbiterState ArbInput ArbOutput where init := rtlArbiterInit"
+    },
+    {
+      "kind": "def",
+      "name": "rtlArbiterRun",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 112,
+      "signature": "def rtlArbiterRun (inp : Nat → ArbInput) : Nat → RtlArbiterState := rtlArbiterCircuit.run inp"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterScan_eq",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 119,
+      "signature": "theorem rtlArbiterScan_eq (p : Nat) (req : Nat → Bool) : rtlArbiterScan p req = findGrant 4 p req := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "findGrant_lt",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 123,
+      "signature": "theorem findGrant_lt {n : Nat} {req : Nat → Bool} {p j : Nat} (hn : 0 < n) (h : findGrant n p req = some j) : j < n := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterGrant_none",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 131,
+      "signature": "theorem rtlArbiterGrant_none : rtlArbiterGrant none = fun _ => false := by funext k show decide (none = some k.val) = false"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterGrant_onehot",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 137,
+      "signature": "theorem rtlArbiterGrant_onehot (j : Fin 4) : rtlArbiterGrant (some j.val) = fun k : Fin 4 => decide (k = j) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "grantFun_abs_eq",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 152,
+      "signature": "theorem grantFun_abs_eq {o : Option Nat} (h : ∀ j, o = some j → j < 4) : (fun i => if hi : i < 4 then rtlArbiterGrant o ⟨i, hi⟩ else false) = mkGrant o := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterAbs_init",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 164,
+      "signature": "theorem rtlArbiterAbs_init : rtlArbiterAbs rtlArbiterInit = (arbiterCircuit 3).init := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_one_step",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 179,
+      "signature": "theorem rtlArbiter_one_step (s : RtlArbiterState) (i : ArbInput) : rtlArbiterAbs (rtlArbiterStep s i) = arbStep 3 (rtlArbiterAbs s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_trace",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 194,
+      "signature": "theorem rtlArbiter_trace (inp : Nat → ArbInput) (t : Nat) : rtlArbiterAbs (rtlArbiterRun inp t) = (arbiterCircuit 3).run inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_out_eq",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 205,
+      "signature": "theorem rtlArbiter_out_eq (s : RtlArbiterState) : rtlArbiterOut s = arbOut (rtlArbiterAbs s) := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_output",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 210,
+      "signature": "theorem rtlArbiter_output (inp : Nat → ArbInput) (t : Nat) : rtlArbiterOut (rtlArbiterRun inp t) = (arbiterCircuit 3).eval inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterInv_init",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 218,
+      "signature": "theorem rtlArbiterInv_init : rtlArbiterInv rtlArbiterInit := Or.inl rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterInv_step",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 222,
+      "signature": "theorem rtlArbiterInv_step (s : RtlArbiterState) (i : ArbInput) : rtlArbiterInv (rtlArbiterStep s i) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterInv_holds",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 236,
+      "signature": "theorem rtlArbiterInv_holds (inp : Nat → ArbInput) (t : Nat) : rtlArbiterInv (rtlArbiterRun inp t) :="
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterInv_iff_grantShape",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 243,
+      "signature": "theorem rtlArbiterInv_iff_grantShape (s : RtlArbiterState) : rtlArbiterInv s ↔ GrantShape (rtlArbiterAbs s) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_inv",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 296,
+      "signature": "theorem rtlArbiter_inv (inp : Nat → ArbInput) (t : Nat) : rtlArbiterInv (rtlArbiterRun inp t) := rtlArbiterInv_holds inp t"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_onehot0",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 306,
+      "signature": "theorem rtlArbiter_onehot0 (inp : Nat → ArbInput) (t : Nat) (i j : Fin 4) (hi : (rtlArbiterOut (rtlArbiterRun inp t)).grant i.val = true) (hj : (rtlArbiterOut (rtlArbiterRun inp t)).grant j.val = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_grant_implies_req",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 316,
+      "signature": "theorem rtlArbiter_grant_implies_req (inp : Nat → ArbInput) (t : Nat) (i : Fin 4) (h : (rtlArbiterOut (rtlArbiterRun inp (t + 1))).grant i.val = true) : (inp t).req i.val = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_work_conserving",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 324,
+      "signature": "theorem rtlArbiter_work_conserving (inp : Nat → ArbInput) (t : Nat) (h : ∃ i : Fin 4, (inp t).req i.val = true) : ∃ j : Fin 4, (rtlArbiterOut (rtlArbiterRun inp (t + 1))).grant j.val = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiter_starvation_free",
+      "module": "SilicaMine.Spec.RtlArbiter",
+      "file": "SilicaMine/Spec/RtlArbiter.lean",
+      "line": 334,
+      "signature": "theorem rtlArbiter_starvation_free (inp : Nat → ArbInput) (i : Fin 4) (hreq : ∀ t, (inp t).req i.val = true) : ∃ t, t ≤ 5 ∧ (rtlArbiterOut (rtlArbiterRun inp t)).grant i.val = true := by"
     },
     {
       "kind": "def",

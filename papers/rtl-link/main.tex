@@ -89,10 +89,10 @@ quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, a deadline-indexed cost relation can state this cost while a fixed-shift
 latency relation provably cannot, and an ONFI~6.0 timing contract bounds page
-read, page program and block erase.  The development contains 176 theorems
-among 261 declarations in 11 modules, has no \texttt{sorry}, no \texttt{admit}
-and no custom axiom, and an adversarial audit exercises eight tasks and kills
-every mutant in those tasks.  Two of the three links still rest on a manual transcription and
+read, page program and block erase.  The development contains 195 theorems
+among 291 declarations in 12 modules, has no \texttt{sorry}, no \texttt{admit}
+and no custom axiom, and an adversarial audit exercises nine tasks and kills
+every mutant in those tasks.  Three of the four links still rest on a manual transcription and
 the generated links trust Yosys; we state those boundaries explicitly.
 \end{abstract}
 
@@ -114,11 +114,12 @@ the model and the RTL diverge in a corner the testbench never drives.  If the
 claim is to be about the shipped RTL, the correspondence itself has to be
 checked.
 
-This paper builds that correspondence for three blocks and adds a quantitative
+This paper builds that correspondence for four blocks and adds a quantitative
 layer that the earlier protocol library did not have.  The blocks are small
 enough to model faithfully and deep enough to exercise the hard parts: an
 elastic skid buffer, a circular FIFO whose pointers wrap by comparison rather
-than by truncation, and a skid buffer obtained from a Yosys-generated netlist
+than by truncation, a round-robin arbiter with an unrolled cyclic scan and a
+rotating pointer, and a skid buffer obtained from a Yosys-generated netlist
 rather than from a hand transcription.  The cost layer turns the same
 transition systems into cycle budgets: an exact write cost, a sharp WCET, a
 negative result for fixed-shift latency, and a datasheet-parameterised ONFI
@@ -135,10 +136,13 @@ with a Mealy output \texttt{out : sigma -> iota -> o}, a state trajectory
 \lean{inv}.  The single temporal induction principle \lean{inv\_holds} is the
 only proof rule in the template, and every instance supplies an initial and a
 one-step preservation proof.
-\item \textbf{Three machine-checked links and two width-symbolic lifts}
+\item \textbf{Four machine-checked links and two width-symbolic lifts}
 (\S\ref{sec:skid}--\S\ref{sec:yosys-fifo-param}): the skid buffer link
 \lean{rtlSkid\_trace}, the synchronous-FIFO link \lean{rtlFifo\_trace} with
-its comparison wrap and two \texttt{\$clog2} width lemmas, and the
+its comparison wrap and two \texttt{\$clog2} width lemmas, the round-robin
+arbiter link \lean{rtlArbiter\_one\_step} whose unrolled cyclic scan needs no
+invariant hypothesis and whose four RTL corollaries are transported from the
+abstract arbiter, and the
 generated-model link \lean{yosysSkid\_trace}, lifted from \texttt{BitVec 1} to
 \lean{yosysSkidParam\_trace} at every \texttt{W : Nat} from a checked and
 refusable width law over a family of six Yosys netlists.  The same lift is made
@@ -414,6 +418,87 @@ update (344\,333 checks over six depths and randomized inputs) cross-checks the
 link without importing Lean.  We make no reset-sequence claim, no
 first-word-fall-through or bypass claim, and no latency, timing or synthesis
 claim.
+
+% =====================================================================
+\section{The Round-Robin Arbiter Link}
+\label{sec:arbiter}
+
+The reference \file{rtl/rr\_arbiter.sv} at \texttt{N\_REQ = 4} keeps a two-bit
+rotating priority pointer \texttt{ptr\_q} and a registered four-bit grant word.
+The \texttt{always\_comb} block unrolls a cyclic scan over
+$\mathit{idx} = (\mathit{ptr\_q} + m) \bmod 4$ for $m = 0,\ldots,3$: the first
+asserted request wins, the pointer advances past the winner (wrapping from
+index 3 to 0), and the \texttt{always\_ff} body latches the result.  The Lean
+state is \lean{RtlArbiterState} with a pointer in $\mathrm{Fin}\ 4$ and a grant
+word $\mathrm{Fin}\ 4 \to \mathrm{Bool}$---6 bits, 64 states---and the input is
+a four-bit request word, 16 inputs.  The step \lean{rtlArbiterStep} reads the
+old pointer and the sampled request, and \lean{rtlArbiterOut} is the Moore
+output: the registered grant word.
+
+\begin{theorem}[One-step simulation, \lean{rtlArbiter\_one\_step}]
+\label{thm:arb-one-step}
+For every RTL state $s$ and every request word $i$,
+\[
+  \mathit{rtlArbiterAbs}(\mathit{rtlArbiterStep}\,s\,i)
+  = \mathit{arbStep}\ 3\ (\mathit{rtlArbiterAbs}\,s)\,i .
+\]
+\end{theorem}
+
+The equality is total: it holds on all $64 \times 16 = 1024$ state/input pairs
+and needs no invariant hypothesis, because both the RTL registers and
+\lean{arbStep} overwrite the pointer and the grant word from the old pointer and
+the current request.  The loop expansion is the definitional identity
+\lean{rtlArbiterScan\_eq}, which relates the four unrolled \texttt{else if}
+branches to \lean{findGrant}\ 4; the pointer update is \lean{arbNextPtr}\ 3,
+including the wrap at index 3 and the no-request case.  Induction over the
+trajectory gives \lean{rtlArbiter\_trace}, and \lean{rtlArbiter\_output}
+carries the Moore output to the abstract \texttt{eval}.
+
+The reachability invariant \lean{rtlArbiterInv} says the grant word is all-zero
+or exactly one-hot.  It holds on 20 of the 64 states---4 pointer values times 5
+grant words, including the reset state---and every step preserves it, because
+the grant register is overwritten by \lean{rtlArbiterGrant} of a scan result.
+The other 44 states have at least two grant bits and are genuinely unreachable.
+\lean{rtlArbiterInv\_iff\_grantShape} is the transfer to the abstract
+\lean{GrantShape}: the RTL invariant is exactly the abstract grant shape.  The
+invariant is the \texttt{inv} field of the \lean{rtlArbiterCircuit} packaging;
+the one-step and trace theorems do not use it.
+
+Exactly four abstract headline theorems are transported to RTL-level statements
+over \lean{rtlArbiterRun} and \lean{rtlArbiterOut}:
+\lean{rtlArbiter\_onehot0} (the registered four-bit output is at most one-hot),
+\lean{rtlArbiter\_grant\_implies\_req} (a grant at cycle $t+1$ implies the
+request was asserted at cycle $t$, making the register delay explicit),
+\lean{rtlArbiter\_work\_conserving} (a pending request produces a grant at
+$t+1$, with a \texttt{Fin}\ 4 witness) and \lean{rtlArbiter\_starvation\_free} (a
+continuously asserted requester is granted within $N+2 = 5$ cycles).
+\file{Protocol/RoundRobinArbiter.lean} has 21 indexed theorems---19 content
+results plus the two definitional projections \lean{arbiterCircuit\_next} and
+\lean{arbiterCircuit\_out}; the other 17 are proof dependencies or
+re-instantiations and are not claimed.  The four corollaries are new statements,
+not new mathematics: each is a transport corollary through
+\lean{rtlArbiter\_output}.
+
+The vacuity file exercises the reset state with \texttt{req = 0001},
+$\mathit{ptr} = 3$ with \texttt{req = 1000} (grant index 3 and wrap to 0), the
+no-request cycle at every pointer value, a two-bit grant state that violates
+the invariant, and each corollary at a concrete stream.  Three mutants are
+killed: starting the scan at $\mathit{ptr}+1$ (the mutant grants index 1 while
+\lean{arbStep}\ 3 grants index 0), clamping the pointer at 3 instead of wrapping
+to 0 (the mutant pointer stays 3 while \lean{arbNextPtr}\ 3 gives 0), and
+dropping the \texttt{!found} guard so that the grant word is the request word
+rather than one-hot (bits 0 and 1 both set where \lean{mkGrant}\ (some 0) sets
+only bit 0).  Icarus co-simulation passes 22/22 checks at \texttt{N\_REQ = 4}
+plus the \texttt{N\_REQ = 2} testbench instance; it is evidence against a
+transcription slip, not a proof.
+
+The generated route is out of scope for this block.  Yosys 0.33 does not parse
+the checked-in file (\texttt{int'(ptr\_q)} at line 29), and a value-equivalent
+patch yields 73 cells, 28 of which are outside the accepted emitter set
+(\texttt{\$mod} 4, \texttt{\$shiftx} 4, \texttt{\$shift} 7, \texttt{\$neg} 7,
+\texttt{\$or} 3, \texttt{\$logic\_and} 3).  The module contributes 19 theorems.
+Scope: one clock, two-state values, reset deasserted, no X/Z, no delays, no
+synthesis or timing claim, and \texttt{N\_REQ = 4} only.
 
 % =====================================================================
 \section{The Generated Yosys Model}
@@ -828,15 +913,15 @@ statements.  The module contributes 22 theorems.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the eleven modules: 261 declarations, of which 176
+Table~\ref{tab:blocks} lists the twelve modules: 291 declarations, of which 195
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1112 declarations---691 theorems over 54 modules---so this
-paper owns 176 of the 691 theorems and 11 of the 54 modules.
+whole artifact has 1142 declarations---710 theorems over 55 modules---so this
+paper owns 195 of the 710 theorems and 12 of the 55 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The eleven RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The twelve RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -852,6 +937,7 @@ end-to-end statements; the per-step lemmas are cited in the text.}
 RTL template     & Rtl            & (none)                   & $\sigma$, $\iota$, $o$ & \lean{run\_succ}                   & 3  & 6  \\
 Skid link        & RtlSkid        & main/skid valid+data     & $\alpha$               & \lean{rtlSkid\_trace}              & 15 & 25 \\
 FIFO link        & RtlSyncFifo    & head, tail, count, mem   & $N$, $\alpha$          & \lean{rtlFifo\_one\_step}          & 37 & 53 \\
+Arbiter link     & RtlArbiter     & ptr, grant               & $N$ = 4                & \lean{rtlArbiter\_one\_step}       & 19 & 30 \\
 Yosys JSON link  & YosysSkid      & main/skid valid+data     & \texttt{DATA\_W}=1     & \lean{yosysSkid\_trace}            & 14 & 20 \\
 Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=$W$   & \lean{yosysSkidParam\_trace}       & 14 & 20 \\
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
@@ -861,16 +947,16 @@ Cost relation    & CostRefinement & (none)                   & --               
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 ONFI timing      & OnfiTiming     & (timing profile)         & poll, $t_R$, $t_{\mathit{PROG}}$ & \lean{read\_poll\_wcet} & 22 & 41 \\
 \midrule
-\textbf{Total}   & 11 modules     &                          &                        &                                    & \textbf{176} & \textbf{261} \\
+\textbf{Total}   & 12 modules     &                          &                        &                                    & \textbf{195} & \textbf{291} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two observations follow.  First, the six links and the schema module dominate the
-slice: the skid link, the FIFO link, the generated link, its two width-symbolic
-lifts, the sampled-\texttt{DEPTH} table and the schema account for 124 of the
-176 theorems, and the FIFO links alone carry the pointer arithmetic and the
-memory.  Second, the
+Two observations follow.  First, the seven links and the schema module dominate the
+slice: the skid link, the FIFO link, the arbiter link, the generated link, its
+two width-symbolic lifts, the sampled-\texttt{DEPTH} table and the schema
+account for 143 of the 195 theorems, and the FIFO and arbiter links alone carry
+the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The cost and ONFI modules are the
 quantitative entries: their theorems are inequalities or equalities over
@@ -880,9 +966,10 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers eight tasks---the ONFI timing contract, the skid link, the FIFO
-link, the Yosys link, the two width-symbolic Yosys links, the sampled-depth
-table and the AXI4-Lite write cost---and kills every mutant in those tasks
+G4 audit covers nine tasks---the ONFI timing contract, the skid link, the FIFO
+link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
+sampled-depth table and the AXI4-Lite write cost---and kills every mutant in
+those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
 importing Lean; the symbolic FIFO cross-check interprets every family member
@@ -921,6 +1008,11 @@ FIFO-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.43\,s) \\
 \texttt{indep\_simultaneous\_push\_pop} & killed (2.46\,s, reviewer) \\
 \texttt{indep\_out\_from\_tail}       & killed (2.40\,s, reviewer) \\
 \midrule
+Arbiter-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.14\,s) \\
+\texttt{mutant\_bad\_scan\_start}    & killed (1.98\,s) \\
+\texttt{mutant\_bad\_ptr\_no\_wrap}  & killed (2.01\,s) \\
+\texttt{mutant\_bad\_grant\_prefix}  & killed (1.99\,s) \\
+\midrule
 Yosys-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.53\,s) \\
 \texttt{mutant\_reset\_polarity}     & killed (1.40\,s) \\
 \texttt{mutant\_mux\_polarity}       & killed (1.42\,s) \\
@@ -957,7 +1049,7 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
 \midrule
-Mutants killed & 37/37 (100\%) \\
+Mutants killed & 40/40 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1068,8 +1160,9 @@ that layer is not part of this paper.
 \section{Limitations and Threats to Validity}
 \label{sec:limits}
 
-\paragraph{Two transcriptions and one trusted translator}
-The skid and FIFO links start from a manual transcription of the SystemVerilog
+\paragraph{Three transcriptions and one trusted translator}
+The skid, FIFO and arbiter links start from a manual transcription of the
+SystemVerilog
 source.  Co-simulation and the Python cross-checks are evidence against a
 transcription error; they are not a proof.  The generated link replaces that
 transcription for one instance, but trusts Yosys 0.33, its SystemVerilog front
@@ -1120,21 +1213,22 @@ manuscript was prepared.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 template for shallow RTL transition systems and three
+We have presented a Lean~4 template for shallow RTL transition systems and four
 machine-checked links from reference SystemVerilog to abstract protocol models,
 together with a quantitative layer for the same transition systems.  The skid
-link, the synchronous-FIFO link and the generated Yosys link each prove a
+link, the synchronous-FIFO link, the round-robin arbiter link and the generated
+Yosys link each prove a
 one-step simulation, lift it to all cycles, and transfer the interface
 properties; the generated links are lifted once more, from \texttt{BitVec 1} to
 every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET, the impossibility of a constant shift, and an ONFI~6.0 timing
-contract.  The slice contains 176 theorems among 261 declarations in 11 modules,
-has no proof holes and no custom axioms, and kills all 31 mutants across seven
+contract.  The slice contains 195 theorems among 291 declarations in 12 modules,
+has no proof holes and no custom axioms, and kills all 40 mutants across nine
 audited tasks.
 
-The limitations point to the next steps: replace the two remaining manual
+The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, lift the width
 law from a checked family to a proved statement about the elaborator, and
 connect the ONFI timing contract to an RTL controller by one-step
