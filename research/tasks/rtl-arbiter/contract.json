@@ -1,0 +1,174 @@
+{
+  "task_id": "rtl-arbiter",
+  "title": "RTL link for the 4-requester round-robin arbiter: one-step simulation, trace and four RTL corollaries",
+  "issue": 38,
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "The reference SystemVerilog rtl/rr_arbiter.sv has parameter N_REQ (fixed at 4), PTR_W = clog2(N_REQ) = 2, registered state ptr_q : PTR_W bits and grant : N_REQ bits, and input req : N_REQ bits. The combinational block starts with grant_d = 0 and ptr_d = ptr_q, then for m = 0,1,2,3 computes idx = (int'(ptr_q) + m) % N_REQ and, on the first m with !found && req[idx], sets grant_d[idx] = 1, ptr_d = (idx == N_REQ-1) ? 0 : PTR_W'(idx+1), and found = 1; later m do not change grant_d or ptr_d. The always_ff block, with asynchronous active-low reset, clears ptr_q and grant on reset and otherwise latches ptr_q <= ptr_d and grant <= grant_d. The Lean shallow model fixes N_REQ = 4 (Lean N = 3) and has state RtlArbiterState = { ptr : Fin 4; grant : Fin 4 -> Bool } (2 + 4 bits, 64 states), post-reset init ptr = 0, grant = all false, step recomputing grant and ptr from the old ptr and the current req exactly as the nonblocking assignment, and Moore output rtlArbiterOut = the registered grant. The abstraction rtlArbiterAbs maps an RTL state to Protocol.ArbState at Lean N = 3, with ptr = ptr.val and grant i = (if i < 4 then s.grant <i,_> else false). The headline theorem is rtlArbiter_one_step: for every one of the 64 RTL states and every one of the 16 inputs, rtlArbiterAbs (rtlArbiterStep s i) = arbStep 3 (rtlArbiterAbs s) i, with no invariant hypothesis, because both the RTL registers and the abstract arbStep overwrite ptr and grant from the old ptr and req. The trace theorem says the abstraction of the RTL trajectory equals the arbiterCircuit 3 trajectory at every cycle; the output theorem says the RTL Moore output equals the abstract eval. The reachability invariant rtlArbiterInv says the grant word is all-zero or exactly one-hot at a Fin 4 index; it holds on 20 of the 64 states (4 pointers times 5 grant words), includes init, and is preserved by every step, but it is not needed for one-step or trace. Exactly four abstract headline theorems are transported to RTL-level statements over rtlArbiterRun and rtlArbiterOut: onehot0, grant_implies_req (a grant at t+1 implies the request at t, exposing the registered output delay), work_conserving (a pending request at t implies a grant at t+1), and starvation_free (a continuously asserted Fin 4 requester is granted within 5 cycles). The other 17 abstract declarations are not claimed. The SystemVerilog-to-Lean correspondence is a manual transcription and is the trusted base; Icarus co-simulation 22/22 is evidence, not a proof. No synthesis, timing, reset-sequence, X/Z, delay or hierarchy claim is made.",
+  "formal": {
+    "module": "SilicaMine.Spec.RtlArbiter",
+    "supporting_module": "SilicaMine.Spec.Rtl",
+    "theorem": "rtlArbiter_one_step",
+    "statement": "theorem rtlArbiter_one_step (s : RtlArbiterState) (i : ArbInput) : rtlArbiterAbs (rtlArbiterStep s i) = arbStep 3 (rtlArbiterAbs s) i",
+    "trace_theorem": "rtlArbiter_trace",
+    "trace_statement": "theorem rtlArbiter_trace (inp : Nat -> ArbInput) (t : Nat) : rtlArbiterAbs (rtlArbiterRun inp t) = (arbiterCircuit 3).run inp t",
+    "init_theorem": "rtlArbiterAbs_init",
+    "init_statement": "theorem rtlArbiterAbs_init : rtlArbiterAbs rtlArbiterInit = (arbiterCircuit 3).init",
+    "output_theorem": "rtlArbiter_output",
+    "output_statement": "theorem rtlArbiter_output (inp : Nat -> ArbInput) (t : Nat) : rtlArbiterOut (rtlArbiterRun inp t) = (arbiterCircuit 3).eval inp t",
+    "output_eq_theorem": "rtlArbiter_out_eq",
+    "output_eq_statement": "theorem rtlArbiter_out_eq (s : RtlArbiterState) : rtlArbiterOut s = arbOut (rtlArbiterAbs s)",
+    "inv_theorem": "rtlArbiterInv_holds",
+    "inv_statement": "theorem rtlArbiterInv_holds (inp : Nat -> ArbInput) (t : Nat) : rtlArbiterInv (rtlArbiterRun inp t)",
+    "inv_transfer_theorem": "rtlArbiterInv_iff_grantShape",
+    "inv_transfer_statement": "theorem rtlArbiterInv_iff_grantShape (s : RtlArbiterState) : rtlArbiterInv s <-> GrantShape (rtlArbiterAbs s)",
+    "supporting_theorems": [
+      "rtlArbiterScan_eq",
+      "findGrant_lt",
+      "grantFun_abs_eq",
+      "rtlArbiterInv_init",
+      "rtlArbiterInv_step",
+      "rtlArbiter_inv"
+    ],
+    "transferred": [
+      {
+        "abstract": "arbiter_onehot0",
+        "rtl": "rtlArbiter_onehot0",
+        "statement": "theorem rtlArbiter_onehot0 (inp : Nat -> ArbInput) (t : Nat) (i j : Fin 4) (hi : (rtlArbiterOut (rtlArbiterRun inp t)).grant i.val = true) (hj : (rtlArbiterOut (rtlArbiterRun inp t)).grant j.val = true) : i = j",
+        "adds": "the 4-bit registered grant output is at most one-hot at every RTL cycle"
+      },
+      {
+        "abstract": "arbiter_grant_implies_req",
+        "rtl": "rtlArbiter_grant_implies_req",
+        "statement": "theorem rtlArbiter_grant_implies_req (inp : Nat -> ArbInput) (t : Nat) (i : Fin 4) (h : (rtlArbiterOut (rtlArbiterRun inp (t + 1))).grant i.val = true) : (inp t).req i.val = true",
+        "adds": "the registered output delay: a grant at t+1 is computed from req at t"
+      },
+      {
+        "abstract": "arbiter_work_conserving",
+        "rtl": "rtlArbiter_work_conserving",
+        "statement": "theorem rtlArbiter_work_conserving (inp : Nat -> ArbInput) (t : Nat) (h : exists i : Fin 4, (inp t).req i.val = true) : exists j : Fin 4, (rtlArbiterOut (rtlArbiterRun inp (t + 1))).grant j.val = true",
+        "adds": "work conservation with the explicit one-cycle register delay and a Fin 4 witness"
+      },
+      {
+        "abstract": "arbiter_starvation_free",
+        "rtl": "rtlArbiter_starvation_free",
+        "statement": "theorem rtlArbiter_starvation_free (inp : Nat -> ArbInput) (i : Fin 4) (hreq : forall t, (inp t).req i.val = true) : exists t, t <= 5 and (rtlArbiterOut (rtlArbiterRun inp t)).grant i.val = true",
+        "adds": "liveness on the RTL pointer trajectory, with the bound N+2 = 5"
+      }
+    ],
+    "not_claimed": [
+      "arbiterCircuit_next (definitional projection)",
+      "arbiterCircuit_out (definitional projection)",
+      "scanFrom_some_spec",
+      "scanFrom_first_le",
+      "scanFrom_eq_none",
+      "findGrant_some_of_req",
+      "findGrant_some_at",
+      "arbRun_ptr",
+      "ptrRunFrom_lt",
+      "ptrRunFrom_succ_shift",
+      "arbEval_succ_grant",
+      "grantShape_init",
+      "grantShape_step",
+      "grantShape_holds",
+      "mod_add_mod_left",
+      "step_mod_eq",
+      "eventual_grant_from"
+    ],
+    "declaration_count_note": "Protocol/RoundRobinArbiter.lean has 21 theorems/declarations: 19 content theorems plus the two definitional [simp] projections arbiterCircuit_next and arbiterCircuit_out. This contract claims exactly four of the 19 content theorems as RTL corollaries."
+  },
+  "definitions_frozen": [
+    "rtl/rr_arbiter.sv",
+    "SilicaMine/Spec/RtlArbiter.lean",
+    "SilicaMine/Protocol/RoundRobinArbiter.lean",
+    "SilicaMine/Spec/Rtl.lean",
+    "SilicaMine/Core/Circuit.lean",
+    "SilicaMine/Protocol/ValidReady.lean"
+  ],
+  "frozen_hashes": {
+    "rtl/rr_arbiter.sv": "3ea2f4ed472b177c0d366982deecdae96ddffbc6a3f16a1361c23fb022b005ef",
+    "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+    "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
+    "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+    "SilicaMine/Protocol/ValidReady.lean": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+    "SilicaMine/Spec/RtlArbiter.lean": "created at Stage 3; frozen at G3 exit"
+  },
+  "frozen_definitions": [
+    "RtlArbiterState, rtlArbiterInit, rtlArbiterScan, rtlArbiterGrant, rtlArbiterNextPtr, rtlArbiterStep, rtlArbiterOut, rtlArbiterAbs, rtlArbiterInv, rtlArbiterCircuit, rtlArbiterRun (SilicaMine/Spec/RtlArbiter.lean)",
+    "ArbInput, ArbOutput, ArbState, mkGrant, scanFrom, findGrant, arbNextPtr, ptrRunFrom, arbStep, arbOut, arbiterCircuit, GrantShape, arbiter_onehot0, arbiter_grant_implies_req, arbiter_work_conserving, arbiter_starvation_free (SilicaMine/Protocol/RoundRobinArbiter.lean)",
+    "Rtl, Rtl.run, Rtl.obs, Rtl.inv_holds (SilicaMine/Spec/Rtl.lean)",
+    "SeqCircuit, SeqCircuit.run, SeqCircuit.eval, SeqCircuit.invariant_holds (SilicaMine/Core/Circuit.lean)",
+    "RtlArbiterState.ptr : Fin 4; RtlArbiterState.grant : Fin 4 -> Bool; Lean N = 3 corresponds to N_REQ = 4",
+    "rtlArbiterStep uses the old ptr for the scan and for the pointer update; rtlArbiterOut is Moore (input-independent); rtlArbiterAbs is total and maps indices >= 4 to false"
+  ],
+  "transcription_obligations": [
+    "N_REQ = 4 gives PTR_W = clog2(4) = 2, so ptr_q is exactly a Fin 4 value; the Lean state has no out-of-range pointer",
+    "the SV index is idx = (int'(ptr_q) + m) % N_REQ with ptr_q in [0,3] and m in [0,3], so the 32-bit signed sum is in [0,6]; the modulo is ordinary natural modulo and agrees with the unrolled rtlArbiterScan p, p+1, p+2, p+3 (mod 4)",
+    "ptr_d = (idx == N_REQ-1) ? 0 : PTR_W'(idx+1): on the non-wrap branch idx <= 2, so idx+1 <= 3 fits 2 bits; on the wrap branch ptr_d = 0.  This is exactly arbNextPtr 3 p req = (j+1) % 4, including the no-request case ptr_d = ptr_q",
+    "grant_d starts at zero and found prevents a second assignment, so the result is all-zero or exactly one-hot at idx; rtlArbiterGrant (some j) is the one-hot word at j and rtlArbiterGrant none is all-zero",
+    "both ptr_q and grant are registered: rtlArbiterStep reads the old state and the current input, and rtlArbiterOut exposes only the registered grant (Moore output)",
+    "reset is asynchronous active-low in the SV; the Lean step is the reset-deasserted always_ff body and rtlArbiterInit is the post-reset state, so no reset-timing claim is made",
+    "the unrolled loop has exactly four iterations; the Lean scan is the four-branch if-then-else ending in none, and rtlArbiterScan_eq proves it equal to findGrant 4 definitionally",
+    "the RTL grant is a 4-bit vector; rtlArbiterAbs extends it to Nat -> Bool with false outside [0,4), matching mkGrant's false outside the selected index"
+  ],
+  "invariants": {
+    "rtlArbiterInv": "s.grant = (fun _ => false) or exists j : Fin 4, s.grant = fun k => decide (k = j)",
+    "state_count": "64 RTL states = 4 pointer values x 16 grant words; rtlArbiterInv holds on 20 = 4 x (1 all-zero + 4 one-hot), including init",
+    "notes": [
+      "the invariant is not needed for rtlArbiter_one_step or rtlArbiter_trace; it is the Rtl.inv field and the bridge to the abstract GrantShape",
+      "rtlArbiterInv_step holds for every state, not only invariant states, because every step overwrites grant with rtlArbiterGrant of a scan result",
+      "the 44 excluded states have at least two grant bits and are genuinely unreachable from the RTL init",
+      "rtlArbiterInv_iff_grantShape is the transfer: the RTL invariant is exactly GrantShape of the abstraction"
+    ]
+  },
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "vacuity_content": "Concrete witnesses at N_REQ = 4. (1) Init: ptr = 0, grant = all false; apply rtlArbiter_one_step with req = 0001 and observe grant = 0001 at the next state. (2) ptr = 3 with req = 1000: the scan grants index 3 and ptr wraps to 0; the same state satisfies rtlArbiterInv. (3) all-zero req: grant stays all-zero and ptr is unchanged at every init/ptr value. (4) A non-invariant state with grant bits 0 and 1 both set violates rtlArbiterInv (witness that the invariant is not the whole state space). (5) The four corollaries are instantiated at a concrete input stream: a two-request rotation, a no-request cycle, and a continuously asserted requester; each conclusion is non-trivial (a specific grant bit and a bounded cycle).",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "bad_scan_start",
+        "mutation": "the cyclic scan starts at (ptr + 1) % 4 instead of ptr, i.e. it skips the current priority pointer",
+        "killed_by": "rtlArbiter_one_step",
+        "witness": "ptr = 0, req = {0,1} both asserted: the mutant grants 1 while arbStep 3 grants 0, so the abstraction equality fails"
+      },
+      {
+        "name": "bad_ptr_no_wrap",
+        "mutation": "the pointer update does not wrap at index 3: it stays at 3 instead of returning to 0",
+        "killed_by": "rtlArbiter_one_step",
+        "witness": "ptr = 3, req = {3}: the mutant leaves ptr = 3 while arbNextPtr 3 returns (3+1) % 4 = 0, so the abstract ptr differs"
+      },
+      {
+        "name": "bad_grant_prefix",
+        "mutation": "the grant is not one-hot: every index from 0 through the selected index is set instead of only the selected index",
+        "killed_by": "rtlArbiter_one_step and rtlArbiter_onehot0",
+        "witness": "ptr = 0, req = {0,1}: the mutant grants both 0 and 1 while mkGrant (some 0) grants only 0; the abstraction equality fails and the one-hot conclusion is false"
+      }
+    ],
+    "independent_mutants": 2,
+    "independent_mutants_note": "Stage 4 reviewer-authored from contract.json alone; suggested targets are (a) grant taken from req instead of the scan result and (b) the pointer advanced by idx instead of idx+1.  They are counted separately by scripts/audit_runner.py --require-independent-mutants 2.",
+    "crosscheck": "scripts/crosscheck/rtl-arbiter.py",
+    "crosscheck_content": "Exact Python model, no Lean import: for all 64 states and all 16 req words, compare the unrolled four-step scan, the (j+1) % 4 pointer wrap and the one-hot grant against an independent implementation of findGrant 4 / arbNextPtr 3 / mkGrant; also count the invariant states (must be 20) and check rtlArbiterInv is preserved on every transition.  Report JSON with pass/checks/failures.",
+    "cosim": "python3 scripts/rtl_cosim.py --case rr_arbiter: 22/22 checks PASS at N_REQ = 4 plus the N_REQ = 2 testbench instance (recorded 2026-12-02).  Evidence for the manual transcription, not a proof.",
+    "decide_note": "The 64 x 16 table is finite and decide-able (1024 cases), but the headline is proved symbolically.  decide is not the method and the generated Yosys route is out of scope."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 240
+  },
+  "non_claims": [
+    "N_REQ = 4 only (Lean N = 3); no forall N and no Lean N_REQ = 2 model (the N_REQ = 2 testbench is evidence only)",
+    "the generated Yosys route is out of scope: the checked-in rtl/rr_arbiter.sv does not parse in Yosys 0.33 (int'(ptr_q)); a value-equivalent patch gives 73 cells with 28 outside the accepted emitter set ($mod 4, $shiftx 4, $shift 7, $neg 7, $or 3, $logic_and 3); no emitter or generated-model claim",
+    "the 21 abstract declarations are re-instantiations of arbiterCircuit 3; only the four headline corollaries in formal.transferred are claimed, the other 17 are not",
+    "no synthesis, area, timing, clock-period or LatencyRefines claim",
+    "the SystemVerilog-to-Lean correspondence is a manual transcription and is the trusted base; Icarus co-simulation 22/22 is evidence, not a proof",
+    "no reset sequence: rtlArbiterInit is the post-reset state and the asynchronous rst_n timing is outside the model",
+    "no X/Z, delays, hierarchy or multi-clock semantics",
+    "no claim that Protocol.RoundRobinArbiter or its theorems are new",
+    "no claim for the N_REQ = 2 parameterization, non-power-of-two N_REQ, or a symbolic N_REQ",
+    "no decide-based claim: the 1024-case table is finite but the proof is symbolic"
+  ]
+}
