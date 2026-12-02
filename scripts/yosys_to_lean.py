@@ -127,6 +127,34 @@ DEFAULT_OUT = ROOT / "SilicaMine" / "Spec" / "Gen" / "SkidDw1.lean"
 DEFAULT_MODULE = "skid_buffer"
 DEFAULT_PARAM = {"DATA_W": 1}
 
+# ---------------------------------------------------------------------------
+# Bit-level control-block mode (task `yosys-arbiter`, issue #42)
+#
+# The monomorphic skid path and the F1/F3a family paths stay byte-frozen.
+# This mode consumes the checked-in Yosys 0.33 JSON of `rtl/rr_arbiter.sv` at
+# `N_REQ = 4` and emits one model with the six bit-level cells
+# `$mod/$shiftx/$shift/$neg/$or/$logic_and` plus the 4-bit `$not/$and` and the
+# signed `$add/$sub/$eq` patterns.  Every rule below is the frozen contract's
+# `refusal_rules`; a violation exits 2 and writes no output file.
+# ---------------------------------------------------------------------------
+
+ARB_JSON = ROOT / "research" / "tasks" / "yosys-arbiter" / "data" / "rr_arbiter_n4.json"
+ARB_OUT = ROOT / "SilicaMine" / "Spec" / "Gen" / "ArbiterN4.lean"
+ARB_MODULE = "rr_arbiter"
+ARB_EXPECTED_JSON_SHA256 = (
+    "813fd5f0fdbced9c5d80cdd4dc65a782106021b14c23845c996ad64ec27be7d4"
+)
+ARB_PIPELINE = (
+    "read_verilog -sv rtl/rr_arbiter.sv; chparam -set N_REQ 4 rr_arbiter; "
+    "hierarchy -top rr_arbiter; proc; opt_clean; "
+    "write_json research/tasks/yosys-arbiter/data/rr_arbiter_n4.json"
+)
+ARB_ACCEPTED_CELLS = (
+    "$add", "$adff", "$and", "$eq", "$logic_and", "$logic_not", "$mod",
+    "$mux", "$neg", "$not", "$or", "$shift", "$shiftx", "$sub",
+)
+ARB_MAX_WIDTH = 64
+
 EXPECTED_JSON_SHA256 = "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d"
 YOSYS_VERSION = "0.33 (git sha1 2584903a060)"
 PIPELINE = (
@@ -2757,6 +2785,642 @@ class DepthImage:
         }
 
 
+class ArbiterImage:
+    """The checked-in `rr_arbiter` (`N_REQ = 4`) Yosys JSON and its emission.
+
+    The constructor checks the frozen module map (ports, `$adff` state, reset
+    polarity/value), every cell's signedness/width pattern, the `$shiftx`
+    in-range amount cone and the netlist hygiene rules (x/z constants,
+    undriven/multi-driven nets, combinational cycles).  The renderer is the
+    Stage-1 probe's let-binding body, so a fresh `--check` emission can be
+    diffed against `probe/ArbGen.lean`'s `rawStep`.
+    """
+
+    def __init__(self, json_path: Path, module_name: str = ARB_MODULE) -> None:
+        self.path = Path(json_path)
+        try:
+            raw = self.path.read_bytes()
+        except OSError as exc:
+            fail(f"{self.path}: cannot read the netlist: {exc}")
+        self.sha256 = hashlib.sha256(raw).hexdigest()
+        if self.sha256 != ARB_EXPECTED_JSON_SHA256:
+            fail(
+                f"{self.path}: sha256 {self.sha256} does not match the frozen "
+                f"{ARB_EXPECTED_JSON_SHA256}"
+            )
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"{self.path}: not valid JSON: {exc}")
+        modules = data.get("modules")
+        if not isinstance(modules, dict) or module_name not in modules:
+            fail(f"{self.path}: module {module_name!r} not found")
+        if len(modules) != 1:
+            fail(f"{self.path}: expected exactly one module, found {sorted(modules)}")
+        self.module_name = module_name
+        self.module = modules[module_name]
+        self.cells: dict[str, dict] = self.module.get("cells", {})
+        self.ports: dict[str, dict] = self.module.get("ports", {})
+        self.netnames: dict[str, dict] = self.module.get("netnames", {})
+        self.drivers: dict[object, list[tuple]] = {}
+        self.bybit: dict[object, tuple] = {}
+        self.words: dict[str, tuple[str, int]] = {}
+        self._check_parameters()
+        self._check_ports()
+        self._scan_netlist()
+        self._check_cells()
+        self.order = self._topological_order()
+        self.ptr_d: str = ""
+        self.grant_d: str = ""
+
+    # -- frozen module map -------------------------------------------------
+
+    def _check_parameters(self) -> None:
+        defaults = self.module.get("parameter_default_values", {})
+        if set(defaults) != {"N_REQ"}:
+            fail(
+                f"module {self.module_name!r}: expected exactly the frozen "
+                f"parameter N_REQ, found {sorted(defaults)}"
+            )
+        n_req = parse_bin(defaults["N_REQ"], "parameter N_REQ")
+        if n_req != 4:
+            fail(f"module {self.module_name!r}: N_REQ = {n_req}; this contract is frozen at N_REQ = 4")
+
+    def _check_ports(self) -> None:
+        expected = {
+            "clk": ("input", 1),
+            "rst_n": ("input", 1),
+            "req": ("input", 4),
+            "grant": ("output", 4),
+        }
+        for port, entry in self.ports.items():
+            if port not in expected:
+                fail(f"port {port!r} is absent from the frozen name map")
+            direction, width = expected[port]
+            if entry.get("direction") != direction:
+                fail(f"port {port!r}: direction {entry.get('direction')!r}, expected {direction!r}")
+            if len(entry.get("bits", [])) != width:
+                fail(f"port {port!r}: width {len(entry.get('bits', []))}, expected {width}")
+        missing = sorted(set(expected) - set(self.ports))
+        if missing:
+            fail(f"module {self.module_name!r} is missing frozen ports: {missing}")
+
+    # -- netlist hygiene ---------------------------------------------------
+
+    def _add_driver(self, bit, driver: tuple, what: str) -> None:
+        if isinstance(bit, str):
+            return
+        self.drivers.setdefault(bit, []).append(driver)
+
+    def _scan_netlist(self) -> None:
+        for port in ("clk", "rst_n", "req"):
+            for idx, bit in enumerate(self.ports[port]["bits"]):
+                self._add_driver(bit, ("input", port, idx), f"input port {port!r}")
+        for idx, bit in enumerate(self.ports["grant"]["bits"]):
+            self._add_driver(bit, ("output", "grant", idx), "output port 'grant'")
+
+        adff_count = 0
+        for name, cell in self.cells.items():
+            ctype = cell.get("type")
+            if ctype == "$adff":
+                adff_count += 1
+                p = cell.get("parameters", {})
+                width = bit_width(p, "WIDTH")
+                field = "ptr" if width == 2 else "grant" if width == 4 else None
+                if field is None:
+                    fail(f"$adff {name!r}: WIDTH {width} is not 2 or 4")
+                for idx, bit in enumerate(cell.get("connections", {}).get("Q", [])):
+                    self._add_driver(bit, ("reg", field, idx), f"$adff {name!r} Q")
+            elif ctype in ARB_ACCEPTED_CELLS:
+                for idx, bit in enumerate(cell.get("connections", {}).get("Y", [])):
+                    self._add_driver(bit, ("cell", name, idx), f"cell {name!r} Y")
+            else:
+                fail(f"unsupported cell type {ctype!r} at cell {name!r}")
+        if adff_count != 2:
+            fail(f"expected two $adff registers (ptr, grant), found {adff_count}")
+
+        for bit, ds in self.drivers.items():
+            kinds = {(d[0], d[1]) for d in ds}
+            allowed_alias = kinds == {("output", "grant"), ("reg", "grant")}
+            if len(ds) > 1 and not allowed_alias:
+                fail(f"net bit {bit} is multi-driven: {ds}")
+            # Output ports are never read as sources; the register alias wins.
+            self.bybit[bit] = next(d for d in ds if d[0] != "output")
+
+        # The output `grant` port is exactly the grant register's Q word.
+        grant_q = sorted(
+            (d[2], b) for b, d in self.bybit.items()
+            if d[0] == "reg" and d[1] == "grant"
+        )
+        if list(self.ports["grant"]["bits"]) != [b for _, b in grant_q]:
+            fail("the output port 'grant' is not the grant register Q word")
+
+    def _check_connection_bits(self, name: str, port: str, bits: list) -> None:
+        for bit in bits:
+            if isinstance(bit, str):
+                if bit not in ("0", "1"):
+                    fail(f"cell {name!r} port {port}: x/z connection constant {bit!r}")
+            elif bit not in self.drivers:
+                fail(f"cell {name!r} port {port}: net bit {bit} is undriven")
+
+    # -- cell rules --------------------------------------------------------
+
+    def _check_cells(self) -> None:
+        for name, cell in self.cells.items():
+            ctype = cell.get("type")
+            conns = cell.get("connections", {})
+            p = cell.get("parameters", {})
+            if ctype == "$adff":
+                self._check_adff(name, conns, p)
+            else:
+                self._check_cell(name, ctype, conns, p)
+            for port, bits in conns.items():
+                if port in ("Y", "Q"):
+                    continue
+                self._check_connection_bits(name, port, bits)
+
+    def _check_adff(self, name: str, c: dict, p: dict) -> None:
+        width = bit_width(p, "WIDTH")
+        if width not in (2, 4):
+            fail(f"$adff {name!r}: WIDTH {width} is not 2 or 4")
+        check_width(c.get("Q", []), width, f"$adff {name!r} Q")
+        check_width(c.get("D", []), width, f"$adff {name!r} D")
+        check_width(c.get("ARST", []), 1, f"$adff {name!r} ARST")
+        check_width(c.get("CLK", []), 1, f"$adff {name!r} CLK")
+        if p.get("ARST_POLARITY") != "0":
+            fail(f"$adff {name!r}: ARST_POLARITY must be 0 (active low)")
+        if p.get("CLK_POLARITY") != "1":
+            fail(f"$adff {name!r}: CLK_POLARITY must be 1 (rising edge)")
+        if p.get("ARST_VALUE") is None:
+            fail(f"$adff {name!r}: missing ARST_VALUE")
+        value = parse_bin(p["ARST_VALUE"], f"$adff {name!r} ARST_VALUE")
+        if value != 0:
+            fail(f"$adff {name!r}: ARST_VALUE is {value}, expected 0")
+        if len(p["ARST_VALUE"]) != width:
+            fail(f"$adff {name!r}: ARST_VALUE width does not match WIDTH")
+        if list(c.get("ARST", [])) != list(self.ports["rst_n"]["bits"]):
+            fail(f"$adff {name!r}: ARST is not the frozen rst_n port")
+        if list(c.get("CLK", [])) != list(self.ports["clk"]["bits"]):
+            fail(f"$adff {name!r}: CLK is not the frozen clk port")
+        reg = "ptr_q" if width == 2 else "grant"
+        q = c.get("Q", [])
+        entry = self.netnames.get(reg, {})
+        if list(entry.get("bits", [])) != list(q):
+            fail(f"$adff {name!r}: Q bits are not the frozen register {reg!r}")
+
+    def _check_cell(self, name: str, ctype: str, c: dict, p: dict) -> None:
+        for key in ("WIDTH", "A_WIDTH", "B_WIDTH", "Y_WIDTH", "S_WIDTH"):
+            if key in p and bit_width(p, key) > ARB_MAX_WIDTH:
+                fail(f"{ctype} {name!r}: {key} > {ARB_MAX_WIDTH}")
+
+        def W(key: str) -> int:
+            return bit_width(p, key)
+
+        def signed(key: str) -> bool:
+            return parse_bin(p.get(key, "0"), f"{ctype} {name!r} {key}") != 0
+
+        if ctype == "$mux":
+            w = W("WIDTH")
+            check_width(c.get("A", []), w, f"$mux {name!r} A")
+            check_width(c.get("B", []), w, f"$mux {name!r} B")
+            check_width(c.get("S", []), 1, f"$mux {name!r} S")
+            check_width(c.get("Y", []), w, f"$mux {name!r} Y")
+            return
+        if ctype == "$eq":
+            if not (W("A_WIDTH") == 32 and W("B_WIDTH") == 32 and W("Y_WIDTH") == 1
+                    and signed("A_SIGNED") and signed("B_SIGNED")):
+                fail(f"$eq {name!r}: only the signed 32x32->1 pattern is accepted")
+            check_width(c.get("A", []), 32, f"$eq {name!r} A")
+            check_width(c.get("B", []), 32, f"$eq {name!r} B")
+            check_width(c.get("Y", []), 1, f"$eq {name!r} Y")
+            return
+        if ctype == "$not":
+            aw, yw = W("A_WIDTH"), W("Y_WIDTH")
+            if aw != yw:
+                fail(f"$not {name!r}: A_WIDTH {aw} != Y_WIDTH {yw}")
+            if signed("A_SIGNED"):
+                fail(f"$not {name!r}: signed A is not accepted")
+            check_width(c.get("A", []), aw, f"$not {name!r} A")
+            check_width(c.get("Y", []), yw, f"$not {name!r} Y")
+            return
+        if ctype == "$logic_not":
+            aw, yw = W("A_WIDTH"), W("Y_WIDTH")
+            if yw != 1:
+                fail(f"$logic_not {name!r}: Y_WIDTH {yw} != 1")
+            if signed("A_SIGNED"):
+                fail(f"$logic_not {name!r}: signed A is not accepted")
+            check_width(c.get("A", []), aw, f"$logic_not {name!r} A")
+            check_width(c.get("Y", []), yw, f"$logic_not {name!r} Y")
+            return
+        if ctype == "$add":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            ok = ((aw, bw, yw, signed("A_SIGNED"), signed("B_SIGNED"))
+                  in {(2, 32, 32, False, False), (32, 32, 32, True, True)})
+            if not ok:
+                fail(f"$add {name!r}: only unsigned 2+32->32 and signed 32+32->32 are accepted")
+            check_width(c.get("A", []), aw, f"$add {name!r} A")
+            check_width(c.get("B", []), bw, f"$add {name!r} B")
+            check_width(c.get("Y", []), yw, f"$add {name!r} Y")
+            return
+        if ctype == "$sub":
+            if not (W("A_WIDTH") == 33 and W("B_WIDTH") == 32 and W("Y_WIDTH") == 33
+                    and signed("A_SIGNED") and signed("B_SIGNED")):
+                fail(f"$sub {name!r}: only the signed 33-32->33 pattern is accepted")
+            check_width(c.get("A", []), 33, f"$sub {name!r} A")
+            check_width(c.get("B", []), 32, f"$sub {name!r} B")
+            check_width(c.get("Y", []), 33, f"$sub {name!r} Y")
+            return
+        if ctype == "$mod":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            if signed("A_SIGNED") or signed("B_SIGNED"):
+                fail(f"$mod {name!r}: signed $mod is not accepted (truncating smod)")
+            if not (aw == bw == yw):
+                fail(f"$mod {name!r}: A/B/Y widths differ")
+            if not self._all_const(c.get("B", [])):
+                fail(f"$mod {name!r}: B is not a literal")
+            if self._const_val(c["B"]) == 0:
+                fail(f"$mod {name!r}: B = 0")
+            check_width(c.get("A", []), aw, f"$mod {name!r} A")
+            check_width(c.get("B", []), bw, f"$mod {name!r} B")
+            check_width(c.get("Y", []), yw, f"$mod {name!r} Y")
+            return
+        if ctype == "$shiftx":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            if signed("A_SIGNED"):
+                fail(f"$shiftx {name!r}: signed A is not accepted")
+            if not signed("B_SIGNED"):
+                fail(f"$shiftx {name!r}: B_SIGNED must be 1")
+            if not (aw == 4 and yw == 1):
+                fail(f"$shiftx {name!r}: only A_WIDTH = 4 and Y_WIDTH = 1 are accepted")
+            if bw > ARB_MAX_WIDTH:
+                fail(f"$shiftx {name!r}: B_WIDTH > {ARB_MAX_WIDTH}")
+            self._check_shiftx_amount(name, c.get("B", []), aw)
+            check_width(c.get("A", []), aw, f"$shiftx {name!r} A")
+            check_width(c.get("B", []), bw, f"$shiftx {name!r} B")
+            check_width(c.get("Y", []), yw, f"$shiftx {name!r} Y")
+            return
+        if ctype == "$shift":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            if signed("A_SIGNED"):
+                fail(f"$shift {name!r}: signed A is not accepted")
+            if not signed("B_SIGNED"):
+                fail(f"$shift {name!r}: B_SIGNED must be 1")
+            if not (aw == 1 and yw == 4):
+                fail(f"$shift {name!r}: only A_WIDTH = 1 and Y_WIDTH = 4 are accepted")
+            if bw > ARB_MAX_WIDTH:
+                fail(f"$shift {name!r}: B_WIDTH > {ARB_MAX_WIDTH}")
+            self._check_shift_amount(name, c.get("B", []))
+            check_width(c.get("A", []), aw, f"$shift {name!r} A")
+            check_width(c.get("B", []), bw, f"$shift {name!r} B")
+            check_width(c.get("Y", []), yw, f"$shift {name!r} Y")
+            return
+        if ctype == "$neg":
+            aw, yw = W("A_WIDTH"), W("Y_WIDTH")
+            if not signed("A_SIGNED"):
+                fail(f"$neg {name!r}: unsigned A is not accepted")
+            if aw != yw:
+                fail(f"$neg {name!r}: A_WIDTH {aw} != Y_WIDTH {yw}")
+            check_width(c.get("A", []), aw, f"$neg {name!r} A")
+            check_width(c.get("Y", []), yw, f"$neg {name!r} Y")
+            return
+        if ctype in ("$or", "$and"):
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            if signed("A_SIGNED") or signed("B_SIGNED"):
+                fail(f"{ctype} {name!r}: signed operands are not accepted")
+            if not (aw == bw == yw):
+                fail(f"{ctype} {name!r}: A/B/Y widths differ")
+            check_width(c.get("A", []), aw, f"{ctype} {name!r} A")
+            check_width(c.get("B", []), bw, f"{ctype} {name!r} B")
+            check_width(c.get("Y", []), yw, f"{ctype} {name!r} Y")
+            return
+        if ctype == "$logic_and":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            if signed("A_SIGNED") or signed("B_SIGNED"):
+                fail(f"$logic_and {name!r}: signed operands are not accepted")
+            if not (aw == bw == yw == 1):
+                fail(f"$logic_and {name!r}: only the 1-bit pattern is accepted")
+            check_width(c.get("A", []), aw, f"$logic_and {name!r} A")
+            check_width(c.get("B", []), bw, f"$logic_and {name!r} B")
+            check_width(c.get("Y", []), yw, f"$logic_and {name!r} Y")
+            return
+        fail(f"unsupported cell type {ctype!r} at cell {name!r}")
+
+    @staticmethod
+    def _all_const(bits: list) -> bool:
+        return all(isinstance(b, str) and b in ("0", "1") for b in bits)
+
+    @staticmethod
+    def _const_val(bits: list) -> int:
+        return sum(int(b) << i for i, b in enumerate(bits))
+
+    def _word_cell(self, bits: list) -> str | None:
+        """The cell whose Y word is exactly `bits` (indices 0..n-1), or None."""
+        if not bits or any(isinstance(b, str) for b in bits):
+            return None
+        first = self.bybit.get(bits[0])
+        if first is None or first[0] != "cell":
+            return None
+        cell = first[1]
+        for idx, bit in enumerate(bits):
+            d = self.bybit.get(bit)
+            if d is None or d[0] != "cell" or d[1] != cell or d[2] != idx:
+                return None
+        return cell
+
+    def _check_shiftx_amount(self, name: str, bits: list, aw: int) -> None:
+        if self._all_const(bits):
+            value = self._const_val(bits)
+            if not 0 <= value < aw:
+                fail(f"$shiftx {name!r}: literal amount {value} is outside [0, {aw})")
+            return
+        cell = self._word_cell(bits)
+        if cell is None:
+            fail(f"$shiftx {name!r}: amount is neither a literal nor an in-range umod cone")
+        mod = self.cells[cell]
+        if mod.get("type") != "$mod":
+            fail(f"$shiftx {name!r}: amount cone is {mod.get('type')!r}, not $mod")
+        mc = mod.get("connections", {})
+        if not self._all_const(mc.get("B", [])):
+            fail(f"$shiftx {name!r}: umod divisor is not a literal")
+        divisor = self._const_val(mc["B"])
+        if not 0 < divisor <= aw:
+            fail(f"$shiftx {name!r}: umod divisor {divisor} is outside (0, {aw}]")
+
+    def _check_shift_amount(self, name: str, bits: list) -> None:
+        cell = self._word_cell(bits)
+        if cell is None:
+            fail(f"$shift {name!r}: amount is not the frozen $neg cone")
+        neg = self.cells[cell]
+        if neg.get("type") != "$neg":
+            fail(f"$shift {name!r}: amount cone is {neg.get('type')!r}, not $neg")
+
+    # -- topology and expressions -----------------------------------------
+
+    def _topological_order(self) -> list[str]:
+        order: list[str] = []
+        done: set[str] = set()
+        active: set[str] = set()
+
+        def visit(cell_name: str) -> None:
+            if cell_name in done:
+                return
+            if cell_name in active:
+                fail(f"combinational cycle through cell {cell_name!r}")
+            active.add(cell_name)
+            cell = self.cells[cell_name]
+            for port, bits in cell.get("connections", {}).items():
+                if port in ("Y", "Q", "CLK", "ARST"):
+                    continue
+                for bit in bits if isinstance(bits, list) else [bits]:
+                    if isinstance(bit, str):
+                        continue
+                    d = self.bybit.get(bit)
+                    if d is not None and d[0] == "cell":
+                        visit(d[1])
+            active.remove(cell_name)
+            done.add(cell_name)
+            order.append(cell_name)
+
+        for cell_name in self.cells:
+            visit(cell_name)
+        return order
+
+    @staticmethod
+    def _lname(cell_name: str) -> str:
+        return "c_" + re.sub(r"[^A-Za-z0-9_]", "_", cell_name)
+
+    def _src_of(self, bit) -> tuple:
+        if isinstance(bit, str):
+            return ("const", bit, 0)
+        d = self.bybit.get(bit)
+        if d is None:
+            fail(f"net bit {bit} is undriven")
+        return d
+
+    def _width_of(self, kind: str, name: str) -> int:
+        if kind == "input":
+            return len(self.ports[name]["bits"])
+        if kind == "reg":
+            return 2 if name == "ptr" else 4
+        if kind == "cell":
+            if name not in self.words:
+                fail(f"internal: cell {name!r} is read before its emission")
+            return self.words[name][1]
+        fail(f"internal: unknown word source {(kind, name)!r}")
+
+    def _name_expr(self, src: tuple) -> str:
+        kind, name, _ = src
+        if kind == "cell":
+            return self._lname(name)
+        if kind == "reg":
+            return "s." + name
+        if kind == "input":
+            if name != "req":
+                fail(f"input port {name!r} is not the frozen 4-bit request word")
+            return "i"
+        fail(f"internal: cannot name source {src!r}")
+
+    def _bit_expr(self, src: tuple) -> str:
+        kind, name, idx = src
+        if kind == "const":
+            return "true" if name == "1" else "false"
+        return f"{self._name_expr(src)}.getLsbD {idx}"
+
+    @staticmethod
+    def _ext(term: str, width: int, want: int, signed: bool) -> str:
+        if width == want:
+            return term
+        op = "signExtend" if signed else "zeroExtend"
+        return f"(BitVec.{op} {want} {term})"
+
+    @staticmethod
+    def _sound(term: str, width: int, want: int) -> str:
+        if width == want:
+            return term
+        return f"(BitVec.setWidth {want} {term})"
+
+    def _word_expr(self, bits: list, signed: bool = False) -> str:
+        n = len(bits)
+        if self._all_const(bits):
+            return f"({self._const_val(bits)} : BitVec {n})"
+        srcs = [self._src_of(b) for b in bits]
+        if all(s[0] == srcs[0][0] and s[1] == srcs[0][1] for s in srcs) \
+                and [s[2] for s in srcs] == list(range(n)):
+            if self._width_of(srcs[0][0], srcs[0][1]) == n:
+                return self._name_expr(srcs[0])
+        base = [s for s in srcs if s[0] != "const"]
+        if base:
+            bkind, bname, _ = base[0]
+            if all(s[0] == bkind and s[1] == bname for s in base):
+                idxs = [s[2] for s in srcs if s[0] == bkind and s[1] == bname]
+                w0 = self._width_of(bkind, bname)
+                if idxs == list(range(w0)) + [w0 - 1] * (n - w0):
+                    return f"(BitVec.signExtend {n} {self._name_expr(base[0])})"
+                if idxs == list(range(w0)) and all(
+                        s[0] == "const" and s[1] == "0" for s in srcs[w0:]):
+                    return f"(BitVec.zeroExtend {n} {self._name_expr(base[0])})"
+        terms = []
+        for i, s in enumerate(srcs):
+            if s[0] == "const":
+                if s[1] == "1":
+                    terms.append(f"(2^{i})")
+            else:
+                terms.append(f"(if {self._bit_expr(s)} then 2^{i} else 0)")
+        return f"(BitVec.ofNat {n} ({' + '.join(terms) if terms else '0'}))"
+
+    def _shift_term(self, a: str, b: str, aw: int, yw: int, signed_a: bool) -> str:
+        w = max(aw, yw)
+        a2 = self._ext(a, aw, w, signed_a)
+        body = (
+            f"(if {b}.toInt >= 0 then {a2} >>> {b}.toNat "
+            f"else {a2} <<< (-{b}).toNat)"
+        )
+        return self._sound(body, w, yw)
+
+    def _cell_expr(self, name: str) -> tuple[str, int]:
+        cell = self.cells[name]
+        ctype = cell["type"]
+        c = cell["connections"]
+        p = cell.get("parameters", {})
+
+        def W(key: str) -> int:
+            return bit_width(p, key)
+
+        def B(port: str) -> str:
+            key = port + "_SIGNED"
+            return self._word_expr(
+                c[port],
+                signed=(parse_bin(p.get(key, "0"), f"{ctype} {name!r} {key}") != 0)
+                if key in p else False,
+            )
+
+        if ctype in ("$add", "$sub"):
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            a = self._ext(B("A"), aw, yw, parse_bin(p["A_SIGNED"], "A_SIGNED") != 0)
+            b = self._ext(B("B"), bw, yw, parse_bin(p["B_SIGNED"], "B_SIGNED") != 0)
+            return f"{a} {'+' if ctype == '$add' else '-'} {b}", yw
+        if ctype == "$neg":
+            return f"-{B('A')}", W("Y_WIDTH")
+        if ctype == "$mod":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            a = self._ext(B("A"), aw, yw, False)
+            b = self._ext(B("B"), bw, yw, False)
+            return f"{a}.umod {b}", yw
+        if ctype in ("$shift", "$shiftx"):
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            signed_a = parse_bin(p.get("A_SIGNED", "0"), "A_SIGNED") != 0
+            return self._shift_term(B("A"), B("B"), aw, yw, signed_a), yw
+        if ctype in ("$and", "$or"):
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            a = self._ext(B("A"), aw, yw, False)
+            b = self._ext(B("B"), bw, yw, False)
+            return f"{a} {'&&&' if ctype == '$and' else '|||'} {b}", yw
+        if ctype == "$not":
+            aw, yw = W("A_WIDTH"), W("Y_WIDTH")
+            return f"~~~{self._ext(B('A'), aw, yw, False)}", yw
+        if ctype == "$logic_not":
+            yw = W("Y_WIDTH")
+            return f"(if {B('A')} = 0 then (1 : BitVec {yw}) else 0)", yw
+        if ctype == "$logic_and":
+            yw = W("Y_WIDTH")
+            return (
+                f"(if ({B('A')} != 0) && ({B('B')} != 0) "
+                f"then (1 : BitVec {yw}) else 0)",
+                yw,
+            )
+        if ctype == "$eq":
+            aw, bw, yw = W("A_WIDTH"), W("B_WIDTH"), W("Y_WIDTH")
+            ww = max(aw, bw)
+            a = self._ext(B("A"), aw, ww, parse_bin(p["A_SIGNED"], "A_SIGNED") != 0)
+            b = self._ext(B("B"), bw, ww, parse_bin(p["B_SIGNED"], "B_SIGNED") != 0)
+            return f"(if {a} = {b} then (1 : BitVec {yw}) else 0)", yw
+        if ctype == "$mux":
+            w = W("WIDTH")
+            return f"(if {B('S')}.getLsbD 0 then {B('B')} else {B('A')})", w
+        fail(f"unsupported cell type {ctype!r} at cell {name!r}")
+
+    def _state_cones(self) -> tuple[str, str]:
+        ptr_d = grant_d = None
+        for name, cell in self.cells.items():
+            if cell.get("type") != "$adff":
+                continue
+            width = bit_width(cell.get("parameters", {}), "WIDTH")
+            expr = self._word_expr(cell["connections"]["D"])
+            if width == 2:
+                ptr_d = expr
+            elif width == 4:
+                grant_d = expr
+        if ptr_d is None or grant_d is None:
+            fail("missing ptr or grant $adff D cone")
+        return ptr_d, grant_d
+
+    # -- emission ----------------------------------------------------------
+
+    def text(self) -> str:
+        inventory: dict[str, int] = {}
+        for cell in self.cells.values():
+            inventory[cell["type"]] = inventory.get(cell["type"], 0) + 1
+        inv = ", ".join(f"{t} {inventory[t]}" for t in sorted(inventory))
+        lines = [
+            "-- Generated by scripts/yosys_to_lean.py from a Yosys JSON netlist.",
+            "-- DO NOT EDIT: re-run the emitter instead.",
+            "--",
+            f"-- source: {rel(self.path)}",
+            f"-- json sha256: {self.sha256}",
+            f"-- yosys: {YOSYS_VERSION}",
+            f"-- pipeline: {ARB_PIPELINE}",
+            f"-- module: {self.module_name}  parameters: N_REQ = 4 (monomorphic, bit-level cells)",
+            f"-- cells: {len(self.cells)} ({inv})",
+            f"-- accepted cells: {' '.join(ARB_ACCEPTED_CELLS)}",
+            "-- the $shiftx amount is the 32-bit (ptr + m) umod 4; the link's",
+            "-- shiftx_in_range proves the x-fill/negative branch is unreachable.",
+            "-- no bv_decide, no native_decide, no custom axiom: the link file",
+            "-- closes the 1,024-case table with `decide`.",
+            "",
+            "import Mathlib",
+            "",
+            "set_option autoImplicit false",
+            "",
+            "namespace SilicaMine.Spec.Gen.ArbiterN4",
+            "",
+            "/-- Generated state of `rr_arbiter` at `N_REQ = 4`: the two-bit rotating",
+            "priority pointer and the four-bit registered grant word (64 states). -/",
+            "structure GArbState where",
+            "  /-- `ptr_q`: the rotating priority pointer. -/",
+            "  ptr : BitVec 2",
+            "  /-- `grant`: the registered grant word. -/",
+            "  grant : BitVec 4",
+            "  deriving DecidableEq, Fintype, Repr",
+            "",
+            "/-- Netlist-derived clock-edge transition.  Every `$adff` contributes one",
+            "state field; its asynchronous active-low reset is applied per register",
+            "(`ARST_POLARITY = 0`, `ARST_VALUE = 0`). -/",
+            "def step (s : GArbState) (rst_n : Bool) (i : BitVec 4) : GArbState :=",
+        ]
+        for name in self.order:
+            if self.cells[name].get("type") == "$adff":
+                continue
+            expr, width = self._cell_expr(name)
+            self.words[name] = (self._lname(name), width)
+            lines.append(f"  let {self._lname(name)} : BitVec {width} := {expr}")
+        self.ptr_d, self.grant_d = self._state_cones()
+        lines += [
+            f"  {{ ptr := (if rst_n then {self.ptr_d} else 0),",
+            f"    grant := (if rst_n then {self.grant_d} else 0) }}",
+            "",
+            "/-- Netlist-derived combinational output: the four-bit registered `grant`",
+            "port (a Moore output; the `ArbOutput` interface decode lives in the link). -/",
+            "def out (s : GArbState) : BitVec 4 := s.grant",
+            "",
+            "/-- Post-reset state: the record of every `$adff` `ARST_VALUE` (zero). -/",
+            "def init : GArbState := { ptr := 0, grant := 0 }",
+            "",
+            "end SilicaMine.Spec.Gen.ArbiterN4",
+            "",
+        ]
+        return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", type=Path, default=DEFAULT_JSON, help="Yosys JSON input")
@@ -2810,7 +3474,57 @@ def main(argv: list[str] | None = None) -> int:
         help="emit one monomorphic sync_fifo model at DEPTH = D in {2,3,4} "
         "(DATA_W = 1, task fifo-depth-harness); refused for other depths",
     )
+    ap.add_argument(
+        "--arbiter",
+        action="store_true",
+        help="emit the frozen rr_arbiter model at N_REQ = 4 (task yosys-arbiter)",
+    )
     args = ap.parse_args(argv)
+
+    # -- bit-level control-block mode (task `yosys-arbiter`) ----------------
+    arbiter_mode = args.arbiter or (
+        args.module == ARB_MODULE
+        and args.depth is None
+        and args.check_family is None
+        and not args.width_symbol
+    )
+    if arbiter_mode:
+        json_path = args.json if args.json != DEFAULT_JSON else ARB_JSON
+        module_name = args.module or ARB_MODULE
+        out = args.out or ARB_OUT
+        try:
+            image = ArbiterImage(json_path, module_name)
+            text = image.text()
+        except Refusal as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            print("no output file written", file=sys.stderr)
+            return 2
+        summary = (f"arbiter {module_name}: {len(image.cells)} cells, "
+                   f"N_REQ = 4, json sha256 {image.sha256}")
+        if args.check:
+            if not out.exists():
+                print(f"check failed: {out} does not exist", file=sys.stderr)
+                return 1
+            existing = out.read_text(encoding="utf-8")
+            if existing == text:
+                print(summary)
+                print(f"check OK: {out} is byte-identical to a fresh emission")
+                return 0
+            diff = difflib.unified_diff(
+                existing.splitlines(keepends=True),
+                text.splitlines(keepends=True),
+                fromfile=str(out),
+                tofile="fresh arbiter emission",
+            )
+            sys.stderr.writelines(diff)
+            print(f"check failed: {out} differs from a fresh arbiter emission",
+                  file=sys.stderr)
+            return 1
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(summary)
+        print(f"wrote {out} ({len(text.splitlines())} lines)")
+        return 0
 
     # -- sampled-DEPTH monomorphic mode (task `fifo-depth-harness`) ---------
     if args.depth is not None:

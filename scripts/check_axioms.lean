@@ -80,6 +80,21 @@ import SilicaMine
 #print axioms SilicaMine.Spec.rtlArbiter_work_conserving
 #print axioms SilicaMine.Spec.rtlArbiter_starvation_free
 
+-- Generated rr_arbiter link at N_REQ = 4 (issue #42)
+#print axioms SilicaMine.Spec.shiftx_in_range
+#print axioms SilicaMine.Spec.reqWord_getLsbD
+#print axioms SilicaMine.Spec.rtlArbiterStep_req_congr
+#print axioms SilicaMine.Spec.gStep_state
+#print axioms SilicaMine.Spec.genArb_step
+#print axioms SilicaMine.Spec.genArb_reset
+#print axioms SilicaMine.Spec.genArb_init
+#print axioms SilicaMine.Spec.genArb_out
+#print axioms SilicaMine.Spec.genArb_trace
+#print axioms SilicaMine.Spec.genArb_onehot0
+#print axioms SilicaMine.Spec.genArb_grant_implies_req
+#print axioms SilicaMine.Spec.genArb_work_conserving
+#print axioms SilicaMine.Spec.genArb_starvation_free
+
 -- AXI4-Lite slave
 #print axioms SilicaMine.Protocol.axi_slave_inv_holds
 #print axioms SilicaMine.Protocol.axi_slave_reset_safe

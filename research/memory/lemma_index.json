@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-02T22:27:10+09:00",
-  "total_entries": 1191,
-  "theorem_count": 733,
-  "def_count": 458,
+  "generated_at": "2026-12-03T03:42:34+09:00",
+  "total_entries": 1216,
+  "theorem_count": 746,
+  "def_count": 470,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -43,6 +43,7 @@
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
     "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
     "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
+    "SilicaMine/Spec/Gen/ArbiterN4.lean": "09e1e7c630ee36b4",
     "SilicaMine/Spec/Gen/FifoD2.lean": "6c9f4c2056c3fc45",
     "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2",
     "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42",
@@ -55,6 +56,7 @@
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
     "SilicaMine/Spec/XOptimismCheck.lean": "d6456b5f12ea6ad4",
+    "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
@@ -6776,6 +6778,38 @@
     },
     {
       "kind": "structure",
+      "name": "GArbState",
+      "module": "SilicaMine.Spec.Gen.ArbiterN4",
+      "file": "SilicaMine/Spec/Gen/ArbiterN4.lean",
+      "line": 24,
+      "signature": "structure GArbState where /-- `ptr_q`: the rotating priority pointer. -/ ptr : BitVec 2"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.ArbiterN4",
+      "file": "SilicaMine/Spec/Gen/ArbiterN4.lean",
+      "line": 34,
+      "signature": "def step (s : GArbState) (rst_n : Bool) (i : BitVec 4) : GArbState := let c__add_rtl_rr_arbiter_sv_29_157 : BitVec 32 := (BitVec.zeroExtend 32 s.ptr) + (0 : BitVec 32)"
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.ArbiterN4",
+      "file": "SilicaMine/Spec/Gen/ArbiterN4.lean",
+      "line": 111,
+      "signature": "def out (s : GArbState) : BitVec 4 := s.grant"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.ArbiterN4",
+      "file": "SilicaMine/Spec/Gen/ArbiterN4.lean",
+      "line": 114,
+      "signature": "def init : GArbState := { ptr := 0, grant := 0 }"
+    },
+    {
+      "kind": "structure",
       "name": "GState",
       "module": "SilicaMine.Spec.Gen.FifoD2",
       "file": "SilicaMine/Spec/Gen/FifoD2.lean",
@@ -9053,6 +9087,174 @@
       "file": "SilicaMine/Spec/XOptimismCheck.lean",
       "line": 570,
       "signature": "theorem classification_counts : allExprs.length = 3558 ∧ acceptedExprs.length = 1716 ∧"
+    },
+    {
+      "kind": "def",
+      "name": "toRtl",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 48,
+      "signature": "def toRtl (s : GArbState) : RtlArbiterState := { ptr := ⟨s.ptr.toNat, by have := s.ptr.isLt; omega⟩"
+    },
+    {
+      "kind": "def",
+      "name": "arbInputOfBits",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 67,
+      "signature": "def arbInputOfBits (r : BitVec 4) : ArbInput := { req := fun k => r.getLsbD k }"
+    },
+    {
+      "kind": "def",
+      "name": "reqWord",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 71,
+      "signature": "def reqWord (i : ArbInput) : BitVec 4 := BitVec.ofBoolListLE [i.req 0, i.req 1, i.req 2, i.req 3]"
+    },
+    {
+      "kind": "def",
+      "name": "gStep",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 75,
+      "signature": "def gStep (s : GArbState) (i : ArbInput) : GArbState := step s true (reqWord i)"
+    },
+    {
+      "kind": "def",
+      "name": "gOut",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 79,
+      "signature": "def gOut (s : GArbState) : BitVec 4 := out s"
+    },
+    {
+      "kind": "def",
+      "name": "gInit",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 82,
+      "signature": "def gInit : GArbState := init"
+    },
+    {
+      "kind": "def",
+      "name": "toOut",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 85,
+      "signature": "def toOut (g : BitVec 4) : ArbOutput := { grant := fun k => g.getLsbD k }"
+    },
+    {
+      "kind": "def",
+      "name": "gRun",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 88,
+      "signature": "def gRun (inp : Nat → ArbInput) : Nat → GArbState | 0 => gInit | t + 1 => gStep (gRun inp t) (inp t)"
+    },
+    {
+      "kind": "theorem",
+      "name": "shiftx_in_range",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 115,
+      "signature": "theorem shiftx_in_range (x : BitVec 32) : (x.umod (4 : BitVec 32)).toNat < 4 := by have h := Nat.mod_lt x.toNat (by decide : 0 < 4)"
+    },
+    {
+      "kind": "theorem",
+      "name": "reqWord_getLsbD",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 119,
+      "signature": "theorem reqWord_getLsbD (i : ArbInput) (k : Nat) (hk : k < 4) : (reqWord i).getLsbD k = i.req k := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlArbiterStep_req_congr",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 125,
+      "signature": "theorem rtlArbiterStep_req_congr (s : RtlArbiterState) {a b : ArbInput} (h : ∀ k, k < 4 → a.req k = b.req k) : rtlArbiterStep s a = rtlArbiterStep s b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "gStep_state",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 147,
+      "signature": "theorem gStep_state (s : GArbState) (r : BitVec 4) : toRtl (step s true r) = rtlArbiterStep (toRtl s) (arbInputOfBits r) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_step",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 154,
+      "signature": "theorem genArb_step (s : GArbState) (i : ArbInput) : toRtl (gStep s i) = rtlArbiterStep (toRtl s) i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_reset",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 165,
+      "signature": "theorem genArb_reset (s : GArbState) (r : BitVec 4) : step s false r = init := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_init",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 170,
+      "signature": "theorem genArb_init : toRtl init = rtlArbiterInit := by simp [SilicaMine.Spec.ArbiterLink.toRtl, init, rtlArbiterInit]"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_out",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 174,
+      "signature": "theorem genArb_out (s : GArbState) : toOut (out s) = rtlArbiterOut (toRtl s) := by show (⟨(toOut (out s)).grant⟩ : ArbOutput) = ⟨(rtlArbiterOut (toRtl s)).grant⟩ congr 1"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_trace",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 188,
+      "signature": "theorem genArb_trace (inp : Nat → ArbInput) (t : Nat) : toRtl (gRun inp t) = rtlArbiterRun inp t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_onehot0",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 203,
+      "signature": "theorem genArb_onehot0 (inp : Nat → ArbInput) (t : Nat) (i j : Fin 4) (hi : (toOut (gOut (gRun inp t))).grant i.val = true) (hj : (toOut (gOut (gRun inp t))).grant j.val = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_grant_implies_req",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 212,
+      "signature": "theorem genArb_grant_implies_req (inp : Nat → ArbInput) (t : Nat) (i : Fin 4) (h : (toOut (gOut (gRun inp (t + 1)))).grant i.val = true) : (inp t).req i.val = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_work_conserving",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 220,
+      "signature": "theorem genArb_work_conserving (inp : Nat → ArbInput) (t : Nat) (h : ∃ i : Fin 4, (inp t).req i.val = true) : ∃ j : Fin 4, (toOut (gOut (gRun inp (t + 1)))).grant j.val = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "genArb_starvation_free",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "file": "SilicaMine/Spec/YosysArbiter.lean",
+      "line": 230,
+      "signature": "theorem genArb_starvation_free (inp : Nat → ArbInput) (i : Fin 4) (hreq : ∀ t, (inp t).req i.val = true) : ∃ t, t ≤ 5 ∧ (toOut (gOut (gRun inp t))).grant i.val = true := by"
     },
     {
       "kind": "structure",

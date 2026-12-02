@@ -36,7 +36,7 @@ the link for three blocks and attaches a cycle cost:
 
 ## Counts and audit
 
-The nine modules own **147 theorems among 217 declarations**:
+The ten modules own **160 theorems among 238 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -46,12 +46,13 @@ The nine modules own **147 theorems among 217 declarations**:
 | `SilicaMine.Spec.YosysSkid` | 14 | 20 |
 | `SilicaMine.Spec.YosysSkidParamLink` | 14 | 20 |
 | `SilicaMine.Spec.YosysFifoParamLink` | 15 | 20 |
+| `SilicaMine.Spec.YosysArbiter` | 13 | 21 |
 | `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.RtlCost` | 25 | 29 |
 | `SilicaMine.Spec.OnfiTiming` | 22 | 41 |
-| **Total (9 modules)** | **147** | **217** |
+| **Total (10 modules)** | **160** | **238** |
 
-The corpus is 629 theorems among 1023 declarations over 48 modules.
+The corpus is 746 theorems among 1216 declarations over 58 modules.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
@@ -67,6 +68,7 @@ kills 31/31 mutants:
 | `yosys-param` | 1.79 s | 5/5 | 2 | 9823 checks |
 | `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
+| `yosys-arbiter` | 113.49 s | 3/3 | 0 | --- |
 
 ## Consistency check
 
@@ -80,7 +82,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(147 theorems, 9 modules) match the index.
+(160 theorems, 10 modules) match the index.
 
 ## Build
 
