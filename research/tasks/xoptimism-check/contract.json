@@ -1,0 +1,92 @@
+{
+  "task_id": "xoptimism-check",
+  "title": "A Machine-Checked Syntactic X-Optimism Checker for the Four-State Expression Layer with a Conservativeness Witness",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 40,
+  "source": "https://github.com/kyama17/SilicaMine/issues/40#issuecomment-7344577650",
+  "nl_spec": "Model the one-bit four-state expression language of SilicaMine.Spec.XFreeRefinement (literals 0/1/X/Z, variables, and4, or4, not4, mux4). Define a four-point abstract domain Dom = {cst 0, cst 1, taint, top} with concretisation gamma(cst b) = {ofBool b}, gamma(taint) = {0,1} and gamma(top) = {0,1,X,Z}. Define transfer functions andA, orA, notA and muxA that are sound for the masking-aware four-state operators: 0 & X = 0, 1 | X = 1, and mux merges equal branches. The mux transfer takes a syntactic-equality flag for the two branch expressions, because equality of abstract values is not enough when a branch is taint. Define the checker taint e = absE e (fun _ => .taint) and prove that if taint e is not top, then for every environment rho whose entries are X-free, eval4 e rho is X-free. The X-free environment hypothesis is mandatory. Prove a conservativeness witness: taint (var 0 | (lit X & var 0)) = top, while the expression is X-free for every Boolean value of var 0. Enumerate all expressions with at most 5 nodes over the four literals and two variables, and prove by decide that the 3558 expressions split as 1716 accepted and safe, 32 conservative, 0 unsound and 1810 rejected and semantically unsafe. Separately, use the concrete four-state skid model as an N = 1 oracle: 48 reachable states, 48 times 64 = 3072 transition-closure checks, and 48 times 3 = 144 output checks; this is a regression, not a circuit-level soundness claim. Scope: expression layer only; no circuit-level checker, no parser, no vectors, no IEEE-conformant semantics, no X-optimism removal, and no full-Verilog claim.",
+  "formal": {
+    "module": "SilicaMine.Spec.XOptimismCheck",
+    "theorem": "taint_sound",
+    "statement": "theorem taint_sound (e : Expr) (rho : Nat -> FourState) (h_rho : forall n, XFree (rho n)) (h : taint e != Dom.top) : XFree (eval4 e rho)",
+    "supporting_theorems": [
+      "absE_sound",
+      "Dom.sound",
+      "Dom.join_left",
+      "Dom.join_right",
+      "andA_sound",
+      "orA_sound",
+      "notA_sound",
+      "muxA_sound",
+      "Expr.eq_iff",
+      "taint_conservative",
+      "classification_counts",
+      "reachable_closed"
+    ]
+  },
+  "definitions_frozen": [
+    "SilicaMine/Spec/XOptimismCheck.lean",
+    "SilicaMine/Spec/XFreeRefinement.lean",
+    "SilicaMine/Spec/RtlSkid.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+    "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c06520b868bb90ad2ca1bb515cc2c3cfc4b8589c1c3e12339e3d7",
+    "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f8d2065b647069e102df7d618d0d1ee77286d797ef6e3c653"
+  },
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "vacuity_witness": "audit/vacuity.lean",
+    "mutants": 3,
+    "mutant_targets": [
+      "and without the masking rule: andA_mut (cst false) top returns top instead of cst false; killed by the precision witness taint_mut (.and (.lit .zero) (.lit .x)) = .cst false",
+      "mux returning the first branch when the condition is top: muxA_mut (.top) t f false returns t; killed by soundness on mux (lit .x) (lit .one) (lit .zero), where the mutant accepts as cst true but eval4 is X",
+      "taint returning top for everything: killed by taint (.lit .zero) = .cst false and by the accepted count 1716 being nonzero"
+    ],
+    "mutant_notes": "The first and third mutants remain sound and are killed by the precision/classification specification, not by taint_sound; the second is killed by soundness. All three must fail lake env lean.",
+    "classification": {
+      "size_bound": 5,
+      "literals": 4,
+      "variables": 2,
+      "total": 3558,
+      "accepted_and_safe": 1716,
+      "conservative": 32,
+      "unsound": 0,
+      "rejected_and_unsafe": 1810,
+      "rejected_total": 1842,
+      "decide_theorems": [
+        "allExprs.length = 3558",
+        "acceptedExprs.length = 1716",
+        "conservativeExprs.length = 32",
+        "unsoundExprs.length = 0",
+        "rejectedExprs.length = 1842"
+      ]
+    },
+    "witness": "taint corrWitness = top and forall a : Bool, XFree (eval4 corrWitness (fun n => if n = 0 then ofBool a else .zero))",
+    "n1_oracle": {
+      "path": "audit/oracle.lean",
+      "reachable_states": 48,
+      "raw_states": 256,
+      "inputs": 64,
+      "closure_checks": 3072,
+      "output_checks": 144,
+      "note": "Oracle/regression only; no circuit-level soundness claim."
+    },
+    "crosscheck": "scripts/crosscheck/xoptimism-check.py (optional; enumerates the 3558 expressions and recomputes the four counts without importing Lean)"
+  },
+  "non_claims": [
+    "Expression layer only; no Circuit -> Bool checker (a circuit-level checker would restate rtlSkidAbs4).",
+    "The semantics is the shallow one-bit four-state model of Spec.XFreeRefinement, not IEEE-1800-conformant.",
+    "Detection only; no X-optimism removal.",
+    "Soundness is standard abstract interpretation; novelty is the domain, the syntactic merge rule, the witness and the classification.",
+    "N = 1 is an oracle/regression, not a circuit-level claim.",
+    "No full-Verilog claim; no claim of being the first four-state semantics."
+  ],
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 60
+  }
+}
