@@ -72,8 +72,12 @@ jobs:
   publish_release:
     name: Publish PDFs to the rolling GitHub Release
     needs: build_papers
-    # Pull requests from forks cannot write releases; they only build.
-    if: github.event_name != 'pull_request'
+    # Manual only.  Every published GitHub release is archived by the Zenodo
+    # integration with a fresh DOI, so an automatic rolling release minted a
+    # new DOI on every push that touched papers/.  The PDFs are attached as
+    # workflow artifacts on every build; run this workflow by hand when a
+    # citable snapshot is wanted.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Download the paper artifacts

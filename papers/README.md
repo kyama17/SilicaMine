@@ -16,6 +16,12 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array) plus the exact AXI4-Lite write cost, WCET and ONFI 6.0 timing contract | 147 |
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 9 |
 
+**Where the PDFs are.** Every push that touches `papers/` builds all eight
+PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
+is published only on a manual `workflow_dispatch`, because Zenodo archives every
+published release with a new DOI; the artifact DOI is
+[`10.5281/zenodo.24747926`](https://doi.org/10.5281/zenodo.24747926).
+
 **Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +
 `Approx/MXScaleGap.lean` and `Approx/SatTree.lean` respectively; the registry
 assigns those modules to paper 1, so the companions own no separate target
