@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "artifact" / "manifest.json"
-DOI = "10.5281/zenodo.24736257"  # artifact-v1; a new release gets a new version DOI
+DOI = "10.5281/zenodo.24747926"  # artifact-v1.1 (concept: 10.5281/zenodo.24736256)
 
 
 def sha256(path: Path) -> str:

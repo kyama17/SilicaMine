@@ -27,6 +27,11 @@
   ],
   "related_identifiers": [
     {
+      "relation": "isVersionOf",
+      "identifier": "10.5281/zenodo.24736256",
+      "scheme": "doi"
+    },
+    {
       "relation": "isSupplementTo",
       "identifier": "https://github.com/kyama17/SilicaMine",
       "scheme": "url"
