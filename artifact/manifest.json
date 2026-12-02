@@ -1,6 +1,7 @@
 {
-  "commit": "714944a16cdfea5f91f4d215a0a87db6c736e2ab",
-  "described": "714944a",
+  "doi": "10.5281/zenodo.24736257",
+  "commit": "499c2cae86ebe81ce73d9863a078b4a69f259eb4",
+  "described": "artifact-v1-1-g499c2ca-dirty",
   "toolchain": "leanprover/lean4:v4.36.0",
   "dependencies": {
     "floatlib": "977034049972c6d559debd6ba7603b9619ec98df",

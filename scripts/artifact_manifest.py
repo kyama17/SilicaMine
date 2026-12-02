@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "artifact" / "manifest.json"
+DOI = "10.5281/zenodo.24736257"
 
 
 def sha256(path: Path) -> str:
@@ -41,6 +42,7 @@ def build() -> dict:
         if name in ("mathlib", "floatlib"):
             deps[name] = p.get("rev")
     return {
+        "doi": DOI,
         "commit": git("rev-parse", "HEAD"),
         "described": git("describe", "--always", "--dirty"),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),

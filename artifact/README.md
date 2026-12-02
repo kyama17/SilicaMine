@@ -47,11 +47,11 @@ The image builds the quick tier at image-build time, so `docker run` is fast.
 
 ## DOI
 
-Zenodo mints the DOI from a GitHub release, not from the repository: enable the
-GitHub--Zenodo integration for `kyama17/SilicaMine` once, then publish a release
-from the `artifact-v1` tag. `.zenodo.json` supplies the metadata (title,
-creators, MIT licence, keywords) and Zenodo returns the DOI, which is then the
-citable identifier for this exact commit.
+This artifact is archived on Zenodo: **DOI
+[`10.5281/zenodo.24736257`](https://doi.org/10.5281/zenodo.24736257)**
+(release `artifact-v1`).  Zenodo mints the DOI from the GitHub release, not from
+the repository; `.zenodo.json` supplies the metadata and a later release gets a
+new version DOI under the same concept.
 
 ## What to look at first
 

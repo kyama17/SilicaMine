@@ -5,6 +5,9 @@ type: software
 version: "artifact-v1"
 date-released: "2026-12-02"
 license: MIT
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24736257"
 repository-code: "https://github.com/kyama17/SilicaMine"
 url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1"
 abstract: >-

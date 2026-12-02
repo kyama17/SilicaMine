@@ -2,6 +2,8 @@
 
 **Width-Independent & Unbounded-Cycle Formal Hardware Verification in Lean 4**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24736257.svg)](https://doi.org/10.5281/zenodo.24736257)
+
 SilicaMine is an open formal hardware verification framework built on **Lean 4**. Instead of checking fixed bit-widths or bounded cycle depths via SAT/SMT model checking, SilicaMine proves **universally quantified correctness theorems** (`∀ W : Nat`, `∀ t : Nat`, `∀ α : Type`) using structural and temporal induction—eliminating state-space explosion by construction.
 
 ## Architecture
@@ -132,8 +134,8 @@ SilicaMine/
 
 ## Cite
 
-The artifact is released as [`artifact-v1`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1);
-Zenodo mints a DOI for that release (metadata in [`.zenodo.json`](.zenodo.json),
+The artifact is released as [`artifact-v1`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1)
+and archived with DOI [`10.5281/zenodo.24736257`](https://doi.org/10.5281/zenodo.24736257) (metadata in [`.zenodo.json`](.zenodo.json),
 citation stub in [`CITATION.cff`](CITATION.cff)).  When you use the artifact,
 cite the release and the paper(s) it accompanies; the eight manuscripts are
 listed in [`papers/README.md`](papers/README.md).
