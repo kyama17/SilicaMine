@@ -228,7 +228,7 @@
       {
         "name": "mut_pass",
         "mutation": "the output takes the pass-through arm: outValid = (!empty || inValid) && !underRst and outData = some i.inData when empty and inValid",
-        "killed_by": "primFifo_out and primFifo_abs_step",
+        "killed_by": "primFifo_out",
         "witness": "empty state, inValid = true: the Pass=1 model asserts outValid while rtlFifoOut 1 [] has outValid = false"
       },
       {

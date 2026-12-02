@@ -476,8 +476,9 @@ Three mutants, each observable through the claimed interface:
 
 1. **`mut_pass`**: the `Pass = 1` pass-through output
    (`outValid = (!empty || inValid) && !underRst`, `outData = some inData` when
-   empty and `inValid`).  Killed by `primFifo_out`/`primFifo_abs_step` at the
-   empty state with `inValid = true`.
+   empty and `inValid`).  Killed by `primFifo_out` at the empty state with
+   `inValid = true` (the `step` is unchanged, so `primFifo_abs_step` alone would
+   not see it).
 2. **`mut_full`**: `full` decoded as `wptr == rptr` instead of
    `wptr == rptr + 2`.  Killed by `primFifo_one_step`/`primFifo_out` at the
    empty state (the mutant says `inReady = false`, the abstract says `true`).
