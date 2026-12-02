@@ -79,21 +79,24 @@ A theorem about a protocol model is only as strong as its link to the RTL that
 ships.  A manual transcription plus co-simulation is evidence, not a proof: one
 transposed bit or one wrong reset polarity survives every theorem stated about
 the model.  We present a reusable Lean~4 template for shallow one-clock RTL
-transition systems---a Mealy output and a reachability invariant---and three
+transition systems---a Mealy output and a reachability invariant---and four
 machine-checked links from reference SystemVerilog to abstract protocol models:
 a two-entry skid buffer, an arbitrary-depth synchronous FIFO with comparison
-wrap and \texttt{\$clog2} width bounds, and a Yosys-JSON model of the skid
-buffer at one-bit data.  Each link proves a one-step simulation and a trace
+wrap and \texttt{\$clog2} width bounds, a Yosys-JSON model of the skid
+buffer at one-bit data, and an external block, OpenTitan's
+\texttt{prim\_fifo\_sync}, linked through a documented compatibility shim
+from a pinned commit and a pinned Yosys 0.71 image.  Each link proves a one-step simulation and a trace
 theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 186
-theorems among 271 declarations in 12 modules, has no \texttt{sorry}, no
-\texttt{admit} and no custom axiom, and an adversarial audit exercises eight
-tasks and kills every mutant in those tasks.  Three of the four links still rest
-on a manual transcription and the generated links trust Yosys; we state those
-boundaries explicitly.
+fixed-shift latency relation provably cannot.  The development contains 206
+theorems among 297 declarations in 13 modules, has no \texttt{sorry}, no
+\texttt{admit} and no custom axiom, and an adversarial audit exercises nine
+tasks and kills every mutant in those tasks.  Four of the five links still rest
+on a manual transcription; the external link rests on a pinned source, a
+checked-in shim and two pinned Yosys versions, and we state those boundaries
+explicitly.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -114,13 +117,15 @@ the model and the RTL diverge in a corner the testbench never drives.  If the
 claim is to be about the shipped RTL, the correspondence itself has to be
 checked.
 
-This paper builds that correspondence for four blocks and adds a quantitative
+This paper builds that correspondence for five blocks and adds a quantitative
 layer that the earlier protocol library did not have.  The blocks are small
 enough to model faithfully and deep enough to exercise the hard parts: an
 elastic skid buffer, a circular FIFO whose pointers wrap by comparison rather
 than by truncation, a round-robin arbiter with an unrolled cyclic scan and a
-rotating pointer, and a skid buffer obtained from a Yosys-generated netlist
-rather than from a hand transcription.  The cost layer turns the same
+rotating pointer, a skid buffer obtained from a Yosys-generated netlist rather
+than from a hand transcription, and a block we do not own, OpenTitan's
+\texttt{prim\_fifo\_sync}, adapted by a checked-in shim and pinned by commit
+and by tool version.  The cost layer turns the same
 transition systems into cycle budgets: an exact write cost, a sharp WCET, a
 negative result for fixed-shift latency.
 
@@ -135,8 +140,8 @@ with a Mealy output \texttt{out : sigma -> iota -> o}, a state trajectory
 \lean{inv}.  The single temporal induction principle \lean{inv\_holds} is the
 only proof rule in the template, and every instance supplies an initial and a
 one-step preservation proof.
-\item \textbf{Four machine-checked links and two width-symbolic lifts}
-(\S\ref{sec:skid}--\S\ref{sec:yosys-fifo-param}): the skid buffer link
+\item \textbf{Five machine-checked links and two width-symbolic lifts}
+(\S\ref{sec:skid}--\S\ref{sec:opentitan-fifo}): the skid buffer link
 \lean{rtlSkid\_trace}, the synchronous-FIFO link \lean{rtlFifo\_trace} with
 its comparison wrap and two \texttt{\$clog2} width lemmas, the round-robin
 arbiter link \lean{rtlArbiter\_one\_step} whose unrolled cyclic scan needs no
@@ -147,9 +152,14 @@ generated-model link \lean{yosysSkid\_trace}, lifted from \texttt{BitVec 1} to
 refusable width law over a family of six Yosys netlists.  The same lift is made
 for the FIFO netlist with a folded memory array, a counter and multi-bit
 control: \lean{yosysFifoParam\_step} holds with no invariant hypothesis and
-\lean{yosysFifoParam\_trace} closes the trajectory at every width.  Each link
-proves a one-step simulation, lifts it to all cycles, and transfers the abstract
-invariant, output function, stability, data-integrity and occupancy statements.
+\lean{yosysFifoParam\_trace} closes the trajectory at every width.  As a fifth
+link, the adapted OpenTitan \texttt{prim\_fifo\_sync} netlist at
+\texttt{Depth = 2}, \texttt{Width = 8} is connected to the same abstract FIFO
+at \texttt{N = 1} (\S\ref{sec:opentitan-fifo}): a pinned commit, a shim of six
+documented items, a Yosys 0.71 image with an exact SHA-256, and a 48-case
+invariant-relative table with symbolic memory.  Each link proves a one-step
+simulation, lifts it to all cycles, and transfers the abstract invariant, output
+function, stability, data-integrity and occupancy statements.
 \item \textbf{A quantitative layer} (\S\ref{sec:cost}): the
 exact AXI4-Lite write cost \lean{axi\_write\_cost\_eq} (cost $1+c$ for handshake
 skew $c$), the sharp WCET \lean{axi\_write\_wcet}, the negative result
@@ -888,6 +898,109 @@ timing, resource or SystemVerilog-conformance claim, and no claim about Yosys'
 X semantics beyond the proved unreachability of the totalised branch.
 
 
+\subsection{An external permissive block: OpenTitan \texttt{prim\_fifo\_sync}}
+\label{sec:opentitan-fifo}
+
+Every link so far starts from RTL written for this artifact.  The natural next
+question is whether the recipe closes on a block we do not own, whose
+elaboration we cannot adjust for our convenience.  We take OpenTitan's
+\texttt{prim\_fifo\_sync} at \texttt{Depth = 2}, \texttt{Width = 8},
+\texttt{Pass = 0}, \texttt{Secure = 0} and \texttt{NeverClears = 0}, pinned at
+commit \texttt{d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e} (2025-05-19,
+Apache-2.0), the first commit with the \texttt{NeverClears} parameter.  The pin
+is a commit, not \texttt{master} and not a release tag: the last production tag
+predates \texttt{NeverClears} and its counter elaborates to a different image
+with the same shim.  Ten files are fetched and verified by git blob and
+SHA-256; the upstream files are never modified on disk.
+
+Two facts about the source had to be met honestly.  Yosys 0.71 does not parse
+the \texttt{return} inside \texttt{prim\_util\_pkg::vbits}, and it refuses the
+packed two-dimensional \texttt{storage} array.  The checked-in shim is
+therefore exactly six items: (i) a \texttt{vbits}-only package stub in
+assignment form, with the two calls at this instance fixed to
+\texttt{vbits(2) = 1} and \texttt{vbits(3) = 2}; (ii) the storage declaration
+flattened from \texttt{[Depth-1:0][Width-1:0]} to
+\texttt{[Depth*Width-1:0]} and the two accesses rewritten as
+\texttt{storage[ptr*Width +: Width]}, a representation change whose addresses
+are 0 and 8; (iii) no other source change; (iv) \texttt{clr\_i} tied to zero in
+the model; (v) \texttt{Secure = 0}, so \texttt{prim\_count} and
+\texttt{prim\_flop} are not elaborated and \texttt{err\_o} is the constant
+zero; and (vi) \texttt{NeverClears = 0}.  The patch and the stub are checked in;
+the manifest, not a vendored tree, is the pin.
+
+Yosys is pinned too: 0.71+164 (\texttt{oss-cad-suite} 2026-12-01), with the
+image at 49 cells (\texttt{\$add} 5, \texttt{\$adff} 3, \texttt{\$and} 7,
+\texttt{\$dff} 1, \texttt{\$eq} 3, \texttt{\$mul} 2, \texttt{\$mux} 11,
+\texttt{\$neg} 2, \texttt{\$not} 9, \texttt{\$or} 1, \texttt{\$shift} 2,
+\texttt{\$shiftx} 1, \texttt{\$sub} 2) and SHA-256
+\texttt{7be1fd1f\ldots}.  The older JSONs remain on Yosys 0.33; regenerating
+them with 0.71 would change their bytes, so the two toolchains coexist and the
+old \texttt{--check} gates are byte-identical.  \file{fetch.sh} and
+\file{build.sh} materialise the closure and reproduce the image byte for byte.
+
+The emitter gains one mode, \texttt{--prim-fifo-d2}.  It differs from the
+earlier folds in that the storage is a single 16-bit \texttt{\$dff} whose
+next-state cone is a masked shift/or and whose read is a \texttt{\$shiftx}.
+Instead of pattern-matching those cones, the emitter evaluates all 49 cells
+under each of the $4 \cdot 4 \cdot 2 \cdot 2 \cdot 2 = 128$ concrete control
+assignments (\texttt{wptr}, \texttt{rptr}, \texttt{under\_rst},
+\texttt{wvalid}, \texttt{rready}, with \texttt{clr\_i} held at zero) and keeps
+\texttt{wdata\_i} and the storage symbolic; under a concrete control every
+remaining bit is a constant, one \texttt{wdata\_i} bit or one storage bit.  A
+non-selective payload dependency, a changed port or register name, a census
+mismatch or a different SHA-256 is refused with no output file.  Every control
+state, not a sample, is checked against the write, read and output laws.
+
+\begin{theorem}[OpenTitan FIFO step and trace,
+\lean{primFifo\_one\_step}, \lean{primFifo\_abs\_step},
+\lean{primFifo\_trace}]
+Let \lean{primFifoInv} be the reachability invariant: reset deasserted and
+$w = r \lor w = r+1 \lor w = r+2 \pmod 4$ for the two wrap pointers.  For every
+state satisfying it and every input,
+$\mathit{toRtl}(\mathit{step}(s, \mathit{true}, i)) =
+\mathit{rtlFifoStep}\ 1\ (\mathit{toRtl}\ s)\ i$, so the decoded transition
+commutes with the abstraction, and the decoded trajectory from the
+post-warm-up state is the \texttt{fifoCircuit 1 (BitVec 8)} trajectory for
+every input stream and every cycle.
+\end{theorem}
+
+The invariant is needed for two concrete reasons.  With \texttt{under\_rst}
+high the netlist blocks the write, while \texttt{fifoStep} would push; and the
+pointer pair $w = r+3 \pmod 4$ is representable in two bits but unreachable, and
+there the if-chain occupancy disagrees with the pointer difference.  The proof
+is an invariant-relative table: 12 reachable pointer pairs times four input bit
+pairs, with payload and memory symbolic.  A \texttt{decide} over the $2^{21}$
+states is neither feasible nor correct, since the statement is false on the
+invalid pair.  The module contributes 20 theorems.  Five abstract interface
+theorems (invariant, output, backpressure stability, data integrity, bounded
+occupancy) and two step-list correspondences transfer from
+\texttt{Protocol.SyncFifo}; the step, reset, output, run and trace footprints
+are \texttt{[propext, Classical.choice, Quot.sound]}, with no
+\texttt{sorry}, no \texttt{admit} and no custom axiom.
+
+The audit evaluates the generated model at the empty and full states, at the
+both-handshake state of occupancy one, at a wrapping state and at the two
+invariant counterexamples.  Three mutants are killed, each refuted by
+\texttt{decide} at a stated state: the \texttt{Pass = 1} pass-through output,
+\texttt{full} confused with \texttt{empty}, and a write pointer that does not
+advance.  \texttt{OutputZeroIfEmpty} is deliberately not a mutant: when the FIFO
+is empty \texttt{outData} is \texttt{none}, so the raw \texttt{rdata\_o} is
+unobservable through \texttt{FifoOutput}; the emitter still refuses an image
+whose empty read is not zero.  The contract's full-state push-and-pop witness is
+corrected to occupancy one, because \texttt{wready\_o} deasserts when full, so
+this FIFO cannot accept a beat while popping.
+
+The scope is the adapted image, not a byte-identical upstream compile.
+\texttt{Pass = 1}, \texttt{Secure = 1}, \texttt{NeverClears = 1},
+\texttt{clr\_i = 1}, symbolic depth or width, the first \texttt{under\_rst}
+cycle and the raw \texttt{full\_o}, \texttt{depth\_o} and \texttt{err\_o}
+outputs are out of scope; the memory is held on reset by the no-reset
+convention of the storage register; Yosys 0.71, its JSON serialisation, the
+patch and the emitter's recognition rules are trusted; the kernel proves the
+image of the checked-in JSON, not the translator; and there is no synthesis or
+timing claim.  The FIFO mathematics is the same as before: the contribution is
+the external pin, the documented shim and the transfer.
+
 % =====================================================================
 \section{Exact Cycle Costs}
 \label{sec:cost}
@@ -969,15 +1082,15 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the twelve modules: 271 declarations, of which 186
+Table~\ref{tab:blocks} lists the thirteen modules: 297 declarations, of which 206
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1216 declarations---746 theorems over 58 modules---so this
-paper owns 186 of the 746 theorems and 12 of the 58 modules.
+whole artifact has 1246 declarations---766 theorems over 60 modules---so this
+paper owns 206 of the 766 theorems and 13 of the 60 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The twelve RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The thirteen RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -998,20 +1111,21 @@ Yosys JSON link  & YosysSkid      & main/skid valid+data     & \texttt{DATA\_W}=
 Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=$W$   & \lean{yosysSkidParam\_trace}       & 14 & 20 \\
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
 Yosys arbiter    & YosysArbiter   & ptr, grant               & \texttt{N\_REQ}=4      & \lean{genArb\_trace}               & 13 & 21 \\
+OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_trace} & 20 & 26 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 12 modules     &                          &                        &                                    & \textbf{186} & \textbf{271} \\
+\textbf{Total}   & 13 modules     &                          &                        &                                    & \textbf{206} & \textbf{297} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Two observations follow.  First, the ten link and schema modules dominate the
+Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 159 of the 186 theorems, and the FIFO and
+table and the schema account for 179 of the 206 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
@@ -1022,10 +1136,10 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers eight tasks---the skid link, the FIFO
+G4 audit covers nine tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
-sampled-depth table and the AXI4-Lite write cost---and kills every mutant in
-those tasks
+sampled-depth table, the AXI4-Lite write cost and the external OpenTitan
+link---and kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
 importing Lean; the symbolic FIFO cross-check interprets every family member
@@ -1092,6 +1206,11 @@ Sampled-DEPTH vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.45\,s)
 \texttt{mutant\_count\_width\_one}      & killed (2.58\,s) \\
 \texttt{indep\_drop\_inv\_d3}          & killed (2.65\,s, reviewer) \\
 \texttt{indep\_read\_head\_plus\_one\_d4} & killed (2.77\,s, reviewer) \\
+\midrule
+OpenTitan FIFO vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (99.7\,s) \\
+\texttt{mutant\_pass} & killed (79.4\,s) \\
+\texttt{mutant\_full} & killed (98.3\,s) \\
+\texttt{mutant\_wrap} & killed (89.5\,s) \\
 \midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
@@ -1252,7 +1371,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers eight of the twelve modules and 37 mutants, twelve of them
+The audit covers nine of the thirteen modules and 40 mutants, twelve of them
 authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1274,8 +1393,8 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-186 theorems among 271 declarations in 12 modules, has no proof holes and no
-custom axioms, and kills all 37 mutants across eight audited tasks.
+206 theorems among 297 declarations in 13 modules, has no proof holes and no
+custom axioms, and kills all 40 mutants across nine audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the

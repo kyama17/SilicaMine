@@ -7,7 +7,7 @@ cycle costs.
 ## Summary
 
 A protocol theorem is only as good as its link to the RTL.  This paper builds
-the link for three blocks and attaches a cycle cost:
+the link for five blocks and attaches a cycle cost:
 
 - the reusable Mealy-with-invariant template `Rtl` (`run`, `obs`, `inv`, the
   temporal induction `Rtl.inv_holds`), with a reachability invariant that the
@@ -30,6 +30,14 @@ the link for three blocks and attaches a cycle cost:
   multi-bit control, an exhaustive `x` default, and
   `yosysFifoParam_step/reset/init/out/run/trace` for every `W` with **no
   invariant hypothesis** on the step (`Spec/YosysFifoParamLink.lean`);
+- an external permissive block: OpenTitan's `prim_fifo_sync` at `Depth = 2`,
+  `Width = 8` (`Spec/YosysPrimFifo.lean`), pinned at commit
+  `d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e` (Apache-2.0), adapted by a
+  checked-in six-item shim (a `vbits`-only package stub, flat storage,
+  `clr_i = 0`, `Secure = 0`, `NeverClears = 0`), elaborated by Yosys
+  0.71+164 into a 49-cell image with SHA-256 `7be1fd1f...`, and linked to
+  `Protocol.SyncFifo` at `N = 1` by a 48-case invariant-relative table with
+  symbolic memory;
 - a sampled-depth harness for the FIFO (`Spec/FifoDepthSchema.lean`,
   `Spec/FifoDepthLink.lean`): a hand theorem for `DEPTH = 2^k` and `decide`
   tables at `DEPTH in {2,3,4}`, with `DEPTH = 3` invariant-relative and
@@ -45,7 +53,7 @@ the link for three blocks and attaches a cycle cost:
 
 ## Counts and audit
 
-The twelve modules own **186 theorems among 271 declarations**:
+The thirteen modules own **206 theorems among 297 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -56,19 +64,22 @@ The twelve modules own **186 theorems among 271 declarations**:
 | `SilicaMine.Spec.YosysSkid` | 14 | 20 |
 | `SilicaMine.Spec.YosysSkidParamLink` | 14 | 20 |
 | `SilicaMine.Spec.YosysFifoParamLink` | 15 | 20 |
+| `SilicaMine.Spec.YosysPrimFifo` | 20 | 26 |
 | `SilicaMine.Spec.YosysArbiter` | 13 | 21 |
 | `SilicaMine.Spec.FifoDepthSchema` | 11 | 22 |
 | `SilicaMine.Spec.FifoDepthLink` | 18 | 22 |
 | `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.RtlCost` | 25 | 29 |
-| **Total (12 modules)** | **186** | **271** |
+| **Total (13 modules)** | **206** | **297** |
 
-The corpus is 746 theorems among 1216 declarations over 58 modules.
+The corpus is 766 theorems among 1246 declarations over 60 modules
+(the two extra modules are generated `Spec/Gen/` images, which own no paper
+slice; the paper's own 206/297 counts the thirteen registry modules).
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
 `[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 8 tasks and
-kills 37/37 mutants:
+kills 40/40 mutants:
 
 | Task | Vacuity | Mutants | Reviewer-authored | Cross-check |
 | --- | --- | ---: | ---: | --- |
@@ -80,6 +91,7 @@ kills 37/37 mutants:
 | `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `fifo-depth-harness` | 2.45 s | 6/6 | 2 | 52997 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
+| `opentitan-fifo` | 99.7 s | 3/3 | 0 | --- (reviewer adds `indep_*`) |
 
 ## Consistency check
 
@@ -93,7 +105,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(186 theorems, 12 modules) match the index.
+(206 theorems, 13 modules) match the index.
 
 ## Build
 
@@ -114,10 +126,16 @@ shell escape, TikZ, or external figure is required.
 
 ## Scope / non-claims
 
-- Two of the three links rest on a manual SystemVerilog-to-Lean transcription;
-  co-simulation and the Python cross-checks are evidence, not proof.
-- The generated links trust Yosys 0.33, the JSON serialisation, the name map
-  and the emitter's refusal rules.  The width-symbolic lift is proved for every
+- Four of the five links rest on a manual SystemVerilog-to-Lean transcription;
+  co-simulation and the Python cross-checks are evidence, not proof.  The
+  external OpenTitan link is about the *adapted* netlist (checked-in patch plus
+  `vbits` shim), not a byte-identical upstream compile, and `Pass = 1`,
+  `Secure = 1`, `NeverClears = 1`, `clr_i = 1`, symbolic depth or width, the
+  first `under_rst` cycle and the raw `full_o`/`depth_o`/`err_o` outputs are
+  out of scope.
+- The generated links trust Yosys 0.33 (and, for the external block, Yosys
+  0.71+164), the JSON serialisation, the name map and the emitter's refusal
+  rules.  The width-symbolic lift is proved for every
   `W : Nat`, but the width law is fitted on six checked-in instances and the
   uniformity of Yosys' elaboration outside that family is a hypothesis, not a
   theorem; `DATA_W = 0` is refused and outside the fidelity claim.

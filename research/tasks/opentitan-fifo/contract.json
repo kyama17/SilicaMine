@@ -186,8 +186,8 @@
     "refusal": "Any unsupported cell, a changed port/register name or width, an address or mask cone that does not match P5/P6, an x/z constant, a non-exact SHA-256, or a changed cell census makes the emitter exit 2 with no output file. It never blackboxes and never guesses."
   },
   "definitions_frozen": [
-    "SilicaMine/Spec/Gen/PrimFifoD2.lean (to be created at Stage 3 by the emitter; hash recorded then)",
-    "SilicaMine/Spec/YosysPrimFifo.lean (to be created at Stage 3; hash recorded then)",
+    "SilicaMine/Spec/Gen/PrimFifoD2.lean (generated at Stage 3 by the emitter; sha256 a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc)",
+    "SilicaMine/Spec/YosysPrimFifo.lean (link and proofs, Stage 3; sha256 a6430e59fcc941975e24e36f6b1bab1fcc97ec9136b7e6057b817eccd1333dc9)",
     "SilicaMine/Spec/Rtl.lean",
     "SilicaMine/Protocol/SyncFifo.lean",
     "SilicaMine/Spec/RtlSyncFifo.lean",
@@ -204,13 +204,15 @@
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
-    "scripts/yosys_to_lean.py": "479a57d6b67e4aaf4420076a7087db9ba02dc36070d0c7e4ea76dc0b579f3bd8",
+    "scripts/yosys_to_lean.py": "a78e47ed82309efc75736a06eb14331f2495f86dc8aedba842b3e368239e4f55",
     "external/opentitan/patches/prim_fifo_sync.patch": "ac2c56d79a4da9b24248f71ee4799e9a2e984177c81f4cac2e745078150f42fb",
     "external/opentitan/shim/prim_util_pkg.sv": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
     "external/opentitan/sources.json": "44e905ea824de9168bbf2fa31668bb225fffc89a02af1ce97084a25602c10ebe",
     "external/opentitan/fetch.sh": "eaee22747009a16a74bdc1d30ba6af1578d66e24e700af7bbd71fa9495ea1b00",
     "external/opentitan/build.sh": "9d75c6272af3da1cd13fdb2ea75a36c325e235f8e0451352ad223a354d384fdb",
-    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6"
+    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+    "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
+    "SilicaMine/Spec/YosysPrimFifo.lean": "a6430e59fcc941975e24e36f6b1bab1fcc97ec9136b7e6057b817eccd1333dc9"
   },
   "acceptance": {
     "build": true,
@@ -274,5 +276,24 @@
     "patched_sha256": "05b8d0164246d7aec7c5707baaef537e80293c3c44c45e35a5e220595f5a5067",
     "patched_git_blob": "f7fb5e0f13774bb55c8e5ef7454c6710c8b74eb2",
     "materialised_by": "external/opentitan/build.sh; the patched file is not committed"
+  },
+  "stage3_record": {
+    "date": "2026-12-03",
+    "yosys_0_71": "/tmp/opencode/oss/oss-cad-suite/bin/yosys, Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+    "yosys_0_33": "/tmp/opencode/yosys/bin/yosys, Yosys 0.33 (git sha1 2584903a060); every pre-existing JSON stays on this pin",
+    "reproduction": "YOSYS=/tmp/opencode/oss/oss-cad-suite/bin/yosys ./external/opentitan/build.sh reproduced 7be1fd1f... byte for byte from a fresh fetch.sh",
+    "emitter_regression": "--check (skid), --check-family (yosys-param), --depth 2/3/4, --arbiter and --prim-fifo-d2 all byte-identical after the additive extension",
+    "emitter_checks": "all 49 cells evaluated under each of the 128 concrete control assignments; storage and wdata_i symbolic; refuses non-selective payload dependencies, port/register/census/SHA-256 changes",
+    "proof_shape": "48 cases = 12 reachable pointer pairs x 4 input bit pairs, symbolic mem; no decide/bv_decide/native_decide; axioms [propext, Classical.choice, Quot.sound]",
+    "clarification_vacuity": "acceptance.vacuity_content item (3) asks for a full-state push and pop with both handshakes; in this block wready_o = ~full_o & ~under_rst, so a full FIFO cannot accept a beat while popping.  The both-handshake witness is taken at occupancy 1 (wptr = 1, rptr = 0); the full state is exercised separately.  This is a corrected witness, not a weakened one.",
+    "clarification_outvalid": "the netlist's Pass = 0 rvalid_o is ~empty (not gated by under_rst), while the frozen outValid is !empty && !underRst.  The two agree on every state with underRst = false (primFifoInv) and differ only on the unreachable underRst = true && !empty states; the emitter checks rvalid_o == !empty for all 128 assignments and the model formula on the invariant half.  primFifo_out assumes primFifoInv, so no theorem is weakened.",
+    "clarification_reset_mem": "the storage $dff has no reset; the generated step holds mem when rst_n is low and the write cone is checked on the reset-deasserted branch (P5).  A physical write during an asserted reset from a live state is outside the claimed trajectory and is documented as a non-claim.",
+    "audit": {
+      "vacuity_wall_s": 99.7,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "independent_mutants": 0,
+      "crosscheck": "absent by instruction; the Stage-4 reviewer adds indep_*.lean"
+    }
   }
 }
