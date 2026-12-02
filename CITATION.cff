@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this artifact, please cite the release and the paper(s) it accompanies."
+title: "SilicaMine: machine-checked quantitative refinement for hardware datapaths and protocols"
+type: software
+version: "artifact-v1"
+date-released: "2026-12-02"
+license: MIT
+repository-code: "https://github.com/kyama17/SilicaMine"
+url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1"
+abstract: >-
+  Lean 4 / Mathlib development with 691 theorems over 1112 declarations in 54
+  modules: quantitative error bounds for low-precision datapaths (FP8 E4M3
+  including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4
+  sparsity), a compositional error-indexed refinement calculus with latency,
+  deadline and stochastic-rounding extensions, a protocol library, and
+  machine-checked RTL links from SystemVerilog to abstract models including
+  exact cycle costs. Every task ships a frozen contract, a vacuity witness,
+  mutation adequacy with reviewer-authored independent mutants, and an
+  independent exact-arithmetic cross-check for its numeric claims.
+keywords:
+  - Lean 4
+  - formal verification
+  - hardware verification
+  - floating point
+  - FP8
+  - approximate computing
+  - refinement
+  - RTL
+  - SystemVerilog
+  - Yosys
+authors:
+  - name: "kyama17"
+    website: "https://github.com/kyama17"

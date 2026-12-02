@@ -130,6 +130,14 @@ SilicaMine/
     └── roadmap.md                  # Future verification targets
 ```
 
+## Cite
+
+The artifact is released as [`artifact-v1`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1);
+Zenodo mints a DOI for that release (metadata in [`.zenodo.json`](.zenodo.json),
+citation stub in [`CITATION.cff`](CITATION.cff)).  When you use the artifact,
+cite the release and the paper(s) it accompanies; the eight manuscripts are
+listed in [`papers/README.md`](papers/README.md).
+
 ## License
 
 - **Code** (Lean, Python, RTL, scripts): MIT — see [LICENSE](LICENSE).
