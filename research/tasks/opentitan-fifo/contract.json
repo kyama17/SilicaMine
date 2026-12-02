@@ -197,7 +197,8 @@
     "external/opentitan/sources.json",
     "external/opentitan/build.sh",
     "external/opentitan/fetch.sh",
-    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json"
+    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+    "patched hw/ip/prim/rtl/prim_fifo_sync.sv (upstream blob ed4317f9… + external/opentitan/patches/prim_fifo_sync.patch; patched sha256 05b8d016…; materialised by build.sh, not committed)"
   ],
   "frozen_hashes": {
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0f87f2ad3702b11e5366b6abf8f186bc1727cf9d1fa3acdbe",
@@ -265,5 +266,13 @@
     "Only Depth=2, Width=8, Pass=0, Secure=0, NeverClears=0 is claimed. Other parameters are different netlists.",
     "No claim about prim_fifo_sync_cnt internals beyond the emitted 49-cell netlist, and no claim about the assertion macros.",
     "The abstract FIFO theorems are not new; the contribution is the external-RTL link, the documented shim and the transfer."
-  ]
+  ],
+  "frozen_patched_source": {
+    "path": "hw/ip/prim/rtl/prim_fifo_sync.sv",
+    "upstream_blob": "ed4317f9d1ca05ffc3b3e00c455ea78ee9fd8b26",
+    "patch": "external/opentitan/patches/prim_fifo_sync.patch",
+    "patched_sha256": "05b8d0164246d7aec7c5707baaef537e80293c3c44c45e35a5e220595f5a5067",
+    "patched_git_blob": "f7fb5e0f13774bb55c8e5ef7454c6710c8b74eb2",
+    "materialised_by": "external/opentitan/build.sh; the patched file is not committed"
+  }
 }
