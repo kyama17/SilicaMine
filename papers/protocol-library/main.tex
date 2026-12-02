@@ -1166,7 +1166,7 @@ declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 746 theorems over 58 modules, builds cleanly, is free of proof holes and
+has 746 theorems over 58 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
 adversarial audit of its TileLink-UL, CDC-FIFO and CDC-latency tasks passes
 vacuity checks and kills all eleven mutants.
