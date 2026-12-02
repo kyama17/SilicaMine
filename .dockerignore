@@ -1,0 +1,15 @@
+# Keep the Docker context small and reproducible.
+.lake
+.lake/
+external/
+.git/
+**/__pycache__/
+**/*.olean
+**/*.ilean
+**/*.trace
+papers/*/main.pdf
+papers/*/main.aux
+papers/*/main.log
+papers/*/main.bbl
+papers/*/main.blg
+papers/*/main.out

@@ -1,0 +1,32 @@
+{
+  "commit": "fc6d33643f1a6906345d67d892110eb0d79c3b85",
+  "described": "fc6d336",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "dependencies": {
+    "floatlib": "977034049972c6d559debd6ba7603b9619ec98df",
+    "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+  },
+  "counts": {
+    "theorems": 691,
+    "declarations": 1112,
+    "modules": 54,
+    "targets": 49,
+    "papers": [
+      "mxfp8-accelerator",
+      "approx-refinement",
+      "protocol-library",
+      "agent-audit",
+      "mx-scale-gap",
+      "sat-tree",
+      "rtl-link",
+      "xfree-semantics"
+    ],
+    "tasks": 31
+  },
+  "hashes": {
+    "research/memory/lemma_index.json": "4f9f5acd6659013998745be1d9d43fe4646221d4e53718c593c931f51d1aa6e5",
+    "research/memory/claims.jsonl": "db4e450accaefdbe62db7407af72daf7ccaba0715311bd343ccf363c1f41d4c6",
+    "mine_registry.json": "27d8b39aaa701d4ed4b86e953f99ad3fcfa6cbd0b095841f48779308ae7f6d40",
+    "lake-manifest.json": "21b1275b3d2c9d0aa1ae67397a6ccbf322000ea8287180c967bdffe62e0b1817"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "SilicaMine: machine-checked quantitative refinement for hardware datapaths and protocols (Lean 4 artifact)",
+  "description": "Lean 4 / Mathlib artifact accompanying eight manuscripts. It contains 691 theorems over 1112 declarations in 54 modules: quantitative error bounds for low-precision datapaths (FP8 E4M3 including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4 sparsity), a compositional error-indexed refinement calculus with latency, deadline and stochastic-rounding extensions, a protocol library with arbitrary-width handshake and bus models, and machine-checked RTL links from SystemVerilog (hand-transcribed and Yosys-generated) to abstract models, including cycle costs. Every task ships a frozen contract, a vacuity witness, mutation adequacy (with reviewer-authored independent mutants), and, for the numeric claims, an independent exact-arithmetic cross-check. Code is MIT; the manuscripts under papers/ are CC BY 4.0.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "kyama17"
+    }
+  ],
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "hardware verification",
+    "floating point",
+    "FP8",
+    "MXFP8",
+    "approximate computing",
+    "refinement",
+    "RTL",
+    "SystemVerilog",
+    "Yosys",
+    "WCET",
+    "protocol verification"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/kyama17/SilicaMine",
+      "scheme": "url"
+    }
+  ],
+  "notes": "The eight manuscripts live under papers/. The artifact is reproduced with artifact/quick.sh (about ten minutes) or artifact/full.sh; see artifact/REPRODUCE.md. The toolchain, Mathlib and FloatLib revisions are pinned in lean-toolchain and lake-manifest.json."
+}
