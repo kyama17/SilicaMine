@@ -45,6 +45,14 @@ docker run --rm silicamine bash artifact/full.sh
 
 The image builds the quick tier at image-build time, so `docker run` is fast.
 
+## DOI
+
+Zenodo mints the DOI from a GitHub release, not from the repository: enable the
+GitHub--Zenodo integration for `kyama17/SilicaMine` once, then publish a release
+from the `artifact-v1` tag. `.zenodo.json` supplies the metadata (title,
+creators, MIT licence, keywords) and Zenodo returns the DOI, which is then the
+citable identifier for this exact commit.
+
 ## What to look at first
 
 | Question | File |
