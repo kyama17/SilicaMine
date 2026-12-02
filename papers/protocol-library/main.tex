@@ -1167,8 +1167,9 @@ over payload type or bit width and over every cycle.  The contributions of \S\re
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
 has 733 theorems over 56 modules, builds cleanly, is free of proof holes and
-custom axioms, and an adversarial audit of its TileLink-UL, CDC-FIFO and
-CDC-latency tasks passes vacuity checks and kills all eleven mutants.
+custom axioms (checked by the axiom audit and \file{verify.sh}), and an
+adversarial audit of its TileLink-UL, CDC-FIFO and CDC-latency tasks passes
+vacuity checks and kills all eleven mutants.
 
 The RTL links, the generated Yosys model, the exact write cost and the ONFI
 timing contract live in the companion paper on Verilog-to-protocol links, so

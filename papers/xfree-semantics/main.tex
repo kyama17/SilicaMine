@@ -413,6 +413,15 @@ evaluated abstractly and compared with concrete X-freedom.  This is a
 regression, not a circuit-level soundness claim: the expression-layer theorem
 is not applied to the circuit, and no new circuit-level checker is claimed.
 
+\paragraph{Detection only, and where the novelty is}
+The checker is a decision procedure over the frozen expression language: it
+accepts or rejects an expression, and it does not remove or rewrite
+X-optimistic constructs.  A rejected expression is not necessarily unsafe;
+the witness above is safe and still rejected.  The soundness argument is
+standard abstract interpretation.  The contribution is the four-point domain,
+the syntactic merge rule, the conservativeness witness, and the finite
+classification, not a new soundness technique.
+
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
@@ -525,8 +534,12 @@ soundness.  \texttt{mutant\_mux\_first\_branch} returns the first branch for a
 $\mathit{top}$ condition; it is killed by soundness on
 $\mathit{mux}\ X\ 1\ 0$, which the mutant accepts as $\mathit{cst}\ 1$ while
 $\mathit{eval}_4$ is $X$.  There is no cross-check script: the content is a
-finite table already re-checked by the kernel, and the reviewer adds
-\texttt{indep\_*} mutants at Stage 4.  The $N=1$ oracle of
+finite table already re-checked by the kernel.  The Stage-4 reviewer added two
+independent mutants authored from this contract: one drops the right-hand
+masking row ($X \wedge 0$), killed by precision, and one replaces the syntactic
+flag with equality of abstract values, killed by soundness on
+$\mathit{mux}\ X\ (\mathit{var}\ 0)\ (\mathit{var}\ 1)$ with the two variables
+set to $0$ and $1$.  The $N=1$ oracle of
 Section~\ref{sec:checker} is a separate check file run from
 \texttt{verify.sh}; it is a regression, not a claim.
 
@@ -542,11 +555,13 @@ runs on the artifact host.}
 \textbf{Check} & \textbf{Result (wall time)} \\
 \midrule
 Vacuity witness (\file{vacuity.lean})        & compiles, exit 0 (1.97\,s) \\
-\texttt{mutant\_and\_no\_masking}            & killed (2.08\,s, precision) \\
-\texttt{mutant\_mux\_first\_branch}          & killed (1.96\,s, soundness) \\
-\texttt{mutant\_taint\_top}                  & killed (3.17\,s, precision) \\
+\texttt{mutant\_and\_no\_masking}            & killed (2.01\,s, precision) \\
+\texttt{mutant\_mux\_first\_branch}          & killed (1.99\,s, soundness) \\
+\texttt{mutant\_taint\_top}                  & killed (3.32\,s, precision) \\
+\texttt{indep\_and\_right\_masking}          & killed (1.97\,s, precision) \\
+\texttt{indep\_mux\_domain\_eq}              & killed (2.06\,s, soundness) \\
 \midrule
-Mutants killed & 3/3 (100\%) \\
+Mutants killed & 5/5 (100\%, 2 independent) \\
 \bottomrule
 \end{tabular}
 \end{table}
