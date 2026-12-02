@@ -1,6 +1,6 @@
 {
-  "commit": "fc6d33643f1a6906345d67d892110eb0d79c3b85",
-  "described": "fc6d336",
+  "commit": "714944a16cdfea5f91f4d215a0a87db6c736e2ab",
+  "described": "714944a",
   "toolchain": "leanprover/lean4:v4.36.0",
   "dependencies": {
     "floatlib": "977034049972c6d559debd6ba7603b9619ec98df",
