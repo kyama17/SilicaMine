@@ -272,8 +272,10 @@ model; this is an oracle/regression, **not** a circuit-level soundness claim.
   evaluation of each output expression agrees with `XFree` on the concrete
   output (`outValid` and `inReady` are safe; `outData` may be `X`).
 
-The Stage-1 numbers 48/64/3,072/144 were reproduced exactly by an independent
-Python BFS and by a Lean `#eval`/`decide` probe.
+The reachable-state, input and closure counts 48/64/3,072 were reproduced
+exactly by an independent Python BFS and by a Lean `#eval`/`decide` probe; the
+144 output checks are the Stage-3 `48 × 3` obligation, not yet a checked
+agreement claim.
 
 ## 6. Acceptance plan (G1–G5)
 
