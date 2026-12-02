@@ -89,6 +89,7 @@ EXPECTED: dict[str, dict[str, int]] = {
     },
     "xfree-semantics": {
         "SilicaMine.Spec.XFreeRefinement": 9,
+        "SilicaMine.Spec.XOptimismCheck": 23,
     },
 }
 

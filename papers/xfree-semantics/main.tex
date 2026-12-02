@@ -319,6 +319,110 @@ two-state trace agrees with both, so a two-state proof that fixes either
 completion is not a proof about the four-state run.
 
 % =====================================================================
+\subsection{A syntactic X-optimism checker}
+\label{sec:checker}
+
+\paragraph{Domain and transfer functions}
+The semantic development says what an X-free run is; it does not give a
+syntactic test.  We add one as an abstract interpretation of the same
+expression language.  The abstract domain is
+\[
+  \mathit{Dom} =
+  \{\mathit{cst}\ 0,\ \mathit{cst}\ 1,\ \mathit{taint},\ \mathit{top}\},
+\]
+with concretisation $\gamma(\mathit{cst}\ b) = \{\mathit{ofBool}\ b\}$,
+$\gamma(\mathit{taint}) = \{0,1\}$ and
+$\gamma(\mathit{top}) = \{0,1,X,Z\}$.  Every value other than $\mathit{top}$
+denotes known bits, which is the lemma \lean{sound}.  The transfer functions
+keep the masking rows: \lean{andA} returns $\mathit{cst}\ 0$ when either
+operand is $\mathit{cst}\ 0$, even if the other operand is $\mathit{top}$
+(recording $0 \wedge X = 0$), and \lean{orA} symmetrically returns
+$\mathit{cst}\ 1$ (recording $1 \vee X = 1$).  \lean{notA} preserves the
+known/unknown status.
+
+The merge case is the only place where syntax enters.  When the condition may
+be $X$ or $Z$, the LRM merge returns a branch only when the two branch
+expressions are the same expression.  Equality of abstract values is too
+weak: two $\mathit{taint}$ values may denote different bits, so
+$\mathit{mux}\ X\ a\ b$ can be $X$ even when both branches are abstractly
+$\mathit{taint}$.  The transfer \lean{muxA} therefore takes a Boolean flag,
+and the checker supplies it from a small structural equality \lean{eq\_iff}
+(the frozen expression type has no decidable equality, and we do not add an
+instance to it).  The flag is \emph{syntactic} equality of the two branch
+expressions, not equality of their abstract values.
+
+\paragraph{Soundness}
+The checker is $\lean{taint}\ e = \mathit{absE}\ e\
+(\lambda\_.\ \mathit{taint})$, i.e.\ every variable is assumed Boolean.  The
+headline is
+\[
+\begin{aligned}
+&\lean{taint\_sound}\ (e : \mathit{Expr})\
+  (\rho : \Nat \to \mathit{FourState})\\
+&\quad (h_\rho : \forall n,\ \mathit{XFree}\ (\rho\ n))\
+  (h : \mathit{taint}\ e \ne \mathit{top}) :\\
+&\quad \mathit{XFree}\ (\mathit{eval}_4\ e\ \rho).
+\end{aligned}
+\]
+The proof is the usual abstract-interpretation argument: the transfer
+functions are sound set images (\lean{andA\_sound}, \lean{orA\_sound},
+\lean{notA\_sound}, \lean{muxA\_sound}), abstract evaluation is sound
+(\lean{absE\_sound}), and a non-$\mathit{top}$ abstract value denotes known
+bits.  The environment hypothesis is mandatory, not decorative:
+$\mathit{taint}\ (\mathit{var}\ 0) = \mathit{taint}$ is accepted, but the
+concrete value is $X$ when $\rho(0) = X$, so without $h_\rho$ the statement is
+false.
+
+\paragraph{The checker is conservative}
+The checker is not a restatement of X-freedom.  Let
+\[
+  \mathit{corrWitness} = \mathit{var}\ 0 \;\vee\;
+    (\mathit{lit}\ X \;\wedge\; \mathit{var}\ 0).
+\]
+Then \lean{taint\_conservative} proves
+$\mathit{taint}\ \mathit{corrWitness} = \mathit{top}$ together with
+$\forall a : \Bool,\ \mathit{XFree}\ (\mathit{eval}_4\
+\mathit{corrWitness}\ \rho_a)$, where $\rho_a$ maps $\mathit{var}\ 0$ to $a$.
+At $a = 0$ the expression is $0 \vee (X \wedge 0) = 0$; at $a = 1$ it is
+$1 \vee (X \wedge 1) = 1$.  The domain loses the correlation between the two
+occurrences of $\mathit{var}\ 0$ and returns $\mathit{top}$.  By contrast
+$\mathit{lit}\ X \wedge \mathit{lit}\ 0$ is accepted as $\mathit{cst}\ 0$, so
+masking alone is not the source of the imprecision.
+
+\paragraph{Finite classification}
+We enumerate every expression with at most five nodes over the four literals
+and two variables.  The enumerator is structural, so the kernel can reduce it;
+all counts are \texttt{decide} theorems, with no \texttt{native\_decide} and
+therefore no \texttt{Lean.ofReduceBool} axiom.  Of the 3,558 expressions,
+1,716 are accepted and safe, 32 are conservative (the checker returns
+$\mathit{top}$ but the expression is X-free under all four Boolean
+assignments), 0 are unsound (accepted by the checker but not X-free), and
+1,810 are rejected and semantically unsafe; 1,842 expressions are rejected in
+total.  The six kernel \texttt{decide} proofs take about 21 seconds on the
+reference host.  The theorem \lean{classification\_counts} packages the table,
+and the sets are \lean{acceptedExprs}, \lean{conservativeExprs},
+\lean{unsoundExprs} and \lean{rejectedUnsafeExprs}.
+
+\paragraph{The $N = 1$ oracle is a check}
+As a regression on the concrete circuit model, a separate check file explores
+the four-state skid state space.  There are $4^4 = 256$ states and $4^3 = 64$
+input tuples; closure from reset reaches 48 states.  The file checks
+$48 \times 64 = 3{,}072$ transition-closure obligations and
+$48 \times 3 = 144$ output obligations, where each output expression is
+evaluated abstractly and compared with concrete X-freedom.  This is a
+regression, not a circuit-level soundness claim: the expression-layer theorem
+is not applied to the circuit, and no new circuit-level checker is claimed.
+
+\paragraph{Detection only, and where the novelty is}
+The checker is a decision procedure over the frozen expression language: it
+accepts or rejects an expression, and it does not remove or rewrite
+X-optimistic constructs.  A rejected expression is not necessarily unsafe;
+the witness above is safe and still rejected.  The soundness argument is
+standard abstract interpretation.  The contribution is the four-point domain,
+the syntactic merge rule, the conservativeness witness, and the finite
+classification, not a new soundness technique.
+
+% =====================================================================
 \section{Related Work}
 \label{sec:related}
 
@@ -357,16 +461,20 @@ stream on which the optimistic branch and the two completions disagree.
 \section{Artifact and Audit}
 \label{sec:artifact}
 
-The development is one Lean~4 module, \file{Spec/XFreeRefinement.lean}, which
-imports the frozen two-state model.  It contains 9 theorems among 37 indexed
-declarations; the corpus as a whole has 710 theorems among 1142 declarations
-over 55 modules.  \texttt{lake build} and \texttt{bash scripts/verify.sh} exit
-$0$, with no \texttt{sorry}, no \texttt{admit}, and no custom axiom.  The
-axiom audit prints \texttt{[propext]} for \lean{alpha\_eval4},
-\lean{rtlSkidAbs4\_init}, and \lean{rtlSkid\_xfree\_step}, and
-\texttt{[propext, Quot.sound]} for \lean{rtlSkid\_xfree\_trace} and
-\lean{rtlSkid\_xfree\_necessary}.  No proof uses \texttt{bv\_decide},
-\texttt{native\_decide}, or an external solver.
+The development consists of 2 modules, \file{Spec/XFreeRefinement.lean} and
+\file{Spec/XOptimismCheck.lean}, written in Lean~4, which import the frozen
+two-state model.  The
+refinement module contains 9 theorems among 37 indexed declarations; the
+checker module contains 23 theorems among 49 declarations, so the two modules
+contribute 32 theorems.  The corpus as a whole has 733 theorems among 1191
+declarations over 56 modules.  \texttt{lake build} and
+\texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
+\texttt{admit}, and no custom axiom.  The axiom audit prints
+\texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
+\lean{rtlSkid\_xfree\_step}, \lean{taint\_sound}, \lean{taint\_conservative}
+and \lean{classification\_counts}, and \texttt{[propext, Quot.sound]} for
+\lean{rtlSkid\_xfree\_trace} and \lean{rtlSkid\_xfree\_necessary}.  No proof
+uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
 
 The G4 audit runs a vacuity witness and five mutants.  The witness is a file
 of concrete instantiations, not a per-theorem non-vacuity proof; it compiles in
@@ -411,6 +519,52 @@ than the code: \texttt{indep\_alpha\_no\_z} treats $Z$ as a defined zero, and
 \texttt{indep\_xfree\_inputs\_only} scopes X-freedom to the control inputs
 only.  Both are killed by the same statements, so the audit does not depend on
 the implementer's reading of the scope.
+
+The checker of Section~\ref{sec:checker} has its own G4 audit
+(Table~\ref{tab:audit-xopt}).  The vacuity file instantiates every hypothesis
+of \lean{taint\_sound}: it evaluates \texttt{lit .zero}, \texttt{x \& 0} and
+\texttt{mux x 1 1}, the X-tainted \texttt{lit .x} and \texttt{var 0} at
+$\rho(0) = X$, and the correlation witness at $a=0$ and $a=1$.  Three
+implementer mutants are killed.  \texttt{mutant\_and\_no\_masking} drops the
+$0 \wedge X = 0$ row; \texttt{mutant\_taint\_top} returns $\mathit{top}$ for
+everything; both stay sound and are killed by the precision specification
+(the witness $\mathit{taint}\ (\mathit{lit}\ 0 \wedge \mathit{lit}\ X) =
+\mathit{cst}\ 0$ and the accepted count 1,716, respectively), not by
+soundness.  \texttt{mutant\_mux\_first\_branch} returns the first branch for a
+$\mathit{top}$ condition; it is killed by soundness on
+$\mathit{mux}\ X\ 1\ 0$, which the mutant accepts as $\mathit{cst}\ 1$ while
+$\mathit{eval}_4$ is $X$.  There is no cross-check script: the content is a
+finite table already re-checked by the kernel.  The Stage-4 reviewer added two
+independent mutants authored from this contract: one drops the right-hand
+masking row ($X \wedge 0$), killed by precision, and one replaces the syntactic
+flag with equality of abstract values, killed by soundness on
+$\mathit{mux}\ X\ (\mathit{var}\ 0)\ (\mathit{var}\ 1)$ with the two variables
+set to $0$ and $1$.  The $N=1$ oracle of
+Section~\ref{sec:checker} is a separate check file run from
+\texttt{verify.sh}; it is a regression, not a claim.
+
+\begin{table}[t]
+\centering
+\caption{G4 audit for the syntactic X-optimism checker.  Wall times are single
+runs on the artifact host.}
+\label{tab:audit-xopt}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Check} & \textbf{Result (wall time)} \\
+\midrule
+Vacuity witness (\file{vacuity.lean})        & compiles, exit 0 (1.97\,s) \\
+\texttt{mutant\_and\_no\_masking}            & killed (2.01\,s, precision) \\
+\texttt{mutant\_mux\_first\_branch}          & killed (1.99\,s, soundness) \\
+\texttt{mutant\_taint\_top}                  & killed (3.32\,s, precision) \\
+\texttt{indep\_and\_right\_masking}          & killed (1.97\,s, precision) \\
+\texttt{indep\_mux\_domain\_eq}              & killed (2.06\,s, soundness) \\
+\midrule
+Mutants killed & 5/5 (100\%, 2 independent) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % =====================================================================
 \section{Limitations and Non-Claims}

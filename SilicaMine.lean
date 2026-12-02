@@ -50,3 +50,4 @@ import SilicaMine.Spec.FifoDepthSchema
 import SilicaMine.Spec.FifoDepthLink
 import SilicaMine.Spec.RtlCost
 import SilicaMine.Spec.XFreeRefinement
+import SilicaMine.Spec.XOptimismCheck

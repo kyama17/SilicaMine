@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-02T13:36:43+09:00",
-  "total_entries": 1142,
-  "theorem_count": 710,
-  "def_count": 432,
+  "generated_at": "2026-12-02T22:27:10+09:00",
+  "total_entries": 1191,
+  "theorem_count": 733,
+  "def_count": 458,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -54,6 +54,7 @@
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
+    "SilicaMine/Spec/XOptimismCheck.lean": "d6456b5f12ea6ad4",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
@@ -8660,6 +8661,398 @@
       "file": "SilicaMine/Spec/XFreeRefinement.lean",
       "line": 380,
       "signature": "theorem rtlSkid_xfree_necessary : ∃ (inp : Nat → SkidInput4) (t : Nat), ¬ xfreeInput (inp 0) ∧"
+    },
+    {
+      "kind": "inductive",
+      "name": "Dom",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 41,
+      "signature": "inductive Dom where | cst : Bool → Dom | taint : Dom"
+    },
+    {
+      "kind": "def",
+      "name": "ofBool",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 48,
+      "signature": "def ofBool : Bool → FourState | true => .one | false => .zero"
+    },
+    {
+      "kind": "def",
+      "name": "gamma",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 56,
+      "signature": "def gamma : Dom → FourState → Prop | .cst b, v => v = ofBool b | .taint, v => v = .zero ∨ v = .one"
+    },
+    {
+      "kind": "def",
+      "name": "join",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 62,
+      "signature": "def join : Dom → Dom → Dom | .top, _ => .top | _, .top => .top"
+    },
+    {
+      "kind": "theorem",
+      "name": "sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 71,
+      "signature": "theorem sound {d : Dom} {v : FourState} (h : gamma d v) (hne : d ≠ .top) : XFree v := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "join_left",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 86,
+      "signature": "theorem join_left {d d' : Dom} {v : FourState} (h : gamma d v) : gamma (join d d') v := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "join_right",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 106,
+      "signature": "theorem join_right {d d' : Dom} {v : FourState} (h : gamma d' v) : gamma (join d d') v := by"
+    },
+    {
+      "kind": "def",
+      "name": "andA",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 137,
+      "signature": "def andA : Dom → Dom → Dom | .cst false, _ => .cst false | _, .cst false => .cst false"
+    },
+    {
+      "kind": "def",
+      "name": "orA",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 146,
+      "signature": "def orA : Dom → Dom → Dom | .cst true, _ => .cst true | _, .cst true => .cst true"
+    },
+    {
+      "kind": "def",
+      "name": "notA",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 155,
+      "signature": "def notA : Dom → Dom | .cst b => .cst (!b) | .taint => .taint"
+    },
+    {
+      "kind": "def",
+      "name": "muxTop",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 163,
+      "signature": "def muxTop : Dom → Dom → Dom | .cst b, .cst b' => if b = b' then .cst b else .top | _, _ => .top"
+    },
+    {
+      "kind": "def",
+      "name": "muxA",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 169,
+      "signature": "def muxA : Dom → Dom → Dom → Bool → Dom | .cst false, _, f, _ => f | .cst true, t, _, _ => t"
+    },
+    {
+      "kind": "theorem",
+      "name": "andA_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 177,
+      "signature": "theorem andA_sound {aA bA : Dom} {a b : FourState} (ha : Dom.gamma aA a) (hb : Dom.gamma bA b) : Dom.gamma (andA aA bA) (and4 a b) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "orA_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 210,
+      "signature": "theorem orA_sound {aA bA : Dom} {a b : FourState} (ha : Dom.gamma aA a) (hb : Dom.gamma bA b) : Dom.gamma (orA aA bA) (or4 a b) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "notA_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 243,
+      "signature": "theorem notA_sound {aA : Dom} {a : FourState} (ha : Dom.gamma aA a) : Dom.gamma (notA aA) (not4 a) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "muxTop_left",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 254,
+      "signature": "theorem muxTop_left {tA fA : Dom} {t : FourState} (ht : Dom.gamma tA t) : Dom.gamma (muxTop tA fA) t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "muxTop_right",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 270,
+      "signature": "theorem muxTop_right {tA fA : Dom} {f : FourState} (hf : Dom.gamma fA f) : Dom.gamma (muxTop tA fA) f := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "muxTop_same",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 286,
+      "signature": "theorem muxTop_same {tA fA : Dom} {v : FourState} (ht : Dom.gamma tA v) (hf : Dom.gamma fA v) : Dom.gamma (muxTop tA fA) v := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "muxTop_eq_top",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 303,
+      "signature": "theorem muxTop_eq_top {tA fA : Dom} {t f : FourState} (ht : Dom.gamma tA t) (hf : Dom.gamma fA f) (h : t ≠ f) : muxTop tA fA = .top := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mux4_same",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 322,
+      "signature": "theorem mux4_same (c t : FourState) : mux4 c t t = t := by cases c <;> simp [mux4]"
+    },
+    {
+      "kind": "theorem",
+      "name": "muxA_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 325,
+      "signature": "theorem muxA_sound {cA tA fA : Dom} {c t f : FourState} {same : Bool} (hsame : same = true → t = f) (hc : Dom.gamma cA c) (ht : Dom.gamma tA t) (hf : Dom.gamma fA f) :"
+    },
+    {
+      "kind": "def",
+      "name": "eq",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 369,
+      "signature": "def eq : Expr → Expr → Bool | .lit a, .lit b => a = b | .var m, .var n => m = n"
+    },
+    {
+      "kind": "theorem",
+      "name": "eq_iff",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 378,
+      "signature": "theorem eq_iff (a : Expr) : ∀ b, eq a b = true ↔ a = b := by induction a with | lit v =>"
+    },
+    {
+      "kind": "def",
+      "name": "absE",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 404,
+      "signature": "def absE : Expr → (Nat → Dom) → Dom | .lit .zero, _ => .cst false | .lit .one, _ => .cst true"
+    },
+    {
+      "kind": "def",
+      "name": "taint",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 416,
+      "signature": "def taint (e : Expr) : Dom := absE e (fun _ => .taint)"
+    },
+    {
+      "kind": "theorem",
+      "name": "absE_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 419,
+      "signature": "theorem absE_sound (e : Expr) (ρ : Nat → FourState) (ρA : Nat → Dom) (hρ : ∀ n, Dom.gamma (ρA n) (ρ n)) : Dom.gamma (absE e ρA) (eval4 e ρ) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "taint_sound",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 437,
+      "signature": "theorem taint_sound (e : Expr) (ρ : Nat → FourState) (hρ : ∀ n, XFree (ρ n)) (h : taint e ≠ Dom.top) : XFree (eval4 e ρ) := by"
+    },
+    {
+      "kind": "def",
+      "name": "corrWitness",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 452,
+      "signature": "def corrWitness : Expr := .or (.var 0) (.and (.lit .x) (.var 0))"
+    },
+    {
+      "kind": "theorem",
+      "name": "taint_conservative",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 457,
+      "signature": "theorem taint_conservative : taint corrWitness = .top ∧ ∀ a : Bool, XFree (eval4 corrWitness"
+    },
+    {
+      "kind": "def",
+      "name": "leaves",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 475,
+      "signature": "def leaves : List Expr := [.lit .zero, .lit .one, .lit .x, .lit .z, .var 0, .var 1]"
+    },
+    {
+      "kind": "def",
+      "name": "exprsOfSizeList",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 481,
+      "signature": "def exprsOfSizeList (prev : List (List Expr)) : Nat → List Expr | 0 => [] | 1 => leaves"
+    },
+    {
+      "kind": "def",
+      "name": "exprsUpTo",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 497,
+      "signature": "def exprsUpTo : Nat → List (List Expr) | 0 => [] | n + 1 =>"
+    },
+    {
+      "kind": "def",
+      "name": "allExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 504,
+      "signature": "def allExprs : List Expr := (exprsUpTo 5).flatten"
+    },
+    {
+      "kind": "def",
+      "name": "env2",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 508,
+      "signature": "def env2 (b0 b1 : Bool) : Nat → FourState | 0 => ofBool b0 | 1 => ofBool b1"
+    },
+    {
+      "kind": "def",
+      "name": "xfreeB",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 514,
+      "signature": "def xfreeB : FourState → Bool | .zero => true | .one => true"
+    },
+    {
+      "kind": "def",
+      "name": "oracleSafe",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 521,
+      "signature": "def oracleSafe (e : Expr) : Bool := [true, false].all (fun b0 => [true, false].all (fun b1 => xfreeB (eval4 e (env2 b0 b1))))"
+    },
+    {
+      "kind": "def",
+      "name": "acceptedB",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 526,
+      "signature": "def acceptedB (e : Expr) : Bool := taint e != .top"
+    },
+    {
+      "kind": "def",
+      "name": "acceptedExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 528,
+      "signature": "def acceptedExprs : List Expr := allExprs.filter acceptedB"
+    },
+    {
+      "kind": "def",
+      "name": "rejectedExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 530,
+      "signature": "def rejectedExprs : List Expr := allExprs.filter (fun e => !acceptedB e)"
+    },
+    {
+      "kind": "def",
+      "name": "conservativeExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 532,
+      "signature": "def conservativeExprs : List Expr := allExprs.filter (fun e => !acceptedB e && oracleSafe e)"
+    },
+    {
+      "kind": "def",
+      "name": "unsoundExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 535,
+      "signature": "def unsoundExprs : List Expr := allExprs.filter (fun e => acceptedB e && !oracleSafe e)"
+    },
+    {
+      "kind": "def",
+      "name": "rejectedUnsafeExprs",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 539,
+      "signature": "def rejectedUnsafeExprs : List Expr := allExprs.filter (fun e => !acceptedB e && !oracleSafe e)"
+    },
+    {
+      "kind": "theorem",
+      "name": "allExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 549,
+      "signature": "theorem allExprs_length : allExprs.length = 3558 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "acceptedExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 552,
+      "signature": "theorem acceptedExprs_length : acceptedExprs.length = 1716 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "conservativeExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 555,
+      "signature": "theorem conservativeExprs_length : conservativeExprs.length = 32 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "unsoundExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 558,
+      "signature": "theorem unsoundExprs_length : unsoundExprs.length = 0 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "rejectedExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 561,
+      "signature": "theorem rejectedExprs_length : rejectedExprs.length = 1842 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "rejectedUnsafeExprs_length",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 564,
+      "signature": "theorem rejectedUnsafeExprs_length : rejectedUnsafeExprs.length = 1810 := by decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "classification_counts",
+      "module": "SilicaMine.Spec.XOptimismCheck",
+      "file": "SilicaMine/Spec/XOptimismCheck.lean",
+      "line": 570,
+      "signature": "theorem classification_counts : allExprs.length = 3558 ∧ acceptedExprs.length = 1716 ∧"
     },
     {
       "kind": "structure",
