@@ -9,13 +9,16 @@ submodule** under `external/`, pinned to an exact commit, with its own license.
 | Directory | Upstream | License | Language | Role |
 | --- | --- | --- | --- | --- |
 | `external/nand_controller` | [`thesourcerer8/nand_controller`](https://github.com/thesourcerer8/nand_controller) | LGPL-2.1 | SystemVerilog | ONFI command FSM / timing reference |
-| (not vendored) | [`lowRISC/opentitan`](https://github.com/lowRISC/opentitan) `flash_ctrl` | Apache-2.0 | SystemVerilog | alternative storage controller with ECC/FIFO; embedded flash, not NAND |
+| `external/opentitan` | [`lowRISC/opentitan`](https://github.com/lowRISC/opentitan) `prim_fifo_sync` | Apache-2.0 | SystemVerilog | permissive external FIFO; pinned commit + build-time patch + `prim_util_pkg` shim |
+| (not vendored) | OpenTitan `flash_ctrl` | Apache-2.0 | SystemVerilog | alternative storage controller with ECC/FIFO; embedded flash, not NAND |
 
 ## Rules
 
 1. **Unmodified**: external trees are read-only.  A local experiment forks into
    a scratch worktree and records the deviation; a modified copy is never
-   committed under `external/`.
+   committed under `external/`.  `opentitan/` follows this rule by storing only
+   a fetch manifest, a patch and a shim; the patched tree is built under
+   `opentitan/build/` and is git-ignored.
 2. **License hygiene**: the upstream `LICENSE` is kept in the submodule and the
    attribution is in `external/README.md`.  LGPL/GPL code is not mixed into
    `SilicaMine/`.

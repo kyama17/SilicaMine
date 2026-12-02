@@ -24,3 +24,18 @@ git submodule update --init --recursive
 The Lean model derived from this RTL lives under `SilicaMine/` and is written
 independently; the RTL itself stays a trusted, unmodified reference.  The
 license and attribution are kept with the submodule.
+
+## `opentitan`
+
+- Upstream: <https://github.com/lowRISC/opentitan>
+- Pinned commit: `d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e` (2025-05-19)
+- Language: SystemVerilog
+- License: **Apache-2.0** (see `opentitan/LICENSE`)
+- Role: permissive external reference for the `prim_fifo_sync` → `SyncFifo`
+  link.
+- Policy: OpenTitan is too large to vendor as a submodule.  `opentitan/` keeps
+  a **fetch manifest** (`sources.json`), a build-time **patch** and a
+  documented `prim_util_pkg` **shim package**; the upstream files themselves
+  are fetched unmodified, verified by SHA-256 and never committed.  The
+  adapted netlist is a different trusted artefact from upstream; see
+  `opentitan/README.md` for the numbered shim contract.

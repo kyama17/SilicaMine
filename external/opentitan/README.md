@@ -1,0 +1,126 @@
+# OpenTitan `prim_fifo_sync` (external, Apache-2.0)
+
+This directory pins **one external RTL closure** and the documented Yosys
+compatibility shim used to elaborate it.  The upstream tree is *not* a git
+submodule because OpenTitan is large; a fetch script materialises exactly the
+pinned blobs and verifies their SHA-256.  The patch is applied at build time,
+so the upstream files stay unmodified on disk.
+
+| | |
+| --- | --- |
+| Upstream | [`lowRISC/opentitan`](https://github.com/lowRISC/opentitan) |
+| Pin | commit `d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e` (2025-05-19) |
+| Commit subject | *Add a NeverClears parameter to prim_fifo_sync(\_cnt)* |
+| License | **Apache-2.0** (`LICENSE` here, copied from the pinned commit) |
+| Instance | `Depth = 2`, `Width = 8`, `Pass = 0`, `OutputZeroIfEmpty = 1`, `Secure = 0`, `NeverClears = 0` |
+| Reference JSON | `research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json` |
+| JSON SHA-256 | `7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6` |
+| Yosys | `0.71+164` (git `9e75a4385`), `oss-cad-suite` `2026-12-01` |
+
+The existing `external/nand_controller` submodule and the Yosys 0.33 JSON
+images are untouched.  Yosys 0.33 and 0.71 coexist: the old `--check` gates
+stay byte-identical, and this image is pinned to 0.71.
+
+## Why a commit, not a release tag
+
+The last production tag, `Earlgrey-PROD-M6` (2024-10-17), predates the
+`NeverClears` parameter.  Its `prim_fifo_sync_cnt.sv` is a different file and,
+with the same shim, flattens to **53** cells instead of the **49** cells that
+the claimed image has.  The pinned commit is the first one with the
+`NeverClears` parameter and is the exact source of the 49-cell image; it is
+immutable and is not `master` (which has moved on).  `sources.json` records the
+git blob of every file as well as its SHA-256.
+
+## Files
+
+| Upstream path | Role | Modified? |
+| --- | --- | --- |
+| `hw/ip/prim/rtl/prim_fifo_sync.sv` | top module | **patch** `prim_fifo_sync.patch` |
+| `hw/ip/prim/rtl/prim_fifo_sync_cnt.sv` | pointer/count submodule | no |
+| `hw/ip/prim/rtl/prim_util_pkg.sv` | `vbits` | **replaced** by `shim/prim_util_pkg.sv` |
+| `hw/ip/prim/rtl/prim_assert.sv` | assertion macros | no |
+| `hw/ip/prim/rtl/prim_assert_dummy_macros.svh` | assertion macros | no |
+| `hw/ip/prim/rtl/prim_assert_sec_cm.svh` | assertion macros | no |
+| `hw/ip/prim/rtl/prim_assert_standard_macros.svh` | assertion macros | no |
+| `hw/ip/prim/rtl/prim_assert_yosys_macros.svh` | assertion macros | no |
+| `hw/ip/prim/rtl/prim_fifo_assert.svh` | FIFO assertions | no |
+| `hw/ip/prim/rtl/prim_flop_macros.sv` | macros | no |
+
+`prim_flop.sv` and `prim_count.sv` are not fetched: they are only reached when
+`Secure = 1`.
+
+## What is checked in, what is generated
+
+Checked in:
+
+* `sources.json` — commit, per-file git blob, SHA-256, byte count, license;
+* `LICENSE` — Apache-2.0 text from the pinned commit;
+* `patches/prim_fifo_sync.patch` — the storage-flattening patch;
+* `shim/prim_util_pkg.sv` — the `vbits` replacement;
+* `fetch.sh`, `build.sh` — materialisation and reproduction;
+* `research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json` — the reference
+  image (used by the Lean emitter; CI does not need Yosys).
+
+Generated / git-ignored:
+
+* `upstream/` — fetched, unmodified upstream files;
+* `build/` — the patched copy and the locally rebuilt JSON.
+
+## Shim contract
+
+The claim is about the **adapted** netlist, not a byte-identical upstream
+compile.  The adaptation is exactly this, and nothing else:
+
+1. **`prim_util_pkg::vbits`** — upstream uses `return (value == 1) ? 1 :
+   $clog2(value);`; Yosys 0.71 does not parse `return` in a function.  The shim
+   is a minimal package with only `vbits`, in assignment form:
+   `vbits = (value == 1) ? 1 : $clog2(value);`.  At `Depth = 2` the calls are
+   `vbits(2) = 1` and `vbits(3) = 2`; no other function of the package is used.
+2. **`storage` flattening** — upstream declares
+   `logic [Depth-1:0][Width-1:0] storage` and indexes it as `storage[ptr]`;
+   Yosys 0.71 fails with *Failed to detect width of signal access*.  The patch
+   changes it to `logic [Depth*Width-1:0] storage` and uses
+   `storage[ptr*Width +: Width]` for both the read and the write.  At
+   `Depth = 2, Width = 8` the addresses are 0 and 8, i.e. the same two 8-bit
+   words.
+3. **No other source change** — `prim_fifo_sync_cnt.sv`, the assertion
+   includes and the macros are byte-identical to the pinned commit.
+4. **`clr_i` is tied to 0** in the Lean step; `rst_ni` is handled by a separate
+   reset lemma; `under_rst` is a real state bit and is kept.
+5. **`Secure = 0`** means `prim_count` / `prim_flop` are not elaborated;
+   `err_o` is the constant 0.
+6. **`NeverClears = 0`** keeps the `clr_i` path; the parameter only affects the
+   secure `prim_count` configuration and an assertion at this commit.
+
+The shim and the patch are part of the trusted base and are named in the task's
+`contract.json` non-claims.
+
+## Build
+
+```bash
+# Yosys 0.71+164 from oss-cad-suite 2026-12-01
+YOSYS=/path/to/oss-cad-suite/bin/yosys ./external/opentitan/build.sh
+
+# refresh the reference JSON (only after an intentional pin change)
+YOSYS=... ./external/opentitan/build.sh --update
+```
+
+`build.sh` fetches the pinned files if needed, applies the patch in
+`build/upstream`, reproduces the relative layout
+(`prim_fifo_sync.sv` at the root, the rest under `upstream/`, the shim under
+`shim/`) and runs
+
+```text
+read_verilog -sv -I upstream -I shim shim/prim_util_pkg.sv \
+  upstream/prim_fifo_sync_cnt.sv prim_fifo_sync.sv
+chparam -set Depth 2 -set Width 8 -set Pass 0 -set OutputZeroIfEmpty 1 \
+  -set Secure 0 -set NeverClears 0 prim_fifo_sync
+hierarchy -top prim_fifo_sync
+proc; opt_clean; flatten; delete t:$scopeinfo; opt_clean
+write_json ...
+```
+
+The result is a single module with **49 cells** (the unflattened top has 49
+cells plus one submodule; `flatten` removes the hierarchy and
+`delete t:$scopeinfo` removes the generate-scope marker).  `build.sh` refuses
+a JSON whose SHA-256 differs from the pinned value.

@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "upstream": "lowRISC/opentitan",
+  "upstream_url": "https://github.com/lowRISC/opentitan",
+  "commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+  "commit_date": "2025-05-19T21:03:51Z",
+  "commit_subject": "Add a NeverClears parameter to prim_fifo_sync(_cnt)",
+  "pin_kind": "commit",
+  "pin_note": "A commit, not a branch.  `master` is not used.  The last production release tag Earlgrey-PROD-M6 predates the NeverClears parameter and its prim_fifo_sync_cnt gives a different (53-cell) netlist after the same shim, so the commit that matches the 49-cell image is pinned instead.",
+  "license": "Apache-2.0",
+  "license_path": "LICENSE",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "raw_url": "https://raw.githubusercontent.com/lowRISC/opentitan/d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+  "files": [
+    {
+      "path": "hw/ip/prim/rtl/prim_fifo_sync.sv",
+      "git_blob": "ed4317f9d1ca05ffc3b3e00c455ea78ee9fd8b26",
+      "sha256": "2655befe56a70ee672c2f1259a82ef2beb2adf429ed0405bcf26bea7c4de3630",
+      "bytes": 7837,
+      "modified_by": "patches/prim_fifo_sync.patch"
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_fifo_sync_cnt.sv",
+      "git_blob": "7595a513a4e4dafaa36330d1e84753a16e9671c6",
+      "sha256": "be647efa36aa4228db8a9151ac07c83a95cdd9aef71a4488fa619a876d809fbc",
+      "bytes": 5304,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_util_pkg.sv",
+      "git_blob": "7b7b016848d913b9c484b407f5cb030f63269256",
+      "sha256": "6c351089d10f1188c33fe1c8019b81f2159111c09ad8ac356c576045f5f719d1",
+      "bytes": 4237,
+      "modified_by": "shim/prim_util_pkg.sv replaces this file"
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_assert.sv",
+      "git_blob": "43030af17f400a136090f11b3320ccdf4decab93",
+      "sha256": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+      "bytes": 9966,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_assert_dummy_macros.svh",
+      "git_blob": "c4421093b987a8b4ede7c79b9503eb3f906492d4",
+      "sha256": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+      "bytes": 1102,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_assert_sec_cm.svh",
+      "git_blob": "0bf68441763f55e254edf6895d72420a8fe81195",
+      "sha256": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+      "bytes": 7571,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_assert_standard_macros.svh",
+      "git_blob": "61847c534ec527163b9ae77240925d5ca0c6f965",
+      "sha256": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+      "bytes": 6761,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_assert_yosys_macros.svh",
+      "git_blob": "48a0473d7804b6796b3eb32edb9e0306abe10917",
+      "sha256": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+      "bytes": 2709,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_fifo_assert.svh",
+      "git_blob": "83320918ec376cca57aa8cc8d5630fe8f5a4483f",
+      "sha256": "9cd4f9edd759567ff6941618477117765e44e810627480b89f41211ea8ba8517",
+      "bytes": 3575,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_flop_macros.sv",
+      "git_blob": "ce59bb29d45ea4045ac524466a36de21793a0678",
+      "sha256": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+      "bytes": 3576,
+      "modified_by": null
+    }
+  ],
+  "not_needed": [
+    {
+      "path": "hw/ip/prim/rtl/prim_flop.sv",
+      "why": "only reached when Secure = 1"
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_count.sv",
+      "why": "only reached when Secure = 1"
+    }
+  ],
+  "instance": {
+    "module": "prim_fifo_sync",
+    "parameters": {
+      "Depth": 2,
+      "Width": 8,
+      "Pass": 0,
+      "OutputZeroIfEmpty": 1,
+      "Secure": 0,
+      "NeverClears": 0
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Materialised pinned sources and build products.  Only the patch, the shim,
+# sources.json and the reference JSON under research/tasks are checked in.
+upstream/
+build/
+*.tmp
