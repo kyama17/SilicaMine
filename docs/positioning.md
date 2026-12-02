@@ -22,7 +22,7 @@ issues should be read through it.
 ## What is *not* proved
 
 - **The SystemVerilog text.** For the skid buffer and the FIFO the model is a
-  **manual transcription**. Co-simulation (`scripts/rtl_cosim.py`, 6/6 cases) and
+  **manual transcription**. Co-simulation (`scripts/rtl_cosim.py`, 7/7 cases) and
   the Python cross-checks are evidence against transcription errors, not a
   proof. The generated link removes that gap for **one** module at
   `DATA_W = 1`, at the price of trusting Yosys, its front end, the JSON

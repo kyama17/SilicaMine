@@ -52,7 +52,7 @@
   - `mxfp8-block-dot` (1/1), `mxfp8-systolic-e2e` (2/2), `bv-decide-bridge` (2/2), `sat-accum-sr` (4/4), `tilelink-ul` (3/3), `arith-multiplier` (3/3), `arith-mul-refinement` (3/3), `mx-scale-policy` (3/3), `mx-scale-gap` (3/3), `sat-tree` (3/3), `latency-refinement` (3/3), `cdc-fifo` (3/3), `nand-onfi` (3/3), `anytime-refinement` (3/3), `rtl-skid-link` (3/3), `softmax-l1` (5/5), `stochastic-deadline` (5/5), `width-div` (5/5), `rtl-cost` (5/5), `top2-mask` (5/5, うちレビュア作 `indep_*` 2 件)
 - **Independent Verifier（G4 追加監査）**: `scripts/crosscheck/` の契約由来・厳密算術の再実装で `softmax-l1` 52 / `width-div` 10,433 / `top2-mask` 199 / `rtl-cost` 733 チェック。`indep_*` mutant はレビュアが契約だけを見て書き、`audit_runner.py --require-independent-mutants` で別集計する。`top2-mask` は `indep_separator_no_notmem` / `indep_round_ties_away` の 2/2 を kill 済み（2026-11-30, Stage 4）。
 - **SilicaMineBench (`bench/`)**: 3 spec（`arith-multiplier`, `bv-decide-bridge`, `mxfp8-block-dot`）で vacuity 3/3、mutant 6/6 kill。`python3 bench/run_bench.py`。
-- **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 6/6 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter）。シミュレーション証拠であり refinement proof ではない。
+- **RTL co-simulation (`scripts/rtl_cosim.py`)**: Icarus Verilog 12.0 で 7/7 cases PASS（rca, prefix_adder, multiplier, skid_buffer, sync_fifo, rr_arbiter, axi4_lite）。シミュレーション証拠であり refinement proof ではない。
 - **次期テーマ調査 (`docs/survey_next_themes.md`)**: 14 候補。上位 C01 / C07 / C12 と Wave 2 の C05 はすべて G0–G5 完了。次候補は C08（確率的丸めの集中不等式）、C09（softmax 誤差）、C06/C10（小粒）。
 - **C12 G0–G4（2026-11-28）**: LID は機能的等価で ε を持たず、retiming も関数保存のみ。`SeqCircuit` は Moore 型なので `LatencyRefines ε l C F`（F はストリーム仕様）に再スコープ。throughput は protocol library に委譲し、standalone ではなく paper 2 の1節にする。実装は `SilicaMine/Core/LatencyRefinement.lean`（8 定理。register 挿入、直列合成 `L·ε₁+ε₂`、k+1 段パイプライン `Σ eᵢ`）。G4 は vacuity 3.81s、mutant 3/3。レポート: `research/tasks/latency-refinement/G0_novelty.md`。
 - **C01 G0（2026-11-28）**: 飽和加算の非結合性は FPT 2005 が既存。加法的 penalty 界は三角不等式なので主結果にせず、「最終 clamp が全木の中で最適」「exact sum が範囲内でも分散飽和が strict に悪化」に再スコープし、G3 まで完了（`SilicaMine/Approx/SatTree.lean`, 9 定理、G4 3/3）。レポート: `research/tasks/sat-tree/G0_novelty.md`。
@@ -139,10 +139,10 @@
 - 完了: `arith_multiplier`（任意幅厳密乗算器, 8 定理）と `arith_mul_refinement`
   （近似→厳密の `ApproxRefines` 接続, 5 定理）を追加し当時 27/27 (100%)。
 - 完了: `SilicaMineBench`（`bench/run_bench.py`, 3 spec / 6 mutants）と
-  RTL co-simulation（`scripts/rtl_cosim.py`, Icarus 12.0, 6 cases）。
+  RTL co-simulation（`scripts/rtl_cosim.py`, Icarus 12.0, 7 cases）。
 - 完了: 次期テーマ調査 `docs/survey_next_themes.md`（14 候補、上位 3 件を推奨）。
 - 次: `bench/specs/` に `arith-mul-refinement` を追加して 4 spec / 9 mutants に拡張する。
-- 次: co-simulation を AXI4-Lite / TileLink-UL / sat_accum へ拡張する（Icarus は
+- 次: co-simulation を TileLink-UL / sat_accum へ拡張する（Icarus は
   `~/.local/iverilog/bin` に展開済み。`scripts/rtl_cosim.py` が自動検出）。
 - 完了（2026-11-29）: `docs/survey_next_themes.md` の C05（CDC / 非同期 FIFO）を G0–G5 まで実施（`cdc-fifo`、39 定理、mutant 3/3）。
 - 次: CDC の `BitVec W` ポインタ版（wrap-around）を `gray_inj_on` の上に載せる。`rtl/cdc_fifo.sv` の 2 クロック co-simulation は Icarus の再導入後。

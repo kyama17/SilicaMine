@@ -2,10 +2,10 @@
 
 Executable, self-checking tests that anchor the reference SystemVerilog under
 `rtl/` to concrete input/output behaviour.  The Lean 4 side of SilicaMine is
-already proved; this suite adds a second, independent evidence channel for six
+already proved; this suite adds a second, independent evidence channel for seven
 of the RTL files: a simulator that actually executes the Verilog.
 
-Status (2026-11-28): **6 / 6 cases PASS**, tool **Icarus Verilog 12.0 (stable)**.
+Status (2026-12-02): **7 / 7 cases PASS**, tool **Icarus Verilog 12.0 (stable)**.
 
 ---
 
@@ -51,12 +51,14 @@ Exit code `0` means: every selected case compiled, ran, printed at least one
 `PASS` line, and printed no `FAIL` line.  Tail of the reference run:
 
 ```
-    | PASS rr_arbiter N=2 two ports: only requester 0: req=01 grant=01
-    | PASS rr_arbiter: async reset: grant cleared
-    | PASS rr_arbiter: all 22 checks passed
-    | /home/yamamoto/SilicaMine/rtl/tb/tb_rr_arbiter.sv:152: $finish called at 217000 (1ps)
+    | PASS axi4_lite: skew c=2: B valid at u+c+1=5
+    | PASS axi4_lite: backpressure: B held valid at cycle 6
+    | PASS axi4_lite: witness: B cycles 4/5/6 for l=0/1/2 (not constant)
+    | PASS axi4_lite: read: R data is the written 0xAB
+    | PASS axi4_lite: all 74 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_axi4_lite_slave.sv:304: $finish called at 706000 (1ps)
 
-summary: 6/6 cases PASS, 0 FAIL
+summary: 7/7 cases PASS, 0 FAIL
 overall: PASS
 ```
 
@@ -120,6 +122,7 @@ stderr; that warning is harmless and does not affect the exit status.
 | `rtl/skid_buffer.sv` | `rtl/tb/tb_skid_buffer.sv` | 40 checks: reset, zero-bubble stream, backpressure stall, skid promotion, drain, async reset, golden-FIFO order | `skid_reset_safe`, `skid_zero_bubble_streaming`, `skid_output_stable`, `skid_bounded_occupancy`, `skid_data_integrity`, `skid_inv_holds` |
 | `rtl/sync_fifo.sv` | `rtl/tb/tb_sync_fifo.sv` | 41 checks at `DEPTH=4`: fill, overflow rejection, drain order, push/pop overlap, async reset | `fifo_reset_safe`, `fifo_outValid_iff`, `fifo_bounded_occupancy`, `fifo_data_integrity`, `fifo_output_stable` |
 | `rtl/rr_arbiter.sv` | `rtl/tb/tb_rr_arbiter.sv` | 22 checks at `N_REQ=4` and `N_REQ=2`: two-request rotation, single/idle requests, all-request priority, one-hot and work conservation | `arbiter_onehot0`, `arbiter_grant_implies_req`, `arbiter_work_conserving`, `arbiter_starvation_free`, `grantShape_holds` |
+| `rtl/axi4_lite_slave.sv` | `rtl/tb/tb_axi4_lite_slave.sv` | 74 checks at `ADDR_W=2`, `DATA_W=8`: AW/W skews `c=0,1,2` with B at `u+c+1`, `bready=0` backpressure stability, the no-constant-latency witness (AW@3, W@3+`l`, B@4+`l`), write `0xAB` then read it back | `axi_write_cost_eq`, `axi_slave_b_stable`, `axi_write_no_const_latency`, `writeMem` |
 
 (The per-case counts are check counts; the runner additionally counts the
 closing `PASS <mod>: all N checks passed` summary line.)
@@ -153,6 +156,15 @@ closing `PASS <mod>: all N checks passed` summary line.)
   asserts the grant is one-hot or zero, that `grant ⊆ req`, and that a
   pending request is granted on the next cycle.  `N_REQ=2` repeats the
   rotation on the `PTR_W=1` path.
+* **`axi4_lite`** — reset; for `c = 0, 1, 2`, AW at `u=2`, W at `u+c`, and B
+  checked in *every* cycle of the window: it is valid exactly at `u+c+1` and
+  nowhere else (response cycle 3/4/5), with a single `OKAY` beat.  `bready=0`
+  for six cycles after a commit holds `B` valid and `OKAY` and keeps
+  `awready`/`wready` low; `bready=1` then drops it.  The no-constant-latency
+  witness issues AW at 3 and W at `3+l` for `l=0,1,2`; the cycle-local spec is
+  empty at cycle 4 in every case while B appears at `4+l`, so the response cycle
+  moves with `l` (4/5/6).  Finally a write of `0xAB` to address 1 is read back
+  through AR/R one cycle later.
 
 ### Notes on the mapping
 
@@ -179,12 +191,12 @@ closing `PASS <mod>: all N checks passed` summary line.)
 
 ### Modules deliberately not covered
 
-`rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/mxfp8_dot.sv`,
-`rtl/systolic_pe.sv`, `rtl/sat_accum.sv`, and `rtl/approx_mul.sv` have no case
-in this suite.  They are not out of scope in principle, but each needs a
-protocol driver or a floating-point stimulus generator that is a project of its
-own; the six blocks above are the combinational datapath and single-clock
-valid/ready cores that a handful of vectors can pin down meaningfully.
+`rtl/tilelink_ul_slave.sv`, `rtl/mxfp8_dot.sv`, `rtl/systolic_pe.sv`,
+`rtl/sat_accum.sv`, and `rtl/approx_mul.sv` have no case in this suite.  They
+are not out of scope in principle, but each needs a protocol driver or a
+floating-point stimulus generator that is a project of its own; the seven
+blocks above are the combinational datapath and single-clock valid/ready cores
+that a handful of vectors can pin down meaningfully.
 
 ---
 
@@ -211,6 +223,7 @@ rtl/tb/tb_multiplier.sv     multiplier: exact 2W-bit products at W=4, W=8
 rtl/tb/tb_skid_buffer.sv    skid buffer: streaming, stall, promotion, reset
 rtl/tb/tb_sync_fifo.sv      FIFO: fill, overflow, drain, overlap, reset
 rtl/tb/tb_rr_arbiter.sv     arbiter: rotation, work conservation, N=4 and N=2
+rtl/tb/tb_axi4_lite_slave.sv AXI4-Lite write cost, backpressure, readback
 scripts/rtl_cosim.py        runner (stdlib only, PATH/prefix tool discovery)
 docs/rtl_cosim.md           this document
 ```

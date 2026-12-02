@@ -109,6 +109,13 @@ CASES: tuple[Case, ...] = (
         tb="rtl/tb/tb_rr_arbiter.sv",
         description="round-robin arbiter: work conservation, two-request rotation",
     ),
+    Case(
+        name="axi4_lite",
+        rtl="rtl/axi4_lite_slave.sv",
+        tb="rtl/tb/tb_axi4_lite_slave.sv",
+        description="AXI4-Lite slave: write response at u+c+1 for skews 0,1,2, "
+                    "backpressure stability, no-constant-latency witness, write-then-read",
+    ),
 )
 
 
