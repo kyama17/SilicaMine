@@ -1121,6 +1121,46 @@
       ]
     },
     {
+      "id": "spec_yosys_arbiter",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Bit-Level Yosys-JSON Link for rr_arbiter (N_REQ = 4): $mod, $shiftx, $shift, $neg, $or, $logic_and",
+      "module": "SilicaMine.Spec.YosysArbiter",
+      "lean_path": "SilicaMine/Spec/YosysArbiter.lean",
+      "rtl_path": "rtl/rr_arbiter.sv",
+      "keywords": [
+        "yosys",
+        "json",
+        "translation validation",
+        "rtl link",
+        "generated model",
+        "round-robin arbiter",
+        "bit-level cells",
+        "shiftx",
+        "mod",
+        "neg",
+        "logic_and",
+        "in-range shift amount",
+        "x-fill",
+        "monomorphic"
+      ],
+      "expected_theorems": [
+        "shiftx_in_range",
+        "reqWord_getLsbD",
+        "rtlArbiterStep_req_congr",
+        "gStep_state",
+        "genArb_step",
+        "genArb_reset",
+        "genArb_init",
+        "genArb_out",
+        "genArb_trace",
+        "genArb_onehot0",
+        "genArb_grant_implies_req",
+        "genArb_work_conserving",
+        "genArb_starvation_free"
+      ]
+    },
+    {
       "id": "spec_fifo_depth_harness",
       "paper": "rtl-link",
       "vein": "Spec",
