@@ -502,21 +502,27 @@ synthesis or timing claim, and \texttt{N\_REQ = 4} only.
 \section{The Generated Yosys Model}
 \label{sec:yosys}
 
-The hand transcription can be replaced for one instance by a generated model.
-Yosys 0.33 elaborates \file{rtl/skid\_buffer.sv} at \texttt{DATA\_W = 1}
+The hand transcription can be replaced by a generated model.  Yosys 0.33
+elaborates \file{rtl/skid\_buffer.sv} at \texttt{DATA\_W = 1}
 (\texttt{chparam}, \texttt{hierarchy -top}, \texttt{proc}, \texttt{opt\_clean},
 \texttt{write\_json}); the resulting 32-cell JSON is checked in and is the
-source of truth in CI, where Yosys is not installed.
+source of truth in CI, where Yosys is not installed.  Two further instances
+reuse the same pipeline: \file{rtl/sync\_fifo.sv} at \texttt{DEPTH = 2}
+(28 cells) and \file{rtl/rr\_arbiter.sv} at \texttt{N\_REQ = 4} (73 cells).
 
-A small emitter, \file{scripts/yosys\_to\_lean.py}, maps the six accepted cell
-types (\texttt{\$adff}, \texttt{\$mux}, \texttt{\$pmux}, \texttt{\$eq},
-\texttt{\$not}, \texttt{\$logic\_not}) to Lean expressions through a frozen
-ten-name map.  It refuses an unsupported cell, an \texttt{x} or \texttt{z}
-constant, an undriven or multi-driven net, a combinational cycle, a width
-mismatch, a non-literal parameter, or an \texttt{x} in \texttt{ARST\_VALUE} by
-exiting with status 2 and writing no file, rather than emitting a blackbox.  The
-generated module \file{Spec/Gen/SkidDw1.lean} is byte-reproducible under
-\texttt{--check}.
+A small emitter, \file{scripts/yosys\_to\_lean.py}, maps the sixteen accepted
+cell types (the six combinational and register cells above, the four arithmetic
+and reduction cells added for the FIFO, and the six bit-level cells
+\texttt{\$mod}, \texttt{\$shift}, \texttt{\$shiftx}, \texttt{\$neg},
+\texttt{\$or}, \texttt{\$logic\_and} added for the arbiter) to Lean
+expressions through a frozen name map.  It refuses an unsupported cell, an
+\texttt{x} or \texttt{z} constant, an undriven or multi-driven net, a
+combinational cycle, a width or signedness mismatch, a non-literal parameter, an
+\texttt{x} in \texttt{ARST\_VALUE}, a payload comparator or adder, a signed
+modulus, a shift amount whose in-range property it cannot prove, and any
+\texttt{N\_REQ} other than 4, by exiting with status 2 and writing no file
+rather than emitting a blackbox.  The generated modules are byte-reproducible
+under \texttt{--check} and \texttt{--check-family}.
 
 The link module \file{Spec/YosysSkid.lean} proves that the generated transition
 system is the hand model at \texttt{BitVec 1}:
@@ -551,8 +557,8 @@ from-scratch transcription on all 128 state-input pairs (543 checks) and also
 runs a sabotage case that must fail.
 
 The trusted base is Yosys 0.33 and its SystemVerilog front end, the JSON
-serialisation, the ten-name map and the emitter's six refusal rules.  The kernel
-proves the instance, not the translator.  The equality above is at
+serialisation, the name map and the emitter's refusal rules.  The kernel proves
+the instances, not the translator.  The equality above is at
 \texttt{DATA\_W = 1} only: it says nothing about bit-level truncation within a
 word, the SystemVerilog standard, \texttt{initial} blocks, delays, hierarchy,
 multiple clocks or latches.  The module contributes 14 theorems.  The next
@@ -1209,9 +1215,12 @@ The skid, FIFO and arbiter links start from a manual transcription of the
 SystemVerilog
 source.  Co-simulation and the Python cross-checks are evidence against a
 transcription error; they are not a proof.  The generated link replaces that
-transcription for one instance, but trusts Yosys 0.33, its SystemVerilog front
-end, the JSON serialisation, the ten-name map and the emitter's six refusal
-rules.  A bug in any of those survives the proof.  This is the largest open gap.
+transcription for three blocks --- the skid buffer at a symbolic width, the FIFO
+at a fixed depth with a symbolic width (and, as a checked table, at sampled
+depths), and the arbiter at \texttt{N\_REQ = 4} --- but trusts Yosys 0.33, its
+SystemVerilog front end, the JSON serialisation, the name map and the emitter's
+refusal rules.  A bug in any of those survives the proof.  This is the largest
+open gap.
 
 \paragraph{One bit, one clock, two states}
 The first generated equality is at \texttt{DATA\_W = 1}; the width-symbolic

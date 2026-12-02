@@ -17,9 +17,9 @@ the link for three blocks and attaches a cycle cost:
 - the synchronous-FIFO link: the comparison wrap `ptr == DEPTH-1` versus
   `% 2^PTR_W`, the width lemmas `rtlFifo_ptrW_spec` / `rtlFifo_countW_spec`,
   the four-clause invariant, `rtlFifo_one_step` and `rtlFifo_trace`;
-- the generated Yosys model at `DATA_W = 1`: 32 cells, six accepted cell types,
-  refusal modes, `--check`, `yosysSkid_step/reset/init/out/run/trace`, axioms
-  `[propext, Quot.sound]`;
+- the generated Yosys model at `DATA_W = 1`: 32 cells, the combinational and
+  register cell set, refusal modes, `--check`,
+  `yosysSkid_step/reset/init/out/run/trace`, axioms `[propext, Quot.sound]`;
 - the width-symbolic lift: a checked-in family of six Yosys netlists
   (`DATA_W in {1,2,3,5,8,32}`), a fitted and refusable width law (constant `c`
   or `k*DATA_W`, whole-word data connections, no payload arithmetic,
@@ -29,7 +29,16 @@ the link for three blocks and attaches a cycle cost:
   into one array field under a checked write pattern, a 2-bit counter,
   multi-bit control, an exhaustive `x` default, and
   `yosysFifoParam_step/reset/init/out/run/trace` for every `W` with **no
-  invariant hypothesis** on the step;
+  invariant hypothesis** on the step (`Spec/YosysFifoParamLink.lean`);
+- a sampled-depth harness for the FIFO (`Spec/FifoDepthSchema.lean`,
+  `Spec/FifoDepthLink.lean`): a hand theorem for `DEPTH = 2^k` and `decide`
+  tables at `DEPTH in {2,3,4}`, with `DEPTH = 3` invariant-relative and
+  `DEPTH = 8` out of `decide` reach;
+- the same route for `rr_arbiter` at `N_REQ = 4` (`Spec/YosysArbiter.lean`):
+  six bit-level cells (`$mod`, `$shift`, `$shiftx`, `$neg`, `$or`,
+  `$logic_and`), a kernel-checked in-range lemma for the shift amount, an
+  explicit two-state totalisation of the out-of-range `x` fill, a 1,024-case
+  table and `genArb_step`;
 - the quantitative layer: `axi_write_cost_eq` (cost `1 + skew`), the sharp WCET
   2, `axi_write_costRefines`, `axi_write_no_const_latency`, and the `CostRefines`
   relation.
@@ -107,7 +116,7 @@ shell escape, TikZ, or external figure is required.
 
 - Two of the three links rest on a manual SystemVerilog-to-Lean transcription;
   co-simulation and the Python cross-checks are evidence, not proof.
-- The generated links trust Yosys 0.33, the JSON serialisation, the ten-name map
+- The generated links trust Yosys 0.33, the JSON serialisation, the name map
   and the emitter's refusal rules.  The width-symbolic lift is proved for every
   `W : Nat`, but the width law is fitted on six checked-in instances and the
   uniformity of Yosys' elaboration outside that family is a hypothesis, not a
