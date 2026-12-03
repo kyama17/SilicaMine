@@ -162,7 +162,7 @@ control: \lean{yosysFifoParam\_step} holds with no invariant hypothesis and
 emitter also generates the arbiter at \texttt{N\_REQ = 4} through six added
 bit-level cell rules (\lean{genArb\_trace}); the ninth link is the adapted
 OpenTitan \texttt{prim\_fifo\_sync} netlist at
-\texttt{Depth = 2}, \texttt{Width = 8} is connected to the same abstract FIFO
+\texttt{Depth = 2}, \texttt{Width = 8}, connected to the same abstract FIFO
 at \texttt{N = 1} (\S\ref{sec:opentitan-fifo}): a pinned commit, a shim of six
 documented items, a Yosys 0.71 image with an exact SHA-256, and a 48-case
 invariant-relative table with symbolic memory.  Each link proves a one-step
