@@ -1,0 +1,74 @@
+{
+  "task_id": "curiosity-blindspot",
+  "title": "好奇心駆動・仕様ブラインドスポット鉱山（Yosys 変異 → Lean 定理合成）",
+  "issue": 48,
+  "novelty_status": "REFORMALIZATION",
+  "nl_spec": "与えられたピン留め Yosys ネットリストに対し、構文的変異のうち元RTLと機能的に異なるのに現行 Lean 仕様をすり抜けるもの（仕様ブラインドスポット）を自動検出し、その差分トレースから抽象プロトコル定理を合成して Lean カーネルで証明するループを、再現可能な artifact として実装する。主張は自動化・ベンチマークであり、新規数学やLLMの自律発見ではない。",
+  "source_pin": {
+    "project": "OpenTitan",
+    "commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+    "parameters": {"Depth": 2, "Width": 8, "Pass": 0, "Secure": 0, "NeverClears": 0, "OutputZeroIfEmpty": 1, "clr_i": 0},
+    "json": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+    "sha256": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+    "yosys": "0.71+164 (git 9e75a4385, oss-cad-suite 2026-12-01)"
+  },
+  "loop": {
+    "mutations": "scripts/spec_blindspot/mutate.py (17 named, deterministic connection/parameter edits)",
+    "differential": "scripts/spec_blindspot/filter.py (2304 cases: 4*4*2*3 states x 2 rst x 4 handshakes x 3 payloads)",
+    "oracle": "Python mirror of toRtl / primFifoInv / rtlFifoStep 1 / FifoOutput, identical to scripts/crosscheck/opentitan-fifo.py",
+    "scores": "scripts/spec_blindspot/score.py (exact Fraction arithmetic; weights 0.4/0.35/0.25, alpha=0.7)",
+    "synthesis": "scripts/spec_blindspot/synthesize.py (pinned candidate templates; optional LLM prompt export)",
+    "orchestration": "scripts/spec_blindspot/run_loop.py",
+    "crosscheck": "scripts/crosscheck/spec-blindspot.py (independent score arithmetic)"
+  },
+  "formal": {
+    "theorem_module": "SilicaMine.Spec.PrimFifoObservables",
+    "theorem": "primFifo_full_o_iff_count_eq_two",
+    "statement": "theorem primFifo_full_o_iff_count_eq_two (s : GState) (h : primFifoInv s) : gFull s = true ↔ (toRtl s).count = 2",
+    "supporting": [
+      "primFifo_depth_o_eq_count",
+      "primFifo_full_o_iff_abstract_full"
+    ],
+    "triangle": "gFull / gDepth are cone-decoded raw port functions of GState, validated by the bit-accurate evaluator over all 128 control assignments before the Lean theorem is admitted."
+  },
+  "definitions_frozen": [
+    "SilicaMine/Spec/Gen/PrimFifoD2.lean",
+    "SilicaMine/Spec/YosysPrimFifo.lean",
+    "SilicaMine/Spec/RtlSyncFifo.lean",
+    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+    "scripts/crosscheck/opentitan-fifo.py"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
+    "SilicaMine/Spec/YosysPrimFifo.lean": "8f6e31c98b04c8aea1325e92d74f176245f3e1b7f2bdab92510f972db40e11b0",
+    "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+    "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+    "scripts/crosscheck/opentitan-fifo.py": "8e2574dc7bc1747ac2813fdcf074ea7fe8f583e23759a1715030366ad06ee305"
+  },
+  "acceptance": {
+    "vacuity_witness": "research/tasks/curiosity-blindspot/audit/vacuity.lean (empty and full concrete states)",
+    "mutants": [
+      "audit/mutants/mutant_full_eq_empty.lean (full_o reads the empty comparator)",
+      "audit/mutants/mutant_depth_zero.lean (depth_o tied to zero)",
+      "audit/mutants/mutant_under_no_reset.lean (under_rst ARST disabled)"
+    ],
+    "independent_mutants": 1,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "crosscheck": "scripts/crosscheck/spec-blindspot.py",
+    "no_weakening": "A synthesized theorem may not add preconditions, restrict quantifiers or relax constants to kill a mutant.",
+    "kill_conditions": [
+      "zero functional-difference survivors",
+      "survivors only on unreachable states",
+      "no synthesized theorem that is non-trivial, kills a survivor and proves within budget",
+      "a prior work closing all six loop stages"
+    ]
+  },
+  "budget": {"max_rounds": 3, "max_wall_min": 60},
+  "non_claims": [
+    "No claim of autonomous mathematical discovery or LLM-generated proofs accepted without kernel checking.",
+    "No completeness: the mutant set is finite, syntactic and pinned.",
+    "Yosys front end and the bit-accurate Python evaluator are part of the trusted base.",
+    "The loop does not re-prove the OpenTitan adaptation/shim or synthesis/timing.",
+    "Raw full_o/depth_o/err_o were already documented non-claims of paper 7; the contribution is the automated discovery and kernel-checked closure, not the ports themselves."
+  ]
+}

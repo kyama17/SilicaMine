@@ -393,3 +393,8 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifo_output_stable
 #print axioms SilicaMine.Spec.primFifo_data_integrity
 #print axioms SilicaMine.Spec.primFifo_bounded_occupancy
+
+-- Raw-port observables recovered by the curiosity loop (curiosity-blindspot, issue #48)
+#print axioms SilicaMine.Spec.primFifo_full_o_iff_count_eq_two
+#print axioms SilicaMine.Spec.primFifo_depth_o_eq_count
+#print axioms SilicaMine.Spec.primFifo_full_o_iff_abstract_full

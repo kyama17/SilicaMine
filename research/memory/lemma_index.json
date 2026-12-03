@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-03T09:24:35+09:00",
-  "total_entries": 1246,
-  "theorem_count": 766,
-  "def_count": 480,
+  "generated_at": "2026-12-04T04:12:51+09:00",
+  "total_entries": 1251,
+  "theorem_count": 769,
+  "def_count": 482,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -50,6 +50,7 @@
     "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7b",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/PrimFifoObservables.lean": "2278012d5186a89c",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlArbiter.lean": "7d627448fbd25aaf",
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
@@ -7289,6 +7290,46 @@
       "file": "SilicaMine/Spec/OnfiTiming.lean",
       "line": 311,
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
+    },
+    {
+      "kind": "def",
+      "name": "gFull",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "file": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "line": 28,
+      "signature": "def gFull (s : GState) : Bool := s.wptr == s.rptr + 2"
+    },
+    {
+      "kind": "def",
+      "name": "gDepth",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "file": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "line": 31,
+      "signature": "def gDepth (s : GState) : Nat := (toRtl s).count"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifo_full_o_iff_count_eq_two",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "file": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "line": 34,
+      "signature": "theorem primFifo_full_o_iff_count_eq_two (s : GState) (h : primFifoInv s) : gFull s = true ↔ (toRtl s).count = 2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifo_depth_o_eq_count",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "file": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "line": 52,
+      "signature": "theorem primFifo_depth_o_eq_count (s : GState) (_h : primFifoInv s) : gDepth s = (toRtl s).count := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifo_full_o_iff_abstract_full",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "file": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "line": 57,
+      "signature": "theorem primFifo_full_o_iff_abstract_full (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : gFull (gRun inp t) = true ↔"
     },
     {
       "kind": "structure",

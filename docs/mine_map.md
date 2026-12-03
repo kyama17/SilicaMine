@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-03T09:23:01+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-04T04:45:42+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `61 / 61` 坑道
+- **Main 検証済み**: `62 / 62` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `765` 件
+- **観測された定理総数**: `768` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,7 +22,7 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 14 / 14 | 206 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 15 / 15 | 209 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 2 / 2 | 32 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 8 / 8 | 0 | - |
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (25/25)"]
+    Root --> V_Spec["Spec (26/26)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -119,6 +119,8 @@ flowchart LR
     class T_spec_yosys_fifo_param verified
     V_Spec --> T_spec_yosys_prim_fifo["External OpenTitan prim_fifo_sync Link (Depth = 2, Width = 8) to Protocol.SyncFifo through a Documented Yosys Shim<br/>[VERIFIED] 20 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_prim_fifo verified
+    V_Spec --> T_spec_prim_fifo_observables["Recovered raw-port observables of the adapted OpenTitan FIFO<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_prim_fifo_observables verified
     V_Spec --> T_spec_yosys_arbiter["Bit-Level Yosys-JSON Link for rr_arbiter (N_REQ = 4): $mod, $shiftx, $shift, $neg, $or, $logic_and<br/>[VERIFIED] 13 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_arbiter verified
     V_Spec --> T_spec_fifo_depth_harness["Sampled-DEPTH Yosys-JSON Translation Validation for sync_fifo (DEPTH in {2,3,4}, DATA_W = 1) and the 2^k Schema Boundary<br/>[VERIFIED] 18 thm / 0 sorry<br/>paper: rtl-link"]
@@ -174,7 +176,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 25 / 25 | 0 | 278 | 0 |
+| **Spec** | Theme 2 | 26 / 26 | 0 | 281 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -227,6 +229,7 @@ flowchart LR
 | `VERIFIED` | Spec | Width-Symbolic Yosys-JSON Link for the Skid Buffer (DATA_W = W) | [`SilicaMine/Spec/YosysSkidParamLink.lean`](../SilicaMine/Spec/YosysSkidParamLink.lean) | [`rtl-link`](../papers/rtl-link/) | 14 | 0 | `main (SilicaMine/Spec/YosysSkidParamLink.lean)` |
 | `VERIFIED` | Spec | Width-Symbolic Yosys-JSON Link for sync_fifo with a Memory Array (DEPTH = 2, DATA_W = W) | [`SilicaMine/Spec/YosysFifoParamLink.lean`](../SilicaMine/Spec/YosysFifoParamLink.lean) | [`rtl-link`](../papers/rtl-link/) | 15 | 0 | `main (SilicaMine/Spec/YosysFifoParamLink.lean)` |
 | `VERIFIED` | Spec | External OpenTitan prim_fifo_sync Link (Depth = 2, Width = 8) to Protocol.SyncFifo through a Documented Yosys Shim | [`SilicaMine/Spec/YosysPrimFifo.lean`](../SilicaMine/Spec/YosysPrimFifo.lean) | [`rtl-link`](../papers/rtl-link/) | 20 | 0 | `main (SilicaMine/Spec/YosysPrimFifo.lean)` |
+| `VERIFIED` | Spec | Recovered raw-port observables of the adapted OpenTitan FIFO | [`SilicaMine/Spec/PrimFifoObservables.lean`](../SilicaMine/Spec/PrimFifoObservables.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/PrimFifoObservables.lean)` |
 | `VERIFIED` | Spec | Bit-Level Yosys-JSON Link for rr_arbiter (N_REQ = 4): $mod, $shiftx, $shift, $neg, $or, $logic_and | [`SilicaMine/Spec/YosysArbiter.lean`](../SilicaMine/Spec/YosysArbiter.lean) | [`rtl-link`](../papers/rtl-link/) | 13 | 0 | `main (SilicaMine/Spec/YosysArbiter.lean)` |
 | `VERIFIED` | Spec | Sampled-DEPTH Yosys-JSON Translation Validation for sync_fifo (DEPTH in {2,3,4}, DATA_W = 1) and the 2^k Schema Boundary | [`SilicaMine/Spec/FifoDepthLink.lean`](../SilicaMine/Spec/FifoDepthLink.lean) | [`rtl-link`](../papers/rtl-link/) | 18 | 0 | `main (SilicaMine/Spec/FifoDepthLink.lean)` |
 | `VERIFIED` | Spec | The 2^k Schema Boundary for the Generated sync_fifo (BitVec vs Nat Transcription) | [`SilicaMine/Spec/FifoDepthSchema.lean`](../SilicaMine/Spec/FifoDepthSchema.lean) | [`rtl-link`](../papers/rtl-link/) | 11 | 0 | `main (SilicaMine/Spec/FifoDepthSchema.lean)` |
@@ -862,6 +865,10 @@ flowchart LR
   - `primFifo_data_integrity` (L256)
   - `primFifo_bounded_occupancy` (L264)
   - `primFifo_output_stable` (L270)
+- **SilicaMine.Spec.PrimFifoObservables** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoObservables.lean)`)
+  - `primFifo_full_o_iff_count_eq_two` (L34)
+  - `primFifo_depth_o_eq_count` (L52)
+  - `primFifo_full_o_iff_abstract_full` (L57)
 - **SilicaMine.Spec.YosysArbiter** (`VERIFIED` @ `main (SilicaMine/Spec/YosysArbiter.lean)`)
   - `shiftx_in_range` (L115)
   - `reqWord_getLsbD` (L119)

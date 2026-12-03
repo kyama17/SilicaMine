@@ -1176,6 +1176,29 @@
       ]
     },
     {
+      "id": "spec_prim_fifo_observables",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Recovered raw-port observables of the adapted OpenTitan FIFO",
+      "module": "SilicaMine.Spec.PrimFifoObservables",
+      "lean_path": "SilicaMine/Spec/PrimFifoObservables.lean",
+      "rtl_path": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+      "keywords": [
+        "opentitan",
+        "prim_fifo_sync",
+        "blindspot",
+        "mutant",
+        "full_o",
+        "depth_o",
+        "curiosity"
+      ],
+      "expected_theorems": [
+        "primFifo_full_o_iff_count_eq_two",
+        "primFifo_depth_o_eq_count",
+        "primFifo_full_o_iff_abstract_full"
+      ]
+    },
+    {
       "id": "spec_yosys_arbiter",
       "paper": "rtl-link",
       "vein": "Spec",
