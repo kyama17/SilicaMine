@@ -305,9 +305,11 @@ clock-edge step \lean{rtlSkidStep}, the output \lean{rtlSkidOut}, and the
 abstraction
 \[
   \mathit{rtlSkidAbs}(s) =
-  \{\, \mathit{main} = \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}\
-        \mathbf{some}\ s.\mathit{mainData}\ \mathrm{else}\ \mathbf{none},\;
-     \mathit{skid} = \cdots \,\},
+  \{\, \mathit{main} =
+    \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}
+      \mathbf{some}\ s.\mathit{mainData}
+    \ \mathrm{else}\ \mathbf{none},
+    \ \mathit{skid} = \cdots \,\},
 \]
 which discards a data register whenever its valid bit is low.
 
@@ -458,8 +460,11 @@ output: the registered grant word.
 \label{thm:arb-one-step}
 For every RTL state $s$ and every request word $i$,
 \[
-  \mathit{rtlArbiterAbs}(\mathit{rtlArbiterStep}\,s\,i)
-  = \mathit{arbStep}\ 3\ (\mathit{rtlArbiterAbs}\,s)\,i .
+  \begin{aligned}
+    \mathit{rtlArbiterAbs}(\mathit{rtlArbiterStep}\,s\,i)
+      &= \mathit{arbStep}\ 3 \\
+      &\quad (\mathit{rtlArbiterAbs}\,s)\,i .
+  \end{aligned}
 \]
 \end{theorem}
 
