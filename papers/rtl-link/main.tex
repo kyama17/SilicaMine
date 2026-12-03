@@ -1376,6 +1376,23 @@ supplies verified bit-blasting for fixed-width leaves, and
 \texttt{lean-mlir}~\cite{bhat2024peephole} gives Lean~4 semantics-and-rewrite
 proofs for compiler IRs; neither addresses protocol time.
 
+\paragraph{Yosys-to-Lean hardware verification.}
+Concurrently with our work, \textsc{ASIClib}~\cite{asiclib2026} translates
+Yosys-elaborated Verilog/SystemVerilog into Lean~4 synchronous state machines
+and checks equivalence (RTL versus gate-level netlist, revisions, and hierarchy
+cuts) as well as embedded assertions via untrusted IC3/PDR invariant discovery
+(\texttt{pono}) re-proved with \texttt{bv\_decide}.  Its stated focus is
+spec-free (Tier~0) equivalence and workflow-derived assertions or per-channel
+interface stall safety (Tier~1), with hand-written reference refinement
+optional.  In contrast, \texttt{rtl-link} bridges externally authored RTL --- an
+OpenTitan block through a documented shim, not a byte-identical upstream
+compile --- to abstract protocol-level specifications in Lean~4, and
+\texttt{spec\_blindspot} adds a deterministic mutation-guided loop that exposes
+and closes specification gaps rather than assuming the assertion set is
+complete.  The two lines are complementary: \textsc{ASIClib} makes translation
+and invariant discovery scale, while our links and audit measure what an
+abstract specification actually observes.
+
 \paragraph{ITP-based hardware verification}
 Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modular
 parametric hardware over unbounded time; K\^oika~\cite{bourgeat2020koika}
