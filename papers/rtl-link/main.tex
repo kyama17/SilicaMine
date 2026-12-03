@@ -217,10 +217,12 @@ The cost results are theorems about the Lean transition system.  Section~\ref{se
 For state type $\sigma$, input type $\iota$ and output type $o$, an
 \lean{Rtl} is a record
 \[
-  \langle \mathit{init} : \sigma,\;
-          \mathit{step} : \sigma \to \iota \to \sigma,\;
-          \mathit{out} : \sigma \to \iota \to o,\;
-          \mathit{inv} : \sigma \to \mathrm{Prop} \rangle .
+  \begin{aligned}
+    \langle \mathit{init} &: \sigma,&
+      \mathit{step} &: \sigma \to \iota \to \sigma,\\
+    \mathit{out} &: \sigma \to \iota \to o,&
+      \mathit{inv} &: \sigma \to \mathrm{Prop} \rangle .
+  \end{aligned}
 \]
 \end{definition}
 
@@ -253,10 +255,11 @@ cycles.
 \label{lem:inv}
 For any predicate $P$ on states,
 \[
-  P(R.\mathit{init}) \;\wedge\;
-  \bigl(\forall s\,i,\ P(s) \to P(R.\mathit{step}\,s\,i)\bigr)
-  \;\Longrightarrow\;
-  \forall inp\,t,\ P(\mathit{run}(R,inp,t)).
+  \begin{aligned}
+    P(R.\mathit{init}) \;\wedge\,
+      \bigl(\forall s\,i,\ P(s) &\to P(R.\mathit{step}\,s\,i)\bigr)\\
+      &\Longrightarrow \forall inp\,t,\ P(\mathit{run}(R,inp,t)).
+  \end{aligned}
 \]
 \end{lemma}
 
@@ -281,9 +284,11 @@ natural numbers, and its abstraction reads \texttt{count} cells starting at
 \texttt{head}.  Outside the reachable set the index arithmetic and the count are
 meaningless.  The link therefore carries the four-clause invariant
 \[
-  \mathit{head} < D \;\wedge\; \mathit{tail} < D \;\wedge\;
-  \mathit{count} \le D \;\wedge\;
-  \mathit{tail} = (\mathit{head}+\mathit{count}) \bmod D,
+  \begin{aligned}
+    &\mathit{head} < D \;\wedge\; \mathit{tail} < D \;\wedge\;
+      \mathit{count} \le D \;\wedge\\
+    &\mathit{tail} = (\mathit{head}+\mathit{count}) \bmod D,
+  \end{aligned}
 \]
 with $D = N+1$, and proves \lean{rtlFifo\_inv\_init} and
 \lean{rtlFifo\_inv\_step} before the simulation theorem.  This is the concrete
@@ -304,12 +309,13 @@ The state is \lean{RtlSkidState}, the reset state \lean{rtlSkidInit}, the
 clock-edge step \lean{rtlSkidStep}, the output \lean{rtlSkidOut}, and the
 abstraction
 \[
-  \mathit{rtlSkidAbs}(s) =
-  \{\, \mathit{main} =
-    \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}
-      \mathbf{some}\ s.\mathit{mainData}
-    \ \mathrm{else}\ \mathbf{none},
-    \ \mathit{skid} = \cdots \,\},
+  \mathit{rtlSkidAbs}(s) = \left\{
+    \begin{aligned}
+      \mathit{main} &= \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}\\
+        &\quad \mathbf{some}\ s.\mathit{mainData}\ \mathrm{else}\ \mathbf{none},\\
+      \mathit{skid} &= \cdots
+    \end{aligned}
+  \right\},
 \]
 which discards a data register whenever its valid bit is low.
 
@@ -1122,10 +1128,10 @@ declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
 \label{tab:blocks}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l l l l
-  >{\raggedright\arraybackslash}p{5.1cm} r r@{}}
+  >{\raggedright\arraybackslash}p{4.4cm} r r@{}}
 \toprule
 \textbf{Block} & \textbf{Module} & \textbf{Registered state} &
 \textbf{Parameters} & \textbf{Headline theorem} & \textbf{Thm} & \textbf{Decl} \\
