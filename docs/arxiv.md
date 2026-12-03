@@ -11,9 +11,9 @@ For `papers/rtl-link/main.tex`:
   (three hand transcriptions, five generated images of our own RTL, one
   external OpenTitan block), **206 theorems / 297 declarations / 13 modules**
   and an audit of **44 mutants, 16 reviewer-authored**.
-- Author line is the collective *SilicaMine Project* with the artifact URL.
-  **Confirm this is the author name you want on arXiv** (a personal name and
-  affiliation can be substituted without touching the proofs).
+- Author line is a personal name (Kensuke Yamamoto), with *SilicaMine
+  Project* and the artifact URL in the affiliation block, so it matches arXiv
+  metadata.  Change it here if you want a different name or affiliation.
 - Licence: code MIT (`LICENSE`), manuscripts CC BY 4.0 (`papers/LICENSE`).
   The Artifact Availability section states both and cites
   `silicamine2026artifact`.

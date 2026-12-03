@@ -68,8 +68,9 @@
 \title{From Verilog to Protocols:\\
 Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs}
 \author{%
-\IEEEauthorblockN{SilicaMine Project}
-\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+\IEEEauthorblockN{Kensuke Yamamoto}
+\IEEEauthorblockA{SilicaMine Project\\
+Artifact: \url{https://github.com/kyama17/SilicaMine}}
 }
 \maketitle
 
@@ -1402,13 +1403,14 @@ manuscript was prepared.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 template for shallow RTL transition systems and four
-machine-checked links from reference SystemVerilog to abstract protocol models,
-together with a quantitative layer for the same transition systems.  The skid
-link, the synchronous-FIFO link, the round-robin arbiter link and the generated
-Yosys link each prove a
-one-step simulation, lift it to all cycles, and transfer the interface
-properties; the generated links are lifted once more, from \texttt{BitVec 1} to
+We have presented a Lean~4 template for shallow RTL transition systems and nine
+machine-checked links across four reference blocks---three hand transcriptions
+from SystemVerilog, five generated images of our own RTL, and one external
+block, OpenTitan's \texttt{prim\_fifo\_sync}, linked through a documented
+shim---together with a quantitative layer for the same transition systems.  The
+skid, synchronous-FIFO, round-robin arbiter and OpenTitan FIFO links each prove
+a one-step simulation, lift it to all cycles, and transfer the interface
+properties; the generated images are lifted once more, from \texttt{BitVec 1} to
 every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
