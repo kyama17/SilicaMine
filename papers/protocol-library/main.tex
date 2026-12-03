@@ -93,7 +93,7 @@ slave, and a datasheet-parameterised ONFI~6.0 NAND timing profile---contain
 all stated for arbitrary
 payload types or bit widths and for all cycles.  Every block instantiates one Moore-style
 transition-system model, sharing a temporal induction principle plus per-block
-conservation lemmas.  The artifact holds 766 theorems across 58
+conservation lemmas.  The artifact holds 769 theorems across 61
 modules, builds with a clean verification script, and has no \texttt{sorry}, no
 \texttt{admit}, and no hand-written axioms; an adversarial audit of the
 TileLink-UL, two-clock-FIFO, latency and NAND-timing
@@ -947,8 +947,8 @@ statements.  The module contributes 22 theorems.
 Table~\ref{tab:blocks} lists the nine modules: 328 declarations, of which 180
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 1246 declarations---766 theorems over 60 modules---so this paper
-owns 180 of the 766 theorems and 9 of the 60 modules; all 51 registry
+artifact has 1251 declarations---769 theorems over 61 modules---so this paper
+owns 180 of the 769 theorems and 9 of the 61 modules; all 54 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1244,7 +1244,7 @@ declarations, all quantified
 over payload type or bit width and over every cycle.  The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
 slaves, and the arbiter's starvation freedom within $N{+}2$ cycles.  The artifact
-has 766 theorems over 60 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
+has 769 theorems over 61 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
 adversarial audit of its TileLink-UL, CDC-FIFO, CDC-latency and NAND-timing
 tasks passes vacuity checks and kills all fourteen mutants.

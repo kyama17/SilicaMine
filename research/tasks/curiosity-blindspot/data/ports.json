@@ -1,0 +1,10 @@
+{
+  "source": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+  "assignments": 128,
+  "gFull_matches": 128,
+  "gDepth_domain": 96,
+  "gDepth_matches": 96,
+  "out_of_domain": 32,
+  "failures": [],
+  "pass": true
+}

@@ -92,10 +92,10 @@ theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 206
-theorems among 297 declarations in 13 modules, has no \texttt{sorry}, no
+fixed-shift latency relation provably cannot.  The development contains 209
+theorems among 302 declarations in 14 modules, has no \texttt{sorry}, no
 \texttt{admit} and no custom axiom, and an adversarial audit exercises nine
-tasks and kills all 44 mutants, 16 of them written at review time from the
+tasks and kills all 48 mutants, 17 of them written at review time from the
 contracts alone.  Three of the nine links rest on a manual transcription; six
 are generated and trust Yosys 0.33 for the older images and 0.71 for the
 external one, and the external link additionally rests on a pinned commit, a
@@ -1035,6 +1035,44 @@ image of the checked-in JSON, not the translator; and there is no synthesis or
 timing claim.  The FIFO mathematics is the same as before: the contribution is
 the external pin, the documented shim and the transfer.
 
+\subsection{Mining specification blind spots by mutation}
+\label{sec:blindspot}
+
+The G4 audit asks whether mutants written by a reviewer die against a frozen
+specification.  We invert the question: which mutants are functionally
+different from the RTL yet survive *every* theorem of the specification?  Such
+a mutant is a specification blind spot, and its distinguishing trace is a
+counterexample from which a new theorem can be synthesized.
+
+We implement the loop on the pinned OpenTitan image of
+Section~\ref{sec:opentitan-fifo}.  A catalogue of 17 named, deterministic
+edits of the 49-cell JSON (mux arms, comparator constants, pointer increments,
+port rewrites, reset disable, storage bit order) is evaluated against the
+original on 2,304 concrete cases.  A mutant is admitted only when it differs
+from the original and violates none of the observable theorems, which are
+mirrored in Python by the same decode and abstract step as the G4 cross-check.
+Five mutants survive; all change only the raw \texttt{full\_o}/\texttt{depth\_o}
+ports already listed as non-claims.  The spec mirror also records that a
+reset-deasserted edge always clears \texttt{under\_rst}, so a mutant that
+disables that reset is killed by the frozen specification rather than counted
+as a survivor.  Survivors are ranked by exact-rational surprise, impact and
+novelty; the scorer is re-implemented independently in the cross-check.
+
+The highest-ranked blind spots are then paired with pinned theorem templates.
+Two cone functions, \lean{gFull} and \lean{gDepth}, decode the raw ports from
+the generated state.  The bit-accurate check covers all 128 control
+assignments for \lean{gFull} (128/128) and the 96 assignments outside the
+documented \texttt{w = r+3} region for \lean{gDepth} (96/96); the remaining
+32 assignments are reported as out of domain, not as validated.  The kernel then proves
+\lean{primFifo\_full\_o\_iff\_count\_eq\_two},
+\lean{primFifo\_depth\_o\_eq\_count} and
+\lean{primFifo\_full\_o\_iff\_abstract\_full}, and the mutated ports are killed by
+the new statements.  The contribution is the closed loop with the Lean kernel
+as acceptance criterion, not new mathematics: the mutation operators and the
+theorem templates are human-pinned, the search is finite, and no model output
+is trusted without a proof.  No claim of completeness, synthesis or timing is
+made, and the Yosys front end and the bit-accurate evaluator remain trusted.
+
 % =====================================================================
 \section{Exact Cycle Costs}
 \label{sec:cost}
@@ -1116,11 +1154,11 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the thirteen modules: 297 declarations, of which 206
+Table~\ref{tab:blocks} lists the fourteen modules: 302 declarations, of which 209
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1246 declarations---766 theorems over 60 modules---so this
-paper owns 206 of the 766 theorems and 13 of the 60 modules.
+whole artifact has 1251 declarations---769 theorems over 61 modules---so this
+paper owns 209 of the 769 theorems and 14 of the 61 modules.
 
 \begin{table*}[t]
 \centering
@@ -1146,12 +1184,13 @@ Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
 Yosys arbiter    & YosysArbiter   & ptr, grant               & \texttt{N\_REQ}=4      & \lean{genArb\_trace}               & 13 & 21 \\
 OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_trace} & 20 & 26 \\
+Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_full\_o\_iff\_count\_eq\_two} & 3 & 5 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 13 modules     &                          &                        &                                    & \textbf{206} & \textbf{297} \\
+\textbf{Total}   & 14 modules     &                          &                        &                                    & \textbf{209} & \textbf{302} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1159,7 +1198,7 @@ Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$         
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 179 of the 206 theorems, and the FIFO and
+table and the schema account for 182 of the 209 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
@@ -1170,10 +1209,10 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers nine tasks---the skid link, the FIFO
+G4 audit covers ten tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
-sampled-depth table, the AXI4-Lite write cost and the external OpenTitan
-link---and kills every mutant in those tasks
+sampled-depth table, the AXI4-Lite write cost, the external OpenTitan link and
+the curiosity-driven blind-spot recovery---and kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
 importing Lean; the symbolic FIFO cross-check interprets every family member
@@ -1255,8 +1294,13 @@ OpenTitan vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (96.7\,s) \\
 \texttt{mutant\_wrap}              & killed (100.7\,s) \\
 \texttt{indep\_count\_mod\_depth}  & killed (105.7\,s, reviewer) \\
 \texttt{indep\_write\_head}       & killed (98.6\,s, reviewer) \\
+Blind-spot vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (103.8\,s) \\
+\texttt{mutant\_full\_eq\_empty}  & killed (74.2\,s) \\
+\texttt{mutant\_depth\_zero}   & killed (86.5\,s) \\
+\texttt{mutant\_under\_no\_reset} & killed (71.3\,s) \\
+\texttt{indep\_full\_is\_empty} & killed (89.7\,s, reviewer) \\
 \midrule
-Mutants killed & 44/44 (100\%) \\
+Mutants killed & 48/48 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1413,7 +1457,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers nine tasks over thirteen modules and 44 mutants, sixteen of
+The audit covers ten tasks over fourteen modules and 48 mutants, seventeen of
 them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1436,8 +1480,8 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-206 theorems among 297 declarations in 13 modules, has no proof holes and no
-custom axioms, and kills all 44 mutants across nine audited tasks.
+209 theorems among 302 declarations in 14 modules, has no proof holes and no
+custom axioms, and kills all 48 mutants across ten audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the

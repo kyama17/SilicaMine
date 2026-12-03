@@ -1,0 +1,31 @@
+[
+  {
+    "name": "primFifo_depth_o_eq_count",
+    "statement": "gDepth s = (toRtl s).count",
+    "definition": "def gDepth (s : GState) : Nat := (toRtl s).count",
+    "kills": [
+      "mux_count_sel1",
+      "depth_zero",
+      "mux_count_arms",
+      "mux_depth_arms"
+    ],
+    "kill_gain": 4,
+    "non_triviality": "1/2",
+    "complexity": 11,
+    "c_spec": 0.3732975297561535,
+    "witness": "w=0,r=3,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+  },
+  {
+    "name": "primFifo_full_o_iff_count_eq_two",
+    "statement": "gFull s = true \u2194 (toRtl s).count = 2",
+    "definition": "def gFull (s : GState) : Bool := s.wptr == s.rptr + 2",
+    "kills": [
+      "full_eq_empty"
+    ],
+    "kill_gain": 1,
+    "non_triviality": "1",
+    "complexity": 18,
+    "c_spec": 0.1322236819220245,
+    "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+  }
+]

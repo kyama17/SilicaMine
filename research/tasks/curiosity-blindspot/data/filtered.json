@@ -1,0 +1,352 @@
+{
+  "source": "/home/yamamoto/SilicaMine-wt-curiosity/research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+  "sha256_source": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+  "baseline_satisfies_spec": true,
+  "cases_per_mutant": 2304,
+  "records": [
+    {
+      "id": "depth_zero",
+      "target": "depth_o",
+      "description": "depth_o tied to zero",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_depth_zero.json",
+      "sha256": "77cde71900709d6599dba2dd53739f0d791c163e8bd59ef26bb8ccf1212c684f",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1728,
+      "reachable_neq": 288,
+      "spec_mismatches": 0,
+      "survives": true,
+      "blindspot": true,
+      "known": true,
+      "channels": [
+        "depth"
+      ],
+      "witness": "w=0,r=1,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=2,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "empty_eq_zero",
+      "target": "rvalid_o",
+      "description": "eq 16: compare against constant 0",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_empty_eq_zero.json",
+      "sha256": "eb2fee288cf8580855f85ccb6724b96c53f6bd57c4cb2e0f5cda153f9b85aca1",
+      "valid": true,
+      "cases": 2304,
+      "neq": 864,
+      "reachable_neq": 180,
+      "spec_mismatches": 180,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "next_rptr",
+        "rdata",
+        "rvalid"
+      ],
+      "witness": "w=0,r=1,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=2,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "full_eq_empty",
+      "target": "full_o",
+      "description": "full_o reads the empty comparator",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_full_eq_empty.json",
+      "sha256": "1e4f404a88105f741b7eb0d2a12422e87f6401cba297fe79eb8cb57086a879a9",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1152,
+      "reachable_neq": 288,
+      "spec_mismatches": 0,
+      "survives": true,
+      "blindspot": true,
+      "known": true,
+      "channels": [
+        "full"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "full_eq_zero",
+      "target": "full_o",
+      "description": "eq 15: compare against constant 0",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_full_eq_zero.json",
+      "sha256": "575e14aa0127bf6de260d69a8adb06e31c971d651a519a6049cec4cdd7737a1e",
+      "valid": true,
+      "cases": 2304,
+      "neq": 864,
+      "reachable_neq": 180,
+      "spec_mismatches": 180,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "depth",
+        "full",
+        "next_mem",
+        "next_wptr",
+        "wready"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "mux_count_arms",
+      "target": "count",
+      "description": "mux 20: swap A/B arms",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_mux_count_arms.json",
+      "sha256": "8c35521f18d281a217a912a9fa877c94a6e86741db96ef32397ff481a8fe584e",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1728,
+      "reachable_neq": 288,
+      "spec_mismatches": 0,
+      "survives": true,
+      "blindspot": true,
+      "known": true,
+      "channels": [
+        "depth"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "mux_count_sel1",
+      "target": "count",
+      "description": "mux 20: select constant 1",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_mux_count_sel1.json",
+      "sha256": "ea853cc7ba778916d86cdec725a5889d082576979f97bbeee58fa6dc3a1ead65",
+      "valid": true,
+      "cases": 2304,
+      "neq": 576,
+      "reachable_neq": 72,
+      "spec_mismatches": 0,
+      "survives": true,
+      "blindspot": true,
+      "known": true,
+      "channels": [
+        "depth"
+      ],
+      "witness": "w=0,r=3,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=3,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "mux_depth_arms",
+      "target": "depth_o",
+      "description": "mux 17: swap A/B arms",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_mux_depth_arms.json",
+      "sha256": "e91f13c62a369027c24202bd41dd0a426003873090c5128782e40f272e4896db",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1728,
+      "reachable_neq": 288,
+      "spec_mismatches": 0,
+      "survives": true,
+      "blindspot": true,
+      "known": true,
+      "channels": [
+        "depth"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "mux_depth_sel0",
+      "target": "depth_o",
+      "description": "mux 17: select constant 0",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_mux_depth_sel0.json",
+      "sha256": "51f096d816ee7b4d541fcac80487079424fdbe44e771cd77a868d656ca443a5d",
+      "valid": true,
+      "cases": 2304,
+      "neq": 0,
+      "reachable_neq": 0,
+      "spec_mismatches": 0,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [],
+      "witness": null,
+      "reachable_witness": null
+    },
+    {
+      "id": "mux_rdata_arms",
+      "target": "rdata_o",
+      "description": "mux 44: swap A/B arms",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_mux_rdata_arms.json",
+      "sha256": "bb942b4bf2efb4cf3f86b1d5eb0305019a6bdd563c3b7ce1b24e527bc082d2f7",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1536,
+      "reachable_neq": 288,
+      "spec_mismatches": 288,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "rdata"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x2211,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x2211,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "rdata_pass",
+      "target": "rdata_o",
+      "description": "rdata_o bypasses storage and echoes wdata_i",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_rdata_pass.json",
+      "sha256": "ef5e96f7788160b7e0460163addb3aee5bfd74f0e395a99bb671c767ac45e971",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1824,
+      "reachable_neq": 336,
+      "spec_mismatches": 336,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "rdata"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x5a",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x5a"
+    },
+    {
+      "id": "rp_inc2",
+      "target": "rptr",
+      "description": "add 10: add constant 2 instead of 1",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_rp_inc2.json",
+      "sha256": "38b36d28e0cbd18f63266c1f9828af67ff80d86c095eec96ddc3841cef6a3d1c",
+      "valid": true,
+      "cases": 2304,
+      "neq": 108,
+      "reachable_neq": 72,
+      "spec_mismatches": 72,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "next_rptr"
+      ],
+      "witness": "w=0,r=2,under=0,storage=0x0000,rst=1,wvalid=0,rready=1,wdata=0x00",
+      "reachable_witness": "w=0,r=2,under=0,storage=0x0000,rst=1,wvalid=0,rready=1,wdata=0x00"
+    },
+    {
+      "id": "rvalid_one",
+      "target": "rvalid_o",
+      "description": "rvalid_o tied high",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_rvalid_one.json",
+      "sha256": "7fa77c8dbd6f16ac6e896ec2bfeb3e49d7a1e7821f0dd5c6ee28baad220546ac",
+      "valid": true,
+      "cases": 2304,
+      "neq": 576,
+      "reachable_neq": 144,
+      "spec_mismatches": 144,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "rvalid"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "storage_reverse",
+      "target": "mem",
+      "description": "dff 45: reverse storage D bit order",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_storage_reverse.json",
+      "sha256": "9074b1018c12327046b1691591e60cf281064e092e776e8cdbdd810824784741",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1608,
+      "reachable_neq": 312,
+      "spec_mismatches": 312,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "next_mem"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=1,rready=0,wdata=0x5a",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=1,rready=0,wdata=0x5a"
+    },
+    {
+      "id": "under_no_reset",
+      "target": "underRst",
+      "description": "adff 46: ARST tied to 0 (reset disabled)",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_under_no_reset.json",
+      "sha256": "4982bbb87b074369f80fea58618bde45b21b8c034370d04e18b612352bdc8820",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1152,
+      "reachable_neq": 432,
+      "spec_mismatches": 432,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "next_under"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "wp_inc2",
+      "target": "wptr",
+      "description": "add 9: add constant 2 instead of 1",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_wp_inc2.json",
+      "sha256": "9c79f5933f9149f7b0374b1d668accbb51114d64c21148d9c650ee4040ff97ef",
+      "valid": true,
+      "cases": 2304,
+      "neq": 108,
+      "reachable_neq": 72,
+      "spec_mismatches": 72,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "next_wptr"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=1,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=1,rready=0,wdata=0x00"
+    },
+    {
+      "id": "wready_one",
+      "target": "wready_o",
+      "description": "wready_o tied high",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_wready_one.json",
+      "sha256": "333b42a99fe5277df6af3c2bf0b5fca72383b6e7517eb11b2e464f79d034d5fc",
+      "valid": true,
+      "cases": 2304,
+      "neq": 1440,
+      "reachable_neq": 144,
+      "spec_mismatches": 144,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "wready"
+      ],
+      "witness": "w=0,r=0,under=1,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=2,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    },
+    {
+      "id": "wready_zero",
+      "target": "wready_o",
+      "description": "wready_o tied low",
+      "file": "/tmp/opencode/spec-blindspot/mutants/mutant_wready_zero.json",
+      "sha256": "c5f167b4b8d2e0a509d55f9ec6a6646cae32f84ec05d49316f52ae21f1b9611f",
+      "valid": true,
+      "cases": 2304,
+      "neq": 864,
+      "reachable_neq": 288,
+      "spec_mismatches": 288,
+      "survives": false,
+      "blindspot": false,
+      "known": false,
+      "channels": [
+        "wready"
+      ],
+      "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
+      "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
+    }
+  ]
+}
