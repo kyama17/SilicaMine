@@ -1179,6 +1179,8 @@ Arbiter-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.14\,s) 
 \texttt{mutant\_bad\_scan\_start}    & killed (1.98\,s) \\
 \texttt{mutant\_bad\_ptr\_no\_wrap}  & killed (2.01\,s) \\
 \texttt{mutant\_bad\_grant\_prefix}  & killed (1.99\,s) \\
+\texttt{indep\_grant\_raw\_req}      & killed (1.97\,s, reviewer) \\
+\texttt{indep\_ptr\_is\_idx}         & killed (1.97\,s, reviewer) \\
 \midrule
 Yosys-link vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (1.53\,s) \\
 \texttt{mutant\_reset\_polarity}     & killed (1.40\,s) \\
@@ -1220,8 +1222,14 @@ Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \
 \texttt{mutant\_wcet\_one}           & killed (233.9\,s) \\
 \texttt{indep\_cost\_is\_skew}       & killed (448.4\,s, reviewer) \\
 \texttt{indep\_wcet\_bound\_skew}    & killed (309.3\,s, reviewer) \\
+OpenTitan vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (96.7\,s) \\
+\texttt{mutant\_pass}              & killed (100.3\,s) \\
+\texttt{mutant\_full}              & killed (92.3\,s) \\
+\texttt{mutant\_wrap}              & killed (100.7\,s) \\
+\texttt{indep\_count\_mod\_depth}  & killed (105.7\,s, reviewer) \\
+\texttt{indep\_write\_head}       & killed (98.6\,s, reviewer) \\
 \midrule
-Mutants killed & 37/37 (100\%) \\
+Mutants killed & 44/44 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1336,12 +1344,17 @@ The skid, FIFO and arbiter links start from a manual transcription of the
 SystemVerilog
 source.  Co-simulation and the Python cross-checks are evidence against a
 transcription error; they are not a proof.  The generated link replaces that
-transcription for three blocks --- the skid buffer at a symbolic width, the FIFO
+transcription for four blocks --- the skid buffer at a symbolic width, the FIFO
 at a fixed depth with a symbolic width (and, as a checked table, at sampled
-depths), and the arbiter at \texttt{N\_REQ = 4} --- but trusts Yosys 0.33, its
-SystemVerilog front end, the JSON serialisation, the name map and the emitter's
-refusal rules.  A bug in any of those survives the proof.  This is the largest
-open gap.
+depths), the arbiter at \texttt{N\_REQ = 4}, and an adapted OpenTitan
+\texttt{prim\_fifo\_sync} --- but trusts two pinned front ends: Yosys 0.33 for
+the first three JSONs and Yosys 0.71 for the external one.  It also trusts the
+JSON serialisations, the name map and the emitter's refusal rules.  The external
+block additionally depends on a documented three-line shim (flat storage and
+two bit-selects), a \texttt{vbits} stub, and the decision to set
+\texttt{Secure = 0} and \texttt{NeverClears = 0}; the assertion macros are not
+part of the model.  A bug in any of those survives the proof.  This is the
+largest open gap.
 
 \paragraph{One bit, one clock, two states}
 The first generated equality is at \texttt{DATA\_W = 1}; the width-symbolic
@@ -1373,8 +1386,8 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers nine of the thirteen modules and 40 mutants, twelve of them
-authored by the reviewer from the contract alone.  The vacuity witness is a file of
+The audit covers nine tasks over thirteen modules and 44 mutants, sixteen of
+them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
 artifact logs; the full build was not re-run in the environment where this
@@ -1396,7 +1409,7 @@ netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
 206 theorems among 297 declarations in 13 modules, has no proof holes and no
-custom axioms, and kills all 40 mutants across nine audited tasks.
+custom axioms, and kills all 44 mutants across nine audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the
