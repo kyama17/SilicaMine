@@ -63,8 +63,14 @@ def main() -> int:
             c.check(set(r["channels"]) <= RAW, f"known non-claim {r['id']}")
     order = sorted(ranked, key=lambda r: (-float(Fraction(r["score"])), r["id"]))
     c.check([r["id"] for r in order] == [r["id"] for r in ranked], "ranking order")
-    c.check(any(r.get("blindspot") and not r.get("known") for r in ranked),
-            "at least one non-documented blind spot")
+    c.check(any(r.get("blindspot") for r in ranked),
+            "at least one functional blind spot")
+    ports = json.loads((DATA / "ports.json").read_text())
+    c.check(ports["pass"], "cone validation passes")
+    c.equal(ports["gFull_matches"], 128, "gFull matches full_o on all 128 assignments")
+    c.equal(ports["gDepth_domain"], 96, "gDepth domain excludes w = r+3")
+    c.equal(ports["gDepth_matches"], 96, "gDepth matches depth_o on 96 assignments")
+    c.equal(ports["out_of_domain"], 32, "32 out-of-domain assignments")
     return c.finish()
 
 

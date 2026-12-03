@@ -19,7 +19,7 @@
     "scores": "scripts/spec_blindspot/score.py (exact Fraction arithmetic; weights 0.4/0.35/0.25, alpha=0.7)",
     "synthesis": "scripts/spec_blindspot/synthesize.py (pinned candidate templates; optional LLM prompt export)",
     "orchestration": "scripts/spec_blindspot/run_loop.py",
-    "crosscheck": "scripts/crosscheck/spec-blindspot.py (independent score arithmetic)"
+    "crosscheck": "scripts/crosscheck/curiosity-blindspot.py (independent score arithmetic)"
   },
   "formal": {
     "theorem_module": "SilicaMine.Spec.PrimFifoObservables",
@@ -29,7 +29,7 @@
       "primFifo_depth_o_eq_count",
       "primFifo_full_o_iff_abstract_full"
     ],
-    "triangle": "gFull / gDepth are cone-decoded raw port functions of GState, validated by the bit-accurate evaluator over all 128 control assignments before the Lean theorem is admitted."
+    "triangle": "gFull / gDepth are cone-decoded raw port functions of GState, validated by scripts/spec_blindspot/validate_ports.py: gFull 128/128 assignments, gDepth 96/96 inside the documented domain (w = r+3 excluded)."
   },
   "definitions_frozen": [
     "SilicaMine/Spec/Gen/PrimFifoD2.lean",
@@ -54,7 +54,7 @@
     ],
     "independent_mutants": 1,
     "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
-    "crosscheck": "scripts/crosscheck/spec-blindspot.py",
+    "crosscheck": "scripts/crosscheck/curiosity-blindspot.py",
     "no_weakening": "A synthesized theorem may not add preconditions, restrict quantifiers or relax constants to kill a mutant.",
     "kill_conditions": [
       "zero functional-difference survivors",

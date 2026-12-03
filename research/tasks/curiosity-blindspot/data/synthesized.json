@@ -27,18 +27,5 @@
     "complexity": 18,
     "c_spec": 0.1322236819220245,
     "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
-  },
-  {
-    "name": "primFifo_underRst_clears_after_reset",
-    "statement": "(gStep s true i).underRst = false",
-    "definition": "",
-    "kills": [
-      "under_no_reset"
-    ],
-    "kill_gain": 1,
-    "non_triviality": "1/4",
-    "complexity": 8,
-    "c_spec": 0.05831456197105046,
-    "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00"
   }
 ]

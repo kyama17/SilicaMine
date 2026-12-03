@@ -1,30 +1,5 @@
 [
   {
-    "id": "under_no_reset",
-    "target": "underRst",
-    "description": "adff 46: ARST tied to 0 (reset disabled)",
-    "file": "/tmp/opencode/spec-blindspot/mutants/mutant_under_no_reset.json",
-    "sha256": "4982bbb87b074369f80fea58618bde45b21b8c034370d04e18b612352bdc8820",
-    "valid": true,
-    "cases": 2304,
-    "neq": 1152,
-    "reachable_neq": 432,
-    "spec_mismatches": 0,
-    "survives": true,
-    "blindspot": true,
-    "known": false,
-    "channels": [
-      "next_under"
-    ],
-    "witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
-    "reachable_witness": "w=0,r=0,under=0,storage=0x0000,rst=1,wvalid=0,rready=0,wdata=0x00",
-    "surprise": "1/2",
-    "impact": "3/5",
-    "novelty": "1/2",
-    "score": "107/200",
-    "_score": 0.535
-  },
-  {
     "id": "mux_count_sel1",
     "target": "count",
     "description": "mux 20: select constant 1",

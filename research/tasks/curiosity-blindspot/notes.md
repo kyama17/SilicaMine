@@ -8,9 +8,12 @@
   2 rst × 4 handshake bits × 3 payloads.
 - Baseline mirror of the Lean spec: **holds** on all reachable rst=1 cases.
 - Survivors (functional difference, no exposed-theorem violation): see
-  `data/survivors.json`. Mutants that differ only in raw `full_o`/`depth_o`
-  are tagged `known` because paper 7 already lists those ports as non-claims;
-  `under_no_reset` is not in that list and is the non-documented blind spot.
+  `data/survivors.json`. All five survivors change only raw
+  `full_o`/`depth_o`, already listed as non-claims of paper 7.
+- The first draft of the oracle omitted `underRst`; reviewer caught that
+  `under_no_reset` is killed by the generated step (underRst clears on every
+  reset-deasserted edge). The oracle now mirrors this, so it is counted as
+  killed, not as a survivor. The audit mutant remains and is killed.
 
 ## 2. Boundaries
 
@@ -30,11 +33,12 @@
 - New theorem `primFifo_full_o_iff_count_eq_two` in
   `SilicaMine/Spec/PrimFifoObservables.lean` kills the mutant at that state.
   The raw cone is decoded by `gFull`, checked against the netlist on all 128
-  control assignments before admission.
-- `primFifo_depth_o_eq_count` closes the six `known` depth mutants and
-  `primFifo_underRst_clears_after_reset` covers `under_no_reset`.
+  control assignments (128/128) before admission.
+- `primFifo_depth_o_eq_count` closes the four surviving depth mutants;
+  `gDepth` is validated on the 96 in-domain assignments (`w = r+3` excluded,
+  where `depth_o = 3`).
 
-G4 (final): vacuity 117.2\,s; 4/4 mutants killed (1 independent); cross-check 51 checks PASS.  `workflow.py check`, `claims.py check`, `check_papers.py` and `check_counts.py --strict` all PASS.
+G4 (final): vacuity 103.8\,s; 4/4 mutants killed (1 independent); cross-check 55 checks PASS.  `workflow.py check`, `claims.py check`, `check_papers.py` and `check_counts.py --strict` all PASS.
 
 ## 4. Non-claims
 

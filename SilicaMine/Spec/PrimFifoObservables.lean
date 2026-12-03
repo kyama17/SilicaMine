@@ -9,10 +9,11 @@ Task `curiosity-blindspot` (issue #48).  The pinned Lean link exposes only
 This additive module defines their cone-decoded values as functions of the
 generated state and proves their relation to the abstract FIFO occupancy.
 
-`gFull` / `gDepth` are **not** hand guesses: the bit-accurate evaluator of the
-frozen 49-cell JSON (`scripts/spec_blindspot/netlist_eval.py`) was checked
-against these expressions on all 128 control assignments before they were
-admitted here.  A mutant that rewires the ports is killed by the theorems
+`gFull` / `gDepth` are **not** hand guesses: `scripts/spec_blindspot/validate_ports.py`
+compares them with the bit-accurate 49-cell netlist on all 128 control
+assignments. `gFull` matches 128/128; `gDepth` matches the 96 assignments
+outside the documented `wptr = rptr + 3 (mod 4)` region (there `depth_o = 3`
+and the decode is not claimed).  A mutant that rewires the ports is killed by the theorems
 below, closing the blind spot the loop found.
 -/
 

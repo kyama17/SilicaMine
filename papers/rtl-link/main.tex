@@ -1051,15 +1051,19 @@ port rewrites, reset disable, storage bit order) is evaluated against the
 original on 2,304 concrete cases.  A mutant is admitted only when it differs
 from the original and violates none of the observable theorems, which are
 mirrored in Python by the same decode and abstract step as the G4 cross-check.
-Six mutants survive: five change only the raw \texttt{full\_o}/\texttt{depth\_o}
-ports already listed as non-claims, and one disables the \texttt{under\_rst}
-reset.  Survivors are ranked by exact-rational surprise, impact and novelty;
-the scorer is re-implemented independently in the cross-check.
+Five mutants survive; all change only the raw \texttt{full\_o}/\texttt{depth\_o}
+ports already listed as non-claims.  The spec mirror also records that a
+reset-deasserted edge always clears \texttt{under\_rst}, so a mutant that
+disables that reset is killed by the frozen specification rather than counted
+as a survivor.  Survivors are ranked by exact-rational surprise, impact and
+novelty; the scorer is re-implemented independently in the cross-check.
 
 The highest-ranked blind spots are then paired with pinned theorem templates.
 Two cone functions, \lean{gFull} and \lean{gDepth}, decode the raw ports from
-the generated state; they were checked against the netlist on all 128 control
-assignments before admission.  The kernel then proves
+the generated state.  The bit-accurate check covers all 128 control
+assignments for \lean{gFull} (128/128) and the 96 assignments outside the
+documented \texttt{w = r+3} region for \lean{gDepth} (96/96); the remaining
+32 assignments are reported as out of domain, not as validated.  The kernel then proves
 \lean{primFifo\_full\_o\_iff\_count\_eq\_two},
 \lean{primFifo\_depth\_o\_eq\_count} and
 \lean{primFifo\_full\_o\_iff\_abstract\_full}, and the mutated ports are killed by
@@ -1290,11 +1294,11 @@ OpenTitan vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (96.7\,s) \\
 \texttt{mutant\_wrap}              & killed (100.7\,s) \\
 \texttt{indep\_count\_mod\_depth}  & killed (105.7\,s, reviewer) \\
 \texttt{indep\_write\_head}       & killed (98.6\,s, reviewer) \\
-Blind-spot vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (117.2\,s) \\
-\texttt{mutant\_full\_eq\_empty}  & killed (119.4\,s) \\
-\texttt{mutant\_depth\_zero}   & killed (143.6\,s) \\
-\texttt{mutant\_under\_no\_reset} & killed (99.3\,s) \\
-\texttt{indep\_full\_is\_empty} & killed (113.7\,s, reviewer) \\
+Blind-spot vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (103.8\,s) \\
+\texttt{mutant\_full\_eq\_empty}  & killed (74.2\,s) \\
+\texttt{mutant\_depth\_zero}   & killed (86.5\,s) \\
+\texttt{mutant\_under\_no\_reset} & killed (71.3\,s) \\
+\texttt{indep\_full\_is\_empty} & killed (89.7\,s, reviewer) \\
 \midrule
 Mutants killed & 48/48 (100\%) \\
 \bottomrule

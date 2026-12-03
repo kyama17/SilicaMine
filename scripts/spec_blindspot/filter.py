@@ -40,6 +40,16 @@ def out_match(out: dict[str, int], exp: dict[str, int | None]) -> bool:
     return all(out[k] == (0 if exp[k] is None else exp[k]) for k in EXPOSED)
 
 
+def under_ok(nxt: tuple[int, int, int, int], rst: int) -> bool:
+    """Mirror of the generated step: a deasserted reset always clears underRst.
+
+    Frozen `primFifo_reset` / `primFifo_warmup` and the generated step make
+    this an observable theorem, so a mutant that keeps underRst high after a
+    non-reset edge is killed even though `FifoOutput` itself omits the flag.
+    """
+    return rst == 0 or nxt[2] == 0
+
+
 def cases() -> list[dict[str, Any]]:
     """The finite, deterministic control space of the 2-bit FIFO image."""
     out: list[dict[str, Any]] = []
@@ -75,7 +85,8 @@ def evaluate(source: Path, manifest: list[dict[str, Any]]) -> dict[str, Any]:
         d = decode(c["state"])
         out, nxt = _step(baseline, c)
         exp_out, exp_next = abstract_out(d), abstract_step(d, c["wvalid"], c["wdata"], c["rready"])
-        if not out_match(out, exp_out) or not abstract_match(decode(nxt), exp_next):
+        if (not out_match(out, exp_out) or not abstract_match(decode(nxt), exp_next)
+                or not under_ok(nxt, c["rst"])):
             baseline_ok = False
             break
 
@@ -111,7 +122,8 @@ def evaluate(source: Path, manifest: list[dict[str, Any]]) -> dict[str, Any]:
                 exp_out = abstract_out(d)
                 exp_next = abstract_step(d, c["wvalid"], c["wdata"], c["rready"])
                 mismatch = (not out_match(got_out, exp_out)
-                            or not abstract_match(decode(got_nxt), exp_next))
+                            or not abstract_match(decode(got_nxt), exp_next)
+                            or not under_ok(got_nxt, c["rst"]))
                 if changed:
                     reach_neq += 1
                     if reach_witness is None:

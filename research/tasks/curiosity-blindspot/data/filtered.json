@@ -278,9 +278,9 @@
       "cases": 2304,
       "neq": 1152,
       "reachable_neq": 432,
-      "spec_mismatches": 0,
-      "survives": true,
-      "blindspot": true,
+      "spec_mismatches": 432,
+      "survives": false,
+      "blindspot": false,
       "known": false,
       "channels": [
         "next_under"
