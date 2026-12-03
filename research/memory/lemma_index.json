@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T08:25:12+09:00",
+  "generated_at": "2026-12-03T09:24:35+09:00",
   "total_entries": 1246,
   "theorem_count": 766,
   "def_count": 480,
@@ -60,7 +60,7 @@
     "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
-    "SilicaMine/Spec/YosysPrimFifo.lean": "a6430e59fcc94197",
+    "SilicaMine/Spec/YosysPrimFifo.lean": "8f6e31c98b04c8ae",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
     "SilicaMine/Spec/YosysSkidParam.lean": "52064b8ada2d3e90",
     "SilicaMine/Spec/YosysSkidParamLink.lean": "6f72e815715f26c4"
@@ -9527,7 +9527,7 @@
       "name": "primFifoInv",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 86,
+      "line": 102,
       "signature": "def primFifoInv (s : GState) : Prop := s.underRst = false ∧ (s.wptr = s.rptr ∨ s.wptr = s.rptr + 1 ∨ s.wptr = s.rptr + 2)"
     },
     {
@@ -9535,7 +9535,7 @@
       "name": "primFifo_one_step",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 93,
+      "line": 109,
       "signature": "theorem primFifo_one_step (s : GState) (i : FifoInput (BitVec 8)) (h : primFifoInv s) : toRtl (gStep s true i) = rtlFifoStep 1 (toRtl s) i := by"
     },
     {
@@ -9543,7 +9543,7 @@
       "name": "Inv_toRtlInv",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 107,
+      "line": 123,
       "signature": "theorem Inv_toRtlInv (s : GState) (h : primFifoInv s) : rtlFifoInv 1 (toRtl s) := by"
     },
     {
@@ -9551,7 +9551,7 @@
       "name": "primFifo_abs_step",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 128,
+      "line": 144,
       "signature": "theorem primFifo_abs_step (s : GState) (i : FifoInput (BitVec 8)) (h : primFifoInv s) : rtlFifoAbs 1 (toRtl (gStep s true i)) ="
     },
     {
@@ -9559,15 +9559,15 @@
       "name": "primFifoInv_post",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 136,
-      "signature": "theorem primFifoInv_post : primFifoInv gPost := by simp [primFifoInv, gPost]"
+      "line": 152,
+      "signature": "theorem primFifoInv_post : primFifoInv gPost := by simp [primFifoInv, SilicaMine.Spec.PrimFifoLink.gPost]"
     },
     {
       "kind": "theorem",
       "name": "primFifoInv_step",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 140,
+      "line": 156,
       "signature": "theorem primFifoInv_step (s : GState) (i : FifoInput (BitVec 8)) (h : primFifoInv s) : primFifoInv (gStep s true i) := by"
     },
     {
@@ -9575,7 +9575,7 @@
       "name": "primFifoInv_run",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 152,
+      "line": 168,
       "signature": "theorem primFifoInv_run (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : primFifoInv (gRun inp t) := by"
     },
     {
@@ -9583,7 +9583,7 @@
       "name": "primFifo_reset",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 160,
+      "line": 176,
       "signature": "theorem primFifo_reset (s : GState) (i : FifoInput (BitVec 8)) : gStep s false i = { wptr := 0, rptr := 0, underRst := true, mem := s.mem } :="
     },
     {
@@ -9591,7 +9591,7 @@
       "name": "primFifo_warmup",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 166,
+      "line": 182,
       "signature": "theorem primFifo_warmup (s : GState) (i : FifoInput (BitVec 8)) : gStep { wptr := 0, rptr := 0, underRst := true, mem := s.mem } true i ="
     },
     {
@@ -9599,7 +9599,7 @@
       "name": "primFifo_init",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 172,
+      "line": 188,
       "signature": "theorem primFifo_init : toRtl gPost = rtlFifoInit (α := BitVec 8) 1 := rfl"
     },
     {
@@ -9607,7 +9607,7 @@
       "name": "primFifo_out",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 176,
+      "line": 192,
       "signature": "theorem primFifo_out (s : GState) (i : FifoInput (BitVec 8)) (h : primFifoInv s) : gOut s = rtlFifoOut 1 (toRtl s) i := by"
     },
     {
@@ -9615,7 +9615,7 @@
       "name": "primFifo_run",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 187,
+      "line": 203,
       "signature": "theorem primFifo_run (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : toRtl (gRun inp t) = rtlFifoRun 1 inp t := by"
     },
     {
@@ -9623,7 +9623,7 @@
       "name": "primFifo_trace",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 198,
+      "line": 214,
       "signature": "theorem primFifo_trace (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : rtlFifoAbs 1 (toRtl (gRun inp t)) = (fifoCircuit 1 (BitVec 8)).run inp t := by"
     },
     {
@@ -9631,7 +9631,7 @@
       "name": "primFifo_inv",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 206,
+      "line": 222,
       "signature": "theorem primFifo_inv (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : rtlFifoInv 1 (toRtl (gRun inp t)) := by"
     },
     {
@@ -9639,7 +9639,7 @@
       "name": "primFifo_output",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 213,
+      "line": 229,
       "signature": "theorem primFifo_output (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : gOut (gRun inp t) = (fifoCircuit 1 (BitVec 8)).eval inp t := by"
     },
     {
@@ -9647,7 +9647,7 @@
       "name": "primFifo_inStep_eq",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 219,
+      "line": 235,
       "signature": "theorem primFifo_inStep_eq (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : rtlFifoInStep 1 (toRtl (gRun inp t)) (inp t) = fifoInStep 1 (rtlFifoAbs 1 (toRtl (gRun inp t))) (inp t) :="
     },
     {
@@ -9655,7 +9655,7 @@
       "name": "primFifo_outStep_eq",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 225,
+      "line": 241,
       "signature": "theorem primFifo_outStep_eq (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : rtlFifoOutStep 1 (toRtl (gRun inp t)) (inp t) = fifoOutStep (rtlFifoAbs 1 (toRtl (gRun inp t))) (inp t) :="
     },
     {
@@ -9663,7 +9663,7 @@
       "name": "primFifo_step_queue_eq",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 231,
+      "line": 247,
       "signature": "theorem primFifo_step_queue_eq (s : GState) (i : FifoInput (BitVec 8)) (h : primFifoInv s) : rtlFifoOutStep 1 (toRtl s) i ++ rtlFifoAbs 1 (toRtl (gStep s true i)) ="
     },
     {
@@ -9671,7 +9671,7 @@
       "name": "primFifo_data_integrity",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 240,
+      "line": 256,
       "signature": "theorem primFifo_data_integrity (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : rtlFifoEmittedTrace 1 inp t ++ rtlFifoAbs 1 (toRtl (gRun inp t)) = rtlFifoAcceptedTrace 1 inp t := by"
     },
     {
@@ -9679,7 +9679,7 @@
       "name": "primFifo_bounded_occupancy",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 248,
+      "line": 264,
       "signature": "theorem primFifo_bounded_occupancy (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : (rtlFifoAbs 1 (toRtl (gRun inp t))).length ≤ fifoDepth 1 := by"
     },
     {
@@ -9687,7 +9687,7 @@
       "name": "primFifo_output_stable",
       "module": "SilicaMine.Spec.YosysPrimFifo",
       "file": "SilicaMine/Spec/YosysPrimFifo.lean",
-      "line": 254,
+      "line": 270,
       "signature": "theorem primFifo_output_stable (inp : Nat → FifoInput (BitVec 8)) (t : Nat) (hval : (gOut (gRun inp t)).outValid = true) (hnr : (inp t).outReady = false) :"
     },
     {
