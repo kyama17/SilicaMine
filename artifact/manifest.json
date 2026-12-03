@@ -1,17 +1,17 @@
 {
-  "doi": "10.5281/zenodo.24747926",
-  "commit": "4daeab9c27737c38b6c135fdef8435a0b900023a",
-  "described": "artifact-v1.1-dirty",
+  "doi": "10.5281/zenodo.24779847",
+  "commit": "d09265cbb18437be988b0574f15f9ae8f56b8eb6",
+  "described": "artifact-v1.2-dirty",
   "toolchain": "leanprover/lean4:v4.36.0",
   "dependencies": {
     "floatlib": "977034049972c6d559debd6ba7603b9619ec98df",
     "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
   },
   "counts": {
-    "theorems": 710,
-    "declarations": 1142,
-    "modules": 55,
-    "targets": 50,
+    "theorems": 766,
+    "declarations": 1246,
+    "modules": 60,
+    "targets": 53,
     "papers": [
       "mxfp8-accelerator",
       "approx-refinement",
@@ -22,12 +22,12 @@
       "rtl-link",
       "xfree-semantics"
     ],
-    "tasks": 32
+    "tasks": 35
   },
   "hashes": {
-    "research/memory/lemma_index.json": "337e5dcecade8758d9acdbb7da54a89cff4e44978bcc95f0061217f2cd270791",
-    "research/memory/claims.jsonl": "ffd853a6113b8b7acebaf8ce1e004c4d9b93fdca515fd26042811ab1fab88810",
-    "mine_registry.json": "55b8e2b0b7145d4e28b212995ce26b00e6ac4f58b7ca10322c2f9a5858f86f65",
+    "research/memory/lemma_index.json": "e4695bbfff64e0fb12914ba9678d3ea8086bf90dbe19ec2bde2c047f5e725e9f",
+    "research/memory/claims.jsonl": "b7b68b6b59acda9197e8b550e05145837861178d9d136b5bdeaa2faa9682d059",
+    "mine_registry.json": "42ee9adefeefc04942775ce14da67134e34f244ca11d657f718df2edf50f68de",
     "lake-manifest.json": "21b1275b3d2c9d0aa1ae67397a6ccbf322000ea8287180c967bdffe62e0b1817"
   }
 }
