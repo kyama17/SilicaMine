@@ -158,8 +158,10 @@ generated-model link \lean{yosysSkid\_trace}, lifted from \texttt{BitVec 1} to
 refusable width law over a family of six Yosys netlists.  The same lift is made
 for the FIFO netlist with a folded memory array, a counter and multi-bit
 control: \lean{yosysFifoParam\_step} holds with no invariant hypothesis and
-\lean{yosysFifoParam\_trace} closes the trajectory at every width.  As a fifth
-link, the adapted OpenTitan \texttt{prim\_fifo\_sync} netlist at
+\lean{yosysFifoParam\_trace} closes the trajectory at every width.  The same
+emitter also generates the arbiter at \texttt{N\_REQ = 4} through six added
+bit-level cell rules (\lean{genArb\_trace}); the ninth link is the adapted
+OpenTitan \texttt{prim\_fifo\_sync} netlist at
 \texttt{Depth = 2}, \texttt{Width = 8} is connected to the same abstract FIFO
 at \texttt{N = 1} (\S\ref{sec:opentitan-fifo}): a pinned commit, a shim of six
 documented items, a Yosys 0.71 image with an exact SHA-256, and a 48-case
@@ -190,8 +192,8 @@ Conversely, translation flows such as Rtl2lean~\cite{lyu2026rtl2lean} and
 CircuitProver~\cite{yang2026circuitprover} produce a Lean model and proofs for
 one design.  Neither line transfers properties into an abstract protocol model,
 and none attaches a cycle cost to the transferred interface.  Our links are
-small, but they close that loop for three instances and expose exactly what is
-trusted.
+small, but they close that loop for four blocks through nine links and expose
+exactly what is trusted.
 
 \subsection{Scope}
 \label{sec:scope}
@@ -199,9 +201,11 @@ trusted.
 Each link is a shallow, one-clock, two-state model of a reference RTL file.  It
 has no parser, no X/Z, no delays, no hierarchy and no synthesis claim.  The
 FIFO link uses pointer and count widths only through two arithmetic bounds, not
-through a \texttt{\$clog2} semantics.  The generated link is fixed at
-\texttt{DATA\_W = 1}.  The cost results are theorems about the Lean transition
-system.  Section~\ref{sec:limits} keeps each of these boundaries explicit.
+through a \texttt{\$clog2} semantics.  The generated images have pinned
+parameters: a symbolic width for the skid buffer and for the FIFO at
+\texttt{DEPTH = 2}, sampled depths $\{2,3,4\}$ in a checked table,
+\texttt{N\_REQ = 4} for the arbiter, and \texttt{Width = 8} for OpenTitan.
+The cost results are theorems about the Lean transition system.  Section~\ref{sec:limits} keeps each of these boundaries explicit.
 
 % =====================================================================
 \section{A Mealy Template with a Reachability Invariant}
@@ -504,13 +508,14 @@ only bit 0).  Icarus co-simulation passes 22/22 checks at \texttt{N\_REQ = 4}
 plus the \texttt{N\_REQ = 2} testbench instance; it is evidence against a
 transcription slip, not a proof.
 
-The generated route is out of scope for this block, for a reason that is not
-the parser: the file now reads in Yosys 0.33 after the \texttt{int'(ptr\_q)}
-cast was replaced by an implicit conversion, but the elaborated netlist has 73
-cells, 28 of which are outside the accepted emitter set (\texttt{\$mod} 4,
-\texttt{\$shiftx} 4, \texttt{\$shift} 7, \texttt{\$neg} 7, \texttt{\$or} 3,
-\texttt{\$logic\_and} 3).  The emitter therefore refuses it rather than emit a
-model it cannot justify.  The module contributes 19 theorems.
+The first six-cell emitter refused this netlist, for a reason that was not the
+parser: the file reads in Yosys 0.33 after the \texttt{int'(ptr\_q)} cast was
+replaced by an implicit conversion, but 28 of its 73 cells fell outside the
+accepted set (\texttt{\$mod}, \texttt{\$shiftx}, \texttt{\$shift},
+\texttt{\$neg}, \texttt{\$or}, \texttt{\$logic\_and}).  Section~\ref{sec:yosys}
+extends the emitter by those six rules and generates the block, with
+\lean{genArb\_step} closed by a 1,024-case table.  The hand link contributes
+19 theorems and the generated image 13 more.
 Scope: one clock, two-state values, reset deasserted, no X/Z, no delays, no
 synthesis or timing claim, and \texttt{N\_REQ = 4} only.
 
@@ -881,11 +886,14 @@ The audit evaluates the generated model at \texttt{ptr = 3}, \texttt{req = 0}
 (the pointer holds and the grant clears), at \texttt{ptr = 3}, \texttt{req = 1}
 and \texttt{ptr = 2}, \texttt{req = 8} (the pointer wraps and the grant is
 one-hot), and at the non-invariant two-hot grant word \texttt{3} (the old grant
-is dead in the cone).  Three mutants are killed, each refuted by
+is dead in the cone).  Five mutants are killed, three by the implementer and
+two written at review time from the contract.  Each is refuted by
 \texttt{decide} at a stated state: \texttt{\$mod} \texttt{4 -> 3} at
 \texttt{ptr = 2}, \texttt{req = 8}; \texttt{\$shiftx} ignoring the pointer at
 \texttt{ptr = 2}, \texttt{req = 1}; and \texttt{\$neg} as the identity at
-\texttt{ptr = 1}, \texttt{req = 2}.  The contract's illustrative
+\texttt{ptr = 1}, \texttt{req = 2}; the reviewer mutants pin the grant to the
+raw request at \texttt{ptr = 0}, \texttt{req = 1} and confuse the pointer with
+the winning index at \texttt{ptr = 0}, \texttt{req = 1}.  The contract's illustrative
 \texttt{req = 5} for the second mutant is not observable (it also has bit 2
 set, so both scans find a request at \texttt{m = 0}); the corrected witness is
 the one above.  The suggested \texttt{\$shiftx} sign-removal, \texttt{\$shift}
@@ -986,10 +994,13 @@ are \texttt{[propext, Classical.choice, Quot.sound]}, with no
 
 The audit evaluates the generated model at the empty and full states, at the
 both-handshake state of occupancy one, at a wrapping state and at the two
-invariant counterexamples.  Three mutants are killed, each refuted by
+invariant counterexamples.  Five mutants are killed, three by the implementer
+and two written at review time from the contract, each refuted by
 \texttt{decide} at a stated state: the \texttt{Pass = 1} pass-through output,
 \texttt{full} confused with \texttt{empty}, and a write pointer that does not
-advance.  \texttt{OutputZeroIfEmpty} is deliberately not a mutant: when the FIFO
+advance; the reviewer mutants take the counter modulo \texttt{Depth} instead
+of \texttt{Depth+1} and write at \texttt{head} instead of \texttt{tail}.
+\texttt{OutputZeroIfEmpty} is deliberately not a mutant: when the FIFO
 is empty \texttt{outData} is \texttt{none}, so the raw \texttt{rdata\_o} is
 unobservable through \texttt{FifoOutput}; the emitter still refuses an image
 whose empty read is not zero.  The contract's full-state push-and-pop witness is
@@ -1216,11 +1227,6 @@ Sampled-DEPTH vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (2.45\,s)
 \texttt{mutant\_count\_width\_one}      & killed (2.58\,s) \\
 \texttt{indep\_drop\_inv\_d3}          & killed (2.65\,s, reviewer) \\
 \texttt{indep\_read\_head\_plus\_one\_d4} & killed (2.77\,s, reviewer) \\
-\midrule
-OpenTitan FIFO vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (81.3\,s) \\
-\texttt{mutant\_pass} & killed (99.1\,s) \\
-\texttt{mutant\_full} & killed (95.9\,s) \\
-\texttt{mutant\_wrap} & killed (92.3\,s) \\
 \midrule
 Write-cost vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (385.3\,s) \\
 \texttt{mutant\_cost\_one}           & killed (439.9\,s) \\
