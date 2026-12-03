@@ -993,8 +993,10 @@ this FIFO cannot accept a beat while popping.
 The scope is the adapted image, not a byte-identical upstream compile.
 \texttt{Pass = 1}, \texttt{Secure = 1}, \texttt{NeverClears = 1},
 \texttt{clr\_i = 1}, symbolic depth or width, the first \texttt{under\_rst}
-cycle and the raw \texttt{full\_o}, \texttt{depth\_o} and \texttt{err\_o}
-outputs are out of scope; the memory is held on reset by the no-reset
+cycle, the raw \texttt{full\_o}, \texttt{depth\_o} and \texttt{err\_o}
+outputs, and the assertion macros (\texttt{prim\_assert} and the
+\texttt{prim\_fifo\_assert} include) are out of scope; the memory is held on
+reset by the no-reset
 convention of the storage register; Yosys 0.71, its JSON serialisation, the
 patch and the emitter's recognition rules are trusted; the kernel proves the
 image of the checked-in JSON, not the translator; and there is no synthesis or
