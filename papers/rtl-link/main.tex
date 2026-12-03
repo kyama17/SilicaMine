@@ -312,7 +312,8 @@ abstraction
   \mathit{rtlSkidAbs}(s) = \left\{
     \begin{aligned}
       \mathit{main} &= \mathrm{if}\ s.\mathit{mainValid}\ \mathrm{then}\\
-        &\quad \mathbf{some}\ s.\mathit{mainData}\ \mathrm{else}\ \mathbf{none},\\
+        &\quad \mathbf{some}\ s.\mathit{mainData}\\
+        &\quad \mathrm{else}\ \mathbf{none},\\
       \mathit{skid} &= \cdots
     \end{aligned}
   \right\},
