@@ -48,7 +48,7 @@ abstract FIFO theorems are not new.
 
 set_option autoImplicit false
 
-namespace SilicaMine.Spec
+namespace SilicaMine.Spec.PrimFifoLink
 
 open SilicaMine.Protocol
 open SilicaMine.Spec.Gen.PrimFifoD2
@@ -81,6 +81,22 @@ def toRtl (s : GState) : RtlFifoState (BitVec 8) 1 where
            else 1
   mem := s.mem
 
+end SilicaMine.Spec.PrimFifoLink
+
+namespace SilicaMine.Spec
+
+open SilicaMine.Protocol
+open SilicaMine.Spec.Gen.PrimFifoD2
+
+-- The F3a FIFO link owns `toRtl`, `gStep`, `gOut` and `gRun` in
+-- `SilicaMine.Spec`; the local notations keep the contracted statement text
+-- and point at the external-link helpers above.
+local notation "toRtl" => SilicaMine.Spec.PrimFifoLink.toRtl
+local notation "gStep" => SilicaMine.Spec.PrimFifoLink.gStep
+local notation "gOut" => SilicaMine.Spec.PrimFifoLink.gOut
+local notation "gPost" => SilicaMine.Spec.PrimFifoLink.gPost
+local notation "gRun" => SilicaMine.Spec.PrimFifoLink.gRun
+
 /-- Reachability invariant: reset already deasserted and a real pointer pair
 (`wptr = rptr`, `rptr + 1` or `rptr + 2` modulo 4). -/
 def primFifoInv (s : GState) : Prop :=
@@ -99,7 +115,7 @@ theorem primFifo_one_step (s : GState) (i : FifoInput (BitVec 8))
   obtain ⟨vw⟩ := hw
   obtain ⟨vr⟩ := hr
   fin_cases vw <;> fin_cases vr <;>
-    simp_all [gStep, Gen.PrimFifoD2.step, toRtl,
+    simp_all [Gen.PrimFifoD2.step, SilicaMine.Spec.PrimFifoLink.toRtl,
       rtlFifoStep, rtlFifoPush, rtlFifoPop, rtlFifoWrap, fifoDepth] <;>
     cases iv <;> cases ory <;> simp_all <;> rfl
 
@@ -109,16 +125,16 @@ theorem Inv_toRtlInv (s : GState) (h : primFifoInv s) :
   obtain ⟨hunder, hcase⟩ := h
   refine ⟨?_, ?_, ?_, ?_⟩
   · have hlt := Nat.mod_lt s.rptr.toNat (by decide : 0 < 2)
-    simp [toRtl, fifoDepth]
+    simp [SilicaMine.Spec.PrimFifoLink.toRtl, fifoDepth]
     omega
   · have hlt := Nat.mod_lt s.wptr.toNat (by decide : 0 < 2)
-    simp [toRtl, fifoDepth]
+    simp [SilicaMine.Spec.PrimFifoLink.toRtl, fifoDepth]
     omega
-  · simp only [toRtl]
+  · simp only [SilicaMine.Spec.PrimFifoLink.toRtl]
     split
     · simp [fifoDepth]
     · split <;> simp [fifoDepth]
-  · simp only [toRtl]
+  · simp only [SilicaMine.Spec.PrimFifoLink.toRtl]
     rcases hcase with h | h | h
     · simp [h, fifoDepth]
     · simp [h, fifoDepth, Nat.add_mod]
@@ -134,7 +150,7 @@ theorem primFifo_abs_step (s : GState) (i : FifoInput (BitVec 8))
 
 /-- The invariant holds at `gPost`. -/
 theorem primFifoInv_post : primFifoInv gPost := by
-  simp [primFifoInv, gPost]
+  simp [primFifoInv, SilicaMine.Spec.PrimFifoLink.gPost]
 
 /-- The invariant is preserved by every reset-deasserted step. -/
 theorem primFifoInv_step (s : GState) (i : FifoInput (BitVec 8))
@@ -145,7 +161,7 @@ theorem primFifoInv_step (s : GState) (i : FifoInput (BitVec 8))
   obtain ⟨vw⟩ := hw
   obtain ⟨vr⟩ := hr
   fin_cases vw <;> fin_cases vr <;>
-    simp_all [gStep, Gen.PrimFifoD2.step, primFifoInv] <;>
+    simp_all [Gen.PrimFifoD2.step, primFifoInv] <;>
     cases iv <;> cases ory <;> simp_all
 
 /-- The invariant holds along the generated trajectory. -/
@@ -166,7 +182,7 @@ performs no handshake. -/
 theorem primFifo_warmup (s : GState) (i : FifoInput (BitVec 8)) :
     gStep { wptr := 0, rptr := 0, underRst := true, mem := s.mem } true i =
       { wptr := 0, rptr := 0, underRst := false, mem := s.mem } := by
-  simp [gStep, Gen.PrimFifoD2.step]
+  simp [Gen.PrimFifoD2.step]
 
 /-- **Init:** the post-warm-up state decodes to the hand model's reset state. -/
 theorem primFifo_init : toRtl gPost = rtlFifoInit (α := BitVec 8) 1 :=
@@ -181,13 +197,13 @@ theorem primFifo_out (s : GState) (i : FifoInput (BitVec 8))
   obtain ⟨vw⟩ := hw
   obtain ⟨vr⟩ := hr
   fin_cases vw <;> fin_cases vr <;>
-    simp_all [gOut, Gen.PrimFifoD2.out, toRtl, rtlFifoOut, fifoDepth]
+    simp_all [Gen.PrimFifoD2.out, SilicaMine.Spec.PrimFifoLink.toRtl, rtlFifoOut, fifoDepth]
 
 /-- **Trajectory:** the decoded generated run is the hand-model run. -/
 theorem primFifo_run (inp : Nat → FifoInput (BitVec 8)) (t : Nat) :
     toRtl (gRun inp t) = rtlFifoRun 1 inp t := by
   induction t with
-  | zero => simp [gRun, rtlFifoRun, rtlFifoCircuit, Rtl.run_zero, primFifo_init]
+  | zero => simp [SilicaMine.Spec.PrimFifoLink.gRun, rtlFifoRun, rtlFifoCircuit, Rtl.run_zero, primFifo_init]
   | succ t ih =>
     show toRtl (gStep (gRun inp t) true (inp t)) = rtlFifoRun 1 inp (t + 1)
     rw [primFifo_one_step _ _ (primFifoInv_run inp t), ih]

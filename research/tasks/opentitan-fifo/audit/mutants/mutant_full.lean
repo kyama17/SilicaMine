@@ -24,6 +24,7 @@ namespace OpenTitanFifoAudit
 open SilicaMine.Spec
 open SilicaMine.Protocol
 open SilicaMine.Spec.Gen.PrimFifoD2
+open SilicaMine.Spec.PrimFifoLink
 
 /-- The two-word memory `[a, b]` of the generated state. -/
 def mem2 (a b : BitVec 8) : Fin 2 → BitVec 8 :=

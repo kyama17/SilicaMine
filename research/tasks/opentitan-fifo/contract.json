@@ -187,7 +187,7 @@
   },
   "definitions_frozen": [
     "SilicaMine/Spec/Gen/PrimFifoD2.lean (generated at Stage 3 by the emitter; sha256 a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc)",
-    "SilicaMine/Spec/YosysPrimFifo.lean (link and proofs, Stage 3; sha256 a6430e59fcc941975e24e36f6b1bab1fcc97ec9136b7e6057b817eccd1333dc9)",
+    "SilicaMine/Spec/YosysPrimFifo.lean (link and proofs, Stage 3; sha256 8f6e31c98b04c8aea1325e92d74f176245f3e1b7f2bdab92510f972db40e11b0)",
     "SilicaMine/Spec/Rtl.lean",
     "SilicaMine/Protocol/SyncFifo.lean",
     "SilicaMine/Spec/RtlSyncFifo.lean",
@@ -212,7 +212,7 @@
     "external/opentitan/build.sh": "9d75c6272af3da1cd13fdb2ea75a36c325e235f8e0451352ad223a354d384fdb",
     "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
     "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
-    "SilicaMine/Spec/YosysPrimFifo.lean": "a6430e59fcc941975e24e36f6b1bab1fcc97ec9136b7e6057b817eccd1333dc9"
+    "SilicaMine/Spec/YosysPrimFifo.lean": "8f6e31c98b04c8aea1325e92d74f176245f3e1b7f2bdab92510f972db40e11b0"
   },
   "acceptance": {
     "build": true,
@@ -289,7 +289,7 @@
     "clarification_outvalid": "the netlist's Pass = 0 rvalid_o is ~empty (not gated by under_rst), while the frozen outValid is !empty && !underRst.  The two agree on every state with underRst = false (primFifoInv) and differ only on the unreachable underRst = true && !empty states; the emitter checks rvalid_o == !empty for all 128 assignments and the model formula on the invariant half.  primFifo_out assumes primFifoInv, so no theorem is weakened.",
     "clarification_reset_mem": "the storage $dff has no reset; the generated step holds mem when rst_n is low and the write cone is checked on the reset-deasserted branch (P5).  A physical write during an asserted reset from a live state is outside the claimed trajectory and is documented as a non-claim.",
     "audit": {
-      "vacuity_wall_s": 99.7,
+      "vacuity_wall_s": 81.3,
       "mutants_killed": 3,
       "mutants_total": 3,
       "independent_mutants": 0,

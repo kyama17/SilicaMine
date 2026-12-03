@@ -91,7 +91,7 @@ kills 40/40 mutants:
 | `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `fifo-depth-harness` | 2.45 s | 6/6 | 2 | 52997 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
-| `opentitan-fifo` | 99.7 s | 3/3 | 0 | --- (reviewer adds `indep_*`) |
+| `opentitan-fifo` | 81.3 s | 3/3 | 0 | --- (reviewer adds `indep_*`) |
 
 ## Consistency check
 
