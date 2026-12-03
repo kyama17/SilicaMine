@@ -61,6 +61,7 @@ jobs:
           python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d2_w1.json --depth 2 --out SilicaMine/Spec/Gen/FifoD2.lean --check
           python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d3_w1.json --depth 3 --out SilicaMine/Spec/Gen/FifoD3.lean --check
           python3 scripts/yosys_to_lean.py --json research/tasks/fifo-depth-harness/data/fifo_d4_w1.json --depth 4 --out SilicaMine/Spec/Gen/FifoD4.lean --check
+          python3 scripts/yosys_to_lean.py --prim-fifo-d2 --check
 
       - name: Independent cross-checks
         run: |

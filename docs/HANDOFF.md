@@ -104,10 +104,10 @@
 | `papers/agent-audit/` | CAV / NeurIPS D&B | SilicaMine v2 の役割分離・G0–G5・補題メモリ・敵対的監査（vacuity + mutation） | — |
 | `papers/mx-scale-gap/` | DAC / ICCAD (short) | E8M0 ステップ上界は誤差上界ではない（非有界族＋240k評価） | 10（再利用） |
 | `papers/sat-tree/` | DAC / ICCAD (short) | 飽和リダクションツリーで最終 clamp が最適（strict witness＋80k評価） | 9（再利用） |
-| `papers/rtl-link/` | FMCAD (tool) / DATE | SystemVerilog → Lean の性質移送（手転記 3 ブロック＋Yosys 生成 3 ブロック、任意幅）と厳密サイクルコスト | 186 |
+| `papers/rtl-link/` | FMCAD (tool) / DATE | SystemVerilog → Lean の性質移送（手転記 4 ブロック＋Yosys 生成 3 ブロック＋外部 OpenTitan prim_fifo_sync、任意幅）と厳密サイクルコスト | 206 |
 | `papers/xfree-semantics/` | CPP / CAV | 4-state → 2-state refinement、X-optimism witness、構文的 X-optimism 判定器 | 32 |
 
-- 定理数は `EXPECTED` の合計 745 本を重複なく分割: `174 + 173 + 180 + 186 + 32 = 745`（メタ論文はモジュールを持たず、short 2 本は paper 1 の再利用）。index は lemma を 1 本含むため 746 と表示する。
+- 定理数は `EXPECTED` の合計 765 本を重複なく分割: `174 + 173 + 180 + 206 + 32 = 765`（メタ論文はモジュールを持たず、short 2 本は paper 1 の再利用）。index は lemma を 1 本含むため 766 と表示する。
 - 一貫性チェッカー: `python3 papers/check_papers.py`（`\cite` キー、`\ref`/`\label`、環境均衡、
   `\lean{}` 名の実在、ASCII のみ、定理数・モジュール数、プレースホルダ残存を検査）。
 - 一括ビルド: `make -C papers`、一括検査: `make -C papers check`。

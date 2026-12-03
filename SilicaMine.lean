@@ -46,6 +46,7 @@ import SilicaMine.Spec.RtlSyncFifo
 import SilicaMine.Spec.RtlArbiter
 import SilicaMine.Spec.YosysFifoParam
 import SilicaMine.Spec.YosysFifoParamLink
+import SilicaMine.Spec.YosysPrimFifo
 import SilicaMine.Spec.YosysArbiter
 import SilicaMine.Spec.FifoDepthSchema
 import SilicaMine.Spec.FifoDepthLink

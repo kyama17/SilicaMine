@@ -378,3 +378,18 @@ import SilicaMine
 #print axioms SilicaMine.Spec.fifoD2_out
 #print axioms SilicaMine.Spec.fifoD3_out
 #print axioms SilicaMine.Spec.fifoD4_out
+
+-- External OpenTitan prim_fifo_sync link at Depth = 2, Width = 8 (opentitan-fifo, issue #46)
+#print axioms SilicaMine.Spec.primFifo_one_step
+#print axioms SilicaMine.Spec.primFifo_abs_step
+#print axioms SilicaMine.Spec.primFifo_reset
+#print axioms SilicaMine.Spec.primFifo_init
+#print axioms SilicaMine.Spec.primFifo_out
+#print axioms SilicaMine.Spec.primFifo_run
+#print axioms SilicaMine.Spec.primFifo_trace
+#print axioms SilicaMine.Spec.primFifo_inv
+#print axioms SilicaMine.Spec.primFifo_output
+#print axioms SilicaMine.Spec.primFifo_step_queue_eq
+#print axioms SilicaMine.Spec.primFifo_output_stable
+#print axioms SilicaMine.Spec.primFifo_data_integrity
+#print axioms SilicaMine.Spec.primFifo_bounded_occupancy
