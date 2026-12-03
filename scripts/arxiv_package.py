@@ -46,6 +46,10 @@ def sources(paper: Path) -> list[Path]:
         if sty.exists():
             files.add(sty)
     for p in paper.iterdir():
+        # main.pdf is the build output, not a source; an extra PDF in an arXiv
+        # source bundle is at best noise and at worst rejected as a figure.
+        if p.name == "main.pdf" or p.name.startswith("arxiv-"):
+            continue
         if p.suffix.lower() in {".sty", ".cls", ".png", ".pdf", ".eps"}:
             files.add(p)
     return sorted(files, key=lambda p: p.name)
