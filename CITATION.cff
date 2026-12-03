@@ -2,16 +2,16 @@ cff-version: 1.2.0
 message: "If you use this artifact, please cite the release and the paper(s) it accompanies."
 title: "SilicaMine: machine-checked quantitative refinement for hardware datapaths and protocols"
 type: software
-version: "artifact-v1.1"
+version: "artifact-v1.2"
 date-released: "2026-12-02"
 license: MIT
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24747926"
 repository-code: "https://github.com/kyama17/SilicaMine"
-url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.1"
+url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.2"
 abstract: >-
-  Lean 4 / Mathlib development with 710 theorems over 1142 declarations in 55
+  Lean 4 / Mathlib development with 766 theorems over 1246 declarations in 60
   modules: quantitative error bounds for low-precision datapaths (FP8 E4M3
   including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4
   sparsity), a compositional error-indexed refinement calculus with latency,

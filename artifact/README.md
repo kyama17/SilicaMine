@@ -49,8 +49,7 @@ The image builds the quick tier at image-build time, so `docker run` is fast.
 
 This artifact is archived on Zenodo: the `artifact-v1.1` release has DOI
 [`10.5281/zenodo.24747926`](https://doi.org/10.5281/zenodo.24747926);
-`artifact-v1.1` adds the FP8 bridge, the arbiter link and the Yosys-parseable
-arbiter RTL under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
+`artifact-v1.2` adds the OpenTitan `prim_fifo_sync` external link, the Yosys 0.71 pin and the final paper-7 text under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
 the repository; `.zenodo.json` supplies the metadata and a later release gets a
 new version DOI under the same concept.
 
