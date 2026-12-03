@@ -233,8 +233,11 @@ post-reset state, \lean{step} is the register update at a clock edge, and
 \begin{definition}[Trajectories]
 For an input stream $inp : \Nat \to \iota$,
 \[
-  \mathit{run}(R,inp,0) = R.\mathit{init}, \qquad
-  \mathit{run}(R,inp,t+1) = R.\mathit{step}(\mathit{run}(R,inp,t),inp(t)),
+  \begin{aligned}
+    \mathit{run}(R,inp,0) &= R.\mathit{init},\\
+    \mathit{run}(R,inp,t+1) &=
+      R.\mathit{step}(\mathit{run}(R,inp,t),inp(t)).
+  \end{aligned}
 \]
 and the observed output is
 $\mathit{obs}(R,inp,t) = R.\mathit{out}(\mathit{run}(R,inp,t),inp(t))$.
