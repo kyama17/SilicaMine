@@ -126,7 +126,7 @@ shell escape, TikZ, or external figure is required.
 
 ## Scope / non-claims
 
-- Four of the five links rest on a manual SystemVerilog-to-Lean transcription;
+- Three of the five links rest on a manual SystemVerilog-to-Lean transcription;
   co-simulation and the Python cross-checks are evidence, not proof.  The
   external OpenTitan link is about the *adapted* netlist (checked-in patch plus
   `vbits` shim), not a byte-identical upstream compile, and `Pass = 1`,

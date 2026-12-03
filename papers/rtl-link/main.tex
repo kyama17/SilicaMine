@@ -79,11 +79,11 @@ A theorem about a protocol model is only as strong as its link to the RTL that
 ships.  A manual transcription plus co-simulation is evidence, not a proof: one
 transposed bit or one wrong reset polarity survives every theorem stated about
 the model.  We present a reusable Lean~4 template for shallow one-clock RTL
-transition systems---a Mealy output and a reachability invariant---and four
+transition systems---a Mealy output and a reachability invariant---and five
 machine-checked links from reference SystemVerilog to abstract protocol models:
 a two-entry skid buffer, an arbitrary-depth synchronous FIFO with comparison
-wrap and \texttt{\$clog2} width bounds, a Yosys-JSON model of the skid
-buffer at one-bit data, and an external block, OpenTitan's
+wrap and \texttt{\$clog2} width bounds, a round-robin arbiter, a Yosys-JSON
+model of the skid buffer at one-bit data, and an external block, OpenTitan's
 \texttt{prim\_fifo\_sync}, linked through a documented compatibility shim
 from a pinned commit and a pinned Yosys 0.71 image.  Each link proves a one-step simulation and a trace
 theorem and transfers the abstract interface properties to the RTL.  A
@@ -93,10 +93,10 @@ cycles, and a deadline-indexed cost relation can state this cost while a
 fixed-shift latency relation provably cannot.  The development contains 206
 theorems among 297 declarations in 13 modules, has no \texttt{sorry}, no
 \texttt{admit} and no custom axiom, and an adversarial audit exercises nine
-tasks and kills every mutant in those tasks.  Four of the five links still rest
-on a manual transcription; the external link rests on a pinned source, a
-checked-in shim and two pinned Yosys versions, and we state those boundaries
-explicitly.
+tasks and kills every mutant in those tasks.  Three of the five links still rest
+on a manual transcription; the two generated links trust Yosys, and the
+external link additionally rests on a pinned source, a checked-in shim and a
+second pinned Yosys version, and we state those boundaries explicitly.
 \end{abstract}
 
 \begin{IEEEkeywords}
