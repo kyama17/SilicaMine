@@ -1528,6 +1528,25 @@ complete.  The two lines are complementary: \textsc{ASIClib} makes translation
 and invariant discovery scale, while our links and audit measure what an
 abstract specification actually observes.
 
+\paragraph{Intent-to-RTL flows with LLM-generated designs.}
+LeanHardware~\cite{leanhardware2026} targets a different setting: an LLM
+generates Verilog from a natural-language intent, ambiguous interpretations are
+resolved by questions to a designer oracle, and a proof agent establishes an
+unbounded refinement from the generated \texttt{LeanRTL} to a two-level
+\texttt{LeanSpec}.  Its translation is validated by round-tripping and a
+commercial Cadence Jasper SEC equivalence check, and its evaluation covers 329
+benchmark designs plus a 38-instruction RISC-V core.  The starting point is
+therefore a *newly generated* design with a human resolving specification
+ambiguities *before* proof, whereas \texttt{rtl-link} starts from externally
+authored RTL (an OpenTitan block through a documented shim, not a
+byte-identical upstream compile), uses only open-source Yosys plus
+cross-checks, and attacks spec incompleteness *after* the fact with
+\texttt{spec\_blindspot}: a deterministic mutant that is functionally
+different yet survives the current Lean theorems is turned into a new
+kernel-checked protocol theorem.  The two lines are complementary: one
+disambiguates intent before generation, the other audits the specification
+after the RTL exists.
+
 \paragraph{ITP-based hardware verification}
 Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modular
 parametric hardware over unbounded time; K\^oika~\cite{bourgeat2020koika}
