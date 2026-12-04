@@ -1,0 +1,187 @@
+{
+  "task_id": "stateful-x-detector",
+  "title": "Stateful X-Taint Detector: Multi-Cycle Hold, Reset-Uninitialized Boundary and Control-Mux Optimism in Pure Lean 4",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 53,
+  "source": "https://github.com/kyama17/SilicaMine/issues/53#issuecomment-7410940263",
+  "date": "2026-12-04",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Strengthen Paper 8's expression-layer, 1-bit, data-only X-optimism checker with a stateful, kernel-checked X-taint detector in pure Lean 4. Define a one-bit four-valued state XState = { reg : FourState, underRst : Bool, muxX : Bool } where reg is a hardware register bit over {0,1,X,Z}, underRst is a fresh local reset-uninitialized flag (vocabulary borrowed from OpenTitan prim_fifo_sync, NOT imported from PrimFifoD2/YosysPrimFifo), and muxX records that the last mux select was X/Z for detector optimism. xStep holds reg = X across cycles until an explicit clear, and deasserts underRst. xRun iterates xStep from a fully known initial state. xDet : XState -> Dom maps known bits to exact constants and X/Z/underRst/muxX states to top, so Dom.gamma (xDet s) s.reg always holds. While underRst is true, the detector's top verdict is the justified conservative X-optimism verdict; only after deassert may the existing taint_sound theorem be applied. xMux selects between two states with the existing mux4 table, marks an X/Z select as muxX = true, and reuses muxA_sound for soundness. A concrete false-positive witness exists: an X select over two equal known branches (mux4 .x .one .one = .one) is X-free, yet the detector conservatively reports top. All new theorems are additive; the existing 32 theorems (XFreeRefinement 9 + XOptimismCheck 23) are not weakened. This is a library/benchmark/engineering artifact with no mathematical novelty, no new Verilog semantics (no Z strength, no multiple drivers, no gate delay, no scheduling), no external tool, no synthesis/timing claim, and no shared-file edits beyond the two fixed anchors.",
+  "formal": {
+    "module": "SilicaMine.Spec.StatefulXDetector",
+    "path": "SilicaMine/Spec/StatefulXDetector.lean",
+    "theorem": "xHold_step",
+    "statement": "theorem xHold_step (s : XState) (i : SkidInput4) (h : s.reg = .x) : (xStep s i).reg = .x := by simp [xStep, h]",
+    "supporting_theorems": [
+      {
+        "name": "xRun_hold",
+        "statement": "theorem xRun_hold (inp : Nat -> SkidInput4) (t : Nat) (h : (xRun inp t).reg = .x) : (xRun inp (t + 1)).reg = .x",
+        "role": "multi-cycle lift of xHold_step (sequential invariant, not an expression-table fact)"
+      },
+      {
+        "name": "xSticky_until_clear",
+        "statement": "theorem xSticky_until_clear (inp : Nat -> SkidInput4) (t k : Nat) (h : (xRun inp t).reg = .x) : (xRun inp (t + k)).reg = .x",
+        "role": "induction on k using xRun_hold; optional but strengthens the multi-cycle headline"
+      },
+      {
+        "name": "xReset_reg_is_x",
+        "statement": "theorem xReset_reg_is_x (s : XState) : (xReset s).reg = .x ∧ (xReset s).underRst = true",
+        "role": "reset sets the uninitialized register"
+      },
+      {
+        "name": "xStep_clear",
+        "statement": "theorem xStep_clear (s : XState) (i : SkidInput4) : (xStep (xReset s) i).underRst = false",
+        "role": "reset deassertion boundary"
+      },
+      {
+        "name": "xRst_x_optimism",
+        "statement": "theorem xRst_x_optimism (s : XState) (i : SkidInput4) (h : s.underRst = true) : xDet s = .top ∧ (xStep s i).underRst = false",
+        "role": "exact cycle where X-optimism is justified; deassert after which taint_sound applies"
+      },
+      {
+        "name": "xDet_sound",
+        "statement": "theorem xDet_sound (s : XState) : Dom.gamma (xDet s) s.reg",
+        "role": "detector soundness at a concrete four-valued state"
+      },
+      {
+        "name": "xMux_sound",
+        "statement": "theorem xMux_sound (c : FourState) (t f : XState) : Dom.gamma (xDet (xMux c t f)) (mux4 c t.reg f.reg)",
+        "role": "state-level control-mux soundness"
+      },
+      {
+        "name": "xMuxA_sound",
+        "statement": "theorem xMuxA_sound {c t f : FourState} {cA tA fA : Dom} {same : Bool} (hsame : same = true -> t = f) (hc : Dom.gamma cA c) (ht : Dom.gamma tA t) (hf : Dom.gamma fA f) : Dom.gamma (muxA cA tA fA same) (mux4 c t f)",
+        "role": "bridge that reuses the existing XOptimismCheck.muxA_sound; no new mux semantics"
+      },
+      {
+        "name": "xMux_false_positive",
+        "statement": "theorem xMux_false_positive : ∃ (c : FourState) (t f : XState), xDet (xMux c t f) = .top ∧ XFree (mux4 c t.reg f.reg)",
+        "role": "conservativeness witness: c = .x, t.reg = f.reg = .one, flags false; mux4 .x .one .one = .one is X-free while detector says top"
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure XState where reg : FourState; underRst : Bool; muxX : Bool",
+    "def xStep (s : XState) (i : SkidInput4) : XState := { reg := if s.reg = .x then .x else i.inData, underRst := false, muxX := false }",
+    "def xRun (inp : Nat -> SkidInput4) : Nat -> XState | 0 => { reg := .zero, underRst := false, muxX := false } | n + 1 => xStep (xRun inp n) (inp n)",
+    "def xReset (s : XState) : XState := { reg := .x, underRst := true, muxX := false }",
+    "def xDet (s : XState) : Dom := if s.underRst || s.muxX then .top else match s.reg with | .zero => .cst false | .one => .cst true | .x | .z => .top",
+    "def xMux (c : FourState) (t f : XState) : XState := { reg := mux4 c t.reg f.reg, underRst := t.underRst && f.underRst, muxX := c = .x || c = .z }"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b"
+    },
+    {
+      "path": "papers/xfree-semantics/main.tex",
+      "sha256": "244818000bd5e440c2ba8b5a6484fa6e015d25ae0eba909ab923eccc2ad3ade0"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for xHold_step, xRun_hold, xRst_x_optimism, xDet_sound, xMux_sound, xMux_false_positive in scripts/check_axioms.lean after line 347",
+    "vacuity_witness": "research/tasks/stateful-x-detector/audit/vacuity.lean with concrete states (reg=.x, underRst=false), (reg=.zero, underRst=true), (reg=.one, underRst=false), mux4 .x .one .zero = .x and mux4 .x .one .one = .one",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_x_clears_on_step",
+        "mutation": "xStep.reg clears .x to .zero instead of holding",
+        "killed_by": "xHold_step and xRun_hold"
+      },
+      {
+        "name": "mutant_reset_clears_reg",
+        "mutation": "xReset sets reg = .zero while underRst = true",
+        "killed_by": "xReset_reg_is_x"
+      },
+      {
+        "name": "mutant_mux_ignores_x_select",
+        "mutation": "xMux.muxX stays false when select = .x",
+        "killed_by": "xMux_false_positive (and mux4 .x .one .one = .one)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/stateful-x-detector.py; Python standard library only, independently re-implements the four-valued xRun/xStep/xDet tables and the false-positive witness, final line Checker.finish() emitting {\"task_id\": \"stateful-x-detector\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0"
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "non_claims": [
+    "No new Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance.",
+    "No external tools: no Yosys, BTOR2, pono, or MetaM tactics.",
+    "No Rtl/Yosys import: underRst is a fresh local Bool; PrimFifoD2 and YosysPrimFifo are never imported.",
+    "No synthesis/timing claims; detection only, no X-optimism removal.",
+    "One-bit register and one reset flag only; no vectors, Fin-indexed words, or multi-bit arithmetic.",
+    "No weakening of the existing 32 Paper 8 theorems; all new declarations are additive.",
+    "No mathematical novelty claimed: REFORMALIZATION (pure Lean 4 tooling/artifact).",
+    "No shared-file edits except the two fixed anchors; global count/registry/index reconciliation happens after both PRs merge."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "Spec/Gen/PrimArbiterPpc*",
+      "Spec/YosysPrimArbiterPpcLarge",
+      "scripts/yosys_to_lean.py",
+      "bench/",
+      "papers/rtl-link/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "papers/xfree-semantics/",
+      "research/tasks/stateful-x-detector/"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (after line 58)",
+      "scripts/check_axioms.lean: one #print axioms block after line 347, before the '-- Generated sync_fifo' line at 349"
+    ],
+    "ledger": "docs/novelty_ledger.md receives exactly one appended row from Stage 2 (this task); #52 worktree already modified it, so append only",
+    "reason": "issue #52 Phase 2 (model_reduce) runs in worktree SilicaMine-wt-mrbench"
+  },
+  "stage1_record": {
+    "comment": "https://github.com/kyama17/SilicaMine/issues/53#issuecomment-7410940263",
+    "baseline_theorems": {"XFreeRefinement": 9, "XOptimismCheck": 23, "total": 32},
+    "domains": {
+      "concrete": "FourState = {zero, one, x, z}",
+      "abstraction": "alpha : FourState -> Option Bool",
+      "checker": "Dom = {cst false, cst true, taint, top}, gamma(top) = all four states"
+    },
+    "mine_map": "CLEAR_TO_MINE (exit 0) on 2026-12-04",
+    "first_lemma_correction": "issue's xStep s i omitted i and used undefined X/MaybeX; frozen to .x and an explicit i parameter",
+    "prior_art_kinds": ["methodology", "tool", "static analysis"],
+    "classification": "REFORMALIZATION"
+  },
+  "falsifier": {
+    "primary": "If every new theorem is an expression-level restatement of the existing 32 with no stateful content (xStep ignores history, xRun_hold needs no induction, underRst gates no theorem, mux witness is just mux4_same + taint_conservative), kill the standalone stateful-detector claim and shrink to an engineering note in Paper 8.",
+    "F2": "If xHold_step closes but xRun_hold or xRst_x_optimism does not within budget, report STUCK, keep the single-step lemma, drop 'multi-cycle' from the headline, and do not weaken signatures.",
+    "F3": "If Stage 3 needs any off-limits file to typecheck, stop and escalate; no shared-file edits from the worker."
+  }
+}
