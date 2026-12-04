@@ -92,8 +92,8 @@ theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 216
-theorems among 315 declarations in 15 modules, has no \texttt{sorry}, no
+fixed-shift latency relation provably cannot.  The development contains 231
+theorems among 367 declarations in 26 modules, has no \texttt{sorry}, no
 \texttt{admit} and no custom axiom, and an adversarial audit exercises eleven
 tasks and kills all 53 mutants, 19 of them written at review time from the
 contracts alone.  Three of the ten links rest on a manual transcription; seven
@@ -1111,6 +1111,55 @@ checks.  Out of scope: \texttt{EnDataPort = 1} data path, symbolic \texttt{N},
 \texttt{N = 8}, assertions, synthesis and timing; Yosys 0.71 and its JSON are
 trusted and the kernel is the sole acceptance gate.
 
+\subsection{A TCB-free MetaM reducer at larger parameters}
+\label{sec:modelreduce}
+
+The next link asks whether the *tool* that reduces a generated model can stay
+outside the trusted computing base while the checked parameters grow.  The
+tool in \file{Core/ModelReduce.lean} is an independent SilicaMine
+implementation of a published design (ASIClib~\cite{asiclib2026}, design reference
+only; no Apache-2.0 code is vendored).  \lean{reduceExpr} is projection-first:
+a structure is unfolded only at an \texttt{Expr.proj} head, one field is taken,
+and nested \texttt{let}s are collected into an array and substituted once with
+\texttt{instantiateRev}; reduced subexpressions are shared in a goal-local
+\texttt{IO.Ref (Std.HashMap Expr Expr)}.  The reduced type is installed by
+\texttt{MVarId.replaceTargetDefEq}, so the kernel rechecks definitional
+equality and the tactic contributes no trusted axiom.  The terminal
+\texttt{cone\_eq} runs \texttt{with\_reducible rfl}, a task-local
+\texttt{simp [hw\_simp]} (the generated definitions are tagged in the link
+module), and kernel \texttt{decide +revert}.  \texttt{bv\_decide} was tried and rejected by F3: in this toolchain it emits an extra \texttt{\_native.bv\_decide.ax\_1\_5} axiom, so the contract's fallback to \texttt{simp}/\texttt{decide} is taken; \texttt{Nat.fold} is unfolded
+only when a \texttt{\$pmux} marker exists, which no image here has.
+\texttt{cells\_simp} is ASIClib-specific and is not reproduced.
+
+Two new commit-pinned images use the same documented shim and Yosys 0.71 pin
+as the first link: N=4/\texttt{EnDataPort=1}/DW=8 (22 cells) and
+N=8/\texttt{EnDataPort=0}/DW=32 (26 cells).  The emitter verifies all cells
+under every control assignment (190{,}464 and 19{,}922{,}944 bit checks),
+refuses on any pin mismatch, and re-emits the old paths byte-identically.
+Nine concrete one-step laws are proved: five at the smaller image and four at
+N=8, including \lean{primArbiterPpcData\_eq}, top-closed mask inductivity,
+one-hot-or-zero grants, index/grant agreement and backpressure index lock.
+The frozen full-word EDP=1 datapath law is \emph{not} provable against this
+pin: the shim declares \texttt{data\_i} as one \texttt{[DW-1:0]} word, so
+\texttt{data\_i[idx]} is one zero-extended bit; the checked theorem keeps the
+frozen signature and states that faithful law, with the discrepancy recorded
+in the task notes instead of being silently weakened.  The 34-cell both-on
+image remains out of scope.
+
+F2 was measured, not assumed: the same four statements were run three times
+per arm under \texttt{/usr/bin/time -v}, with the same compiled oleans and the
+same kernel terminal in both arms.  The user-time ratio was
+0.977 (85.46 s vs 87.49 s minimum user time; min RSS 4{,}824{,}076 vs 4{,}825{,}236 KB), i.e.\ no clear speedup.  The contribution is therefore
+an \emph{implementation cleanup} (implementation cleanup): the value is the
+TCB-free tool and the larger regression links, not speed; the benchmark data
+are evidence only.  F3 held: every new \texttt{\#print axioms} footprint is
+within \texttt{[propext, Classical.choice, Quot.sound]}, with no
+\texttt{sorry}, \texttt{admit}, \texttt{native\_decide} or custom axiom; an
+extra axiom would have killed the affected proof rather than widened the
+whitelist.  No completeness claim, no symbolic \texttt{N}, no pono, no
+synthesis/timing claim and no general performance claim follow from this
+subsection.
+
 \subsection{Mining specification blind spots by mutation}
 \label{sec:blindspot}
 
@@ -1230,15 +1279,15 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the fifteen modules: 315 declarations, of which 216
+Table~\ref{tab:blocks} lists the twenty-six modules: 367 declarations, of which 231
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1274 declarations---776 theorems over 63 modules---so this
-paper owns 216 of the 776 theorems and 15 of the 63 modules.
+whole artifact has 1342 declarations---801 theorems over 75 modules---so this
+paper owns 231 of the 801 theorems and 26 of the 75 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The fifteen RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The twenty-six RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -1265,8 +1314,12 @@ Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ 
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
+MetaM reducer   & ModelReduce    & (none)                   & --                     & \lean{reduceExpr}                  & 0  & 4  \\
+Generated EDP=1 & Gen.PrimArbiterPpcN4Edp1Dw8 & mask   & \texttt{N}=4, \texttt{DW}=8, \texttt{EDP}=1 & \lean{out} & 0 & 10 \\
+Generated N=8   & Gen.PrimArbiterPpcN8Edp0 & mask   & \texttt{N}=8, \texttt{DW}=32, \texttt{EDP}=0 & \lean{out} & 0 & 10 \\
+Larger link     & YosysPrimArbiterPpcLarge & mask  & \texttt{N}=4/8  & \lean{primArbiterPpcData\_eq} & 13 & 25 \\
 \midrule
-\textbf{Total}   & 15 modules     &                          &                        &                                    & \textbf{216} & \textbf{315} \\
+\textbf{Total}   & 26 modules     &                          &                        &                                    & \textbf{231} & \textbf{367} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1274,7 +1327,7 @@ Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$         
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 182 of the 216 theorems, and the FIFO and
+table and the schema account for 197 of the 231 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
@@ -1581,7 +1634,7 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-216 theorems among 315 declarations in 15 modules, has no proof holes and no
+231 theorems among 367 declarations in 26 modules, has no proof holes and no
 custom axioms, and kills all 53 mutants across eleven audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual

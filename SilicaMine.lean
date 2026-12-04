@@ -1,4 +1,5 @@
 import SilicaMine.Core.Tactics
+import SilicaMine.Core.ModelReduce
 import SilicaMine.Core.BitVecExt
 import SilicaMine.Core.Circuit
 import SilicaMine.Core.ApproxRefinement
@@ -51,6 +52,9 @@ import SilicaMine.Spec.PrimFifoObservables
 import SilicaMine.Spec.YosysArbiter
 import SilicaMine.Spec.Gen.PrimArbiterPpcN4
 import SilicaMine.Spec.YosysPrimArbiterPpc
+import SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8
+import SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0
+import SilicaMine.Spec.YosysPrimArbiterPpcLarge
 import SilicaMine.Spec.FifoDepthSchema
 import SilicaMine.Spec.FifoDepthLink
 import SilicaMine.Spec.RtlCost

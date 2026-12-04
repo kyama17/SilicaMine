@@ -87,6 +87,17 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.YosysPrimFifo": 20,
         "SilicaMine.Spec.YosysArbiter": 13,
         "SilicaMine.Spec.YosysPrimArbiterPpc": 7,
+        "SilicaMine.Core.ModelReduce": 0,
+        "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8": 0,
+        "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0": 0,
+        "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link": 7,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8Base": 2,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers": 2,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink": 1,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink": 1,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink": 1,
+        "SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink": 1,
+        "SilicaMine.Spec.YosysPrimArbiterPpcLarge": 0,
         "SilicaMine.Spec.FifoDepthLink": 18,
         "SilicaMine.Spec.FifoDepthSchema": 11,
         "SilicaMine.Spec.PrimFifoObservables": 3,
@@ -94,6 +105,7 @@ EXPECTED: dict[str, dict[str, int]] = {
     "xfree-semantics": {
         "SilicaMine.Spec.XFreeRefinement": 9,
         "SilicaMine.Spec.XOptimismCheck": 23,
+        "SilicaMine.Spec.StatefulXDetector": 10,
     },
 }
 

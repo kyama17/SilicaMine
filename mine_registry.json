@@ -1592,6 +1592,206 @@
         "run_succ",
         "inv_holds"
       ]
+    },
+    {
+      "id": "spec_yosys_prim_arbiter_ppc_large_edp1",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "TCB-free MetaM reduction and EDP=1/N=4 regression links for OpenTitan prim_arbiter_ppc",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "model_reduce",
+        "TCB-free",
+        "metam",
+        "yosys 0.71",
+        "22 cells",
+        "EnDataPort=1",
+        "kernel-checked"
+      ],
+      "expected_theorems": [
+        "maskTopInv4_iff_bv",
+        "onehot0_4_iff_bv",
+        "primArbiterPpcData_eq",
+        "primArbiterPpcMaskTopStepEdp1",
+        "primArbiterPpcGntOnehot0Edp1",
+        "primArbiterPpcIdxGntAgreeEdp1",
+        "primArbiterPpcBackpressureLockEdp1"
+      ]
+    },
+    {
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "N=8",
+        "26 cells",
+        "kernel-checked",
+        "top-closed mask",
+        "backpressure"
+      ],
+      "id": "spec_yosys_prim_arbiter_ppc_n8_base",
+      "name": "Shared N=8 link aliases and bit-trick predicate equivalences",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "expected_theorems": [
+        "maskTopInv8_iff_bv",
+        "onehot0_8_iff_bv"
+      ]
+    },
+    {
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "N=8",
+        "26 cells",
+        "kernel-checked",
+        "top-closed mask",
+        "backpressure"
+      ],
+      "id": "spec_yosys_prim_arbiter_ppc_n8_mask",
+      "name": "N=8 top-closed mask step",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean",
+      "expected_theorems": [
+        "primArbiterPpcN8MaskTopStep"
+      ]
+    },
+    {
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "N=8",
+        "26 cells",
+        "kernel-checked",
+        "top-closed mask",
+        "backpressure"
+      ],
+      "id": "spec_yosys_prim_arbiter_ppc_n8_gnt",
+      "name": "N=8 grant one-hot-or-zero",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean",
+      "expected_theorems": [
+        "primArbiterPpcN8GntOnehot0"
+      ]
+    },
+    {
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "N=8",
+        "26 cells",
+        "kernel-checked",
+        "top-closed mask",
+        "backpressure"
+      ],
+      "id": "spec_yosys_prim_arbiter_ppc_n8_idxgnt",
+      "name": "N=8 index/grant agreement",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean",
+      "expected_theorems": [
+        "primArbiterPpcN8IdxGntAgree"
+      ]
+    },
+    {
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "N=8",
+        "26 cells",
+        "kernel-checked",
+        "top-closed mask",
+        "backpressure"
+      ],
+      "id": "spec_yosys_prim_arbiter_ppc_n8_lock",
+      "name": "N=8 backpressure index lock",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean",
+      "expected_theorems": [
+        "primArbiterPpcN8BackpressureLock"
+      ]
+    },
+    {
+      "id": "spec_yosys_prim_arbiter_ppc_n8_helpers",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "N=8 kernel bit-trick helpers for winner one-hot and index/grant agreement",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "bitvector",
+        "kernel decision",
+        "winner",
+        "onehot",
+        "N=8"
+      ],
+      "expected_theorems": [
+        "n8_ppc_winner_onehot0",
+        "n8_ppc_winner_idx_gnt"
+      ]
+    },
+    {
+      "id": "spec_yosys_prim_arbiter_ppc_large_facade",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcLarge",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json",
+      "keywords": [
+        "facade",
+        "metam",
+        "model_reduce",
+        "prim_arbiter_ppc"
+      ],
+      "expected_theorems": []
+    },
+    {
+      "id": "spec_stateful_x_detector",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "lean_path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "rtl_path": null,
+      "keywords": [
+        "x",
+        "x-optimism",
+        "four-valued",
+        "stateful",
+        "mux",
+        "reset"
+      ],
+      "expected_theorems": [
+        "xHold_step",
+        "xRun_hold",
+        "xSticky_until_clear",
+        "xReset_reg_is_x",
+        "xStep_clear",
+        "xRst_x_optimism",
+        "xDet_sound",
+        "xMux_sound",
+        "xMuxA_sound",
+        "xMux_false_positive"
+      ]
     }
   ],
   "claims": {}

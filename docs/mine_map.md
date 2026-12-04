@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-04T11:18:31+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-04T23:15:49+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `64 / 64` 坑道
+- **Main 検証済み**: `75 / 76` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
-- **現在採掘中**: `0` 坑道
+- **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `775` 件
+- **観測された定理総数**: `800` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,20 +22,20 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 16 / 16 | 216 | [`papers/rtl-link/`](../papers/rtl-link/) |
-| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 2 / 2 | 32 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 9 / 9 | 0 | - |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 23 / 24 | 231 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 3 / 3 | 42 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
 ```mermaid
 flowchart LR
     Root["SilicaMine (真理鉱山)"]
-    Root --> V_Core["Core (6/6)"]
+    Root --> V_Core["Core (7/7)"]
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (28/28)"]
+    Root --> V_Spec["Spec (38/39)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -147,6 +147,26 @@ flowchart LR
     class T_spec_rtl_cost verified
     V_Spec --> T_spec_rtl_template["Generic RTL Semantics Template<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_rtl_template verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_large_edp1["TCB-free MetaM reduction and EDP=1/N=4 regression links for OpenTitan prim_arbiter_ppc<br/>[VERIFIED] 7 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_large_edp1 verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_base["Shared N=8 link aliases and bit-trick predicate equivalences<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_base verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_mask["N=8 top-closed mask step<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_mask verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_gnt["N=8 grant one-hot-or-zero<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_gnt verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_idxgnt["N=8 index/grant agreement<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_idxgnt verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_lock["N=8 backpressure index lock<br/>[VERIFIED] 1 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_lock verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_n8_helpers["N=8 kernel bit-trick helpers for winner one-hot and index/grant agreement<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_n8_helpers verified
+    V_Spec --> T_spec_yosys_prim_arbiter_ppc_large_facade["Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links<br/>[MINING] 0 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_yosys_prim_arbiter_ppc_large_facade mining
+    V_Spec --> T_spec_stateful_x_detector["Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_stateful_x_detector verified
+    V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean["ArbiterN4<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_FifoD2_lean["FifoD2<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -157,6 +177,10 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_FifoD4_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN4_lean["PrimArbiterPpcN4<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN4_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN4Edp1Dw8_lean["PrimArbiterPpcN4Edp1Dw8<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN4Edp1Dw8_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN8Edp0_lean["PrimArbiterPpcN8Edp0<br/>[VERIFIED] 0 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_Gen_PrimArbiterPpcN8Edp0_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean["PrimFifoD2<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -176,17 +200,20 @@ flowchart LR
 
 | 鉱脈 | テーマ | Main 検証済 | 採掘中 / 未マージ | 定理数 | `sorry` |
 | --- | --- | :---: | :---: | :---: | :---: |
-| **Core** | Foundation | 6 / 6 | 0 | 50 | 0 |
+| **Core** | Foundation | 7 / 7 | 0 | 50 | 0 |
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 28 / 28 | 0 | 288 | 0 |
+| **Spec** | Theme 2 | 38 / 39 | 1 | 313 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | working | 2 changed |
+| `main` | `SilicaMine` | `t27` (opencode), `t3h` (bash) | working, live | 2 changed |
+| `(detached)` | `SilicaMine-wt-review51` | - | - | 0 changed |
+| `(detached)` | `SilicaMine-wt-review54` | - | - | `ModelReduce.lean` (0 thm, 0 sorry), `PrimArbiterPpcN4Edp1Dw8.lean` (0 thm, 0 sorry), `PrimArbiterPpcN8Edp0.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcEdp1Link.lean` (7 thm, 0 sorry), `YosysPrimArbiterPpcLarge.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcN8BackpressureLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Base.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8GntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Helpers.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8IdxGntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8MaskLink.lean` (1 thm, 0 sorry) |
+| `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -247,11 +274,23 @@ flowchart LR
 | `VERIFIED` | Core | Deadline-Indexed Cost Refinement | [`SilicaMine/Core/CostRefinement.lean`](../SilicaMine/Core/CostRefinement.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Core/CostRefinement.lean)` |
 | `VERIFIED` | Spec | RTL Write-Transaction Cost: Exact 1+Skew, Sharp WCET, No Constant Shift | [`SilicaMine/Spec/RtlCost.lean`](../SilicaMine/Spec/RtlCost.lean) | [`rtl-link`](../papers/rtl-link/) | 25 | 0 | `main (SilicaMine/Spec/RtlCost.lean)` |
 | `VERIFIED` | Spec | Generic RTL Semantics Template | [`SilicaMine/Spec/Rtl.lean`](../SilicaMine/Spec/Rtl.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/Rtl.lean)` |
+| `VERIFIED` | Spec | TCB-free MetaM reduction and EDP=1/N=4 regression links for OpenTitan prim_arbiter_ppc | [`SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean) | [`rtl-link`](../papers/rtl-link/) | 7 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean)` |
+| `VERIFIED` | Spec | Shared N=8 link aliases and bit-trick predicate equivalences | [`SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean)` |
+| `VERIFIED` | Spec | N=8 top-closed mask step | [`SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean)` |
+| `VERIFIED` | Spec | N=8 grant one-hot-or-zero | [`SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean)` |
+| `VERIFIED` | Spec | N=8 index/grant agreement | [`SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean)` |
+| `VERIFIED` | Spec | N=8 backpressure index lock | [`SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean)` |
+| `VERIFIED` | Spec | N=8 kernel bit-trick helpers for winner one-hot and index/grant agreement | [`SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)` |
+| `MINING` | Spec | Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links | `SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean` | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean)` |
+| `VERIFIED` | Spec | Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism) | [`SilicaMine/Spec/StatefulXDetector.lean`](../SilicaMine/Spec/StatefulXDetector.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetector.lean)` |
+| `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
 | `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
 | `VERIFIED` | Spec | FifoD3 | [`SilicaMine/Spec/Gen/FifoD3.lean`](../SilicaMine/Spec/Gen/FifoD3.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD3.lean)` |
 | `VERIFIED` | Spec | FifoD4 | [`SilicaMine/Spec/Gen/FifoD4.lean`](../SilicaMine/Spec/Gen/FifoD4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD4.lean)` |
 | `VERIFIED` | Spec | PrimArbiterPpcN4 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean)` |
+| `VERIFIED` | Spec | PrimArbiterPpcN4Edp1Dw8 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean)` |
+| `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
@@ -1088,3 +1127,36 @@ flowchart LR
   - `run_zero` (L49)
   - `run_succ` (L51)
   - `inv_holds` (L60)
+- **SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean)`)
+  - `maskTopInv4_iff_bv` (L72)
+  - `onehot0_4_iff_bv` (L76)
+  - `primArbiterPpcData_eq` (L81)
+  - `primArbiterPpcMaskTopStepEdp1` (L90)
+  - `primArbiterPpcGntOnehot0Edp1` (L99)
+  - `primArbiterPpcIdxGntAgreeEdp1` (L109)
+  - `primArbiterPpcBackpressureLockEdp1` (L118)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8Base** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean)`)
+  - `maskTopInv8_iff_bv` (L59)
+  - `onehot0_8_iff_bv` (L63)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean)`)
+  - `primArbiterPpcN8MaskTopStep` (L14)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean)`)
+  - `primArbiterPpcN8GntOnehot0` (L20)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean)`)
+  - `primArbiterPpcN8IdxGntAgree` (L19)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean)`)
+  - `primArbiterPpcN8BackpressureLock` (L14)
+- **SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)`)
+  - `n8_arb_winner_onehot0` (L23)
+  - `n8_arb_winner_idx_gnt` (L27)
+- **SilicaMine.Spec.StatefulXDetector** (`VERIFIED` @ `main (SilicaMine/Spec/StatefulXDetector.lean)`)
+  - `xHold_step` (L96)
+  - `xRun_hold` (L104)
+  - `xSticky_until_clear` (L111)
+  - `xReset_reg_is_x` (L123)
+  - `xStep_clear` (L128)
+  - `xRst_x_optimism` (L135)
+  - `xDet_sound` (L143)
+  - `xMux_sound` (L155)
+  - `xMuxA_sound` (L164)
+  - `xMux_false_positive` (L175)

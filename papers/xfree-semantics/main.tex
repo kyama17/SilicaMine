@@ -442,13 +442,13 @@ The checker of the previous subsection is expression-layer: it has no
 register, no notion of a cycle, and no reset.  We now add a small detector
 with state.  Its state is
 \[
-  \lean{XState} = (\lean{reg} : \lean{FourState},\
-                   \lean{underRst} : \lean{Bool},\
-                   \lean{muxX} : \lean{Bool}),
+  \lean{XState} = (\texttt{reg} : \lean{FourState},\
+                   \texttt{underRst} : \texttt{Bool},\
+                   \texttt{muxX} : \texttt{Bool}),
 \]
 one four-valued register bit, a \emph{local} reset-uninitialized flag and a
 marker recording that the last mux select was $X$ or $Z$.  The vocabulary
-$\lean{underRst}$ is borrowed from OpenTitan's \texttt{prim\_fifo\_sync}; the
+$\texttt{underRst}$ is borrowed from OpenTitan's \texttt{prim\_fifo\_sync}; the
 module does \emph{not} import \file{Spec/Gen/PrimFifoD2.lean} or
 \file{Spec/YosysPrimFifo.lean}, so no \texttt{Rtl}/\texttt{Yosys} dependency is
 introduced.  All definitions and theorem statements below are additions: no
@@ -458,29 +458,29 @@ weakened.
 \paragraph{Multi-cycle hold}
 The transition $\lean{xStep}$ holds an $X$ register:
 \[
-  \lean{xStep}.\lean{reg} = \texttt{if}\ \lean{reg} = X\ \texttt{then}\ X\
-    \texttt{else}\ \lean{inData},
+  \lean{xStep}.\texttt{reg} = \texttt{if}\ \texttt{reg} = X\ \texttt{then}\ X\
+    \texttt{else}\ \texttt{inData},
 \]
 and clears both flags.  The trajectory $\lean{xRun}$ starts from the fully
-known state $\lean{reg} = 0$ and iterates $\lean{xStep}$.  The first lemma
+known state $\texttt{reg} = 0$ and iterates $\lean{xStep}$.  The first lemma
 \[
   \lean{xHold\_step}\ (s : \lean{XState})\ (i : \lean{SkidInput4})\
-    (h : s.\lean{reg} = X) : (\lean{xStep}\ s\ i).\lean{reg} = X
+    (h : s.\texttt{reg} = X) : (\lean{xStep}\ s\ i).\texttt{reg} = X
 \]
-closes by $\lean{simp}$; the sequential content is its lift
+closes by $\texttt{simp}$; the sequential content is its lift
 $\lean{xRun\_hold}$, from cycle $t$ to $t+1$, and
 $\lean{xSticky\_until\_clear}$, from $t$ to $t+k$ by induction on $k$.  This
 is a stateful invariant, not an expression-table fact: once $X$ enters the
 register, every later cycle sees it until an explicit clear.
 
 \paragraph{Reset-uninitialized boundary}
-$\lean{xReset}$ writes $\lean{reg} = X$ and asserts $\lean{underRst}$; the next
+$\lean{xReset}$ writes $\texttt{reg} = X$ and asserts $\texttt{underRst}$; the next
 $\lean{xStep}$ deasserts it.  The theorem $\lean{xRst\_x\_optimism}$ states
 exactly the boundary:
 \[
-  s.\lean{underRst} = \mathbf{true}\ \Longrightarrow\
+  s.\texttt{underRst} = \mathbf{true}\ \Longrightarrow\
     \lean{xDet}\ s = \mathit{top}\ \wedge\
-    (\lean{xStep}\ s\ i).\lean{underRst} = \mathbf{false}.
+    (\lean{xStep}\ s\ i).\texttt{underRst} = \mathbf{false}.
 \]
 While the flag is asserted, $\mathit{top}$ is the justified conservative
 verdict; only after deassertion does the expression-layer $\lean{taint\_sound}$
@@ -488,10 +488,10 @@ of the previous subsection become applicable.  $\lean{xReset\_reg\_is\_x}$ and
 $\lean{xStep\_clear}$ pin the two halves of that boundary.
 
 \paragraph{Detector soundness and the control mux}
-$\lean{xDet}$ sends any uncertainty marker ($\lean{underRst}$ or $\lean{muxX}$)
+$\lean{xDet}$ sends any uncertainty marker ($\texttt{underRst}$ or $\texttt{muxX}$)
 and any $X/Z$ register to $\mathit{top}$, and a known register to its exact
 constant.  $\lean{xDet\_sound}$ proves
-$\gamma(\lean{xDet}\ s, s.\lean{reg})$ for every concrete state: the detector
+$\gamma(\lean{xDet}\ s, s.\texttt{reg})$ for every concrete state: the detector
 never under-approximates.  $\lean{xMux}$ selects the register with the frozen
 $\lean{mux4}$ table, joins the two reset flags with $\wedge$, and marks an
 $X/Z$ select optimistic.  $\lean{xMux\_sound}$ is a finite case split, and
@@ -555,8 +555,8 @@ The development consists of 2 modules, \file{Spec/XFreeRefinement.lean} and
 two-state model.  The
 refinement module contains 9 theorems among 37 indexed declarations; the
 checker module contains 23 theorems among 49 declarations, so the two modules
-contribute 32 theorems.  The corpus as a whole has 776 theorems among 1274
-declarations over 63 modules.  \texttt{lake build} and
+contribute 42 theorems.  The corpus as a whole has 801 theorems among 1331
+declarations over 75 modules.  \texttt{lake build} and
 \texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
 \texttt{admit}, and no custom axiom.  The axiom audit prints
 \texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
