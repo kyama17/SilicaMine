@@ -394,6 +394,15 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifo_data_integrity
 #print axioms SilicaMine.Spec.primFifo_bounded_occupancy
 
+-- First stateful external-RTL link (prim-arbiter-curiosity, issue #50)
+#print axioms SilicaMine.Spec.primArbiterPpc_first
+#print axioms SilicaMine.Spec.primArbiterPpc_mask_top_step
+#print axioms SilicaMine.Spec.primArbiterPpc_gnt_onehot0
+#print axioms SilicaMine.Spec.primArbiterPpc_backpressure_lock
+#print axioms SilicaMine.Spec.primArbiterPpc_idx_gnt_agree
+#print axioms SilicaMine.Spec.primArbiterPpc_reset
+#print axioms SilicaMine.Spec.primArbiterPpc_mask_wrap_killed
+
 -- Raw-port observables recovered by the curiosity loop (curiosity-blindspot, issue #48)
 #print axioms SilicaMine.Spec.primFifo_full_o_iff_count_eq_two
 #print axioms SilicaMine.Spec.primFifo_depth_o_eq_count

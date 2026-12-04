@@ -27,12 +27,12 @@ published release with a new DOI; the artifact DOI is
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
-The theorem counts partition the whole corpus: `174 + 173 + 180 + 206 + 32 = 765`,
+The theorem counts partition the whole corpus: `174 + 173 + 180 + 216 + 32 = 775`,
 the sum of the `EXPECTED` per-module figures in
 [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 766 theorems because it also counts one `lemma` declaration; it holds
-1246 declarations over 60 Lean modules.  Paper 4 is the meta-paper and owns
+reports 776 theorems because it also counts one `lemma` declaration; it holds
+1274 declarations over 63 Lean modules.  Paper 4 is the meta-paper and owns
 no module of its own; it reports on the same artifact.
 
 Papers 7 (`rtl-link/`) and 8 (`xfree-semantics/`) were split out of paper 3;

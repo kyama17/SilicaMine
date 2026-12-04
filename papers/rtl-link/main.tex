@@ -93,7 +93,7 @@ quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
 fixed-shift latency relation provably cannot.  The development contains 209
-theorems among 302 declarations in 14 modules, has no \texttt{sorry}, no
+theorems among 315 declarations in 15 modules, has no \texttt{sorry}, no
 \texttt{admit} and no custom axiom, and an adversarial audit exercises nine
 tasks and kills all 48 mutants, 17 of them written at review time from the
 contracts alone.  Three of the nine links rest on a manual transcription; six
@@ -1035,6 +1035,82 @@ image of the checked-in JSON, not the translator; and there is no synthesis or
 timing claim.  The FIFO mathematics is the same as before: the contribution is
 the external pin, the documented shim and the transfer.
 
+\subsection{A stateful external block: OpenTitan \texttt{prim\_arbiter\_ppc}}
+\label{sec:primarb}
+
+The FIFO of Section~\ref{sec:opentitan-fifo} is permissive: its state is a
+pair of pointers and a small memory.  We now take the first stateful link of a
+different external block from the same pinned OpenTitan commit,
+\texttt{prim\_arbiter\_ppc} at \texttt{N = 4}, \texttt{DW = 32} (the upstream
+default) and \texttt{EnDataPort = 0}.  The claim is about an \emph{adapted}
+netlist, never a byte-identical upstream compile: the unmodified source does
+not parse in Yosys 0.71.  The documented shim has six numbered items: the
+unpacked \texttt{data\_i} port and the lint-only \texttt{unused\_data}
+declaration are packed; \texttt{prim\_util\_pkg} is replaced by a minimal
+assignment-form \texttt{vbits} stub read first; the assertion macros are
+untouched and inert; \texttt{prim\_leading\_one\_ppc.sv} is byte-identical;
+and \texttt{chparam} fixes \texttt{N = 4}, \texttt{EnDataPort = 0} while
+leaving \texttt{DW} at its default.  The three patched files sit flat in a
+build directory named \texttt{shimA/}, because Yosys writes those relative
+names into every cell's \texttt{src}; the directory name is part of the byte
+pin.  The patch, the shim, a SHA-256 manifest, an Apache-2.0 attribution,
+\texttt{fetch} and \texttt{build} scripts are checked in; no Apache code is
+vendored into \texttt{SilicaMine/}.
+
+Yosys 0.71+164 elaborates the instance to \textbf{18 cells}
+(\texttt{\$adff} 1, \texttt{\$and} 1, \texttt{\$logic\_and} 2,
+\texttt{\$logic\_not} 1, \texttt{\$mux} 7, \texttt{\$or} 3,
+\texttt{\$reduce\_or} 2, \texttt{\$xor} 1) with SHA-256
+\texttt{ad9c1233b629\ldots64d1c}.  Omitting \texttt{delete t:\$scopeinfo}
+gives 19 cells and setting \texttt{DW = 8} changes the port widths; both are
+refused.  The emitter gains an additive \texttt{--prim-arbiter-ppc-n4} mode:
+it checks the SHA, the census, the ports, the parameters and every net name,
+then simulates all 18 cells for all $16 \cdot 16 \cdot 2 = 512$
+mask/request/ready points (56,320 bit checks against the register D cone, the
+outputs and the named nets) and only then emits closed forms.  The generated
+state has exactly one field \texttt{mask}, a four-bit \texttt{\$adff}; the
+\texttt{--check} re-emission is byte-identical and the earlier Yosys 0.33
+modes stay byte-identical.
+
+The first kernel facts are deliberately local.  Let \lean{maskTopInv} mean
+that every asserted mask bit is followed by an asserted bit (a suffix of
+ones), and let \lean{onehot0} mean zero or one asserted grant bit.  The Stage
+1 phrase ``mask is one-hot-or-zero'' is false: at \texttt{req = 1111} the
+prefix-or word is \texttt{1111} and the next mask is \texttt{1110}, with three
+asserted bits.  The netlist's \emph{inclusive} prefix OR also corrects two
+example numbers in the frozen contract (the grant example gives
+\texttt{mask' = 1110}, and the highest-asserted index is 3, not 1); the
+kill witness and all theorem statements are unchanged.
+
+\begin{theorem}[First stateful external-RTL link, \lean{primArbiterPpc\_first}]
+For every generated state whose mask is top-closed, every request and every
+ready value, the next mask is top-closed, \lean{gOut} grants at most one
+requester, and holding the request under \texttt{valid\_o \&\& !ready\_i}
+preserves \texttt{idx}.  Support theorems give the one-step mask inductivity,
+\texttt{gnt} one-hot-or-zero, the index/grant agreement for a non-zero request,
+reset, and the mask-wrap mutant's killing witness.
+\end{theorem}
+
+All seven theorems close in one step with \texttt{decide} over the
+$16 \cdot 16 \cdot 2$ state/input space; the measured split is
+$n_{\mathrm{one\ step}} = 7$, $n_{\mathrm{stuck}} = 0$.  F1 therefore fires:
+we do \emph{not} assert that IC3 is necessary, and the pono invariant oracle
+of the original plan remains an unintegrated, untrusted future phase.  The
+contract's mutant-killer needed one explicit clarification: at
+\texttt{req = 0} both the correct and the wrapped step hold the mask, so the
+disequality theorem carries \texttt{req != 0}.  The module contributes 7
+theorems, with \texttt{[propext, Classical.choice, Quot.sound]} footprints and
+no \texttt{sorry}, \texttt{admit}, \texttt{native\_decide} or custom axiom.
+
+The audit instantiates the headline at the post-reset and normal-grant
+states, evaluates the one-hot0 kill and the non-invariant mask
+\texttt{0001}, and kills three frozen mutants: wraparound mask update, a
+dropped backpressure lock and an index decoded from the highest request.
+An independent Python model re-implements the 18-cell step and reports 740
+checks.  Out of scope: \texttt{EnDataPort = 1} data path, symbolic \texttt{N},
+\texttt{N = 8}, assertions, synthesis and timing; Yosys 0.71 and its JSON are
+trusted and the kernel is the sole acceptance gate.
+
 \subsection{Mining specification blind spots by mutation}
 \label{sec:blindspot}
 
@@ -1154,11 +1230,11 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the fourteen modules: 302 declarations, of which 209
+Table~\ref{tab:blocks} lists the fifteen modules: 315 declarations, of which 209
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1251 declarations---769 theorems over 61 modules---so this
-paper owns 209 of the 769 theorems and 14 of the 61 modules.
+whole artifact has 1274 declarations---776 theorems over 63 modules---so this
+paper owns 209 of the 776 theorems and 14 of the 63 modules.
 
 \begin{table*}[t]
 \centering
@@ -1190,7 +1266,7 @@ Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 14 modules     &                          &                        &                                    & \textbf{209} & \textbf{302} \\
+\textbf{Total}   & 15 modules     &                          &                        &                                    & \textbf{209} & \textbf{302} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1198,7 +1274,7 @@ Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$         
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 182 of the 209 theorems, and the FIFO and
+table and the schema account for 182 of the 216 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
@@ -1474,7 +1550,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers ten tasks over fourteen modules and 48 mutants, seventeen of
+The audit covers ten tasks over fifteen modules and 48 mutants, seventeen of
 them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1497,7 +1573,7 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-209 theorems among 302 declarations in 14 modules, has no proof holes and no
+216 theorems among 315 declarations in 15 modules, has no proof holes and no
 custom axioms, and kills all 48 mutants across ten audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual

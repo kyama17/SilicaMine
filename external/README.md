@@ -32,7 +32,7 @@ license and attribution are kept with the submodule.
 - Language: SystemVerilog
 - License: **Apache-2.0** (see `opentitan/LICENSE`)
 - Role: permissive external reference for the `prim_fifo_sync` → `SyncFifo`
-  link.
+  link and the stateful `prim_arbiter_ppc` → one-step mask/grant link.
 - Policy: OpenTitan is too large to vendor as a submodule.  `opentitan/` keeps
   a **fetch manifest** (`sources.json`), a build-time **patch** and a
   documented `prim_util_pkg` **shim package**; the upstream files themselves

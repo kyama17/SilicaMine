@@ -1,4 +1,8 @@
-# OpenTitan `prim_fifo_sync` (external, Apache-2.0)
+# OpenTitan external RTL (Apache-2.0)
+
+This directory pins **two** adapted OpenTitan closures.  The first section is
+the FIFO link (issue #46); the second is the stateful arbiter link (issue #50).
+
 
 This directory pins **one external RTL closure** and the documented Yosys
 compatibility shim used to elaborate it.  The upstream tree is *not* a git
@@ -127,3 +131,66 @@ The result is a single module with **49 cells** (the unflattened top has 49
 cells plus one submodule; `flatten` removes the hierarchy and
 `delete t:$scopeinfo` removes the generate-scope marker).  `build.sh` refuses
 a JSON whose SHA-256 differs from the pinned value.
+
+---
+
+## `prim_arbiter_ppc` (stateful external block, issue #50)
+
+A second closure from the **same pinned commit**, adapted through a
+documented shim.  Upstream is read-only; only a patch, the shim files, a
+fetch manifest and this attribution are checked in.
+
+| | |
+| --- | --- |
+| Upstream | [`lowRISC/opentitan`](https://github.com/lowRISC/opentitan) |
+| Pin | commit `d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e` (2025-05-19) |
+| License | **Apache-2.0** (`LICENSE` here, from the pinned commit) |
+| Instance | `N = 4`, `DW = 32` (upstream default), `EnDataPort = 0` |
+| Reference JSON | `research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json` |
+| JSON SHA-256 | `ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c` |
+| Image | 18 cells: `$adff` 1, `$and` 1, `$logic_and` 2, `$logic_not` 1, `$mux` 7, `$or` 3, `$reduce_or` 2, `$xor` 1 |
+| Yosys | `0.71+164` (git `9e75a4385`), `oss-cad-suite` `2026-12-01` |
+
+### Numbered shim contract
+
+1. `prim_arbiter_ppc.sv` port `input [DW-1:0] data_i [N]` (unpacked; syntax
+   error in Yosys 0.71 at line 44) -> `input [DW-1:0] data_i` (packed).
+2. `gen_nodatapath`: `logic [DW-1:0] unused_data [N]` -> packed
+   `logic [DW-1:0] unused_data`.
+3. `prim_util_pkg.sv` is replaced by a minimal assignment-form `vbits`
+   stub, **read first**: `vbits = (value == 1) ? 1 : $clog2(value);`
+   (the upstream `return` form does not parse in Yosys 0.71; the argument is
+   written without `input`, exactly as in the pinned shim).
+4. Assertion macros stay untouched: `-D SYNTHESIS`, `-D YOSYS` and undefined
+   mode give byte-identical JSON in Yosys 0.71; no detach is needed.
+5. `prim_leading_one_ppc.sv` is byte-identical to upstream and is read after
+   the shim package.
+6. `chparam -set N 4 -set EnDataPort 0 prim_arbiter_ppc`.  `DW` is left at
+   its upstream default 32; `DW=8` is a different image.
+
+The three patched files sit flat under `shimA/` in the build directory;
+`-I hw/ip/prim/rtl` supplies `prim_assert.sv` and the macros.  Yosys records
+these relative names in each cell's `src`, so the **directory name `shimA/`
+is part of the byte pin**.  The checked-in copies live under
+`shim/prim-arbiter-ppc/` with SHA-256:
+`prim_arbiter_ppc.sv` `f3fb3fb0…331a39a`, `prim_util_pkg.sv`
+`588a3935…9e56`, `prim_leading_one_ppc.sv` `5fd9c8bc…106c9`; upstream
+`prim_arbiter_ppc.sv` is `19ab16fc…29f802`.
+
+### Build
+
+```bash
+YOSYS=/tmp/opencode/oss/oss-cad-suite/bin/yosys \
+  ./external/opentitan/build-prim-arbiter-ppc.sh
+```
+
+`fetch-prim-arbiter-ppc.sh` materialises the pinned upstream closure into the
+git-ignored `upstream/` directory and verifies every SHA-256; `build-…sh`
+patches a copy, reproduces the `shimA/` layout, runs the pinned Yosys command,
+and refuses a JSON that differs from the 18-cell SHA above.  CI does not run
+Yosys: it consumes the checked-in JSON through
+`scripts/yosys_to_lean.py --prim-arbiter-ppc-n4 --check`.
+
+The claim is about the **adapted** netlist, not byte-identical upstream
+compilation: unmodified RTL does not parse in Yosys 0.71.  See
+`research/tasks/prim-arbiter-curiosity/notes.md` for the full Stage 3 record.

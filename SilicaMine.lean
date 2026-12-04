@@ -49,6 +49,8 @@ import SilicaMine.Spec.YosysFifoParamLink
 import SilicaMine.Spec.YosysPrimFifo
 import SilicaMine.Spec.PrimFifoObservables
 import SilicaMine.Spec.YosysArbiter
+import SilicaMine.Spec.Gen.PrimArbiterPpcN4
+import SilicaMine.Spec.YosysPrimArbiterPpc
 import SilicaMine.Spec.FifoDepthSchema
 import SilicaMine.Spec.FifoDepthLink
 import SilicaMine.Spec.RtlCost

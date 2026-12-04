@@ -53,7 +53,7 @@ the link for five blocks and attaches a cycle cost:
 
 ## Counts and audit
 
-The thirteen modules own **206 theorems among 297 declarations**:
+The fifteen modules own **216 theorems among 315 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -70,11 +70,12 @@ The thirteen modules own **206 theorems among 297 declarations**:
 | `SilicaMine.Spec.FifoDepthLink` | 18 | 22 |
 | `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.RtlCost` | 25 | 29 |
-| **Total (13 modules)** | **206** | **297** |
+| `SilicaMine.Spec.YosysPrimArbiterPpc` | 7 | 13 |
+| **Total (15 modules)** | **216** | **315** |
 
-The corpus is 766 theorems among 1246 declarations over 60 modules
-(the two extra modules are generated `Spec/Gen/` images, which own no paper
-slice; the paper's own 206/297 counts the thirteen registry modules).
+The corpus is 776 theorems among 1274 declarations over 63 modules
+(the extra modules include generated `Spec/Gen/` images, which own no paper
+slice; the paper's own 216/315 counts the fifteen registry modules).
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
@@ -92,6 +93,7 @@ kills 40/40 mutants:
 | `fifo-depth-harness` | 2.45 s | 6/6 | 2 | 52997 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
 | `opentitan-fifo` | 81.3 s | 3/3 | 0 | --- (reviewer adds `indep_*`) |
+| `prim-arbiter-curiosity` | --- | 3/3 | 0 (reviewer adds 2 `indep_*`) | 740 checks |
 
 ## Consistency check
 
@@ -105,7 +107,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(206 theorems, 13 modules) match the index.
+(216 theorems, 15 modules) match the index.
 
 ## Build
 
