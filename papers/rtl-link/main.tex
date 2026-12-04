@@ -81,7 +81,7 @@ ships.  A manual transcription plus co-simulation is evidence, not a proof: one
 transposed bit or one wrong reset polarity survives every theorem stated about
 the model.  We present a reusable Lean~4 template for shallow one-clock RTL
 transition systems---a Mealy output and a reachability invariant---and nine
-machine-checked links across four reference blocks: three hand transcriptions
+machine-checked links across five reference blocks: three hand transcriptions
 (a two-entry skid buffer, an arbitrary-depth synchronous FIFO with comparison
 wrap and \texttt{\$clog2} width bounds, and a round-robin arbiter), five
 generated images of those blocks at symbolic widths and sampled depths, and one
@@ -92,11 +92,11 @@ theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 209
+fixed-shift latency relation provably cannot.  The development contains 216
 theorems among 315 declarations in 15 modules, has no \texttt{sorry}, no
-\texttt{admit} and no custom axiom, and an adversarial audit exercises nine
-tasks and kills all 48 mutants, 17 of them written at review time from the
-contracts alone.  Three of the nine links rest on a manual transcription; six
+\texttt{admit} and no custom axiom, and an adversarial audit exercises eleven
+tasks and kills all 53 mutants, 19 of them written at review time from the
+contracts alone.  Three of the ten links rest on a manual transcription; seven
 are generated and trust Yosys 0.33 for the older images and 0.71 for the
 external one, and the external link additionally rests on a pinned commit, a
 checked-in three-line shim and a \texttt{vbits} stub.  We state those
@@ -121,9 +121,9 @@ the model and the RTL diverge in a corner the testbench never drives.  If the
 claim is to be about the shipped RTL, the correspondence itself has to be
 checked.
 
-This paper builds that correspondence for four reference blocks through nine
-links---three hand transcriptions, five generated images of our own RTL and one
-external block---and adds a quantitative layer that the earlier protocol
+This paper builds that correspondence for five reference blocks through ten
+links---three hand transcriptions, five generated images of our own RTL and two
+external blocks---and adds a quantitative layer that the earlier protocol
 library did not have.  The blocks are small
 enough to model faithfully and deep enough to exercise the hard parts: an
 elastic skid buffer, a circular FIFO whose pointers wrap by comparison rather
@@ -146,7 +146,7 @@ with a Mealy output \texttt{out : sigma -> iota -> o}, a state trajectory
 \lean{inv}.  The single temporal induction principle \lean{inv\_holds} is the
 only proof rule in the template, and every instance supplies an initial and a
 one-step preservation proof.
-\item \textbf{Nine machine-checked links across four blocks}
+\item \textbf{Ten machine-checked links across five blocks}
 (\S\ref{sec:skid}--\S\ref{sec:opentitan-fifo}): the skid buffer link
 \lean{rtlSkid\_trace}, the synchronous-FIFO link \lean{rtlFifo\_trace} with
 its comparison wrap and two \texttt{\$clog2} width lemmas, the round-robin
@@ -192,7 +192,7 @@ Conversely, translation flows such as Rtl2lean~\cite{lyu2026rtl2lean} and
 CircuitProver~\cite{yang2026circuitprover} produce a Lean model and proofs for
 one design.  Neither line transfers properties into an abstract protocol model,
 and none attaches a cycle cost to the transferred interface.  Our links are
-small, but they close that loop for four blocks through nine links and expose
+small, but they close that loop for five blocks through ten links and expose
 exactly what is trusted.
 
 \subsection{Scope}
@@ -1230,15 +1230,15 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the fifteen modules: 315 declarations, of which 209
+Table~\ref{tab:blocks} lists the fifteen modules: 315 declarations, of which 216
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
 whole artifact has 1274 declarations---776 theorems over 63 modules---so this
-paper owns 209 of the 776 theorems and 14 of the 63 modules.
+paper owns 216 of the 776 theorems and 15 of the 63 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The thirteen RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The fifteen RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -1266,7 +1266,7 @@ Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 \midrule
-\textbf{Total}   & 15 modules     &                          &                        &                                    & \textbf{209} & \textbf{302} \\
+\textbf{Total}   & 15 modules     &                          &                        &                                    & \textbf{216} & \textbf{315} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1287,7 +1287,7 @@ The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
 G4 audit covers ten tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
-sampled-depth table, the AXI4-Lite write cost, the external OpenTitan link and
+sampled-depth table, the AXI4-Lite write cost, the two external OpenTitan links and
 the curiosity-driven blind-spot recovery---and kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
@@ -1375,8 +1375,14 @@ Blind-spot vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (103.8\,s) \
 \texttt{mutant\_depth\_zero}   & killed (86.5\,s) \\
 \texttt{mutant\_under\_no\_reset} & killed (71.3\,s) \\
 \texttt{indep\_full\_is\_empty} & killed (89.7\,s, reviewer) \\
+Prim-arbiter-curiosity vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (129.1\,s) \\
+\texttt{mutant\_mask\_wrap}       & killed (126.2\,s) \\
+\texttt{mutant\_lock\_dropped}    & killed (119.8\,s) \\
+\texttt{mutant\_idx\_gnt\_mismatch} & killed (128.2\,s) \\
+\texttt{indep\_mask\_shift\_right} & killed (122.1\,s, reviewer) \\
+\texttt{indep\_reset\_ignored}   & killed (119.6\,s, reviewer) \\
 \midrule
-Mutants killed & 48/48 (100\%) \\
+Mutants killed & 53/53 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1508,16 +1514,18 @@ The skid, FIFO and arbiter links start from a manual transcription of the
 SystemVerilog
 source.  Co-simulation and the Python cross-checks are evidence against a
 transcription error; they are not a proof.  The generated link replaces that
-transcription for four blocks --- the skid buffer at a symbolic width, the FIFO
+transcription for five blocks --- the skid buffer at a symbolic width, the FIFO
 at a fixed depth with a symbolic width (and, as a checked table, at sampled
-depths), the arbiter at \texttt{N\_REQ = 4}, and an adapted OpenTitan
-\texttt{prim\_fifo\_sync} --- but trusts two pinned front ends: Yosys 0.33 for
-the first three JSONs and Yosys 0.71 for the external one.  It also trusts the
-JSON serialisations, the name map and the emitter's refusal rules.  The external
-block additionally depends on a documented three-line shim (flat storage and
-two bit-selects), a \texttt{vbits} stub, and the decision to set
-\texttt{Secure = 0} and \texttt{NeverClears = 0}; the assertion macros are not
-part of the model.  A bug in any of those survives the proof.  This is the
+depths), the arbiter at \texttt{N\_REQ = 4}, and two adapted OpenTitan
+blocks, \texttt{prim\_fifo\_sync} and \texttt{prim\_arbiter\_ppc} ---
+but trusts two pinned front ends: Yosys 0.33 for the first three JSONs and
+Yosys 0.71 for the two external ones.  It also trusts the JSON serialisations,
+the name map and the emitter's refusal rules.  The FIFO block additionally
+depends on a documented three-line shim (flat storage and two bit-selects), a
+\texttt{vbits} stub, and the decision to set \texttt{Secure = 0} and
+\texttt{NeverClears = 0}; the arbiter block depends on a packed-data shim, the
+same \texttt{vbits} stub and \texttt{EnDataPort = 0}.  The assertion macros
+are not part of either model.  A bug in any of those survives the proof.  This is the
 largest open gap.
 
 \paragraph{One bit, one clock, two states}
@@ -1550,7 +1558,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers ten tasks over fifteen modules and 48 mutants, seventeen of
+The audit covers eleven tasks over fifteen modules and 53 mutants, nineteen of
 them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1561,11 +1569,11 @@ manuscript was prepared.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 template for shallow RTL transition systems and nine
-machine-checked links across four reference blocks---three hand transcriptions
-from SystemVerilog, five generated images of our own RTL, and one external
-block, OpenTitan's \texttt{prim\_fifo\_sync}, linked through a documented
-shim---together with a quantitative layer for the same transition systems.  The
+We have presented a Lean~4 template for shallow RTL transition systems and ten
+machine-checked links across five reference blocks---three hand transcriptions
+from SystemVerilog, five generated images of our own RTL, and two external
+blocks, OpenTitan's \texttt{prim\_fifo\_sync} and \texttt{prim\_arbiter\_ppc},
+linked through documented shims---together with a quantitative layer for the same transition systems.  The
 skid, synchronous-FIFO, round-robin arbiter and OpenTitan FIFO links each prove
 a one-step simulation, lift it to all cycles, and transfer the interface
 properties; the generated images are lifted once more, from \texttt{BitVec 1} to
@@ -1574,7 +1582,7 @@ netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
 216 theorems among 315 declarations in 15 modules, has no proof holes and no
-custom axioms, and kills all 48 mutants across ten audited tasks.
+custom axioms, and kills all 53 mutants across eleven audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the
