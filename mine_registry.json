@@ -1239,6 +1239,37 @@
       ]
     },
     {
+      "id": "spec_prim_arbiter_ppc",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "First stateful external-RTL link: adapted OpenTitan prim_arbiter_ppc (N=4, EnDataPort=0) one-step mask and grant facts",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpc",
+      "lean_path": "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
+      "rtl_path": "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "stateful",
+        "external rtl",
+        "shim",
+        "yosys 0.71",
+        "18 cells",
+        "top-closed mask",
+        "onehot0",
+        "backpressure",
+        "mutation"
+      ],
+      "expected_theorems": [
+        "primArbiterPpc_first",
+        "primArbiterPpc_mask_top_step",
+        "primArbiterPpc_gnt_onehot0",
+        "primArbiterPpc_backpressure_lock",
+        "primArbiterPpc_idx_gnt_agree",
+        "primArbiterPpc_reset",
+        "primArbiterPpc_mask_wrap_killed"
+      ]
+    },
+    {
       "id": "spec_fifo_depth_harness",
       "paper": "rtl-link",
       "vein": "Spec",
