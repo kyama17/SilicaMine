@@ -166,7 +166,7 @@
     "scripts/crosscheck/rtl-arbiter.py": "d32566da5b3269a94aeaa00f4b7633f32cc11f3f74ccbcf12a5417185b32cc37",
     "docs/asiclib_notes.md": "ecef8b2607e7567f28c3b65199a38b13d49b9594cfdc80443d755ae6aa884387",
     "docs/external_rtl.md": "01003f6841832693dc09d73eb51144a18617617a03065b26fd1e4f25bdcd9487",
-    "papers/rtl-link/main.tex": "587feef3c846f08c01f022de694ec2c396e602c1b0126e20f52d558eaf313990",
+    "papers/rtl-link/main.tex": "e3920b08090593ada20e7fd1f114eb9f8f21a16d7c12bf489411d1e8e3e02904",
     "research/tasks/opentitan-fifo/contract.json": "9d057e6b5b4d4a2b54c975008614b027302fc8fccd36e04ac247147375852b4f",
     "shimA/prim_arbiter_ppc.sv": "f3fb3fb0c9ce1c0288bdd6f3f53b8635e6a414ec68a948f8572faf6fc331a39a",
     "shimA/prim_util_pkg.sv": "588a39359363b4fd635518e0d889e37417a28d242bf6b8753bb64075e1d69e56",
