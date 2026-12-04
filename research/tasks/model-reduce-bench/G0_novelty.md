@@ -159,3 +159,29 @@ with `model_reduce; cone_eq` first. Neither lemma is a performance claim.
 | `SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean` | generated EDP=1/DW=8 defs (Stage 3) |
 | `SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean` | generated N=8/EDP=0 defs (Stage 3) |
 | `SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean` | link + regression theorems (Stage 3) |
+
+## Stage 4 contract amendment (2026-12-05, issue #52)
+
+During Stage 4 the reviewer found that the frozen first lemma
+`data_o = data_i[idx] : BitVec 8` is **false of the pinned artifact**: the shim
+declares `input [DW-1:0] data_i` (one 8-bit word, not `[N]` words), so
+`data_i[idx]` is a single bit and `data_o[7:1]` are constant zero. Refuting
+state: `data[0]=0x0f`, `data[1]=0xf0`, `req=0011`, `ready=true` gives
+`data_o=0x01`, not `0x0f`. We re-run G0 on the corrected claim and re-freeze
+the first lemma as the faithful zero-extended bit law
+
+```
+theorem primArbiterPpcData_eq (s : GState4) (req : BitVec 4)
+    (data : Fin 4 -> BitVec 8) (hreq : req != 0) :
+    (gOut4 s req data true).data =
+      data ⟨(gOut4 s req data true).idx.toNat, by omega⟩ &&& 1 := by
+  model_reduce
+  cone_eq
+```
+
+This is a **correction of a false frozen statement**, not a weakening: the
+quantifiers and hypotheses are unchanged, the signature is preserved, and the
+RHS is the exact netlist truth. No shim/JSON/Yosys pin changed. Classification
+(REFORMALIZATION + narrow NEW), prior art, F2/F3 falsifiers and non-claims are
+unchanged. `mine_map.py check` remains SIMILAR_EXISTS (not ALREADY_MINED /
+IN_PROGRESS). All other nine theorems are untouched.

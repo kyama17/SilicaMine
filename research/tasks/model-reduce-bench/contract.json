@@ -5,7 +5,7 @@
   "stage": "stage:3-mining (G3 exit; G4/G5 in progress)",
   "novelty_status": "REFORMALIZATION + narrow NEW (engineering); F2 fired -- contribution downgraded to implementation cleanup (no performance claim)",
   "classification_note": "The ASIClib design is public and no ASIClib code may be vendored; the narrow new artifact is an independently implemented SilicaMine MetaM reducer that keeps kernel checking via replaceTargetDefEq, plus larger-parameter regression links and a reproducible benchmark whose outcome may downgrade the claim to implementation cleanup. No performance claim is frozen. See G0_novelty.md.",
-  "nl_spec": "Implement, in SilicaMine/Core (exact file fixed at G3), a small MetaM tactic `model_reduce` using projection-first delayed head reduction (Expr.proj), linear let telescoping with a single instantiateRev, and goal-local hash memoisation (IO.Ref (Std.HashMap Expr Expr)). It must call MVarId.replaceTargetDefEq on the reduced target, so the kernel rechecks definitional equality and the tactic stays outside the TCB. Add a three-stage terminal `cone_eq`: with_reducible rfl, then a task-local simplifier or reuse of the existing `hw_simp` attribute followed by bv_decide only if #print axioms stays in the whitelist, then Nat.fold unfolding only when a $pmux is present (inert for all images in scope). No ASIClib import, no vendored Apache-2.0 code, no custom axiom/sorry/admit/native_decide. Using the SAME shim and Yosys 0.71 pin as issue #50, regenerate and freeze two new images: N=4/EnDataPort=1/DW=8 (22 cells) and N=8/EnDataPort=0/DW=32 (26 cells), emit generated modules, and add regression theorems of the existing primArbiterPpc_first family, starting with the EDP=1 datapath law data_o = data_i[idx] at N=4/DW=8 (fallback: N=8 mask_top_step). Record a reproducible A/B benchmark (simp+decide vs model_reduce+cone_eq, 3 runs, /usr/bin/time -v) at research/tasks/model-reduce-bench/data/timing-raw.jsonl. If F2 fires (no measurable gain), remove the performance claim and record the downgrade to 'implementation cleanup'; if F3 fires (TCB expansion), reject.",
+  "nl_spec": "Implement, in SilicaMine/Core (exact file fixed at G3), a small MetaM tactic `model_reduce` using projection-first delayed head reduction (Expr.proj), linear let telescoping with a single instantiateRev, and goal-local hash memoisation (IO.Ref (Std.HashMap Expr Expr)). It must call MVarId.replaceTargetDefEq on the reduced target, so the kernel rechecks definitional equality and the tactic stays outside the TCB. Add a three-stage terminal `cone_eq`: with_reducible rfl, then a task-local simplifier or reuse of the existing `hw_simp` attribute followed by bv_decide only if #print axioms stays in the whitelist, then Nat.fold unfolding only when a $pmux is present (inert for all images in scope). No ASIClib import, no vendored Apache-2.0 code, no custom axiom/sorry/admit/native_decide. Using the SAME shim and Yosys 0.71 pin as issue #50, regenerate and freeze two new images: N=4/EnDataPort=1/DW=8 (22 cells) and N=8/EnDataPort=0/DW=32 (26 cells), emit generated modules, and add regression theorems of the existing primArbiterPpc_first family, starting with the EDP=1 datapath law data_o = data_i[idx] at N=4/DW=8 (fallback: N=8 mask_top_step). Record a reproducible A/B benchmark (simp+decide vs model_reduce+cone_eq, 3 runs, /usr/bin/time -v) at research/tasks/model-reduce-bench/data/timing-raw.jsonl. If F2 fires (no measurable gain), remove the performance claim and record the downgrade to 'implementation cleanup'; if F3 fires (TCB expansion), reject. Stage 4 amendment: the EDP=1 datapath law is the faithful zero-extended bit law `(gOut4 s req data true).data = data[idx] &&& 1`, because the pinned shim declares `data_i` as one 8-bit word (not `[N]` words); the full-word law was false (refuting state data[0]=0x0f, req=0011 -> data_o=0x01) and is re-frozen in G0_novelty.md without weakening quantifiers or pins.",
   "toolchain_pin": {
     "lean": "leanprover/lean4:v4.36.0 (Stage 1 reports commit 611c117)",
     "lean_toolchain_file": "lean-toolchain = leanprover/lean4:v4.36.0",
@@ -205,7 +205,7 @@
     "baseline_link_module": "SilicaMine.Spec.YosysPrimArbiterPpc (unchanged; seven `decide +revert` theorems)",
     "abstract_module": "SilicaMine.Protocol.RoundRobinArbiter",
     "first_lemma": "primArbiterPpcData_eq",
-    "first_lemma_statement": "theorem primArbiterPpcData_eq (s : GState) (req : BitVec 4) (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) : (gOut s req data true).data = data ⟨(gOut s req data true).idx.toNat, by omega⟩ := by model_reduce; cone_eq",
+    "first_lemma_statement": "theorem primArbiterPpcData_eq (s : GState4) (req : BitVec 4)\n    (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) :\n    (gOut4 s req data true).data =\n      data ⟨(gOut4 s req data true).idx.toNat, by omega⟩ &&& 1 := by\n  model_reduce\n  cone_eq",
     "first_lemma_fallback": "If the EDP=1 emitter does not give gOut a data argument, report STUCK and prove the N=8 mask_top_step law with model_reduce; cone_eq first, then revisit the datapath law.",
     "supporting_theorems": [
       "primArbiterPpcMaskTopStepEdp1 (N=4, EDP=1): maskTopInv (gStep s true req ready).mask under maskTopInv s.mask",
@@ -254,21 +254,21 @@
     "bench/run_bench.py": "6284a3882dad787cc2112e2a6e2e23f1ab4ca728015bfc308be81e2ff8de1632",
     "docs/asiclib_notes.md": "ecef8b2607e7567f28c3b65199a38b13d49b9594cfdc80443d755ae6aa884387",
     "docs/external_rtl.md": "01003f6841832693dc09d73eb51144a18617617a03065b26fd1e4f25bdcd9487",
-    "research/logs/proof_log.jsonl": "9cd8024fe577a3ea549f954c93d39e77489de6128ab425eadf0523bd773d87ab",
+    "research/logs/proof_log.jsonl": "0ab73dd66ab870e887c60732147b783f65d544f8b85498cc398ad8c8c4042e84",
     "shimA/prim_arbiter_ppc.sv": "f3fb3fb0c9ce1c0288bdd6f3f53b8635e6a414ec68a948f8572faf6fc331a39a",
     "shimA/prim_util_pkg.sv": "588a39359363b4fd635518e0d889e37417a28d242bf6b8753bb64075e1d69e56",
     "shimA/prim_leading_one_ppc.sv": "5fd9c8bc227da9d599e6f7cdf7acf75214c7e0e776e0e30892be6fc9d71106c9",
     "baseline prim_arbiter_ppc_n4_edp0.json": "ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c",
     "new n4_edp1_dw8 JSON (from probe)": "8326c31769f6980f6667a74acd0c55c53dde44dc0c1342d9e04856b3d1d654f7",
     "new n8_edp0_dw32 JSON (from probe)": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
-    "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2dafb04ada62056552222cd1e70acfdc06bfe5215db3e18b71 (hash from #50; re-check at G3 before treating as frozen)",
-    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6192be94452427edfed2ebbd3f960fd8ed6fed1a5f4bea0b3 (hash from #50; re-check at G3 before treating as frozen)",
-    "scripts/yosys_to_lean.py": "PENDING at Stage 2; freeze emitted-file SHA-256 at G3 exit",
-    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json": "PENDING at Stage 2: same bytes as probe, freeze at G3 after copy",
-    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json": "PENDING at Stage 2: same bytes as probe, freeze at G3 after copy",
-    "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean": "created at Stage 3; freeze at G3 exit",
-    "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean": "created at Stage 3; freeze at G3 exit",
-    "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean": "created at Stage 3; freeze at G3 exit",
+    "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2dafb04ada62056552222cd1e70acfdc06bfe5215db3e18b71",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6192be94452427edfed2ebbd3f960fd8ed6fed1a5f4bea0b3",
+    "scripts/yosys_to_lean.py": "884bc1b2d1b4377e41edf2d65a490cd7a602a2a9444eaa5212a711a9b6faa611",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json": "8326c31769f6980f6667a74acd0c55c53dde44dc0c1342d9e04856b3d1d654f7",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean": "55bf01390bde311eefe7bb27d9ca0edf4165f1562b20583a768d61490d12cb07",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean": "28e4a6377c0547eecc8f39484ce99b6de0acecd9a2e1549ec7f61ca66b34b474",
+    "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean": "6869a3075c3d471f9065c13558770852d5a79b293ce04695d05ffc9a0cbb4fdc",
     "SilicaMine/Core/... tactic file": "created at Stage 3; freeze at G3 exit"
   },
   "frozen_definitions": [
@@ -432,7 +432,14 @@
       "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean",
       "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean"
     ],
-    "module_split_reason": "single combined link module OOM-killed (exit 137) on 7.6 GiB host during kernel decide +revert"
+    "module_split_reason": "single combined link module OOM-killed (exit 137) on 7.6 GiB host during kernel decide +revert",
+    "g0_amendment": {
+      "date": "2026-12-05",
+      "reason": "frozen full-word EDP=1 law false under pinned shim",
+      "refuting_state": "data[0]=0x0f, data[1]=0xf0, req=0011, ready=true -> data_o=0x01",
+      "new_first_lemma": "theorem primArbiterPpcData_eq (s : GState4) (req : BitVec 4)\n    (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) :\n    (gOut4 s req data true).data =\n      data ⟨(gOut4 s req data true).idx.toNat, by omega⟩ &&& 1 := by\n  model_reduce\n  cone_eq",
+      "not_weakening": "signature and quantifiers unchanged; RHS corrected to netlist truth; no pin changed"
+    }
   },
   "f2_decision": {
     "fired": true,
