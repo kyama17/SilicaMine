@@ -224,7 +224,7 @@
     ],
     "module": "SilicaMine.Spec.YosysPrimArbiterPpcLarge",
     "theorem": "primArbiterPpcData_eq",
-    "statement": "theorem primArbiterPpcData_eq (s : GState) (req : BitVec 4) (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) : (gOut s req data true).data = data ⟨(gOut s req data true).idx.toNat, by omega⟩ &&& 1"
+    "statement": "theorem primArbiterPpcData_eq (s : GState4) (req : BitVec 4)\n    (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) :\n    (gOut4 s req data true).data =\n      data ⟨(gOut4 s req data true).idx.toNat, by omega⟩ &&& 1 := by\n  model_reduce\n  cone_eq"
   },
   "definitions_frozen": [
     "SilicaMine/Spec/YosysArbiter.lean",
@@ -254,7 +254,7 @@
     "bench/run_bench.py": "6284a3882dad787cc2112e2a6e2e23f1ab4ca728015bfc308be81e2ff8de1632",
     "docs/asiclib_notes.md": "ecef8b2607e7567f28c3b65199a38b13d49b9594cfdc80443d755ae6aa884387",
     "docs/external_rtl.md": "01003f6841832693dc09d73eb51144a18617617a03065b26fd1e4f25bdcd9487",
-    "research/logs/proof_log.jsonl": "0ab73dd66ab870e887c60732147b783f65d544f8b85498cc398ad8c8c4042e84",
+    "research/logs/proof_log.jsonl": "005bc641103fa58d151da3fc8d06498bcba3606e04c1c58db0823547852d6466",
     "shimA/prim_arbiter_ppc.sv": "f3fb3fb0c9ce1c0288bdd6f3f53b8635e6a414ec68a948f8572faf6fc331a39a",
     "shimA/prim_util_pkg.sv": "588a39359363b4fd635518e0d889e37417a28d242bf6b8753bb64075e1d69e56",
     "shimA/prim_leading_one_ppc.sv": "5fd9c8bc227da9d599e6f7cdf7acf75214c7e0e776e0e30892be6fc9d71106c9",
@@ -318,7 +318,7 @@
     "independent_mutants_note": "Stage 4 reviewer-authored from contract.json alone (--require-independent-mutants 2); suggested targets not used by the implementer: (a) EDP=1 data_o gated on valid_o instead of the selected data_i, (b) N=8 mask updated with ppc_out >> 1 on acceptance.",
     "crosscheck": "scripts/crosscheck/model-reduce-bench.py (authored at Stage 3)",
     "crosscheck_content": "Python exact model (no Lean import) of the three frozen images: replay mask update, leading-one grant, idx and EDP=1 data mux from the JSON cell rules; enumerate reachable masks x requests x ready values plus selected data patterns; check every supporting theorem and the three mutant witnesses; also sabotage one rule and require failure. Report JSON {task_id, checks, failures, pass}.",
-    "faithfulness": "Independent reverse-translation check that the Lean statement of primArbiterPpcData_eq is data_o = data_i[idx] at N=4/DW=8 with no silent weakening (hreq : req != 0 is a hypothesis of the frozen statement).",
+    "faithfulness": "Independent reverse-translation check that the Lean statement of primArbiterPpcData_eq is the faithful zero-extended bit law data_o = data_i[idx] &&& 1 at N=4/DW=8 (pinned shim declares data_i as one 8-bit word), with quantifiers and signature unchanged; hreq : req != 0 is a frozen hypothesis.",
     "regression": "Existing baseline emitter --check byte-identical; seven existing theorems in SilicaMine/Spec/YosysPrimArbiterPpc.lean unchanged; bash scripts/verify.sh exits 0; counts/claims/paper synchronized."
   },
   "benchmark": {

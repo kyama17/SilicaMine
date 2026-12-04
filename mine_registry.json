@@ -1763,6 +1763,35 @@
         "prim_arbiter_ppc"
       ],
       "expected_theorems": []
+    },
+    {
+      "id": "spec_stateful_x_detector",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "lean_path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "rtl_path": null,
+      "keywords": [
+        "x",
+        "x-optimism",
+        "four-valued",
+        "stateful",
+        "mux",
+        "reset"
+      ],
+      "expected_theorems": [
+        "xHold_step",
+        "xRun_hold",
+        "xSticky_until_clear",
+        "xReset_reg_is_x",
+        "xStep_clear",
+        "xRst_x_optimism",
+        "xDet_sound",
+        "xMux_sound",
+        "xMuxA_sound",
+        "xMux_false_positive"
+      ]
     }
   ],
   "claims": {}

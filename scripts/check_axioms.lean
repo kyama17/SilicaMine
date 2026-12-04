@@ -346,6 +346,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.Expr.eq_iff
 #print axioms SilicaMine.Spec.muxA_sound
 
+-- Stateful X-taint detector (issue #53)
+#print axioms SilicaMine.Spec.xHold_step
+#print axioms SilicaMine.Spec.xRun_hold
+#print axioms SilicaMine.Spec.xRst_x_optimism
+#print axioms SilicaMine.Spec.xDet_sound
+#print axioms SilicaMine.Spec.xMux_sound
+#print axioms SilicaMine.Spec.xMux_false_positive
+
 -- Generated sync_fifo at DEPTH = 2, symbolic DATA_W (yosys-fifo-param, F3a)
 #print axioms SilicaMine.Spec.yosysFifoParam_step
 #print axioms SilicaMine.Spec.yosysFifoParam_reset

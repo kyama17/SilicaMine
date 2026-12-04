@@ -1,11 +1,11 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-04T21:21:25+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-04T23:15:49+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `74 / 76` 坑道
-- **Worktree 採掘完了（未マージ）**: `1` 坑道
+- **Main 検証済み**: `75 / 76` 坑道
+- **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
 - **観測された定理総数**: `800` 件
@@ -23,8 +23,8 @@
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 23 / 24 | 231 | [`papers/rtl-link/`](../papers/rtl-link/) |
-| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 2 / 2 | 32 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 13 | 10 | - |
+| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 3 / 3 | 42 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (37/39)"]
+    Root --> V_Spec["Spec (38/39)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -163,6 +163,8 @@ flowchart LR
     class T_spec_yosys_prim_arbiter_ppc_n8_helpers verified
     V_Spec --> T_spec_yosys_prim_arbiter_ppc_large_facade["Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links<br/>[MINING] 0 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_prim_arbiter_ppc_large_facade mining
+    V_Spec --> T_spec_stateful_x_detector["Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_stateful_x_detector verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean["ArbiterN4<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -187,8 +189,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysSkidParam_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_StatefulXDetector_lean["StatefulXDetector<br/>[READY] 10 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_StatefulXDetector_lean ready
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -204,15 +204,16 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 37 / 39 | 2 | 313 | 0 |
+| **Spec** | Theme 2 | 38 / 39 | 1 | 313 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
-| `main` | `SilicaMine` | `t27` (opencode) | idle | 3 changed |
+| `main` | `SilicaMine` | `t27` (opencode), `t3h` (bash) | working, live | 2 changed |
 | `(detached)` | `SilicaMine-wt-review51` | - | - | 0 changed |
-| `task/stateful-x-detector` | `SilicaMine-wt-xstateful` | - | - | `StatefulXDetector.lean` (10 thm, 0 sorry) |
+| `(detached)` | `SilicaMine-wt-review54` | - | - | `ModelReduce.lean` (0 thm, 0 sorry), `PrimArbiterPpcN4Edp1Dw8.lean` (0 thm, 0 sorry), `PrimArbiterPpcN8Edp0.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcEdp1Link.lean` (7 thm, 0 sorry), `YosysPrimArbiterPpcLarge.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcN8BackpressureLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Base.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8GntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Helpers.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8IdxGntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8MaskLink.lean` (1 thm, 0 sorry) |
+| `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -281,6 +282,7 @@ flowchart LR
 | `VERIFIED` | Spec | N=8 backpressure index lock | [`SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean)` |
 | `VERIFIED` | Spec | N=8 kernel bit-trick helpers for winner one-hot and index/grant agreement | [`SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)` |
 | `MINING` | Spec | Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links | `SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean` | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean)` |
+| `VERIFIED` | Spec | Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism) | [`SilicaMine/Spec/StatefulXDetector.lean`](../SilicaMine/Spec/StatefulXDetector.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetector.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
 | `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
@@ -293,7 +295,6 @@ flowchart LR
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
-| `UNMERGED_DONE` | Spec | StatefulXDetector | `SilicaMine/Spec/StatefulXDetector.lean` | - | 10 | 0 | `task/stateful-x-detector (SilicaMine-wt-xstateful)` |
 
 ### 確認済み定理一覧
 
@@ -1148,7 +1149,7 @@ flowchart LR
 - **SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)`)
   - `n8_arb_winner_onehot0` (L23)
   - `n8_arb_winner_idx_gnt` (L27)
-- **SilicaMine.Spec.StatefulXDetector** (`UNMERGED_DONE` @ `task/stateful-x-detector (SilicaMine-wt-xstateful)`)
+- **SilicaMine.Spec.StatefulXDetector** (`VERIFIED` @ `main (SilicaMine/Spec/StatefulXDetector.lean)`)
   - `xHold_step` (L96)
   - `xRun_hold` (L104)
   - `xSticky_until_clear` (L111)

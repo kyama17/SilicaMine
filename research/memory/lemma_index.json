@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T21:21:24+09:00",
-  "total_entries": 1326,
-  "theorem_count": 791,
-  "def_count": 535,
+  "generated_at": "2026-12-04T23:15:38+09:00",
+  "total_entries": 1342,
+  "theorem_count": 801,
+  "def_count": 541,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -60,6 +60,7 @@
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
+    "SilicaMine/Spec/StatefulXDetector.lean": "b596f06cc62618b9",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
     "SilicaMine/Spec/XOptimismCheck.lean": "d6456b5f12ea6ad4",
     "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
@@ -8759,6 +8760,134 @@
       "file": "SilicaMine/Spec/RtlSyncFifo.lean",
       "line": 656,
       "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "structure",
+      "name": "XState",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 42,
+      "signature": "structure XState where reg : FourState underRst : Bool"
+    },
+    {
+      "kind": "def",
+      "name": "xStep",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 52,
+      "signature": "def xStep (s : XState) (i : SkidInput4) : XState := { reg := if s.reg = .x then .x else i.inData"
+    },
+    {
+      "kind": "def",
+      "name": "xRun",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 59,
+      "signature": "def xRun (inp : Nat → SkidInput4) : Nat → XState | 0 => { reg := .zero, underRst := false, muxX := false }"
+    },
+    {
+      "kind": "def",
+      "name": "xReset",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 65,
+      "signature": "def xReset (s : XState) : XState := { reg := .x"
+    },
+    {
+      "kind": "def",
+      "name": "xDet",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 76,
+      "signature": "def xDet (s : XState) : Dom := if s.underRst || s.muxX then .top else match s.reg with"
+    },
+    {
+      "kind": "def",
+      "name": "xMux",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 86,
+      "signature": "def xMux (c : FourState) (t f : XState) : XState := { reg := mux4 c t.reg f.reg"
+    },
+    {
+      "kind": "theorem",
+      "name": "xHold_step",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 96,
+      "signature": "theorem xHold_step (s : XState) (i : SkidInput4) (h : s.reg = .x) : (xStep s i).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xRun_hold",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 104,
+      "signature": "theorem xRun_hold (inp : Nat → SkidInput4) (t : Nat) (h : (xRun inp t).reg = .x) : (xRun inp (t + 1)).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xSticky_until_clear",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 111,
+      "signature": "theorem xSticky_until_clear (inp : Nat → SkidInput4) (t k : Nat) (h : (xRun inp t).reg = .x) : (xRun inp (t + k)).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xReset_reg_is_x",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 123,
+      "signature": "theorem xReset_reg_is_x (s : XState) : (xReset s).reg = .x ∧ (xReset s).underRst = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xStep_clear",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 128,
+      "signature": "theorem xStep_clear (s : XState) (i : SkidInput4) : (xStep (xReset s) i).underRst = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xRst_x_optimism",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 135,
+      "signature": "theorem xRst_x_optimism (s : XState) (i : SkidInput4) (h : s.underRst = true) : xDet s = .top ∧ (xStep s i).underRst = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xDet_sound",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 143,
+      "signature": "theorem xDet_sound (s : XState) : Dom.gamma (xDet s) s.reg := by rcases s with ⟨reg, underRst, muxX⟩ cases reg <;> cases underRst <;> cases muxX <;>"
+    },
+    {
+      "kind": "theorem",
+      "name": "xMux_sound",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 155,
+      "signature": "theorem xMux_sound (c : FourState) (t f : XState) : Dom.gamma (xDet (xMux c t f)) (mux4 c t.reg f.reg) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xMuxA_sound",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 164,
+      "signature": "theorem xMuxA_sound {c t f : FourState} {cA tA fA : Dom} {same : Bool} (hsame : same = true → t = f) (hc : Dom.gamma cA c) (ht : Dom.gamma tA t) (hf : Dom.gamma fA f) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xMux_false_positive",
+      "module": "SilicaMine.Spec.StatefulXDetector",
+      "file": "SilicaMine/Spec/StatefulXDetector.lean",
+      "line": 175,
+      "signature": "theorem xMux_false_positive : ∃ (c : FourState) (t f : XState), xDet (xMux c t f) = .top ∧ XFree (mux4 c t.reg f.reg) := by"
     },
     {
       "kind": "inductive",

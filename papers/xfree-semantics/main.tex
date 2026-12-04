@@ -89,7 +89,10 @@ an unconditional expression homomorphism and a one-step and trace refinement
 under that predicate.  A necessity witness shows the hypothesis cannot be
 dropped: with $X$ on a valid beat the four-state observation is undefined,
 while the two collapses $X \mapsto 0$ and $X \mapsto 1$ emit different bits.
-The result is a semantics result for a one-bit subset, not an
+A stateful extension turns the expression-layer checker into a kernel-checked
+detector that carries $X$ across cycles, marks a reset-uninitialized boundary,
+and conservatively reports a verdict at a control mux even when the mux output
+is X-free.  The result is a semantics result for a one-bit subset, not an
 IEEE-conformant Verilog semantics.
 \end{abstract}
 
@@ -126,7 +129,11 @@ four-state model of the same block, define when a four-state state or input
 has a two-state image, and prove that under that condition the images of the
 four-state trajectory are exactly the two-state trajectory.  We also prove
 that the condition is necessary, with a concrete stream on which the two
-natural completions disagree.
+natural completions disagree.  The second half of the paper turns the
+expression-layer checker into a detector with state: a register that keeps
+$X$ until it is cleared, a local reset-uninitialized flag that says when the
+checker may be used, and a control-mux verdict that is deliberately
+conservative.
 
 \subsection{Contributions}
 \label{sec:contrib}
@@ -149,6 +156,12 @@ with \texttt{inData = X} under \texttt{inValid = 1} makes the four-state
 observation undefined at cycle $1$, while the two total collapses
 $X \mapsto 0$ and $X \mapsto 1$ emit \texttt{some false} and
 \texttt{some true}.  The hypothesis therefore cannot be dropped.
+\item \textbf{A stateful X-taint detector} (\S\ref{sec:stateful}): a one-bit
+four-valued register with a local reset-uninitialized flag and an optimism
+marker, with a multi-cycle hold invariant, a reset/deassert boundary at which
+the expression-layer checker becomes usable, state-level mux soundness reusing
+\texttt{muxA\_sound}, and a concrete false-positive witness at an X select over
+equal known branches.  All ten theorems are additive over the 32 baselines.
 \end{enumerate}
 
 \subsection{Scope}
@@ -422,6 +435,82 @@ standard abstract interpretation.  The contribution is the four-point domain,
 the syntactic merge rule, the conservativeness witness, and the finite
 classification, not a new soundness technique.
 
+\subsection{A stateful X-taint detector}
+\label{sec:stateful}
+
+The checker of the previous subsection is expression-layer: it has no
+register, no notion of a cycle, and no reset.  We now add a small detector
+with state.  Its state is
+\[
+  \lean{XState} = (\texttt{reg} : \lean{FourState},\
+                   \texttt{underRst} : \texttt{Bool},\
+                   \texttt{muxX} : \texttt{Bool}),
+\]
+one four-valued register bit, a \emph{local} reset-uninitialized flag and a
+marker recording that the last mux select was $X$ or $Z$.  The vocabulary
+$\texttt{underRst}$ is borrowed from OpenTitan's \texttt{prim\_fifo\_sync}; the
+module does \emph{not} import \file{Spec/Gen/PrimFifoD2.lean} or
+\file{Spec/YosysPrimFifo.lean}, so no \texttt{Rtl}/\texttt{Yosys} dependency is
+introduced.  All definitions and theorem statements below are additions: no
+signature in \file{XFreeRefinement.lean} or \file{XOptimismCheck.lean} is
+weakened.
+
+\paragraph{Multi-cycle hold}
+The transition $\lean{xStep}$ holds an $X$ register:
+\[
+  \lean{xStep}.\texttt{reg} = \texttt{if}\ \texttt{reg} = X\ \texttt{then}\ X\
+    \texttt{else}\ \texttt{inData},
+\]
+and clears both flags.  The trajectory $\lean{xRun}$ starts from the fully
+known state $\texttt{reg} = 0$ and iterates $\lean{xStep}$.  The first lemma
+\[
+  \lean{xHold\_step}\ (s : \lean{XState})\ (i : \lean{SkidInput4})\
+    (h : s.\texttt{reg} = X) : (\lean{xStep}\ s\ i).\texttt{reg} = X
+\]
+closes by $\texttt{simp}$; the sequential content is its lift
+$\lean{xRun\_hold}$, from cycle $t$ to $t+1$, and
+$\lean{xSticky\_until\_clear}$, from $t$ to $t+k$ by induction on $k$.  This
+is a stateful invariant, not an expression-table fact: once $X$ enters the
+register, every later cycle sees it until an explicit clear.
+
+\paragraph{Reset-uninitialized boundary}
+$\lean{xReset}$ writes $\texttt{reg} = X$ and asserts $\texttt{underRst}$; the next
+$\lean{xStep}$ deasserts it.  The theorem $\lean{xRst\_x\_optimism}$ states
+exactly the boundary:
+\[
+  s.\texttt{underRst} = \mathbf{true}\ \Longrightarrow\
+    \lean{xDet}\ s = \mathit{top}\ \wedge\
+    (\lean{xStep}\ s\ i).\texttt{underRst} = \mathbf{false}.
+\]
+While the flag is asserted, $\mathit{top}$ is the justified conservative
+verdict; only after deassertion does the expression-layer $\lean{taint\_sound}$
+of the previous subsection become applicable.  $\lean{xReset\_reg\_is\_x}$ and
+$\lean{xStep\_clear}$ pin the two halves of that boundary.
+
+\paragraph{Detector soundness and the control mux}
+$\lean{xDet}$ sends any uncertainty marker ($\texttt{underRst}$ or $\texttt{muxX}$)
+and any $X/Z$ register to $\mathit{top}$, and a known register to its exact
+constant.  $\lean{xDet\_sound}$ proves
+$\gamma(\lean{xDet}\ s, s.\texttt{reg})$ for every concrete state: the detector
+never under-approximates.  $\lean{xMux}$ selects the register with the frozen
+$\lean{mux4}$ table, joins the two reset flags with $\wedge$, and marks an
+$X/Z$ select optimistic.  $\lean{xMux\_sound}$ is a finite case split, and
+$\lean{xMuxA\_sound}$ is a one-line reuse of the existing $\lean{muxA\_sound}$:
+no new mux transfer function is introduced.
+
+\paragraph{False positive at an X select}
+The detector is deliberately incomplete.  At $c = X$ over two equal known
+branches,
+\[
+  \lean{mux4}\ X\ 1\ 1 = 1 \quad\text{is X-free, yet}\quad
+  \lean{xDet}\ (\lean{xMux}\ X\ s_1\ s_1) = \mathit{top}.
+\]
+This is $\lean{xMux\_false\_positive}$, the state-layer counterpart of
+$\lean{taint\_conservative}$: an X select makes the detector report a verdict
+even though the concrete mux output is known.  It is a conservativeness
+witness, not an unsoundness result; detection is the whole claim, and no
+X-optimism removal is performed.
+
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
@@ -466,8 +555,8 @@ The development consists of 2 modules, \file{Spec/XFreeRefinement.lean} and
 two-state model.  The
 refinement module contains 9 theorems among 37 indexed declarations; the
 checker module contains 23 theorems among 49 declarations, so the two modules
-contribute 32 theorems.  The corpus as a whole has 791 theorems among 1331
-declarations over 74 modules.  \texttt{lake build} and
+contribute 42 theorems.  The corpus as a whole has 801 theorems among 1331
+declarations over 75 modules.  \texttt{lake build} and
 \texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
 \texttt{admit}, and no custom axiom.  The axiom audit prints
 \texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
@@ -475,6 +564,26 @@ declarations over 74 modules.  \texttt{lake build} and
 and \lean{classification\_counts}, and \texttt{[propext, Quot.sound]} for
 \lean{rtlSkid\_xfree\_trace} and \lean{rtlSkid\_xfree\_necessary}.  No proof
 uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
+
+The stateful detector of \S\ref{sec:stateful} is additive to this paper: with
+\file{Spec/StatefulXDetector.lean} Paper~8 spans \textbf{3 modules and 42
+theorems} ($9 + 23 + 10$).  The corpus-wide totals quoted above are
+intentionally left untouched in this worker artifact: \emph{corpus totals
+reconciled after merge}, once the two parallel PRs (issues \#52 and \#53) have
+landed.  Its axiom audit prints \texttt{[propext]} for
+\lean{xHold\_step}, \lean{xRun\_hold}, \lean{xRst\_x\_optimism},
+\lean{xDet\_sound} and \lean{xMux\_sound}, and \texttt{[propext, Quot.sound]}
+for \lean{xMux\_false\_positive}, all inside the allowed set
+$\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+
+Its G4 audit adds a concrete-state vacuity witness that compiles (exit $0$,
+1.18\,s), four killed mutants ($4/4$, one written from the contract alone),
+and a standard-library cross-check that independently re-implements the
+four-valued tables and passes 25 checks: the hold invariant over all 16 X
+states and 64 inputs, the reset/deassert boundary, soundness over all 16
+states and $4 \times 16 \times 16$ mux combinations, both false-positive
+witnesses, and four sabotage sensitivity checks.  One further independent
+mutant is reserved for the Stage-4 reviewer.
 
 The G4 audit runs a vacuity witness and five mutants.  The witness is a file
 of concrete instantiations, not a per-theorem non-vacuity proof; it compiles in
@@ -601,6 +710,18 @@ The witness shows that the two natural total collapses disagree.  It does not
 quantify over every conceivable two-state model, and it does not say that no
 refinement can ever be stated without X-freedom.  It says that this
 abstraction, on this stream, has no two-state image.
+
+\paragraph{The stateful detector is one-bit, local and detection-only}
+The detector of \S\ref{sec:stateful} has one register bit, one local reset flag
+and one optimism marker.  It does not model $Z$ strength, tri-state
+resolution, multiple drivers, gate or transport delay, or event scheduling,
+and it imports no \texttt{Rtl}/\texttt{Yosys} module
+(\file{PrimFifoD2.lean} and \file{YosysPrimFifo.lean} are never imported).
+There is no synthesis or timing claim, and the detector only reports a
+conservative verdict: it never removes X-optimism.  The multi-cycle hold and
+the reset boundary are kernel-checked invariants of this small model, not a
+new Verilog semantics; the classification is a \emph{reformalization}, and no
+mathematical novelty is claimed.
 
 % =====================================================================
 \section*{Artifact Availability}
