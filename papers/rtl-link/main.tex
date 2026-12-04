@@ -1547,6 +1547,17 @@ kernel-checked protocol theorem.  The two lines are complementary: one
 disambiguates intent before generation, the other audits the specification
 after the RTL exists.
 
+\paragraph{Agentic end-to-end RTL proofs.}
+QiMeng-TheoremV~\cite{qimeng2026} builds Lean~4 proofs of end-to-end
+functional refinement from RTL to a golden reference using speculated IRs and
+an agentic prover, closing fmul, fdiv, fma and CMAC and checking PicoRV32
+against Sail over the 38-instruction RV32I base (where it found a FENCE bug).
+Its target is scalability of proving a *given* reference relation; it does not
+audit whether the reference relation itself is too weak, and its scope is
+functional equivalence rather than liveness.  Our contribution is orthogonal:
+the link to an abstract protocol plus the mutation-driven search for
+counterexamples the current specification fails to reject.
+
 \paragraph{ITP-based hardware verification}
 Kami~\cite{choi2017kami} embeds a Bluespec-like HDL in Coq and verifies modular
 parametric hardware over unbounded time; K\^oika~\cite{bourgeat2020koika}
