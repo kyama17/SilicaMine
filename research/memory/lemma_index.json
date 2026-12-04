@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T11:18:31+09:00",
-  "total_entries": 1274,
-  "theorem_count": 776,
-  "def_count": 498,
+  "generated_at": "2026-12-04T21:21:24+09:00",
+  "total_entries": 1326,
+  "theorem_count": 791,
+  "def_count": 535,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -31,6 +31,7 @@
     "SilicaMine/Core/Circuit.lean": "05160f8a2aa5e8a2",
     "SilicaMine/Core/CostRefinement.lean": "2d00a4227d5ae521",
     "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204",
+    "SilicaMine/Core/ModelReduce.lean": "7da1963b81a0b834",
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
     "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
@@ -48,6 +49,8 @@
     "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2",
     "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42",
     "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean": "55bf01390bde311e",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean": "28e4a6377c0547ee",
     "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7b",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
@@ -63,6 +66,14 @@
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
     "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2d",
+    "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean": "4f8f8c67ac1841cb",
+    "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean": "6869a3075c3d471f",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean": "670b8de5f26fff6a",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean": "57441df74719424b",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean": "93143bfd1c991941",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean": "ed7f06ccc198e299",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean": "70b39fddece1821b",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean": "22cca5d75af089db",
     "SilicaMine/Spec/YosysPrimFifo.lean": "8f6e31c98b04c8ae",
     "SilicaMine/Spec/YosysSkid.lean": "fad0fa58bcaef5d9",
     "SilicaMine/Spec/YosysSkidParam.lean": "52064b8ada2d3e90",
@@ -3950,6 +3961,38 @@
       "signature": "theorem pipeApprox_latency (k : Nat) (f : ℝ → ℝ) (e : Nat → ℝ) (init : ℝ) (hf : ∀ a b, |f a - f b| ≤ |a - b|) (he : ∀ i, 0 ≤ e i) : LatencyRefines id (∑ i ∈ Finset.range (k + 1), e i) (k + 1)"
     },
     {
+      "kind": "abbrev",
+      "name": "Memo",
+      "module": "SilicaMine.Core.ModelReduce",
+      "file": "SilicaMine/Core/ModelReduce.lean",
+      "line": 51,
+      "signature": "abbrev Memo := IO.Ref (Std.HashMap Expr Expr)"
+    },
+    {
+      "kind": "def",
+      "name": "reduceExpr",
+      "module": "SilicaMine.Core.ModelReduce",
+      "file": "SilicaMine/Core/ModelReduce.lean",
+      "line": 63,
+      "signature": "partial def reduceExpr (memo : Memo) (stack : Array Name) (e : Expr) : MetaM Expr := do if let some v := (← memo.get).get? e then"
+    },
+    {
+      "kind": "def",
+      "name": "hasPmux",
+      "module": "SilicaMine.Core.ModelReduce",
+      "file": "SilicaMine/Core/ModelReduce.lean",
+      "line": 140,
+      "signature": "private def hasPmux (e : Expr) : Bool := let rec go (x : Expr) : Bool :="
+    },
+    {
+      "kind": "def",
+      "name": "tryTerminal",
+      "module": "SilicaMine.Core.ModelReduce",
+      "file": "SilicaMine/Core/ModelReduce.lean",
+      "line": 154,
+      "signature": "private def tryTerminal (script : TacticM Unit) : TacticM Bool := do let s ← saveState match (← observing? script) with"
+    },
+    {
       "kind": "theorem",
       "name": "bool_toNat_false",
       "module": "SilicaMine.Core.Tactics",
@@ -6991,6 +7034,166 @@
     },
     {
       "kind": "structure",
+      "name": "PpcOut",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 23,
+      "signature": "structure PpcOut where /-- `gnt_o`, LE: `gnt.getLsbD i` grants requester `i`. -/ gnt : BitVec 4"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 35,
+      "signature": "structure GState where mask : BitVec 4 deriving DecidableEq, Fintype, Repr"
+    },
+    {
+      "kind": "def",
+      "name": "arbReq",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 40,
+      "signature": "def arbReq (s : GState) (req : BitVec 4) : BitVec 4 := let masked := s.mask &&& req"
+    },
+    {
+      "kind": "def",
+      "name": "ppcOut",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 45,
+      "signature": "def ppcOut (s : GState) (req : BitVec 4) : BitVec 4 := let a := arbReq s req"
+    },
+    {
+      "kind": "def",
+      "name": "winner",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 50,
+      "signature": "def winner (s : GState) (req : BitVec 4) : BitVec 4 := (ppcOut s req) ^^^ ((ppcOut s req) <<< 1)"
+    },
+    {
+      "kind": "def",
+      "name": "index",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 54,
+      "signature": "def index (s : GState) (req : BitVec 4) : BitVec 2 := let w := winner s req"
+    },
+    {
+      "kind": "def",
+      "name": "maskNext",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 60,
+      "signature": "def maskNext (s : GState) (req : BitVec 4) (ready : Bool) : BitVec 4 := let p := ppcOut s req"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 67,
+      "signature": "def step (s : GState) (rst_n : Bool) (req : BitVec 4) (ready : Bool) : GState := { mask := if rst_n then maskNext s req ready else 0 }"
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 71,
+      "signature": "def out (s : GState) (req : BitVec 4) (data : Fin 4 → BitVec 8) (ready : Bool) : PpcOut := { gnt := if ready then winner s req else 0"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean",
+      "line": 78,
+      "signature": "def init : GState := { mask := 0 }"
+    },
+    {
+      "kind": "structure",
+      "name": "PpcOut",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 22,
+      "signature": "structure PpcOut where /-- `gnt_o`, LE: `gnt.getLsbD i` grants requester `i`. -/ gnt : BitVec 8"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 34,
+      "signature": "structure GState where mask : BitVec 8 deriving DecidableEq, Fintype, Repr"
+    },
+    {
+      "kind": "def",
+      "name": "arbReq",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 39,
+      "signature": "def arbReq (s : GState) (req : BitVec 8) : BitVec 8 := let masked := s.mask &&& req"
+    },
+    {
+      "kind": "def",
+      "name": "ppcOut",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 44,
+      "signature": "def ppcOut (s : GState) (req : BitVec 8) : BitVec 8 := let a := arbReq s req"
+    },
+    {
+      "kind": "def",
+      "name": "winner",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 49,
+      "signature": "def winner (s : GState) (req : BitVec 8) : BitVec 8 := (ppcOut s req) ^^^ ((ppcOut s req) <<< 1)"
+    },
+    {
+      "kind": "def",
+      "name": "index",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 53,
+      "signature": "def index (s : GState) (req : BitVec 8) : BitVec 3 := let w := winner s req"
+    },
+    {
+      "kind": "def",
+      "name": "maskNext",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 59,
+      "signature": "def maskNext (s : GState) (req : BitVec 8) (ready : Bool) : BitVec 8 := let p := ppcOut s req"
+    },
+    {
+      "kind": "def",
+      "name": "step",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 66,
+      "signature": "def step (s : GState) (rst_n : Bool) (req : BitVec 8) (ready : Bool) : GState := { mask := if rst_n then maskNext s req ready else 0 }"
+    },
+    {
+      "kind": "def",
+      "name": "out",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 70,
+      "signature": "def out (s : GState) (req : BitVec 8) (ready : Bool) : PpcOut := { gnt := if ready then winner s req else 0"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "file": "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean",
+      "line": 77,
+      "signature": "def init : GState := { mask := 0 }"
+    },
+    {
+      "kind": "structure",
       "name": "GState",
       "module": "SilicaMine.Spec.Gen.PrimFifoD2",
       "file": "SilicaMine/Spec/Gen/PrimFifoD2.lean",
@@ -9708,6 +9911,230 @@
       "file": "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
       "line": 139,
       "signature": "theorem primArbiterPpc_mask_wrap_killed (s : GState) (req : BitVec 4) (hM : maskTopInv s.mask) (hreq : req ≠ 0) : (gStepMutMaskWrap s true req true).mask ≠ (gStep s true req true).mask := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "GState4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 29,
+      "signature": "abbrev GState4 := SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8.GState"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gStep4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 30,
+      "signature": "abbrev gStep4 (s : GState4) (rst_n : Bool) (req : BitVec 4) (ready : Bool) : GState4 := SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8.step s rst_n req ready"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gOut4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 32,
+      "signature": "abbrev gOut4 (s : GState4) (req : BitVec 4) (data : Fin 4 → BitVec 8) (ready : Bool) := SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8.out s req data ready"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gInit4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 34,
+      "signature": "abbrev gInit4 : GState4 := SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8.init"
+    },
+    {
+      "kind": "def",
+      "name": "maskTopInv4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 59,
+      "signature": "def maskTopInv4 (m : BitVec 4) : Prop := ∀ i : Fin 3, m.getLsbD i.val = true → m.getLsbD (i.val + 1) = true"
+    },
+    {
+      "kind": "def",
+      "name": "onehot0_4",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 63,
+      "signature": "def onehot0_4 (x : BitVec 4) : Prop := x = 0 ∨ ∃ i : Fin 4, x = (1 : BitVec 4) <<< i.val"
+    },
+    {
+      "kind": "theorem",
+      "name": "maskTopInv4_iff_bv",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 72,
+      "signature": "theorem maskTopInv4_iff_bv (m : BitVec 4) : maskTopInv4 m ↔ (m <<< 1) &&& m = m <<< 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "onehot0_4_iff_bv",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 76,
+      "signature": "theorem onehot0_4_iff_bv (x : BitVec 4) : onehot0_4 x ↔ x &&& (x - 1) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcData_eq",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 81,
+      "signature": "theorem primArbiterPpcData_eq (s : GState4) (req : BitVec 4) (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) : (gOut4 s req data true).data ="
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcMaskTopStepEdp1",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 90,
+      "signature": "theorem primArbiterPpcMaskTopStepEdp1 (s : GState4) (req : BitVec 4) (ready : Bool) (hM : maskTopInv4 s.mask) : maskTopInv4 (gStep4 s true req ready).mask := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcGntOnehot0Edp1",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 99,
+      "signature": "theorem primArbiterPpcGntOnehot0Edp1 (s : GState4) (req : BitVec 4) (data : Fin 4 → BitVec 8) (ready : Bool) : onehot0_4 (gOut4 s req data ready).gnt := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcIdxGntAgreeEdp1",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 109,
+      "signature": "theorem primArbiterPpcIdxGntAgreeEdp1 (s : GState4) (req : BitVec 4) (data : Fin 4 → BitVec 8) (hreq : req ≠ 0) : (gOut4 s req data true).gnt = (1 : BitVec 4) <<< (gOut4 s req data true).idx.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcBackpressureLockEdp1",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+      "line": 118,
+      "signature": "theorem primArbiterPpcBackpressureLockEdp1 (s : GState4) (req : BitVec 4) (data : Fin 4 → BitVec 8) (hM : maskTopInv4 s.mask) (hreq : req ≠ 0) : (gOut4 (gStep4 s true req false) req data false).idx ="
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcN8BackpressureLock",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean",
+      "line": 14,
+      "signature": "theorem primArbiterPpcN8BackpressureLock (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (hM : maskTopInv8 s.mask) (hreq : req ≠ 0) : (gOut8 (gStep8 s true req false) req false).idx = (gOut8 s req false).idx := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "GState8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 20,
+      "signature": "abbrev GState8 := SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0.GState"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gStep8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 21,
+      "signature": "abbrev gStep8 (s : GState8) (rst_n : Bool) (req : BitVec 8) (ready : Bool) : GState8 := SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0.step s rst_n req ready"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gOut8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 23,
+      "signature": "abbrev gOut8 (s : GState8) (req : BitVec 8) (ready : Bool) := SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0.out s req ready"
+    },
+    {
+      "kind": "abbrev",
+      "name": "gInit8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 25,
+      "signature": "abbrev gInit8 : GState8 := SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0.init"
+    },
+    {
+      "kind": "def",
+      "name": "maskTopInv8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 47,
+      "signature": "def maskTopInv8 (m : BitVec 8) : Prop := ∀ i : Fin 7, m.getLsbD i.val = true → m.getLsbD (i.val + 1) = true"
+    },
+    {
+      "kind": "def",
+      "name": "onehot0_8",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 51,
+      "signature": "def onehot0_8 (x : BitVec 8) : Prop := x = 0 ∨ ∃ i : Fin 8, x = (1 : BitVec 8) <<< i.val"
+    },
+    {
+      "kind": "theorem",
+      "name": "maskTopInv8_iff_bv",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 59,
+      "signature": "theorem maskTopInv8_iff_bv (m : BitVec 8) : maskTopInv8 m ↔ (m <<< 1) &&& m = m <<< 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "onehot0_8_iff_bv",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+      "line": 63,
+      "signature": "theorem onehot0_8_iff_bv (x : BitVec 8) : onehot0_8 x ↔ x &&& (x - 1) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcN8GntOnehot0",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean",
+      "line": 20,
+      "signature": "theorem primArbiterPpcN8GntOnehot0 (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (ready : Bool) : onehot0_8 (gOut8 s req ready).gnt := by"
+    },
+    {
+      "kind": "def",
+      "name": "idxOfW",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean",
+      "line": 17,
+      "signature": "def idxOfW (w : BitVec 8) : BitVec 3 := if w.getLsbD 7 then 7 else if w.getLsbD 6 then 6 else if w.getLsbD 5 then 5 else if w.getLsbD 4 then 4"
+    },
+    {
+      "kind": "theorem",
+      "name": "n8_arb_winner_onehot0",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean",
+      "line": 23,
+      "signature": "theorem n8_arb_winner_onehot0 (a : BitVec 8) : ((a ||| (a <<< 1) ||| (a <<< 2) ||| (a <<< 3) ||| (a <<< 4) ||| (a <<< 5) ||| (a <<< 6) ||| (a <<< 7)) ^^^ ((a ||| (a <<< 1) ||| (a <<< 2) ||| (a <<< 3) ||| (a <<< 4) ||| (a <<< 5) ||| (a <<< 6) ||| (a <<< 7)) <<<"
+    },
+    {
+      "kind": "theorem",
+      "name": "n8_arb_winner_idx_gnt",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean",
+      "line": 27,
+      "signature": "theorem n8_arb_winner_idx_gnt (a : BitVec 8) (ha : a ≠ 0) : ((a ||| (a <<< 1) ||| (a <<< 2) ||| (a <<< 3) ||| (a <<< 4) ||| (a <<< 5) ||| (a <<< 6) ||| (a <<< 7)) ^^^ ((a ||| (a <<< 1) ||| (a <<< 2) ||| (a <<< 3) ||| (a <<< 4) ||| (a <<< 5) ||| (a <<< 6) ||| ("
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcN8IdxGntAgree",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean",
+      "line": 19,
+      "signature": "theorem primArbiterPpcN8IdxGntAgree (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (hreq : req ≠ 0) : (gOut8 s req true).gnt = (1 : BitVec 8) <<< (gOut8 s req true).idx.toNat := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbiterPpcN8MaskTopStep",
+      "module": "SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink",
+      "file": "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean",
+      "line": 14,
+      "signature": "theorem primArbiterPpcN8MaskTopStep (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (ready : Bool) (hM : maskTopInv8 s.mask) : maskTopInv8 (gStep8 s true req ready).mask := by"
     },
     {
       "kind": "abbrev",

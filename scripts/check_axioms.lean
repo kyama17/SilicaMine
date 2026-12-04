@@ -403,6 +403,21 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primArbiterPpc_reset
 #print axioms SilicaMine.Spec.primArbiterPpc_mask_wrap_killed
 
+-- Larger-parameter prim_arbiter_ppc links + TCB-free MetaM reducer (issue #52)
+#print axioms SilicaMine.Spec.maskTopInv4_iff_bv
+#print axioms SilicaMine.Spec.maskTopInv8_iff_bv
+#print axioms SilicaMine.Spec.onehot0_4_iff_bv
+#print axioms SilicaMine.Spec.onehot0_8_iff_bv
+#print axioms SilicaMine.Spec.primArbiterPpcData_eq
+#print axioms SilicaMine.Spec.primArbiterPpcMaskTopStepEdp1
+#print axioms SilicaMine.Spec.primArbiterPpcGntOnehot0Edp1
+#print axioms SilicaMine.Spec.primArbiterPpcIdxGntAgreeEdp1
+#print axioms SilicaMine.Spec.primArbiterPpcBackpressureLockEdp1
+#print axioms SilicaMine.Spec.primArbiterPpcN8MaskTopStep
+#print axioms SilicaMine.Spec.primArbiterPpcN8GntOnehot0
+#print axioms SilicaMine.Spec.primArbiterPpcN8IdxGntAgree
+#print axioms SilicaMine.Spec.primArbiterPpcN8BackpressureLock
+
 -- Raw-port observables recovered by the curiosity loop (curiosity-blindspot, issue #48)
 #print axioms SilicaMine.Spec.primFifo_full_o_iff_count_eq_two
 #print axioms SilicaMine.Spec.primFifo_depth_o_eq_count
