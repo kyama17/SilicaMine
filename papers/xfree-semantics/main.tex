@@ -69,8 +69,9 @@
 A Scoped Refinement for RTL Simulation\\
 with an X-Optimism Witness}
 \author{%
-\IEEEauthorblockN{SilicaMine Project}
-\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+\IEEEauthorblockN{Kensuke Yamamoto}
+\IEEEauthorblockA{SilicaMine Project\\
+Artifact: \url{https://github.com/kyama17/SilicaMine}}
 }
 \maketitle
 
@@ -567,10 +568,8 @@ uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
 
 The stateful detector of \S\ref{sec:stateful} is additive to this paper: with
 \file{Spec/StatefulXDetector.lean} Paper~8 spans \textbf{3 modules and 42
-theorems} ($9 + 23 + 10$).  The corpus-wide totals quoted above are
-intentionally left untouched in this worker artifact: \emph{corpus totals
-reconciled after merge}, once the two parallel PRs (issues \#52 and \#53) have
-landed.  Its axiom audit prints \texttt{[propext]} for
+theorems} ($9 + 23 + 10$).  The corpus-wide totals above are reconciled with the current
+artifact (issue \#53 and the parallel RTL-link work have merged).  Its axiom audit prints \texttt{[propext]} for
 \lean{xHold\_step}, \lean{xRun\_hold}, \lean{xRst\_x\_optimism},
 \lean{xDet\_sound} and \lean{xMux\_sound}, and \texttt{[propext, Quot.sound]}
 for \lean{xMux\_false\_positive}, all inside the allowed set
@@ -727,8 +726,11 @@ mathematical novelty is claimed.
 \section*{Artifact Availability}
 The Lean development, task contract, audit files, and proof logs are at
 \url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
-CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}; the counts are read
-from \file{research/memory/lemma\_index.json} and the audit numbers from
+CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  The versioned
+snapshot matching this paper is tagged \texttt{artifact-v1.3} and archived at
+DOI~\url{https://doi.org/10.5281/zenodo.24857569} (concept DOI
+\url{https://doi.org/10.5281/zenodo.24736256}); the counts are read from
+\file{research/memory/lemma\_index.json} and the audit numbers from
 \file{research/logs/proof\_log.jsonl}.
 
 \bibliographystyle{IEEEtran}
