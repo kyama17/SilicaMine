@@ -292,12 +292,13 @@ quantifiers of the contract:
 \begin{aligned}
 &\mathit{rtlSkid\_xfree\_trace}\\
 &\quad (\mathit{inp} : \Nat \to \mathit{SkidInput4})\\
-&\quad (\mathit{inp2} : \Nat \to \mathit{SkidInput}\ \Bool)\\
+&\quad (\mathit{inp2} : \Nat \to\\
+&\qquad \mathit{SkidInput}\ \Bool)\\
 &\quad (\mathit{hinp} : \forall t,\ (\mathit{inp}\ t).\mathit{to2} =
   \texttt{some}\ (\mathit{inp2}\ t)) :\\
 &\quad \forall t,\
-  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t) =
-  \texttt{some}\ (\mathit{rtlSkidRun}\ \mathit{inp2}\ t).
+  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t)\\
+&\qquad = \texttt{some}\ (\mathit{rtlSkidRun}\ \mathit{inp2}\ t).
 \end{aligned}
 \]
 The proof inverts the two abstraction hypotheses into known valid bits and
@@ -312,11 +313,12 @@ The last theorem is a counterexample, not another refinement.
 \lean{rtlSkid\_xfree\_necessary} exhibits a stream and a cycle at which the
 abstraction fails:
 \[
-  \exists\, \mathit{inp}\ t,\quad
-  \neg\,\mathit{xfreeInput}\ (\mathit{inp}\ 0)
-  \;\wedge\;
-  \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t) =
-  \texttt{none}
+  \begin{aligned}
+    &\exists\, \mathit{inp}\ t,\quad
+      \neg\,\mathit{xfreeInput}\ (\mathit{inp}\ 0)\ \wedge\\
+    &\quad \mathit{rtlSkidAbs4}\ (\mathit{rtlSkidRun4}\ \mathit{inp}\ t)
+      = \texttt{none}
+  \end{aligned}
 \]
 and the observed four-state data is \texttt{none}, while for each
 $k \in \{0,1\}$ the total collapse that sends $X$ and $Z$ to $k$ produces
@@ -443,9 +445,11 @@ The checker of the previous subsection is expression-layer: it has no
 register, no notion of a cycle, and no reset.  We now add a small detector
 with state.  Its state is
 \[
-  \lean{XState} = (\texttt{reg} : \lean{FourState},\
-                   \texttt{underRst} : \texttt{Bool},\
-                   \texttt{muxX} : \texttt{Bool}),
+  \begin{aligned}
+    \lean{XState} = (\texttt{reg} & : \lean{FourState},\\
+      \texttt{underRst} & : \texttt{Bool},\\
+      \texttt{muxX} & : \texttt{Bool}),
+  \end{aligned}
 \]
 one four-valued register bit, a \emph{local} reset-uninitialized flag and a
 marker recording that the last mux select was $X$ or $Z$.  The vocabulary
@@ -465,8 +469,11 @@ The transition $\lean{xStep}$ holds an $X$ register:
 and clears both flags.  The trajectory $\lean{xRun}$ starts from the fully
 known state $\texttt{reg} = 0$ and iterates $\lean{xStep}$.  The first lemma
 \[
-  \lean{xHold\_step}\ (s : \lean{XState})\ (i : \lean{SkidInput4})\
-    (h : s.\texttt{reg} = X) : (\lean{xStep}\ s\ i).\texttt{reg} = X
+  \begin{aligned}
+    &\lean{xHold\_step}\ (s : \lean{XState})\ (i : \lean{SkidInput4})\\
+    &\quad (h : s.\texttt{reg} = X) :\\
+    &\quad (\lean{xStep}\ s\ i).\texttt{reg} = X
+  \end{aligned}
 \]
 closes by $\texttt{simp}$; the sequential content is its lift
 $\lean{xRun\_hold}$, from cycle $t$ to $t+1$, and
@@ -479,9 +486,11 @@ $\lean{xReset}$ writes $\texttt{reg} = X$ and asserts $\texttt{underRst}$; the n
 $\lean{xStep}$ deasserts it.  The theorem $\lean{xRst\_x\_optimism}$ states
 exactly the boundary:
 \[
-  s.\texttt{underRst} = \mathbf{true}\ \Longrightarrow\
-    \lean{xDet}\ s = \mathit{top}\ \wedge\
-    (\lean{xStep}\ s\ i).\texttt{underRst} = \mathbf{false}.
+  \begin{aligned}
+    s.\texttt{underRst} = \mathbf{true} &\Longrightarrow
+      \lean{xDet}\ s = \mathit{top}\ \wedge\\
+    &\quad (\lean{xStep}\ s\ i).\texttt{underRst} = \mathbf{false}.
+  \end{aligned}
 \]
 While the flag is asserted, $\mathit{top}$ is the justified conservative
 verdict; only after deassertion does the expression-layer $\lean{taint\_sound}$
@@ -503,8 +512,10 @@ no new mux transfer function is introduced.
 The detector is deliberately incomplete.  At $c = X$ over two equal known
 branches,
 \[
-  \lean{mux4}\ X\ 1\ 1 = 1 \quad\text{is X-free, yet}\quad
-  \lean{xDet}\ (\lean{xMux}\ X\ s_1\ s_1) = \mathit{top}.
+  \begin{aligned}
+    \lean{mux4}\ X\ 1\ 1 = 1 &\quad\text{is X-free, yet}\\
+    &\lean{xDet}\ (\lean{xMux}\ X\ s_1\ s_1) = \mathit{top}.
+  \end{aligned}
 \]
 This is $\lean{xMux\_false\_positive}$, the state-layer counterpart of
 $\lean{taint\_conservative}$: an X select makes the detector report a verdict
