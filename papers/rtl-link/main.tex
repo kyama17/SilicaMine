@@ -1415,7 +1415,7 @@ OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{D
 Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_depth\_o\_eq\_count} & 3 & 5 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
-Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
+Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_mono} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 MetaM reducer   & ModelReduce    & (none)                   & --                     & \lean{reduceExpr}                  & 0  & 4  \\
 Generated EDP=1 & Gen.PpcN4Edp1Dw8 & mask   & \texttt{N}=4, \texttt{DW}=8, \texttt{EDP}=1 & \lean{out} & 0 & 10 \\
@@ -1469,6 +1469,7 @@ single runs on the artifact host.}
 \label{tab:audit}
 \scriptsize
 \setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}l l@{}}
 \toprule
 \textbf{Check} & \textbf{Result (wall time)} \\
@@ -1561,7 +1562,8 @@ Arbiter-liveness vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (65.9\
 \midrule
 Mutants killed & 64/64 (100\%) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 The mutants target what each link most often gets wrong.  In the skid link,
