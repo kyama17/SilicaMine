@@ -55,6 +55,9 @@ import SilicaMine.Spec.YosysPrimArbiterPpc
 import SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8
 import SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0
 import SilicaMine.Spec.YosysPrimArbiterPpcLarge
+import SilicaMine.Spec.ArbiterLiveness
+import SilicaMine.Spec.ArbiterLivenessLarge
+import SilicaMine.Spec.ArbiterLivenessAbstract
 import SilicaMine.Spec.FifoDepthSchema
 import SilicaMine.Spec.FifoDepthLink
 import SilicaMine.Spec.RtlCost

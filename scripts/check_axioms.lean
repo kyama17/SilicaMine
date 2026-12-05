@@ -426,6 +426,15 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primArbiterPpcN8IdxGntAgree
 #print axioms SilicaMine.Spec.primArbiterPpcN8BackpressureLock
 
+-- Kernel-checked liveness / fairness derived from the pinned RTL (issue #56)
+#print axioms SilicaMine.Spec.ppc_bounded_response4
+#print axioms SilicaMine.Spec.ppc_rank_step4
+#print axioms SilicaMine.Spec.ppc_bounded_response8
+#print axioms SilicaMine.Spec.ppc_rank_step8
+#print axioms SilicaMine.Spec.eventually_granted
+#print axioms SilicaMine.Spec.no_starvation
+#print axioms SilicaMine.Spec.ppc_liveness_transfer
+
 -- Raw-port observables recovered by the curiosity loop (curiosity-blindspot, issue #48)
 #print axioms SilicaMine.Spec.primFifo_full_o_iff_count_eq_two
 #print axioms SilicaMine.Spec.primFifo_depth_o_eq_count

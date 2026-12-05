@@ -1,0 +1,283 @@
+{
+  "task_id": "arbiter-liveness",
+  "title": "Kernel-checked liveness contract (bounded response / no starvation / no deadlock) derived from pinned OpenTitan prim_arbiter_ppc RTL at N=4 and N=8, reusing frozen safety links",
+  "issue": 56,
+  "stage": "G0/G1 (stage:2-novelty; hand off to stage:3-mining)",
+  "novelty_status": "REFORMALIZATION + narrow NEW (artifact)",
+  "classification_note": "Every ingredient is known (top-closed mask induction/backpressure lock from #50/#52, ranking functions for round-robin, decide on finite hardware models, abstract starvation freedom in RoundRobinArbiter). The narrow new part is the artifact: a kernel-checked, RTL-derived liveness contract on a pinned external netlist at N=4 and N=8 with an abstract transfer, vacuity traces, mutants and an independent cross-check. F1 fired at Stage 1: well-founded induction is NOT necessary; the rank function is an explanatory certificate only. See G0_novelty.md.",
+  "nl_spec": "From the documented-shim OpenTitan prim_arbiter_ppc netlist pinned at commit d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e and Yosys 0.71+164 (18-cell N=4/EnDataPort=0 JSON ad9c1233...64d1c and 26-cell N=8/EnDataPort=0 JSON 5e2e8d48...49fafa), prove in the Lean kernel that a requester i whose request bit stays asserted, with rst_n=true and ready=true, is granted within at most N clock edges (N=4: exists k : Fin 5; N=8: exists k : Fin 9). Under backpressure (valid_o && !ready_i) the frozen idx-lock preserves the winner, and granting resumes when ready rises. Add wrapper theorems eventually_granted / no_starvation on top of the frozen Protocol.RoundRobinArbiter starvation theorem via alpha(mask)=if m=0 then 0 else N-popcount(m) and the one-step gnt.getLsbD i <-> grant i map with time shift t -> t+1. Stage 3 first measures that decide closes the bounded-response and rank-step lemmas (F1 fired), so the rank function is recorded as a human-readable certificate and not as a necessary induction principle. No signature changes to existing frozen modules; no native_decide, no new axiom, no extra precondition.",
+  "toolchain_pin": {
+    "yosys": "0.71+164 (git sha1 9e75a4385), oss-cad-suite 2026-12-01; local /tmp/opencode/oss/oss-cad-suite/bin/yosys",
+    "old_pin_note": "Yosys 0.33 remains pinned for older JSONs; these images are 0.71 only.",
+    "lean": "same Mathlib/toolchain pin as repository HEAD (no toolchain change allowed)",
+    "kernel": "plain `decide` / `decide +revert` over finite BitVec state spaces; `native_decide` and external solvers are forbidden in acceptance proofs"
+  },
+  "source_pin": {
+    "repo": "lowRISC/opentitan",
+    "commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+    "kind": "commit",
+    "not_master": true,
+    "license": "Apache-2.0",
+    "license_note": "Upstream files are read-only; only a patch and the documented three-item shim are stored in SilicaMine. No Apache code is vendored.",
+    "shim_items": [
+      "1. prim_arbiter_ppc.sv packed data_i port instead of the unpacked [N] declaration (Yosys 0.71 syntax error).",
+      "2. gen_nodatapath unused_data packed instead of unpacked.",
+      "3. prim_util_pkg.sv replaced by an assignment-form vbits stub read FIRST; upstream `return` form does not parse in Yosys 0.71.",
+      "4. Assertions macros untouched (-D SYNTHESIS / -D YOSYS / undefined mode yield byte-identical JSON).",
+      "5. prim_leading_one_ppc.sv byte-identical upstream, read after the shim package.",
+      "6. chparam -set N 4 -set EnDataPort 0 or -set N 8 -set EnDataPort 0; DW is left at upstream default 32."
+    ],
+    "shim_files": [
+      "external/opentitan/shim/prim-arbiter-ppc/prim_arbiter_ppc.sv",
+      "external/opentitan/shim/prim-arbiter-ppc/prim_util_pkg.sv",
+      "external/opentitan/shim/prim-arbiter-ppc/prim_leading_one_ppc.sv"
+    ],
+    "upstream_modified_on_disk": false
+  },
+  "images": [
+    {
+      "id": "n4_edp0",
+      "path": "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+      "sha256": "ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c",
+      "cells": 18,
+      "params": "N=4, DW=32, EnDataPort=0",
+      "role": "frozen headline image; bounded response k<=4"
+    },
+    {
+      "id": "n8_edp0",
+      "path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "sha256": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
+      "cells": 26,
+      "params": "N=8, DW=32, EnDataPort=0",
+      "role": "N=8 lift; bounded response k<=8; 9 reachable top-closed masks"
+    },
+    {
+      "id": "n4_edp1",
+      "path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json",
+      "sha256": "8326c31769f6980f6667a74acd0c55c53dde44dc0c1342d9e04856b3d1d654f7",
+      "cells": 22,
+      "params": "N=4, DW=8, EnDataPort=1",
+      "role": "pins only; reuse the 5 frozen EDP=1 safety theorems; no datapath liveness claim"
+    }
+  ],
+  "formal": {
+    "module": "SilicaMine.Spec.ArbiterLiveness",
+    "module_path_at_g3": "SilicaMine/Spec/ArbiterLiveness.lean",
+    "large_module": "SilicaMine.Spec.ArbiterLivenessLarge",
+    "large_module_path_at_g3": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+    "abstract_module": "SilicaMine.Spec.ArbiterLivenessAbstract",
+    "abstract_module_path_at_g3": "SilicaMine/Spec/ArbiterLivenessAbstract.lean",
+    "module_note": "These three files are authored at G3 (not at Stage 2). Signatures below are frozen now; split the large/abstract proofs into separate modules only if host memory requires it, without changing any statement.",
+    "theorem": "ppc_bounded_response4",
+    "statement": "theorem ppc_bounded_response4 (s : SilicaMine.Spec.Gen.PrimArbiterPpcN4.GState) (req : BitVec 4) (i : Fin 4) (hM : SilicaMine.Spec.maskTopInv s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin 5, (SilicaMine.Spec.PrimArbiterPpcLink.gOut (ppcRun4 s req k.val) req true).gnt.getLsbD i.val = true",
+    "statement_note": "This is the Stage 1 first lemma verbatim apart from fully qualified namespace prefixes (GState4 := SilicaMine.Spec.Gen.PrimArbiterPpcN4.GState, gOut := SilicaMine.Spec.PrimArbiterPpcLink.gOut); no semantic change, no weakened hypothesis.",
+    "first_lemma": {
+      "name": "ppc_bounded_response4",
+      "run_definition": "def ppcRun4 (s : SilicaMine.Spec.Gen.PrimArbiterPpcN4.GState) (req : BitVec 4) : Nat → SilicaMine.Spec.Gen.PrimArbiterPpcN4.GState | 0 => s | k + 1 => SilicaMine.Spec.PrimArbiterPpcLink.gStep (ppcRun4 s req k) true req true",
+      "bound": "k : Fin 5 (k <= 4); exploratory replay gives worst case k = 3, so the bound is safe but deliberately not sharpened at G0",
+      "proof_expectation": "plain `decide +revert` over 16 masks x 16 requests x 4 indices x 5 k; the quantifier instances already present in YosysPrimArbiterPpc.lean are reused; no native_decide"
+    },
+    "reused_modules": [
+      "SilicaMine.Spec.Gen.PrimArbiterPpcN4",
+      "SilicaMine.Spec.YosysPrimArbiterPpc",
+      "SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link",
+      "SilicaMine.Protocol.RoundRobinArbiter"
+    ],
+    "reused_safety_theorems": [
+      "primArbiterPpc_first",
+      "primArbiterPpc_mask_top_step",
+      "primArbiterPpc_gnt_onehot0",
+      "primArbiterPpc_idx_gnt_agree",
+      "primArbiterPpc_backpressure_lock",
+      "primArbiterPpc_reset",
+      "primArbiterPpc_mask_wrap_killed",
+      "primArbiterPpcData_eq",
+      "primArbiterPpcMaskTopStepEdp1",
+      "primArbiterPpcGntOnehot0Edp1",
+      "primArbiterPpcIdxGntAgreeEdp1",
+      "primArbiterPpcBackpressureLockEdp1",
+      "primArbiterPpcN8MaskTopStep",
+      "primArbiterPpcN8GntOnehot0",
+      "primArbiterPpcN8IdxGntAgree",
+      "primArbiterPpcN8BackpressureLock"
+    ],
+    "supporting_theorems": [
+      {
+        "name": "ppcRank4",
+        "statement": "def ppcRank4 (m : BitVec 4) (i : Fin 4) : Nat := (i.val + m.popcount) % 4",
+        "role": "explanatory certificate only: cyclic distance from the cut N - popcount(m) to requester i; range [0,3]"
+      },
+      {
+        "name": "ppc_rank_step4",
+        "statement": "theorem ppc_rank_step4 (s : SilicaMine.Spec.Gen.PrimArbiterPpcN4.GState) (req : BitVec 4) (i : Fin 4) (hM : SilicaMine.Spec.maskTopInv s.mask) (hi : req.getLsbD i.val = true) : (SilicaMine.Spec.PrimArbiterPpcLink.gOut s req true).gnt.getLsbD i.val = true ∨ ppcRank4 (SilicaMine.Spec.PrimArbiterPpcLink.gStep s true req true).mask i < ppcRank4 s.mask i",
+        "role": "one-step rank certificate; the bare strict inequality is FALSE at the granting step, hence the disjunction; rst_n=true, ready=true, hM and hi are necessary; backpressure is covered by primArbiterPpc_backpressure_lock instead"
+      },
+      {
+        "name": "eventually_granted",
+        "statement": "theorem eventually_granted (N : Nat) (inp : Nat → SilicaMine.Protocol.ArbInput) (i : Nat) (hi : i < N + 1) (hreq : ∀ t, (inp t).req i = true) : ∃ t, t ≤ N + 2 ∧ ((SilicaMine.Protocol.arbiterCircuit N).eval inp t).grant i = true",
+        "role": "thin wrapper of the existing SilicaMine.Protocol.arbiter_starvation_free; new module only, frozen RoundRobinArbiter.lean unchanged"
+      },
+      {
+        "name": "no_starvation",
+        "statement": "theorem no_starvation (N : Nat) (inp : Nat → SilicaMine.Protocol.ArbInput) (i : Nat) (hi : i < N + 1) (hreq : ∀ t, (inp t).req i = true) : ∀ t0, ∃ t, t0 ≤ t ∧ t ≤ t0 + N + 2 ∧ ((SilicaMine.Protocol.arbiterCircuit N).eval (fun u => inp (t0 + u)) (t - t0)).grant i = true",
+        "role": "shifted-input wrapper (time t -> t0 + t) of eventually_granted; expresses no starvation after any suffix of a continuously asserted request"
+      },
+      {
+        "name": "ppcRank8",
+        "statement": "def ppcRank8 (m : BitVec 8) (i : Fin 8) : Nat := (i.val + m.popcount) % 8",
+        "role": "N=8 explanatory certificate; range [0,7]"
+      },
+      {
+        "name": "ppc_rank_step8",
+        "statement": "theorem ppc_rank_step8 (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (i : Fin 8) (hM : SilicaMine.Spec.maskTopInv8 s.mask) (hi : req.getLsbD i.val = true) : (SilicaMine.Spec.PrimArbiterPpcLargeLink.gOut8 s req true).gnt.getLsbD i.val = true ∨ ppcRank8 (SilicaMine.Spec.PrimArbiterPpcLargeLink.gStep8 s true req true).mask i < ppcRank8 s.mask i",
+        "role": "N=8 rank step; if plain decide is too expensive over 256 masks, restrict to the 9 reachable top-closed masks via a proved reachability/table lemma"
+      },
+      {
+        "name": "ppc_bounded_response8",
+        "statement": "theorem ppc_bounded_response8 (s : SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8) (req : BitVec 8) (i : Fin 8) (hM : SilicaMine.Spec.maskTopInv8 s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin 9, (SilicaMine.Spec.PrimArbiterPpcLargeLink.gOut8 (ppcRun8 s req k.val) req true).gnt.getLsbD i.val = true",
+        "role": "N=8 lift; ppcRun8 is the analogous constant-input run with gStep8; worst-case exploratory replay k = 7"
+      },
+      {
+        "name": "ppc_liveness_transfer",
+        "statement": "theorem ppc_liveness_transfer (N : Nat) (hN : N = 4 ∨ N = 8) : abstract one-step commuting of alpha(mask)=if m=0 then 0 else N-popcount(m) with gnt.getLsbD i <-> grant i, followed by time shift t -> t+1, transfers the RTL bounded-response trace to eventually_granted/no_starvation (exact Lean signature fixed at G2; no change to the frozen abstract module)",
+        "role": "kernel-checked RTL -> abstract liveness transfer; statement text is a contract-level gloss to be elaborated verbatim in the G2 skeleton"
+      }
+    ],
+    "link_map": {
+      "alpha": "alpha(mask) = if mask = 0 then 0 else N - popcount(mask)",
+      "grant_decode": "gnt.getLsbD i = true <-> abstract grant i = true",
+      "time_shift": "t -> t + 1",
+      "note": "one-step commuting plus shifted invocation of the frozen arbiter_starvation_free; the abstract protocol is N+1 clients, the RTL is N clients (stage-3 must prove the index mapping explicitly, not assume it)"
+    }
+  },
+  "definitions_frozen": [
+    "SilicaMine/Protocol/RoundRobinArbiter.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_arbiter_ppc.sv",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_util_pkg.sv",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_leading_one_ppc.sv",
+    "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+    "research/tasks/prim-arbiter-curiosity/contract.json",
+    "research/tasks/model-reduce-bench/contract.json"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+    "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2dafb04ada62056552222cd1e70acfdc06bfe5215db3e18b71",
+    "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean": "6869a3075c3d471f9065c13558770852d5a79b293ce04695d05ffc9a0cbb4fdc",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6192be94452427edfed2ebbd3f960fd8ed6fed1a5f4bea0b3",
+    "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean": "4f8f8c67ac1841cb54fe51f5c54c11f8367c79155dc438a174e8534b170262ec",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean": "57441df74719424baa2f50ee5acbdae2c27649bf23dbce8e87f510fa5c733348",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean": "22cca5d75af089db76c15fc8f3a64b83f43e978eeb077178e6bf0f5a16f572d9",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean": "93143bfd1c99194101d64a994b53700cc080fa78a214e9ba33fccaeca9b66ccb",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean": "70b39fddece1821b87aad94431d2b77d1322b015f1574fa74cd3e2cd5f274366",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean": "670b8de5f26fff6a24a77011feb11241cbf11732db81128afe46e530f90cef1d",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean": "ed7f06ccc198e299fdc71e357b0b7f204f11de071832476727b8bad8a133df6f",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_arbiter_ppc.sv": "f3fb3fb0c9ce1c0288bdd6f3f53b8635e6a414ec68a948f8572faf6fc331a39a",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_util_pkg.sv": "588a39359363b4fd635518e0d889e37417a28d242bf6b8753bb64075e1d69e56",
+    "external/opentitan/shim/prim-arbiter-ppc/prim_leading_one_ppc.sv": "5fd9c8bc227da9d599e6f7cdf7acf75214c7e0e776e0e30892be6fc9d71106c9",
+    "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json": "ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n4_edp1_dw8.json": "8326c31769f6980f6667a74acd0c55c53dde44dc0c1342d9e04856b3d1d654f7",
+    "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
+    "research/tasks/prim-arbiter-curiosity/contract.json": "569f77161b49d333c7a157877becd3ec0cee269a46015a9ce272ad8e03c7646c",
+    "research/tasks/model-reduce-bench/contract.json": "1536b4a5dd5bc743c21de7f6555c247ec627ab3ad14c53974ac04245e0f2321d"
+  },
+  "hash_note": "SHA-256 over file bytes, computed 2026-12-05 on main (Stage 2, no edits to frozen files). Any frozen-hash change requires a new G0. New Stage 3 files (sketches, audit, new liveness modules, crosscheck) are outputs, not frozen inputs.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "vacuity_witness": "audit/vacuity.lean (exit 0), exactly 3 traces",
+    "vacuity_traces": [
+      "1. N4 idle: mask=0000, req=0000, ready=true -> valid=false, gnt=0000, mask stays 0000, maskTopInv holds; no bounded-response obligation because no hi witness.",
+      "2. N4 grant: mask=1000, req=0011, ready=true -> arb_req=0011, ppc_out=1111, winner=0001 (idx=0), gnt grants requester 0 at k=0, mask'=1110 (top-closed).",
+      "3. N4 backpressure then release: mask=1000, req=0011, ready=false -> gnt=0000, mask'=1111, idx=0 preserved; at the next cycle with the same req and ready=true, gnt grants requester 0 at k=1 (non-trivial ppc_bounded_response4 witness)."
+    ],
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mut_rotation_dropped",
+        "mutation": "On valid && ready, hold the mask instead of rotating ppc_out<<<1 (drop priority rotation).",
+        "killed_by": "ppc_bounded_response4 / ppc_rank_step4",
+        "witness": "mask=0000, req=0011, i=1, ready held true: correct model grants bit 1 by k<=1; mutant never rotates and never grants bit 1 while bit 0 stays asserted."
+      },
+      {
+        "name": "mut_winner_lost_backpressure",
+        "mutation": "On valid && !ready, rotate with ppc_out<<<1 instead of holding ppc_out (drop the backpressure lock).",
+        "killed_by": "primArbiterPpc_backpressure_lock (frozen) + ppc_bounded_response4",
+        "witness": "mask=1000, req=0011, ready=false: correct mask'=1111 with idx=0 retained; mutant mask'=1110, and after release the leading-one winner is no longer the held one."
+      },
+      {
+        "name": "mut_rank_nondecreasing",
+        "mutation": "Use rank'(m,i) = rank(m,i) (or rank+1) in the step certificate, so the strict-decrease disjunct is false.",
+        "killed_by": "ppc_rank_step4 / ppc_rank_step8",
+        "witness": "mask=0000, req=0011, i=1, ready=true: winner=0001 so requester 1 is not granted, and the correct rank drops from 1 to 0; the mutant certificate leaves it unchanged."
+      }
+    ],
+    "independent_mutants": 1,
+    "independent_mutants_note": "Stage 4 reviewer authors at least one audit/mutants/indep_*.lean from contract.json alone (--require-independent-mutants 1).",
+    "crosscheck": "scripts/crosscheck/arbiter-liveness.py (authored at Stage 3)",
+    "crosscheck_content": "Pure Python stdlib (fractions/collections only, no Lean import, no Z3): exact replay of the pinned N4 18-cell closed forms and the N8 26-cell closed forms; enumerate 5 / 9 reachable top-closed masks x 16 / 256 requests x 4 / 8 requesters; verify ppc_bounded_response4 (k<=4) and ppc_bounded_response8 (k<=8), the rank-step disjunction, the three vacuity traces and that each of the three mutants is killed. Include a sabotage switch that flips one rotation bit and MUST make the checker fail (evidence the check is non-vacuous). Emit JSON with pass/checks/failures.",
+    "audit": "python3 scripts/audit_runner.py research/tasks/arbiter-liveness --require-independent-mutants 1",
+    "gates": "G3: lake build of the new modules exits 0 with zero sorry/admit/custom axiom; G4: vacuity exit 0, 3/3 mutants killed, crosscheck PASS including sabotage failure, #print axioms inside whitelist; G5: verify.sh exit 0, indexes refreshed, committed and pushed."
+  },
+  "budget": {
+    "max_rounds": 12,
+    "max_wall_min": 360,
+    "host_note": "Host has 7.6 GiB / 4 cores and WIP limit 2; N8 decide is heavier than N4, so split large proofs into separate modules rather than raising heartbeats globally."
+  },
+  "non_claims": [
+    "Not byte-identical upstream RTL: unmodified SV does not parse in Yosys 0.71; only the documented-shim adapted netlist is claimed.",
+    "No full LTL / model-checking completeness; no claim that all model checkers are safety-only (Pono 2.0 FM 2026 supports liveness).",
+    "No CDC/metastability, X/Z semantics, synthesis, timing or SystemVerilog assertion conformance.",
+    "No ASIClib or pono code used or vendored; external tools are not in the TCB.",
+    "No new mathematics; no claim that well-founded induction is necessary (F1 fired). The rank function is an explanatory certificate, not a kernel termination measure.",
+    "No changes to frozen safety definitions, theorem signatures or hashes; all reuse is additive.",
+    "No native_decide, no axiom outside the whitelist, no sorry/admit (see audit/vacuity.lean and the G4 audit), no weakened hypotheses or added preconditions.",
+    "No new arXiv version published automatically; paper 7 (arXiv:2612.05355v1) updates are v1.1-style and require user approval."
+  ],
+  "falsifiers": {
+    "F1": "新定理候補が finite decide で閉じ、ranking function が不要なら整礎帰納法の必然性を取り下げる。",
+    "F1_status": "FIRED at Stage 1 and confirmed at G0; demote the rank function to an explanatory certificate and record the decide measurement; no induction-necessity claim.",
+    "F2": "shim／Yosys pin が変わらずに安全性定理だけで liveness が導けるなら、既存 #50/#52 の追記に格下げ。",
+    "F2_procedure": "At G3 check whether frozen one-step safety theorems alone yield the ∃k statement; if yes, drop the standalone artifact and fold the corollary into #50/#52 notes.",
+    "F3": "新定理が native_decide / 新 axiom / 前提追加を要したら不採用。",
+    "F3_procedure": "Reject any proof with native_decide, an axiom outside the whitelist, sorry/admit, or a new precondition; do not widen the whitelist or weaken the statement."
+  },
+  "stage1_record": {
+    "comment_url": "https://github.com/kyama17/SilicaMine/issues/56#issuecomment-7427220474",
+    "date": "2026-12-04",
+    "verdict": "rescope (conditional proceed) → G0; F1 fired",
+    "first_lemma_stage1": "ppc_bounded_response4 with ppcRun4, ∃ k : Fin 5, gnt.getLsbD i = true under hM and hi",
+    "f1_fired": true,
+    "f1_evidence": "Stage 1: N4 closes by decide over 16 masks x 8 req(bit i) x 5 k; rank step closes by 16x16x4 decide; G0 Python replay confirms worst k=3 (N4) / k=7 (N8) and zero rank-step failures.",
+    "demotion_decision": "Remove 'well-founded induction is necessary' from headline/paper; keep ppcRank4/8 as human-readable certificates discharged through the one-step disjunction; kernel acceptance is plain decide. No induction principle is added to the kernel.",
+    "rank_certificate": "ppcRankN(m,i) = (i.val + m.popcount) % N; step form is grant_i ∨ rank' < rank (bare < is false at the grant step); backpressure uses the frozen idx-lock theorem.",
+    "prior_art_caveat": "ASIClib SPEC scopes liveness out at v1, but Pono 2.0 (FM 2026, DOI 10.1007/978-3-032-26220-2_1) supports liveness; do not claim all model checkers are safety-only.",
+    "paper_note": "Paper 7 is arXiv:2612.05355v1; any update is v1.1-style and must not auto-publish a new arXiv version without user approval.",
+    "host_notes": "No worktree, no Lean build at Stage 2; work on main; write only G0_novelty.md, contract.json, blueprint.md, one ledger row, one Japanese issue comment, then set 56 3."
+  }
+}
