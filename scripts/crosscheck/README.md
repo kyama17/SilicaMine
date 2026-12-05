@@ -40,6 +40,7 @@ arithmetic, no Lean, no shared code with the proof.
 | `deadline-policy` | `Decimal`, 50 digits | pins the budget `K = 2v log(2n/η)` (= 10 at the witness point, `10 + log 4` at `n = 4`), the `6 + 4√2` identity, the crossover equivalence over a grid, the boundary just below and above, and the two witnesses; catches a flipped inequality, a dropped square root and the `log(2/η)`-for-`log(2n/η)` slip |
 | `sync-fifo-rtl` | integer | comparison wrap = wrap mod `D`, the two width lemmas, and a cycle-exact RTL model (`in_ready`/`out_valid` combinational) against a list queue for `D = 1..5, 8`, checking the invariant and `abs` every cycle |
 | `arbiter-liveness` | integer / bit replay | independent closed forms for the pinned N=4 (18-cell) and N=8 (26-cell) `prim_arbiter_ppc`: 5/9 reachable top-closed masks x 16/256 requests x 4/8 indices, bounded response within `k<=4`/`k<=8`, the rank-step disjunction, the three vacuity traces, the three mutants and a sabotage switch that must be detected |
+| `cdc-fifo-async` | integer / bit replay | independent 3-bit `dec2gray`/`gray2dec` and `resolve` over all pointer/code/mask pairs, an explicit BFS over the two-stage nondeterministic resolve semantics (stale $k\le2$, occ $\le4$), the three two-clock vacuity traces, three mutants, the measured F2 verdict (clean deterministic replay does **not** kill the binary mutant; six ghost masks under `resolve`) and a one-bit Gray sabotage switch |
 
 ## Writing one
 

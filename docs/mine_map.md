@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-05T10:01:35+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-05T12:56:02+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `78 / 79` 坑道
+- **Main 検証済み**: `81 / 82` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `822` 件
+- **観測された定理総数**: `835` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,7 +22,7 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 26 / 27 | 253 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 29 / 30 | 266 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 3 / 3 | 42 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (41/42)"]
+    Root --> V_Spec["Spec (44/45)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -171,6 +171,12 @@ flowchart LR
     class T_spec_arbiter_liveness_abstract verified
     V_Spec --> T_spec_stateful_x_detector["Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_stateful_x_detector verified
+    V_Spec --> T_gen_prim_fifo_async_d4_w8["Generated adapted OpenTitan prim_fifo_async netlist model (Depth=4, Width=8, 59 cells)<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_gen_prim_fifo_async_d4_w8 verified
+    V_Spec --> T_spec_prim_fifo_async_model["Two-clock nondeterministic resolve model and stale-pointer invariant for prim_fifo_async<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_prim_fifo_async_model verified
+    V_Spec --> T_spec_cdc_fifo_async["Kernel-checked CDC safety headline theorems for adapted prim_fifo_async<br/>[VERIFIED] 11 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_cdc_fifo_async verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean["ArbiterN4<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -210,7 +216,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 41 / 42 | 1 | 335 | 0 |
+| **Spec** | Theme 2 | 44 / 45 | 1 | 348 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -220,6 +226,7 @@ flowchart LR
 | `(detached)` | `SilicaMine-wt-review51` | - | - | 0 changed |
 | `(detached)` | `SilicaMine-wt-review54` | - | - | 3 changed |
 | `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
+| `(detached)` | `SilicaMine-wt-review57` | - | - | 1 changed |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -292,6 +299,9 @@ flowchart LR
 | `VERIFIED` | Spec | N=8 lift of kernel-checked bounded response for OpenTitan prim_arbiter_ppc | [`SilicaMine/Spec/ArbiterLivenessLarge.lean`](../SilicaMine/Spec/ArbiterLivenessLarge.lean) | [`rtl-link`](../papers/rtl-link/) | 12 | 0 | `main (SilicaMine/Spec/ArbiterLivenessLarge.lean)` |
 | `VERIFIED` | Spec | Abstract liveness wrappers and RTL-to-protocol transfer for prim_arbiter_ppc | [`SilicaMine/Spec/ArbiterLivenessAbstract.lean`](../SilicaMine/Spec/ArbiterLivenessAbstract.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/ArbiterLivenessAbstract.lean)` |
 | `VERIFIED` | Spec | Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism) | [`SilicaMine/Spec/StatefulXDetector.lean`](../SilicaMine/Spec/StatefulXDetector.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetector.lean)` |
+| `VERIFIED` | Spec | Generated adapted OpenTitan prim_fifo_async netlist model (Depth=4, Width=8, 59 cells) | [`SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean`](../SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean) | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean)` |
+| `VERIFIED` | Spec | Two-clock nondeterministic resolve model and stale-pointer invariant for prim_fifo_async | [`SilicaMine/Spec/PrimFifoAsyncModel.lean`](../SilicaMine/Spec/PrimFifoAsyncModel.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/PrimFifoAsyncModel.lean)` |
+| `VERIFIED` | Spec | Kernel-checked CDC safety headline theorems for adapted prim_fifo_async | [`SilicaMine/Spec/CdcFifoAsync.lean`](../SilicaMine/Spec/CdcFifoAsync.lean) | [`rtl-link`](../papers/rtl-link/) | 11 | 0 | `main (SilicaMine/Spec/CdcFifoAsync.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
 | `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
@@ -1194,3 +1204,18 @@ flowchart LR
   - `xMux_sound` (L155)
   - `xMuxA_sound` (L164)
   - `xMux_false_positive` (L175)
+- **SilicaMine.Spec.PrimFifoAsyncModel** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoAsyncModel.lean)`)
+  - `asyncStep_inv_preserve` (L141)
+  - `asyncInit_inv` (L155)
+- **SilicaMine.Spec.CdcFifoAsync** (`VERIFIED` @ `main (SilicaMine/Spec/CdcFifoAsync.lean)`)
+  - `primFifoAsync_bin2gray_roundtrip` (L35)
+  - `primFifoAsync_gray_hamming_le_one` (L40)
+  - `primFifoAsync_conversion_matches_protocol` (L46)
+  - `primFifoAsync_resolve_holds_old_or_new` (L54)
+  - `primFifoAsync_no_ghost_pointer` (L60)
+  - `asyncStep_stale` (L68)
+  - `primFifoAsync_stale_invariant` (L81)
+  - `primFifoAsync_full_conservative` (L96)
+  - `primFifoAsync_empty_conservative` (L104)
+  - `async_pops_ok` (L119)
+  - `primFifoAsync_kth_pop` (L143)
