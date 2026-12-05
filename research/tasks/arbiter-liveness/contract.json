@@ -256,7 +256,7 @@
     "No ASIClib or pono code used or vendored; external tools are not in the TCB.",
     "No new mathematics; no claim that well-founded induction is necessary (F1 fired). The rank function is an explanatory certificate, not a kernel termination measure.",
     "No changes to frozen safety definitions, theorem signatures or hashes; all reuse is additive.",
-    "No native_decide, no axiom outside the whitelist, no sorry/admit, no weakened hypotheses or added preconditions.",
+    "No native_decide, no axiom outside the whitelist, no sorry/admit (see audit/vacuity.lean and the G4 audit), no weakened hypotheses or added preconditions.",
     "No new arXiv version published automatically; paper 7 (arXiv:2612.05355v1) updates are v1.1-style and require user approval."
   ],
   "falsifiers": {
