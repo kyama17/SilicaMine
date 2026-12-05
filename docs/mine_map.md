@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-04T23:15:49+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-05T10:01:35+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `75 / 76` 坑道
+- **Main 検証済み**: `78 / 79` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `800` 件
+- **観測された定理総数**: `822` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -22,7 +22,7 @@
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 23 / 24 | 231 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 26 / 27 | 253 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 3 / 3 | 42 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (38/39)"]
+    Root --> V_Spec["Spec (41/42)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -163,6 +163,12 @@ flowchart LR
     class T_spec_yosys_prim_arbiter_ppc_n8_helpers verified
     V_Spec --> T_spec_yosys_prim_arbiter_ppc_large_facade["Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links<br/>[MINING] 0 thm / 0 sorry<br/>paper: rtl-link"]
     class T_spec_yosys_prim_arbiter_ppc_large_facade mining
+    V_Spec --> T_spec_arbiter_liveness_n4["Kernel-checked bounded response and rank certificate for OpenTitan prim_arbiter_ppc at N=4<br/>[VERIFIED] 7 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_arbiter_liveness_n4 verified
+    V_Spec --> T_spec_arbiter_liveness_n8["N=8 lift of kernel-checked bounded response for OpenTitan prim_arbiter_ppc<br/>[VERIFIED] 12 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_arbiter_liveness_n8 verified
+    V_Spec --> T_spec_arbiter_liveness_abstract["Abstract liveness wrappers and RTL-to-protocol transfer for prim_arbiter_ppc<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_arbiter_liveness_abstract verified
     V_Spec --> T_spec_stateful_x_detector["Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_stateful_x_detector verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -204,7 +210,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 38 / 39 | 1 | 313 | 0 |
+| **Spec** | Theme 2 | 41 / 42 | 1 | 335 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -212,7 +218,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `main` | `SilicaMine` | `t27` (opencode), `t3h` (bash) | working, live | 2 changed |
 | `(detached)` | `SilicaMine-wt-review51` | - | - | 0 changed |
-| `(detached)` | `SilicaMine-wt-review54` | - | - | `ModelReduce.lean` (0 thm, 0 sorry), `PrimArbiterPpcN4Edp1Dw8.lean` (0 thm, 0 sorry), `PrimArbiterPpcN8Edp0.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcEdp1Link.lean` (7 thm, 0 sorry), `YosysPrimArbiterPpcLarge.lean` (0 thm, 0 sorry), `YosysPrimArbiterPpcN8BackpressureLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Base.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8GntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8Helpers.lean` (2 thm, 0 sorry), `YosysPrimArbiterPpcN8IdxGntLink.lean` (1 thm, 0 sorry), `YosysPrimArbiterPpcN8MaskLink.lean` (1 thm, 0 sorry) |
+| `(detached)` | `SilicaMine-wt-review54` | - | - | 3 changed |
 | `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
@@ -282,6 +288,9 @@ flowchart LR
 | `VERIFIED` | Spec | N=8 backpressure index lock | [`SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean) | [`rtl-link`](../papers/rtl-link/) | 1 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean)` |
 | `VERIFIED` | Spec | N=8 kernel bit-trick helpers for winner one-hot and index/grant agreement | [`SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean`](../SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)` |
 | `MINING` | Spec | Facade for the TCB-free MetaM reduction and larger-parameter prim_arbiter_ppc links | `SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean` | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean)` |
+| `VERIFIED` | Spec | Kernel-checked bounded response and rank certificate for OpenTitan prim_arbiter_ppc at N=4 | [`SilicaMine/Spec/ArbiterLiveness.lean`](../SilicaMine/Spec/ArbiterLiveness.lean) | [`rtl-link`](../papers/rtl-link/) | 7 | 0 | `main (SilicaMine/Spec/ArbiterLiveness.lean)` |
+| `VERIFIED` | Spec | N=8 lift of kernel-checked bounded response for OpenTitan prim_arbiter_ppc | [`SilicaMine/Spec/ArbiterLivenessLarge.lean`](../SilicaMine/Spec/ArbiterLivenessLarge.lean) | [`rtl-link`](../papers/rtl-link/) | 12 | 0 | `main (SilicaMine/Spec/ArbiterLivenessLarge.lean)` |
+| `VERIFIED` | Spec | Abstract liveness wrappers and RTL-to-protocol transfer for prim_arbiter_ppc | [`SilicaMine/Spec/ArbiterLivenessAbstract.lean`](../SilicaMine/Spec/ArbiterLivenessAbstract.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/ArbiterLivenessAbstract.lean)` |
 | `VERIFIED` | Spec | Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism) | [`SilicaMine/Spec/StatefulXDetector.lean`](../SilicaMine/Spec/StatefulXDetector.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetector.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
@@ -1149,6 +1158,31 @@ flowchart LR
 - **SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers** (`VERIFIED` @ `main (SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean)`)
   - `n8_arb_winner_onehot0` (L23)
   - `n8_arb_winner_idx_gnt` (L27)
+- **SilicaMine.Spec.ArbiterLiveness** (`VERIFIED` @ `main (SilicaMine/Spec/ArbiterLiveness.lean)`)
+  - `ppc_rank_step4` (L39)
+  - `ppc_bounded_response4` (L49)
+  - `ppcRun4_top` (L72)
+  - `ppc_grant_abs4` (L81)
+  - `ppc_findGrant_beta4` (L92)
+  - `ppc_alpha_step4_proj` (L99)
+  - `ppc_ptr_run4_eq_alpha` (L107)
+- **SilicaMine.Spec.ArbiterLivenessLarge** (`VERIFIED` @ `main (SilicaMine/Spec/ArbiterLivenessLarge.lean)`)
+  - `maskTopInv8_cases` (L36)
+  - `ppc_rank_step8_cases` (L42)
+  - `ppc_rank_step8` (L53)
+  - `ppc_bounded_response8_cases` (L61)
+  - `ppc_bounded_response8` (L72)
+  - `ppcRun8_top` (L93)
+  - `ppc_grant_abs8_cases` (L101)
+  - `ppc_grant_abs8` (L113)
+  - `ppc_findGrant_beta8` (L122)
+  - `ppc_alpha_step8_proj_cases` (L127)
+  - `ppc_alpha_step8_proj` (L136)
+  - `ppc_ptr_run8_eq_alpha` (L142)
+- **SilicaMine.Spec.ArbiterLivenessAbstract** (`VERIFIED` @ `main (SilicaMine/Spec/ArbiterLivenessAbstract.lean)`)
+  - `eventually_granted` (L22)
+  - `no_starvation` (L29)
+  - `ppc_liveness_transfer` (L43)
 - **SilicaMine.Spec.StatefulXDetector** (`VERIFIED` @ `main (SilicaMine/Spec/StatefulXDetector.lean)`)
   - `xHold_step` (L96)
   - `xRun_hold` (L104)

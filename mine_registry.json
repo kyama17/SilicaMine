@@ -1765,6 +1765,72 @@
       "expected_theorems": []
     },
     {
+      "id": "spec_arbiter_liveness_n4",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Kernel-checked bounded response and rank certificate for OpenTitan prim_arbiter_ppc at N=4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "lean_path": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "rtl_path": "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+      "keywords": [
+        "liveness",
+        "bounded response",
+        "prim_arbiter_ppc",
+        "rank",
+        "N=4"
+      ],
+      "expected_theorems": [
+        "ppc_bounded_response4",
+        "ppc_rank_step4",
+        "ppcRun4_top",
+        "ppc_grant_abs4",
+        "ppc_ptr_run4_eq_alpha"
+      ]
+    },
+    {
+      "id": "spec_arbiter_liveness_n8",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "N=8 lift of kernel-checked bounded response for OpenTitan prim_arbiter_ppc",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "lean_path": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "rtl_path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+      "keywords": [
+        "liveness",
+        "bounded response",
+        "prim_arbiter_ppc",
+        "rank",
+        "N=8"
+      ],
+      "expected_theorems": [
+        "ppc_bounded_response8",
+        "ppc_rank_step8",
+        "maskTopInv8_cases",
+        "ppc_grant_abs8",
+        "ppc_ptr_run8_eq_alpha"
+      ]
+    },
+    {
+      "id": "spec_arbiter_liveness_abstract",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Abstract liveness wrappers and RTL-to-protocol transfer for prim_arbiter_ppc",
+      "module": "SilicaMine.Spec.ArbiterLivenessAbstract",
+      "lean_path": "SilicaMine/Spec/ArbiterLivenessAbstract.lean",
+      "rtl_path": null,
+      "keywords": [
+        "no starvation",
+        "eventual grant",
+        "transfer",
+        "round robin"
+      ],
+      "expected_theorems": [
+        "eventually_granted",
+        "no_starvation",
+        "ppc_liveness_transfer"
+      ]
+    },
+    {
       "id": "spec_stateful_x_detector",
       "paper": "xfree-semantics",
       "vein": "Spec",

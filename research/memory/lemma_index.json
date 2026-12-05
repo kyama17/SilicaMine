@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T23:15:38+09:00",
-  "total_entries": 1342,
-  "theorem_count": 801,
-  "def_count": 541,
+  "generated_at": "2026-12-05T10:01:34+09:00",
+  "total_entries": 1377,
+  "theorem_count": 823,
+  "def_count": 554,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -41,6 +41,9 @@
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
     "SilicaMine/Protocol/TileLinkUL.lean": "9e44671161d55daa",
     "SilicaMine/Protocol/ValidReady.lean": "e5416a8050243209",
+    "SilicaMine/Spec/ArbiterLiveness.lean": "a27f34b0c4b5458c",
+    "SilicaMine/Spec/ArbiterLivenessAbstract.lean": "9c2a5e6d958b4c9c",
+    "SilicaMine/Spec/ArbiterLivenessLarge.lean": "d1745029531f2bbe",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
     "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
     "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
@@ -6312,6 +6315,286 @@
       "file": "SilicaMine/Protocol/ValidReady.lean",
       "line": 17,
       "signature": "theorem fire_true_iff (v r : Bool) : fire v r = true ↔ v = true ∧ r = true := by"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRun4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 28,
+      "signature": "def ppcRun4 (s : GState) (req : BitVec 4) : Nat → GState | 0 => s | k + 1 => gStep (ppcRun4 s req k) true req true"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRank4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 33,
+      "signature": "def ppcRank4 (m : BitVec 4) (i : Fin 4) : Nat := (i.val + (BitVec.cpop m).toNat) % 4"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_rank_step4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 39,
+      "signature": "theorem ppc_rank_step4 (s : GState) (req : BitVec 4) (i : Fin 4) (hM : maskTopInv s.mask) (hi : req.getLsbD i.val = true) : (gOut s req true).gnt.getLsbD i.val = true ∨"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_bounded_response4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 49,
+      "signature": "theorem ppc_bounded_response4 (s : GState) (req : BitVec 4) (i : Fin 4) (hM : maskTopInv s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin 5, (gOut (ppcRun4 s req k.val) req true).gnt.getLsbD i.val = true := by"
+    },
+    {
+      "kind": "def",
+      "name": "alpha4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 61,
+      "signature": "def alpha4 (m : BitVec 4) : Nat := if m = 0 then 0 else 4 - (BitVec.cpop m).toNat"
+    },
+    {
+      "kind": "def",
+      "name": "beta4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 63,
+      "signature": "def beta4 (p : Nat) : Nat := if p = 4 then 0 else p"
+    },
+    {
+      "kind": "def",
+      "name": "absReq4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 65,
+      "signature": "def absReq4 (req : BitVec 4) : Nat → Bool := fun j => if j < 4 then req.getLsbD j else false"
+    },
+    {
+      "kind": "def",
+      "name": "absInp4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 68,
+      "signature": "def absInp4 (req : BitVec 4) : Nat → SilicaMine.Protocol.ArbInput := fun _ => ⟨absReq4 req⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppcRun4_top",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 72,
+      "signature": "theorem ppcRun4_top (req : BitVec 4) : ∀ t, maskTopInv (ppcRun4 init req t).mask := by intro t induction t with"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_grant_abs4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 81,
+      "signature": "theorem ppc_grant_abs4 (m : BitVec 4) (req : BitVec 4) (i : Fin 4) (hM : maskTopInv m) : (gOut ({ mask := m } : GState) req true).gnt.getLsbD i.val = true →"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_findGrant_beta4",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 92,
+      "signature": "theorem ppc_findGrant_beta4 (p : Fin 5) (req : BitVec 4) : SilicaMine.Protocol.findGrant 5 p.val (absReq4 req) = SilicaMine.Protocol.findGrant 5 (beta4 p.val) (absReq4 req) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_alpha_step4_proj",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 99,
+      "signature": "theorem ppc_alpha_step4_proj (m : BitVec 4) (req : BitVec 4) (p : Fin 5) (hM : maskTopInv m) (hp : beta4 p.val = alpha4 m) : beta4 (SilicaMine.Protocol.arbNextPtr 4 p.val (absReq4 req)) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_ptr_run4_eq_alpha",
+      "module": "SilicaMine.Spec.ArbiterLiveness",
+      "file": "SilicaMine/Spec/ArbiterLiveness.lean",
+      "line": 107,
+      "signature": "theorem ppc_ptr_run4_eq_alpha (req : BitVec 4) (t : Nat) : beta4 (SilicaMine.Protocol.ptrRunFrom 4 0 (absInp4 req) t) = alpha4 (ppcRun4 init req t).mask := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "eventually_granted",
+      "module": "SilicaMine.Spec.ArbiterLivenessAbstract",
+      "file": "SilicaMine/Spec/ArbiterLivenessAbstract.lean",
+      "line": 22,
+      "signature": "theorem eventually_granted (N : Nat) (inp : Nat → SilicaMine.Protocol.ArbInput) (i : Nat) (hi : i < N + 1) (hreq : ∀ t, (inp t).req i = true) : ∃ t, t ≤ N + 2 ∧ ((SilicaMine.Protocol.arbiterCircuit N).eval inp t).grant i = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "no_starvation",
+      "module": "SilicaMine.Spec.ArbiterLivenessAbstract",
+      "file": "SilicaMine/Spec/ArbiterLivenessAbstract.lean",
+      "line": 29,
+      "signature": "theorem no_starvation (N : Nat) (inp : Nat → SilicaMine.Protocol.ArbInput) (i : Nat) (hi : i < N + 1) (hreq : ∀ t, (inp t).req i = true) : ∀ t0, ∃ t, t0 ≤ t ∧ t ≤ t0 + N + 2 ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_liveness_transfer",
+      "module": "SilicaMine.Spec.ArbiterLivenessAbstract",
+      "file": "SilicaMine/Spec/ArbiterLivenessAbstract.lean",
+      "line": 43,
+      "signature": "theorem ppc_liveness_transfer (N : Nat) (hN : N = 4 ∨ N = 8) : (N = 4 → ((∀ (m : BitVec 4) (req : BitVec 4) (i : Fin 4),"
+    },
+    {
+      "kind": "abbrev",
+      "name": "GState8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 23,
+      "signature": "abbrev GState8 := SilicaMine.Spec.PrimArbiterPpcLargeLink.GState8"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRun8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 26,
+      "signature": "def ppcRun8 (s : GState8) (req : BitVec 8) : Nat → GState8 | 0 => s | k + 1 => gStep8 (ppcRun8 s req k) true req true"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRank8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 31,
+      "signature": "def ppcRank8 (m : BitVec 8) (i : Fin 8) : Nat := (i.val + (BitVec.cpop m).toNat) % 8"
+    },
+    {
+      "kind": "theorem",
+      "name": "maskTopInv8_cases",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 36,
+      "signature": "theorem maskTopInv8_cases (m : BitVec 8) (hM : maskTopInv8 m) : m = 0 ∨ m = 0x80 ∨ m = 0xC0 ∨ m = 0xE0 ∨ m = 0xF0 ∨ m = 0xF8 ∨ m = 0xFC ∨ m = 0xFE ∨ m = 0xFF := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_rank_step8_cases",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 42,
+      "signature": "theorem ppc_rank_step8_cases (m : BitVec 8) (hm : m = 0 ∨ m = 0x80 ∨ m = 0xC0 ∨ m = 0xE0 ∨ m = 0xF0 ∨ m = 0xF8 ∨ m = 0xFC ∨ m = 0xFE ∨ m = 0xFF)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_rank_step8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 53,
+      "signature": "theorem ppc_rank_step8 (s : GState8) (req : BitVec 8) (i : Fin 8) (hM : maskTopInv8 s.mask) (hi : req.getLsbD i.val = true) : (gOut8 s req true).gnt.getLsbD i.val = true ∨"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_bounded_response8_cases",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 61,
+      "signature": "theorem ppc_bounded_response8_cases (m : BitVec 8) (hm : m = 0 ∨ m = 0x80 ∨ m = 0xC0 ∨ m = 0xE0 ∨ m = 0xF0 ∨ m = 0xF8 ∨ m = 0xFC ∨ m = 0xFE ∨ m = 0xFF)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_bounded_response8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 72,
+      "signature": "theorem ppc_bounded_response8 (s : GState8) (req : BitVec 8) (i : Fin 8) (hM : maskTopInv8 s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin 9, (gOut8 (ppcRun8 s req k.val) req true).gnt.getLsbD i.val = true := by"
+    },
+    {
+      "kind": "def",
+      "name": "alpha8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 83,
+      "signature": "def alpha8 (m : BitVec 8) : Nat := if m = 0 then 0 else 8 - (BitVec.cpop m).toNat"
+    },
+    {
+      "kind": "def",
+      "name": "beta8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 85,
+      "signature": "def beta8 (p : Nat) : Nat := if p = 8 then 0 else p"
+    },
+    {
+      "kind": "def",
+      "name": "absReq8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 87,
+      "signature": "def absReq8 (req : BitVec 8) : Nat → Bool := fun j => if j < 8 then req.getLsbD j else false"
+    },
+    {
+      "kind": "def",
+      "name": "absInp8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 90,
+      "signature": "def absInp8 (req : BitVec 8) : Nat → SilicaMine.Protocol.ArbInput := fun _ => ⟨absReq8 req⟩"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppcRun8_top",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 93,
+      "signature": "theorem ppcRun8_top (req : BitVec 8) : ∀ t, maskTopInv8 (ppcRun8 gInit8 req t).mask := by intro t induction t with"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_grant_abs8_cases",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 101,
+      "signature": "theorem ppc_grant_abs8_cases (m : BitVec 8) (hm : m = 0 ∨ m = 0x80 ∨ m = 0xC0 ∨ m = 0xE0 ∨ m = 0xF0 ∨ m = 0xF8 ∨ m = 0xFC ∨ m = 0xFE ∨ m = 0xFF)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_grant_abs8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 113,
+      "signature": "theorem ppc_grant_abs8 (m : BitVec 8) (req : BitVec 8) (i : Fin 8) (hM : maskTopInv8 m) : (gOut8 ({ mask := m } : GState8) req true).gnt.getLsbD i.val = true →"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_findGrant_beta8",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 122,
+      "signature": "theorem ppc_findGrant_beta8 (p : Fin 9) (req : BitVec 8) : SilicaMine.Protocol.findGrant 9 p.val (absReq8 req) = SilicaMine.Protocol.findGrant 9 (beta8 p.val) (absReq8 req) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_alpha_step8_proj_cases",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 127,
+      "signature": "theorem ppc_alpha_step8_proj_cases (m : BitVec 8) (hm : m = 0 ∨ m = 0x80 ∨ m = 0xC0 ∨ m = 0xE0 ∨ m = 0xF0 ∨ m = 0xF8 ∨ m = 0xFC ∨ m = 0xFE ∨ m = 0xFF)"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_alpha_step8_proj",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 136,
+      "signature": "theorem ppc_alpha_step8_proj (m : BitVec 8) (req : BitVec 8) (p : Fin 9) (hM : maskTopInv8 m) (hp : beta8 p.val = alpha8 m) : beta8 (SilicaMine.Protocol.arbNextPtr 8 p.val (absReq8 req)) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_ptr_run8_eq_alpha",
+      "module": "SilicaMine.Spec.ArbiterLivenessLarge",
+      "file": "SilicaMine/Spec/ArbiterLivenessLarge.lean",
+      "line": 142,
+      "signature": "theorem ppc_ptr_run8_eq_alpha (req : BitVec 8) (t : Nat) : beta8 (SilicaMine.Protocol.ptrRunFrom 8 0 (absInp8 req) t) = alpha8 (ppcRun8 gInit8 req t).mask := by"
     },
     {
       "kind": "theorem",
