@@ -439,3 +439,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifo_full_o_iff_count_eq_two
 #print axioms SilicaMine.Spec.primFifo_depth_o_eq_count
 #print axioms SilicaMine.Spec.primFifo_full_o_iff_abstract_full
+
+-- CDC safety of the adapted OpenTitan prim_fifo_async (issue #58)
+#print axioms SilicaMine.Spec.primFifoAsync_bin2gray_roundtrip
+#print axioms SilicaMine.Spec.primFifoAsync_gray_hamming_le_one
+#print axioms SilicaMine.Spec.primFifoAsync_conversion_matches_protocol
+#print axioms SilicaMine.Spec.primFifoAsync_resolve_holds_old_or_new
+#print axioms SilicaMine.Spec.primFifoAsync_no_ghost_pointer
+#print axioms SilicaMine.Spec.primFifoAsync_stale_invariant
+#print axioms SilicaMine.Spec.primFifoAsync_full_conservative
+#print axioms SilicaMine.Spec.primFifoAsync_empty_conservative
+#print axioms SilicaMine.Spec.primFifoAsync_kth_pop

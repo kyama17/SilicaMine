@@ -104,6 +104,9 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.FifoDepthLink": 18,
         "SilicaMine.Spec.FifoDepthSchema": 11,
         "SilicaMine.Spec.PrimFifoObservables": 3,
+        "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8": 0,
+        "SilicaMine.Spec.PrimFifoAsyncModel": 2,
+        "SilicaMine.Spec.CdcFifoAsync": 10,
     },
     "xfree-semantics": {
         "SilicaMine.Spec.XFreeRefinement": 9,

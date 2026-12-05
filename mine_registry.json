@@ -1858,6 +1858,71 @@
         "xMuxA_sound",
         "xMux_false_positive"
       ]
+    },
+    {
+      "id": "gen_prim_fifo_async_d4_w8",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Generated adapted OpenTitan prim_fifo_async netlist model (Depth=4, Width=8, 59 cells)",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "lean_path": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "rtl_path": "research/tasks/cdc-fifo-async/data/prim_fifo_async_d4_w8.json",
+      "keywords": [
+        "cdc",
+        "gray",
+        "opentitan",
+        "prim_fifo_async",
+        "yosys"
+      ],
+      "expected_theorems": []
+    },
+    {
+      "id": "spec_prim_fifo_async_model",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Two-clock nondeterministic resolve model and stale-pointer invariant for prim_fifo_async",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "lean_path": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "rtl_path": null,
+      "keywords": [
+        "metastability",
+        "resolve",
+        "two clock",
+        "stale",
+        "gray"
+      ],
+      "expected_theorems": [
+        "asyncStep_inv_preserve",
+        "asyncInit_inv"
+      ]
+    },
+    {
+      "id": "spec_cdc_fifo_async",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Kernel-checked CDC safety headline theorems for adapted prim_fifo_async",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "lean_path": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "rtl_path": null,
+      "keywords": [
+        "cdc",
+        "gray",
+        "no ghost pointer",
+        "full",
+        "empty",
+        "kth pop"
+      ],
+      "expected_theorems": [
+        "primFifoAsync_bin2gray_roundtrip",
+        "primFifoAsync_gray_hamming_le_one",
+        "primFifoAsync_conversion_matches_protocol",
+        "primFifoAsync_resolve_holds_old_or_new",
+        "primFifoAsync_no_ghost_pointer",
+        "primFifoAsync_stale_invariant",
+        "primFifoAsync_full_conservative",
+        "primFifoAsync_empty_conservative",
+        "primFifoAsync_kth_pop"
+      ]
     }
   ],
   "claims": {}

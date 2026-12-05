@@ -93,9 +93,9 @@ quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
 fixed-shift latency relation provably cannot.  The development contains 253
-theorems among 402 declarations in 29 modules, has no \texttt{sorry}, no
-\texttt{admit} and no custom axiom, and an adversarial audit exercises eleven
-tasks and kills all 53 mutants, 19 of them written at review time from the
+theorems among 447 declarations in 32 modules, has no \texttt{sorry}, no
+\texttt{admit} and no custom axiom, and an adversarial audit exercises twelve
+tasks and kills all 57 mutants, 19 of them written at review time from the
 contracts alone.  Three of the ten links rest on a manual transcription; seven
 are generated and trust Yosys 0.33 for the older images and 0.71 for the two
 external ones, and those two additionally rest on a pinned commit, checked-in
@@ -1161,6 +1161,63 @@ model checkers in general are safety-only --- Pono~2.0 (FM 2026, DOI
 a kernel-checked transfer from a pinned external netlist, not full LTL model
 checking, synthesis, timing or metastability.
 
+\subsection{CDC safety of an adapted OpenTitan \texttt{prim\_fifo\_async}}
+\label{sec:cdc-fifo-async}
+
+The two-clock FIFO of the protocol-library paper is already mined.  We add a
+kernel-checked link from an \emph{externally authored} asynchronous FIFO: the
+OpenTitan \texttt{prim\_fifo\_async} at commit \texttt{d1ab82dcb1}, elaborated by
+Yosys~0.71 into a 59-cell image (SHA \texttt{290a762bae26...}) with a documented
+two-item shim (a minimal two-flop \texttt{prim\_flop\_2sync} and the existing
+assignment-form \texttt{vbits} stub).  The claim is about this adapted netlist,
+not byte-identical upstream compilation.  A new additive emitter mode checks
+the SHA, census, ports, parameters, reset polarities and pinned net names, and
+evaluates all 59 cells bit-accurately: 5{,}392 checks confirm the emitted
+\lean{dec2gray}, \lean{gray2dec}, nine register next-state cones and six output
+ports before any Lean is written.
+
+The three layers are \lean{primFifoAsync\_bin2gray\_roundtrip} /
+\lean{primFifoAsync\_gray\_hamming\_le\_one} (the pinned conversion agrees with
+the reflected Gray code on $[0,8)$ and every cyclic step changes one bit),
+\lean{primFifoAsync\_resolve\_holds\_old\_or\_new} /
+\lean{primFifoAsync\_no\_ghost\_pointer} (with
+$\texttt{resolve}(g_{\mathrm{old}},g_{\mathrm{new}},m) =
+(g_{\mathrm{old}}\land\neg m)\lor(g_{\mathrm{new}}\land m)$ and
+$\mathrm{hamming}\le 1$, the sample is an endpoint), and the two-clock link
+\lean{primFifoAsync\_stale\_invariant},
+\lean{primFifoAsync\_full\_conservative},
+\lean{primFifoAsync\_empty\_conservative} and
+\lean{primFifoAsync\_kth\_pop}.  Every synchronized pointer stays at most two
+pointer steps stale under any writer/reader interleaving; a finite one-step
+invariant is preserved by kernel \texttt{decide} and lifted by induction.  The
+resolution rule is an explicit Cummings-style \emph{digital premise}, not a
+physical theorem: analog convergence, MTBF and metastability probability are
+non-claims.
+
+\paragraph{F1 partially fired; F2 measured.}
+The Gray round-trip, the one-bit step and even the 512-case resolution lemma
+close by plain \texttt{decide}, so no proof-method necessity is claimed and
+\lean{resolve} is retained solely as a semantic premise.  For F2 the
+stdlib cross-check replays the wrap $3\to4$ both ways: a clean deterministic
+two-clock replay only ever observes $3$ or $4$, so it does \emph{not} kill the
+binary-pointer mutant, while \texttt{resolve(3,4,1) = 2} is a ghost for six of
+eight masks.  The differentiation claim therefore survives this measurement;
+the result is recorded in the cross-check report, not hidden.  F3 rejects any
+analog claim, \texttt{native\_decide}, a new axiom or a weakened premise.
+
+\paragraph{Audit and publication scope.}
+The vacuity witness instantiates three two-clock traces (idle, a write burst
+across the wrap, a read burst with a trailing sync stage and a non-trivial
+kth-pop witness).  Three implementer mutants (binary crossing, a shortened
+one-stage synchronizer and a broken stale premise) plus one contract-only
+mutant are all killed; the independent Python checker reports 605 checks,
+includes an explicit BFS over the nondeterministic two-stage resolve
+semantics, and fails under a one-bit Gray sabotage switch.  We claim neither a
+CDC capability gap in other tools (ASIClib declares independent clocks) nor a
+safety-only property of model checkers (Pono~2.0 supports liveness), and no new
+arXiv version or Zenodo release is published: paper~7 receives a v1.1-style
+text update only.
+
 \subsection{A TCB-free MetaM reducer at larger parameters}
 \label{sec:modelreduce}
 
@@ -1329,11 +1386,11 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the twenty-nine modules: 402 declarations, of which 253
+Table~\ref{tab:blocks} lists the thirty-two modules: 447 declarations, of which 265
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1377 declarations---823 theorems over 78 modules---so this
-paper owns 253 of the 823 theorems and 29 of the 78 modules.
+whole artifact has 1422 declarations---836 theorems over 81 modules---so this
+paper owns 265 of the 836 theorems and 32 of the 81 modules.
 
 \begin{table*}[t]
 \centering
@@ -1371,8 +1428,11 @@ Larger link     & YosysPrimArbiterPpcLarge & mask  & \texttt{N}=4/8  & \lean{pri
 Liveness N=4    & ArbiterLiveness & mask   & \texttt{N}=4, \texttt{ready}=1 & \lean{ppc\_bounded\_response4} & 7 & 13 \\
 Liveness N=8    & ArbiterLivenessLarge & mask & \texttt{N}=8, \texttt{ready}=1 & \lean{ppc\_bounded\_response8} & 12 & 19 \\
 Abstract fairness & ArbiterLivenessAbstract & ptr, grant & $N+1$ clients & \lean{ppc\_liveness\_transfer} & 3 & 3 \\
+Generated async FIFO & Gen.PrimFifoAsyncD4W8 & wptr, rptr, two-stage sync & \texttt{Depth}=4, \texttt{Width}=8, 59 cells & \lean{dec2gray} & 0 & 11 \\
+Async resolve model & PrimFifoAsyncModel & wptr, rptr, rsync, wsync & 2 clocks, \texttt{hamming}$\le1$, \texttt{stale}$\le2$ & \lean{resolve} & 2 & 23 \\
+CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{PTR\_WIDTH}=3 & \lean{primFifoAsync\_no\_ghost\_pointer} & 10 & 11 \\
 \midrule
-\textbf{Total}   & 29 modules     &                          &                        &                                    & \textbf{253} & \textbf{402} \\
+\textbf{Total}   & 32 modules     &                          &                        &                                    & \textbf{265} & \textbf{447} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1380,7 +1440,7 @@ Abstract fairness & ArbiterLivenessAbstract & ptr, grant & $N+1$ clients & \lean
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 197 of the 253 theorems, and the FIFO and
+table and the schema account for 197 of the 265 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
@@ -1391,9 +1451,10 @@ cycles, not Boolean safety properties.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers ten tasks---the skid link, the FIFO
+G4 audit covers eleven tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
 sampled-depth table, the AXI4-Lite write cost, the two external OpenTitan links and
+the adapted async-FIFO link,
 the curiosity-driven blind-spot recovery---and kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
@@ -1487,8 +1548,13 @@ Prim-arbiter-curiosity vacuity witness (\file{vacuity.lean}) & compiles, exit 0 
 \texttt{mutant\_idx\_gnt\_mismatch} & killed (128.2\,s) \\
 \texttt{indep\_mask\_shift\_right} & killed (122.1\,s, reviewer) \\
 \texttt{indep\_reset\_ignored}   & killed (119.6\,s, reviewer) \\
+Async-FIFO vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (24.4\,s) \\
+\texttt{mut\_gray\_removed}      & killed (7.1\,s) \\
+\texttt{mut\_2sync\_single\_stage} & killed (7.5\,s) \\
+\texttt{mut\_stale\_premise\_broken} & killed (6.4\,s) \\
+\texttt{indep\_binary\_crossing}  & killed (10.5\,s, contract-only stand-in) \\
 \midrule
-Mutants killed & 53/53 (100\%) \\
+Mutants killed & 57/57 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1694,7 +1760,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers eleven tasks over fifteen modules and 53 mutants, nineteen of
+The audit covers twelve tasks over eighteen modules and 57 mutants, nineteen of
 them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1717,8 +1783,8 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-253 theorems among 402 declarations in 29 modules, has no proof holes and no
-custom axioms, and kills all 53 mutants across eleven audited tasks.
+265 theorems among 447 declarations in 32 modules, has no proof holes and no
+custom axioms, and kills all 57 mutants across twelve audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the

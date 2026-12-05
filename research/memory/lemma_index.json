@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-05T10:01:34+09:00",
-  "total_entries": 1377,
-  "theorem_count": 823,
-  "def_count": 554,
+  "generated_at": "2026-12-05T12:53:06+09:00",
+  "total_entries": 1422,
+  "theorem_count": 836,
+  "def_count": 586,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -45,6 +45,7 @@
     "SilicaMine/Spec/ArbiterLivenessAbstract.lean": "9c2a5e6d958b4c9c",
     "SilicaMine/Spec/ArbiterLivenessLarge.lean": "d1745029531f2bbe",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
+    "SilicaMine/Spec/CdcFifoAsync.lean": "5dfabe3914eaaf6c",
     "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
     "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
     "SilicaMine/Spec/Gen/ArbiterN4.lean": "09e1e7c630ee36b4",
@@ -54,9 +55,11 @@
     "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6",
     "SilicaMine/Spec/Gen/PrimArbiterPpcN4Edp1Dw8.lean": "55bf01390bde311e",
     "SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean": "28e4a6377c0547ee",
+    "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean": "78c93cf11bc98a73",
     "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7b",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/PrimFifoAsyncModel.lean": "ba956252a3627830",
     "SilicaMine/Spec/PrimFifoObservables.lean": "233783610a833e24",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlArbiter.lean": "7d627448fbd25aaf",
@@ -6757,6 +6760,94 @@
       "signature": "theorem prefixAdder_at_16_via_induction (a b : BitVec 16) (cin : Bool) : (prefixAdder 16 a b cin).1 = a + b + BitVec.ofNat 16 cin.toNat :="
     },
     {
+      "kind": "theorem",
+      "name": "primFifoAsync_bin2gray_roundtrip",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 35,
+      "signature": "theorem primFifoAsync_bin2gray_roundtrip (d : Fin 8) : primFifoAsync_gray2bin (primFifoAsync_bin2gray d) = d := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_gray_hamming_le_one",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 40,
+      "signature": "theorem primFifoAsync_gray_hamming_le_one (d : Fin 8) : (primFifoAsync_bin2gray (d + 1) ^^^ primFifoAsync_bin2gray d).cpop.toNat = 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_conversion_matches_protocol",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 46,
+      "signature": "theorem primFifoAsync_conversion_matches_protocol (d : Fin 8) : primFifoAsync_bin2gray d = (gray d.val : BitVec 3) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_resolve_holds_old_or_new",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 54,
+      "signature": "theorem primFifoAsync_resolve_holds_old_or_new (g_old g_new mask : BitVec 3) (h : hamming g_old g_new ≤ 1) : resolve g_old g_new mask = g_old ∨ resolve g_old g_new mask = g_new := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_no_ghost_pointer",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 60,
+      "signature": "theorem primFifoAsync_no_ghost_pointer (g : BitVec 3) (k : Fin 3) (mask : BitVec 3) : resolve g (g ^^^ (1 <<< k.val)) mask = g ∨"
+    },
+    {
+      "kind": "lemma",
+      "name": "asyncStep_stale",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 68,
+      "signature": "lemma asyncStep_stale (s : AsyncState) (inp : Nat → BitVec 8) (c : Clock) (t : Nat) : stale (asyncStep s inp c t).wptr (primFifoAsync_gray2bin (asyncStep s inp c t).rsync) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_stale_invariant",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 81,
+      "signature": "theorem primFifoAsync_stale_invariant (sched : Nat → Clock) (inp : Nat → BitVec 8) (t : Nat) : stale (asyncRun sched inp t).wptr"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_full_conservative",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 96,
+      "signature": "theorem primFifoAsync_full_conservative (s : AsyncState) (h : stale s.rptr (primFifoAsync_gray2bin s.wsync)) : s.wready = false → occ s.wptr s.rptr ≤ 4 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_empty_conservative",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 104,
+      "signature": "theorem primFifoAsync_empty_conservative (s : AsyncState) (h : stale s.wptr (primFifoAsync_gray2bin s.rsync)) : s.rvalid = false → occ s.wptr s.rptr ≤ 2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "async_pops_ok",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 119,
+      "signature": "theorem async_pops_ok (sched : Nat → Clock) (inp : Nat → BitVec 8) : ∀ t, (asyncRun sched inp t).pops = (List.range (asyncRun sched inp t).pops.length).map inp := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoAsync_kth_pop",
+      "module": "SilicaMine.Spec.CdcFifoAsync",
+      "file": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "line": 143,
+      "signature": "theorem primFifoAsync_kth_pop (sched : Nat → Clock) (inp : Nat → BitVec 8) (t k : Nat) (hk : k < (asyncRun sched inp t).pops.length) :"
+    },
+    {
       "kind": "def",
       "name": "anyInput",
       "module": "SilicaMine.Spec.FifoDepthLink",
@@ -7479,6 +7570,94 @@
     {
       "kind": "structure",
       "name": "GState",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 30,
+      "signature": "structure GState where wptr : BitVec 3 wgray : BitVec 3"
+    },
+    {
+      "kind": "def",
+      "name": "dec2gray",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 45,
+      "signature": "def dec2gray (d : BitVec 3) : BitVec 3 := let s : BitVec 3 := 3 - (d &&& 7)"
+    },
+    {
+      "kind": "def",
+      "name": "gray2dec",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 51,
+      "signature": "def gray2dec (g : BitVec 3) : BitVec 3 := let b1 := g.getLsbD 1"
+    },
+    {
+      "kind": "def",
+      "name": "fullW",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 58,
+      "signature": "def fullW (s : GState) : Bool := s.wptr == (gray2dec s.rsync1 ^^^ 4)"
+    },
+    {
+      "kind": "def",
+      "name": "fullR",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 61,
+      "signature": "def fullR (s : GState) : Bool := gray2dec s.wsync1 == (s.rptr ^^^ 4)"
+    },
+    {
+      "kind": "def",
+      "name": "emptyR",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 62,
+      "signature": "def emptyR (s : GState) : Bool := gray2dec s.wsync1 == s.rptr"
+    },
+    {
+      "kind": "def",
+      "name": "step_w",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 65,
+      "signature": "def step_w (s : GState) (wvalid : Bool) (wdata : BitVec 8) : GState := let inc := wvalid && !fullW s"
+    },
+    {
+      "kind": "def",
+      "name": "step_r",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 79,
+      "signature": "def step_r (s : GState) (rready : Bool) : GState := let inc := rready && !emptyR s"
+    },
+    {
+      "kind": "def",
+      "name": "out_w",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 90,
+      "signature": "def out_w (s : GState) : Bool × BitVec 3 := let d := gray2dec s.rsync1"
+    },
+    {
+      "kind": "def",
+      "name": "out_r",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 98,
+      "signature": "def out_r (s : GState) : Bool × BitVec 8 × BitVec 3 := let d := gray2dec s.wsync1"
+    },
+    {
+      "kind": "def",
+      "name": "init",
+      "module": "SilicaMine.Spec.Gen.PrimFifoAsyncD4W8",
+      "file": "SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean",
+      "line": 106,
+      "signature": "def init : GState := { wptr := 0, wgray := 0, rptr := 0, rgray := 0,"
+    },
+    {
+      "kind": "structure",
+      "name": "GState",
       "module": "SilicaMine.Spec.Gen.PrimFifoD2",
       "file": "SilicaMine/Spec/Gen/PrimFifoD2.lean",
       "line": 46,
@@ -7859,6 +8038,190 @@
       "file": "SilicaMine/Spec/OnfiTiming.lean",
       "line": 311,
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoAsync_bin2gray",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 37,
+      "signature": "def primFifoAsync_bin2gray (d : Fin 8) : BitVec 3 := dec2gray (BitVec.ofNat 3 d.val)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoAsync_gray2bin",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 41,
+      "signature": "def primFifoAsync_gray2bin (g : BitVec 3) : Fin 8 := ⟨(gray2dec g).toNat % 8, by omega⟩"
+    },
+    {
+      "kind": "def",
+      "name": "hamming",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 45,
+      "signature": "def hamming (a b : BitVec 3) : Nat := (a ^^^ b).cpop.toNat"
+    },
+    {
+      "kind": "def",
+      "name": "resolve",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 49,
+      "signature": "def resolve (g_old g_new mask : BitVec 3) : BitVec 3 := (g_old &&& ~~~mask) ||| (g_new &&& mask)"
+    },
+    {
+      "kind": "def",
+      "name": "occ",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 54,
+      "signature": "def occ (w r : Fin 8) : Nat := (w.val + 8 - r.val) % 8"
+    },
+    {
+      "kind": "def",
+      "name": "stale",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 58,
+      "signature": "def stale (p sync : Fin 8) : Prop := ∃ k : Nat, k ≤ 2 ∧ sync.val = (p.val + 8 - k) % 8"
+    },
+    {
+      "kind": "def",
+      "name": "lag",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 75,
+      "signature": "def lag (p sync : Fin 8) : Nat := (p.val + 8 - sync.val) % 8"
+    },
+    {
+      "kind": "def",
+      "name": "gray3",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 79,
+      "signature": "def gray3 (p : Fin 8) : BitVec 3 := BitVec.ofNat 3 (gray p.val)"
+    },
+    {
+      "kind": "def",
+      "name": "syncAdvance",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 83,
+      "signature": "def syncAdvance (sync sampled : BitVec 3) : BitVec 3 := let p := primFifoAsync_gray2bin sync"
+    },
+    {
+      "kind": "def",
+      "name": "syncUpdate",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 94,
+      "signature": "def syncUpdate (sync sampled : BitVec 3) (advance : Bool) : BitVec 3 := let s1 := syncAdvance sync sampled"
+    },
+    {
+      "kind": "def",
+      "name": "wrReady",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 104,
+      "signature": "def wrReady (wptr rptr : Fin 8) (rsync wsync : BitVec 3) : Bool := decide (occ wptr (primFifoAsync_gray2bin wsync) < 4 ∧ lag wptr (primFifoAsync_gray2bin rsync) ≤ 1)"
+    },
+    {
+      "kind": "def",
+      "name": "rdValid",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 108,
+      "signature": "def rdValid (wptr rptr : Fin 8) (rsync wsync : BitVec 3) : Bool := decide (0 < occ (primFifoAsync_gray2bin rsync) rptr)"
+    },
+    {
+      "kind": "def",
+      "name": "writerFields",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 112,
+      "signature": "def writerFields (wptr rptr : Fin 8) (rsync wsync : BitVec 3) : Fin 8 × Fin 8 × BitVec 3 × BitVec 3 × Bool × Bool :="
+    },
+    {
+      "kind": "def",
+      "name": "readerFields",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 122,
+      "signature": "def readerFields (wptr rptr : Fin 8) (rsync wsync : BitVec 3) : Fin 8 × Fin 8 × BitVec 3 × BitVec 3 × Bool × Bool :="
+    },
+    {
+      "kind": "abbrev",
+      "name": "AsyncInv",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 132,
+      "signature": "abbrev AsyncInv (wptr rptr : Fin 8) (rsync wsync : BitVec 3) (wready rvalid : Bool) : Prop :="
+    },
+    {
+      "kind": "theorem",
+      "name": "asyncStep_inv_preserve",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 141,
+      "signature": "theorem asyncStep_inv_preserve (wptr rptr : Fin 8) (rsync wsync : BitVec 3) (wready rvalid : Bool) (c : Clock) (h : AsyncInv wptr rptr rsync wsync wready rvalid) :"
+    },
+    {
+      "kind": "def",
+      "name": "asyncInitFields",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 151,
+      "signature": "def asyncInitFields : Fin 8 × Fin 8 × BitVec 3 × BitVec 3 × Bool × Bool := (0, 0, 0, 0, wrReady 0 0 0 0, rdValid 0 0 0 0)"
+    },
+    {
+      "kind": "theorem",
+      "name": "asyncInit_inv",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 155,
+      "signature": "theorem asyncInit_inv : let f := asyncInitFields"
+    },
+    {
+      "kind": "structure",
+      "name": "AsyncState",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 166,
+      "signature": "structure AsyncState where wptr : Fin 8 rptr : Fin 8"
+    },
+    {
+      "kind": "def",
+      "name": "asyncInit",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 178,
+      "signature": "def asyncInit : AsyncState := let f := asyncInitFields"
+    },
+    {
+      "kind": "def",
+      "name": "asyncPopsStep",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 187,
+      "signature": "def asyncPopsStep (s : AsyncState) (inp : Nat → BitVec 8) (c : Clock) : List (BitVec 8) :="
+    },
+    {
+      "kind": "def",
+      "name": "asyncStep",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 197,
+      "signature": "def asyncStep (s : AsyncState) (inp : Nat → BitVec 8) (c : Clock) (t : Nat) : AsyncState :="
+    },
+    {
+      "kind": "def",
+      "name": "asyncRun",
+      "module": "SilicaMine.Spec.PrimFifoAsyncModel",
+      "file": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "line": 223,
+      "signature": "def asyncRun (sched : Nat → Clock) (inp : Nat → BitVec 8) : Nat → AsyncState | 0 => asyncInit | t + 1 => asyncStep (asyncRun sched inp t) inp (sched t) t"
     },
     {
       "kind": "def",
