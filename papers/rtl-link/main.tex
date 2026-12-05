@@ -1176,23 +1176,19 @@ evaluates all 59 cells bit-accurately: 5{,}392 checks confirm the emitted
 \lean{dec2gray}, \lean{gray2dec}, nine register next-state cones and six output
 ports before any Lean is written.
 
-The three layers are \lean{primFifoAsync\_bin2gray\_roundtrip} /
-\lean{primFifoAsync\_gray\_hamming\_le\_one} (the pinned conversion agrees with
-the reflected Gray code on $[0,8)$ and every cyclic step changes one bit),
-\lean{primFifoAsync\_resolve\_holds\_old\_or\_new} /
-\lean{primFifoAsync\_no\_ghost\_pointer} (with
+The three layers are the Gray round-trip and one-bit step lemmas (the pinned
+conversion agrees with the reflected Gray code on $[0,8)$), the endpoint-only
+resolution lemmas---with
 $\texttt{resolve}(g_{\mathrm{old}},g_{\mathrm{new}},m) =
 (g_{\mathrm{old}}\land\neg m)\lor(g_{\mathrm{new}}\land m)$ and
-$\mathrm{hamming}\le 1$, the sample is an endpoint), and the two-clock link
-\lean{primFifoAsync\_stale\_invariant},
-\lean{primFifoAsync\_full\_conservative},
-\lean{primFifoAsync\_empty\_conservative} and
-\lean{primFifoAsync\_kth\_pop}.  Every synchronized pointer stays at most two
-pointer steps stale under any writer/reader interleaving; a finite one-step
-invariant is preserved by kernel \texttt{decide} and lifted by induction.  The
-resolution rule is an explicit Cummings-style \emph{digital premise}, not a
-physical theorem: analog convergence, MTBF and metastability probability are
-non-claims.
+$\mathrm{hamming}\le 1$ the sample is an endpoint---and the two-clock link:
+\lean{primFifoAsync\_stale\_invariant}, the full/empty conservativity
+theorems and \lean{primFifoAsync\_kth\_pop}.  Every synchronized pointer stays
+at most two pointer steps stale under any writer/reader interleaving; a finite
+one-step invariant is preserved by kernel \texttt{decide} and lifted by
+induction.  The resolution rule is an explicit Cummings-style \emph{digital
+premise}, not a physical theorem: analog convergence, MTBF and metastability
+probability are non-claims.
 
 \paragraph{F1 partially fired; F2 measured.}
 The Gray round-trip, the one-bit step and even the 512-case resolution lemma
@@ -1296,7 +1292,7 @@ the generated state.  The bit-accurate check covers all 128 control
 assignments for \lean{gFull} (128/128) and the 96 assignments outside the
 documented \texttt{w = r+3} region for \lean{gDepth} (96/96); the remaining
 32 assignments are reported as out of domain, not as validated.  The kernel then proves
-\lean{primFifo\_full\_o\_iff\_count\_eq\_two},
+\lean{primFifo\_depth\_o\_eq\_count},
 \lean{primFifo\_depth\_o\_eq\_count} and
 \lean{primFifo\_full\_o\_iff\_abstract\_full}, and the mutated ports are killed by
 the new statements.  The contribution is the closed loop with the Lean kernel
@@ -1400,9 +1396,9 @@ Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
 \label{tab:blocks}
 \scriptsize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}l l l l
-  >{\raggedright\arraybackslash}p{4.4cm} r r@{}}
+  >{\raggedright\arraybackslash}p{4.0cm} r r@{}}
 \toprule
 \textbf{Block} & \textbf{Module} & \textbf{Registered state} &
 \textbf{Parameters} & \textbf{Headline theorem} & \textbf{Thm} & \textbf{Decl} \\
@@ -1416,21 +1412,21 @@ Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
 Yosys arbiter    & YosysArbiter   & ptr, grant               & \texttt{N\_REQ}=4      & \lean{genArb\_trace}               & 13 & 21 \\
 OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_trace} & 20 & 26 \\
-Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_full\_o\_iff\_count\_eq\_two} & 3 & 5 \\
+Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_depth\_o\_eq\_count} & 3 & 5 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
 Cost relation    & CostRefinement & (none)                   & --                     & \lean{costRefines\_of\_latencyRefines} & 2  & 3  \\
 Write cost       & RtlCost        & mem, 10 registers        & $A$, $D$               & \lean{axi\_write\_cost\_eq}        & 25 & 29 \\
 MetaM reducer   & ModelReduce    & (none)                   & --                     & \lean{reduceExpr}                  & 0  & 4  \\
-Generated EDP=1 & Gen.PrimArbiterPpcN4Edp1Dw8 & mask   & \texttt{N}=4, \texttt{DW}=8, \texttt{EDP}=1 & \lean{out} & 0 & 10 \\
-Generated N=8   & Gen.PrimArbiterPpcN8Edp0 & mask   & \texttt{N}=8, \texttt{DW}=32, \texttt{EDP}=0 & \lean{out} & 0 & 10 \\
-Larger link     & YosysPrimArbiterPpcLarge & mask  & \texttt{N}=4/8  & \lean{primArbiterPpcData\_eq} & 13 & 25 \\
+Generated EDP=1 & Gen.PpcN4Edp1Dw8 & mask   & \texttt{N}=4, \texttt{DW}=8, \texttt{EDP}=1 & \lean{out} & 0 & 10 \\
+Generated N=8   & Gen.PpcN8Edp0 & mask   & \texttt{N}=8, \texttt{DW}=32, \texttt{EDP}=0 & \lean{out} & 0 & 10 \\
+Larger link     & YosysPpcLarge & mask  & \texttt{N}=4/8  & \lean{primArbiterPpcData\_eq} & 13 & 25 \\
 Liveness N=4    & ArbiterLiveness & mask   & \texttt{N}=4, \texttt{ready}=1 & \lean{ppc\_bounded\_response4} & 7 & 13 \\
 Liveness N=8    & ArbiterLivenessLarge & mask & \texttt{N}=8, \texttt{ready}=1 & \lean{ppc\_bounded\_response8} & 12 & 19 \\
-Abstract fairness & ArbiterLivenessAbstract & ptr, grant & $N+1$ clients & \lean{ppc\_liveness\_transfer} & 3 & 3 \\
-Generated async FIFO & Gen.PrimFifoAsyncD4W8 & wptr, rptr, two-stage sync & \texttt{Depth}=4, \texttt{Width}=8, 59 cells & \lean{dec2gray} & 0 & 11 \\
-Async resolve model & PrimFifoAsyncModel & wptr, rptr, rsync, wsync & 2 clocks, \texttt{hamming}$\le1$, \texttt{stale}$\le2$ & \lean{resolve} & 2 & 23 \\
-CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{PTR\_WIDTH}=3 & \lean{primFifoAsync\_no\_ghost\_pointer} & 10 & 11 \\
+Abstract fairness & ArbLivenessAbs & ptr, grant & $N+1$ clients & \lean{ppc\_liveness\_transfer} & 3 & 3 \\
+Generated async FIFO & Gen.AsyncFifoD4W8 & wptr, rptr, two-stage sync & \texttt{Depth}=4, \texttt{Width}=8, 59 cells & \lean{dec2gray} & 0 & 11 \\
+Async resolve model & AsyncFifoModel & wptr, rptr, rsync, wsync & 2 clocks, \texttt{hamming}$\le1$, \texttt{stale}$\le2$ & \lean{resolve} & 2 & 23 \\
+CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{PTR\_WIDTH}=3 & \lean{primFifoAsync\_kth\_pop} & 10 & 11 \\
 \midrule
 \textbf{Total}   & 32 modules     &                          &                        &                                    & \textbf{265} & \textbf{447} \\
 \bottomrule
@@ -1472,7 +1468,7 @@ marks a mutant written at Stage~4 from the contract alone.  Wall times are
 single runs on the artifact host.}
 \label{tab:audit}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}l l@{}}
 \toprule
 \textbf{Check} & \textbf{Result (wall time)} \\
