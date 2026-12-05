@@ -49,14 +49,14 @@ than the natural-language requirement.  We describe SilicaMine~v2, a protocol
 that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
 a contract lint, a vacuity witness that must compile, and semantic mutants that
-must \emph{fail} to compile.  We report the audit on thirty-one hardware tasks: all
-thirty-one contracts lint clean, all thirty-one vacuity witnesses compile, and all
-one hundred and twenty-seven mutants are killed, thirty of them written at review
+must \emph{fail} to compile.  We report the audit on thirty-nine hardware tasks: all
+thirty-nine contracts lint clean, all thirty-nine vacuity witnesses compile, and all
+one hundred and sixty-three mutants are killed, forty-two of them written at review
 time from the contract alone.  Vacuity checks take 1.2--423\,s (the long ones are
-finite-state \texttt{decide} tables), and the thirteen independent cross-checks
-add 546,475 exact-arithmetic assertions.  The artifact contains 1191 declarations
-(733 kernel-checked theorems, 458 other declarations) in 56 Lean modules, covering
-all 55 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+finite-state \texttt{decide} tables), and the twenty independent cross-checks
+add 652,082 exact-arithmetic assertions.  The artifact contains 1342 declarations
+(836 kernel-checked theorems, 506 other declarations) in 81 Lean modules, covering
+all 70 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -126,9 +126,9 @@ with the Lean kernel as judge.
 (Section~\ref{sec:audit}).  \file{scripts/audit\_runner.py} lints the contract,
 compiles a vacuity witness, and requires every semantic mutant to fail.  It
 appends one record per run to \file{research/logs/proof\_log.jsonl}.
-\item \textbf{Audit results on eight tasks} (Section~\ref{sec:results}).
-Twenty-seven of twenty-seven mutants killed, ten of ten vacuity witnesses
-compiled, with wall times and failure diagnostics recorded; the mutants are
+\item \textbf{Audit results on thirty-nine tasks} (Section~\ref{sec:results}).
+One hundred and sixty-three of one hundred and sixty-three mutants killed,
+thirty-nine of thirty-nine vacuity witnesses compiled, with wall times and failure diagnostics recorded; the mutants are
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
@@ -477,14 +477,14 @@ the 5.76\,s vacuity witness of \texttt{sat-accum-sr}.
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 733 theorems down by vein, from
-\file{research/memory/lemma\_index.json}.  Approx and Spec account for 492
-theorems, or 67\%, and the artifact has 75 modules across five veins.
+Table~\ref{tab:corpus} breaks the 836 theorems down by vein, from
+\file{research/memory/lemma\_index.json}.  Approx and Spec account for 595
+theorems, or 71\%, and the artifact has 81 modules across five veins.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-733 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 458
+836 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 506
 declarations (definitions, structures, abbreviations, inductive types) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
@@ -494,20 +494,20 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \toprule
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
-Core       &  6 &  50 &  7\% \\
-Arithmetic &  5 &  33 &  5\% \\
-Protocol   &  8 & 158 & 22\% \\
-Approx     & 17 & 246 & 34\% \\
-Spec       & 20 & 246 & 34\% \\
+Core       &  6 &  50 &  6\% \\
+Arithmetic &  5 &  33 &  4\% \\
+Protocol   &  8 & 158 & 19\% \\
+Approx     & 17 & 246 & 29\% \\
+Spec       & 45 & 349 & 42\% \\
 \midrule
-\textbf{Total} & \textbf{56} & \textbf{733} & 100\% \\
+\textbf{Total} & \textbf{81} & \textbf{836} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Gate G4}
 
-Table~\ref{tab:audit} reproduces the thirty-one log records: every lint passed
+Table~\ref{tab:audit} reproduces the thirty-nine log records: every lint passed
 with an empty error list, every witness compiled, every mutant was killed.  The
 runner executes every mutant file present, so a task with more mutants than its
 contract minimum counts all of them; thirty mutants carry the \texttt{indep\_}
@@ -564,8 +564,16 @@ independent cross-check, where one exists.}
 \texttt{yosys-fifo-param} & 108.8 & 5/5 & 2/2 & 967 \\
 \texttt{yosys-param} & 1.79 & 5/5 & 2/2 & 9,823 \\
 \texttt{yosys-translator} & 1.53 & 5/5 & 2/2 & 543 \\
+\texttt{arbiter-liveness} & 65.92 & 4/4 & 1/1 & 37,562 \\
+\texttt{cdc-fifo-async} & 10.43 & 4/4 & 1/1 & 605 \\
+\texttt{curiosity-blindspot} & 103.8 & 4/4 & 1/1 & 55 \\
+\texttt{model-reduce-bench} & 152.83 & 3/3 & 0/0 & 62,736 \\
+\texttt{opentitan-fifo} & 96.7 & 5/5 & 2/2 & 3,884 \\
+\texttt{prim-arbiter-curiosity} & 129.08 & 5/5 & 2/2 & 740 \\
+\texttt{stateful-x-detector} & 6.29 & 6/6 & 3/3 & 25 \\
+\texttt{yosys-arbiter} & 78.56 & 5/5 & 2/2 & -- \\
 \midrule
-\textbf{Total} & \textbf{1420.3} & \textbf{127} & \textbf{30} & \textbf{546,475} \\
+\textbf{Total} & \textbf{2063.9} & \textbf{163} & \textbf{42} & \textbf{652,082} \\
 \bottomrule
 \end{tabular}
 \end{table*}
