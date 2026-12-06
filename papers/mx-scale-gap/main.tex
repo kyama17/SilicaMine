@@ -210,8 +210,18 @@ rounding theory.
 On the empirical side, Yang et al.~\cite{yang2025mxempirical} study MX formats
 for low-precision training and report accuracy and stability trade-offs; they
 do not prove a bound, and our evaluation is a reference model rather than a
-training study.  Finally, the proofs use Lean~4 and Mathlib, and the bit-level
-fragments of the artifact use verified bit-blasting~\cite{boving2025bvdecide};
+training study.  Closer still, Fasoli et al.~\cite{fasoli2026finer} show both
+experimentally and theoretically that decreasing the MX block size below a
+threshold can degrade model accuracy: the anomaly is driven by narrow tensor
+distributions interacting with the limited dynamic range of the scales, and
+they propose UE5M3 as a hardware-friendly scale format for FP4 MX.  Their
+result is about block size and model-level accuracy, with no mechanized error
+theorem and no comparison of E8M0 scale-selection policies, so the phenomenon
+that a scale decision can cost accuracy is not ours to claim.  Our contribution
+is the machine-checked separation at fixed block size between the step bound
+and the realized subnormal error for the E8M0 ceil policy, and the exact safety
+boundary for that policy.  Finally, the proofs use Lean~4 and Mathlib, and the
+bit-level fragments of the artifact use verified bit-blasting~\cite{boving2025bvdecide};
 neither is the subject of this paper.
 
 \section{Formal Model and Results}
@@ -672,10 +682,13 @@ range.  (ii) \emph{Denormal handling}: detect
 elements below the first subnormal step and route them to a residual or
 higher-precision path, or flush them deliberately and account for the loss.
 (iii) \emph{A finer scale}: sub-block scaling or additional E8M0 bits reduces
-the coarse-step spacing that causes the disagreement.  (iv) \emph{A residual
-path}: keep the E8M0 block for the bulk and a sparse correction for elements
-the coarse grid would zero.  Each option has a cost; the point is that the
-choice should be made against the subnormal error, not against the step.
+the coarse-step spacing that causes the disagreement, but finer blocks are not
+automatically better on real model
+distributions~\cite{fasoli2026finer}: the gain must be weighed against the
+scale's dynamic range.  (iv) \emph{A residual path}: keep the E8M0 block for
+the bulk and a sparse correction for elements the coarse grid would zero.
+Each option has a cost; the point is that the choice should be made against
+the subnormal error, not against the step.
 
 \paragraph{What a hardware block should document}
 At minimum: the exact exponent rule (ceil, nearest, or other); whether the

@@ -4,7 +4,7 @@
 - 調査日: 2026-11-28
 - 対象: SilicaMine（Lean 4 による幅非依存・非有界サイクル形式ハードウェア検証）
 - 調査範囲: DAC / CAV / FMCAD / ITP / CPP / ICCAD / DATE / NeurIPS / arXiv を中心に 2022–2026。基礎文献として 2010–2021 の一部を含む。
-- 検証済み項目数: **71**（論文 62 件 + GitHub リポジトリ 9 件）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
+- 検証済み項目数: **74**（論文 65 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャンで追加、§9 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
 
 ---
 
@@ -47,10 +47,10 @@
 
 | 区分 | 件数 |
 |---|---|
-| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 32 |
-| Topic 2: 量子化・低精度・近似演算の形式検証 | 30 |
+| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 34 |
+| Topic 2: 量子化・低精度・近似演算の形式検証 | 31 |
 | GitHub リポジトリ | 9 |
-| **合計** | **71** |
+| **合計** | **74** |
 
 ---
 
@@ -487,7 +487,7 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 
 > すべて 2026-11-28 にライブ照合。arXiv は abs ページの `citation_title` / `citation_author` / `citation_date`、DOI は Crossref/OpenAlex、GitHub は REST API または `git ls-remote` で確認。会場が arXiv comments から確認できない場合は「arXiv 年」と記載。
 
-### 7.1 Topic 1（32 件）
+### 7.1 Topic 1（34 件）
 
 - **[P1]** Ziyi Yang, Wenji Fang, Chen Chen, Zhiyao Xie, Hongce Zhang. *CircuitProver: Agentic Lean 4 Theorem Proving with Reusable Circuit Proof Library for Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2607.27259
 - **[P2]** Hongqin Lyu, Junxing Dong, Yonghao Wang, Zhiteng Chao, Tiancheng Wang, Huawei Li. *Rtl2lean: Automated RTL-to-Lean Translation with Hierarchical Theorem Generation and Lemma Reuse.* arXiv 2026. https://arxiv.org/abs/2607.16855
@@ -521,8 +521,10 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 - **[P30]** Yong Lin, Shange Tang, Bohan Lyu, Jiayun Wu, Hongzhou Lin, Kaiyu Yang, et al. *Goedel-Prover: A Frontier Model for Open-Source Automated Theorem Proving.* arXiv 2025. https://arxiv.org/abs/2502.07640
 - **[P31]** Haiming Wang, Mert Unsal, Xiaohan Lin, Mantas Baksys, Junqi Liu, Marco Dos Santos, et al. *Kimina-Prover Preview: Towards Large Formal Reasoning Models with Reinforcement Learning.* arXiv 2025. https://arxiv.org/abs/2504.11354
 - **[P32]** Yong Lin, Shange Tang, Bohan Lyu, Ziran Yang, Jui-Hui Chung, Haoyu Zhao, et al. *Goedel-Prover-V2: Scaling Formal Theorem Proving with Scaffolded Data Synthesis and Self-Correction.* arXiv 2025. https://arxiv.org/abs/2508.03613
+- **[P63]** Wei Qiang, Ganxiang Yang, Yi Rong, Ronghui Gu. *TensorLean: Formal Verification of Production GPU Kernels.* arXiv 2026. https://arxiv.org/abs/2612.05654
+- **[P64]** Daniela Kaufmann, Pedro Saccomani. *Composing SAT and Algebraic Certificates in Lean for End-to-End Circuit Verification.* arXiv 2026. https://arxiv.org/abs/2611.37210
 
-### 7.2 Topic 2（30 件）
+### 7.2 Topic 2（31 件）
 
 - **[P33]** Paulius Micikevicius, Dusan Stosic, Neil Burgess, Marius Cornea, Pradeep Dubey, Richard Grisenthwaite, et al. *FP8 Formats for Deep Learning.* arXiv 2022. https://arxiv.org/abs/2209.05433
 - **[P34]** Bita Darvish Rouhani, Ritchie Zhao, Ankit More, Mathew Hall, Alireza Khodamoradi, Summer Deng, et al. *Microscaling Data Formats for Deep Learning.* arXiv 2023. https://arxiv.org/abs/2310.10537
@@ -554,6 +556,7 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 - **[P60]** Tiankai Su, Cunxi Yu, Atif Yasin, Maciej J. Ciesielski. *Formal Verification of Truncated Multipliers Using Algebraic Approach and Re-Synthesis.* ISVLSI 2017. https://doi.org/10.1109/isvlsi.2017.79
 - **[P61]** Mertcan Temel. *VeSCMul: Verified Implementation of S-C-Rewriting for Multiplier Verification.* LNCS 2024. https://doi.org/10.1007/978-3-031-57246-3_19
 - **[P62]** Theo Drane, Samuel Coward, Mertcan Temel, Joe Hurd. *On the Systematic Creation of Faithfully Rounded Commutative Truncated Booth Multipliers.* ARITH 2024. https://doi.org/10.1109/arith61463.2024.00027
+- **[P65]** Andrea Fasoli, Monodeep Kar, Chi-Chun Liu, Swagath Venkataramani, Viji Srinivasan, Leland Chang, Naigang Wang. *Is Finer Better? The Limits of Microscaling Formats in Large Language Models.* ICLR 2026. https://arxiv.org/abs/2601.19026
 
 ### 7.3 GitHub リポジトリ（9 件）
 
@@ -610,3 +613,23 @@ git ls-remote https://github.com/lean-dojo/FloatLib.git HEAD
 - 会場名が確認できない論文は「arXiv 年」と記載した。**推測で CAV/DAC 等を補わない**方針を徹底した。
 - GitHub の star 数は 2026-11-28 時点の値であり、変動する。
 - 本稿は SilicaMine の新規性判断を含むが、これは文献調査に基づく**提案**であり、実装・実験による検証は今後必要である。
+
+---
+
+## 9. 日次スキャン追加（2026-12-06, API 実照合）
+
+出典: `docs/paper_radar.md` の初回スキャン（2026-12-06）A 分類のうち、近似・丸め・証明書を担当する 3 件を本サーベイに追記する。タイトル・著者・投稿日・URL はすべて **arXiv abs ページ** と **OpenAlex**（`https://api.openalex.org/works/https://doi.org/10.48550/arXiv.<ID>`）で 2026-12-06 に実照合した。記憶ベースの引用は採用していない。
+
+| ID | 論文（英語タイトル） | 著者 / 投稿日 | 会場・URL（API 照合） | 本サーベイでの位置づけ |
+|---|---|---|---|---|
+| P63 | TensorLean: Formal Verification of Production GPU Kernels | Wei Qiang, Ganxiang Yang, Yi Rong, Ronghui Gu / 2026-12-03 | arXiv:2612.05654, https://arxiv.org/abs/2612.05654; OpenAlex `W7242647184` | PTX 意味論を Lean 4 で形式化し、symbolic happens-before graph で data-race freedom と終了性を示した後、実浮動小数点 PTX へ **inductive round-off bound inference** で保証を拡張。FlashAttention-2/3/4、DeepGEMM、Liger Kernel の 143 kernel / 2,078 instance を検証し 66 件の新規バグを発見。共有指数や scale policy は扱わない。→ Paper 1/2 の G0 に追加（round-off 界の inductive 推論は既出）。 |
+| P64 | Composing SAT and Algebraic Certificates in Lean for End-to-End Circuit Verification | Daniela Kaufmann, Pedro Saccomani / 2026-11-27 | arXiv:2611.37210, https://arxiv.org/abs/2611.37210; OpenAlex `W7241603872` | PAC（代数）と LRAT（SAT）の証明書を **単一の Lean 4 定理**に合成し、PAC の公理を入力 AIGER 回路と SAT ソルバの事実に接続。192 個の 64-bit AOKI 乗算器を各 7 分以内で認証。→ `BVDecideBridge`（Paper 2）の G0 に追加。「証明書の合成」は既出で、SilicaMine の差別化は `∀ W` 構造帰納にある。 |
+| P65 | Is Finer Better? The Limits of Microscaling Formats in Large Language Models | Andrea Fasoli, Monodeep Kar, Chi-Chun Liu, Swagath Venkataramani, Viji Srinivasan, Leland Chang, Naigang Wang / 2026-01-26 | ICLR 2026（arXiv comments と OpenAlex で確認）, https://arxiv.org/abs/2601.19026; OpenAlex `W7125964213` | MX のブロックサイズを閾値以下に下げると精度が**逆に悪化**する現象を実験＋理論で解析。原因は狭いテンソル分布と量子化スケールのダイナミックレンジの相互作用。FP4 MX のスケールに UE5M3 を提案。形式化なし。→ Paper 5 `mx-scale-gap` の G0 に追加（未載だった）。 |
+
+### 9.1 新規性リスク評価（Paper 5 `mx-scale-gap`）
+
+- **現在の主張**: "The E8M0 step bound is not an error bound / MX scale selection policy + block-dot composition"。
+- **脅威の引用**: P65 は「スケールのダイナミックレンジとデータ分布の相互作用が MX の精度を想定外に悪化させる」ことを実験・理論で既に公表している（ICLR 2026）。したがって Paper 5 が「MX のスケール選択は精度を損ねうる／共有指数の誤差は直感的な界を超える」という**現象そのもの**を新規性として提示すれば、G0 は `DUPLICATE` に近い。`novelty = publicly known and valuable`（Morihata メモ）に照らすと、現象の「既知であること」は P65 で担保される。
+- **残る境界**: ただし P65 は (a) ブロックサイズ変更とモデル精度が対象で、固定ブロックの E8M0 ceil/nearest 政策を比較しない、(b) step 界と realized error の分離定理を持たない、(c) subnormal の丸め方向による tight witness を持たない、(d) Lean 4 の機械化された証明・vacuity/mutation 監査を持たない。よって**数学的現象の新規性は失われる**が、**形式的保証**（step bound は error bound ではないという分離定理、任意 $n$ の誤差比、ceil の非飽和定理、budget への factor-two 伝播）と政策設計指針は残る。
+- **判定**: 主張は崩壊しないが、分類は **`REFORMALIZATION`（形式化・工学寄り）に格下げ**すべき。P65 を Related Work に明示的に引用し、"first to observe the phenomenon" を "first machine-checked separation for the E8M0 ceil policy" に言い換える（本スキャンで Paper 5 の Related Work と mitigation (iii) に反映済み）。Lean の定理・文・数値・artifact は一切変更していない。
+- **controller への推奨**: `docs/novelty_ledger.md` に P63/P64/P65 を追記する際、Paper 5 の行の classification を `REFORMALIZATION` とし、G0 の falsifier を「step 比 < 2 なのに realized error 比 > n となる構成が存在するか」に限定する。Paper 1/2 は追加引用のみで主張変更なし。
