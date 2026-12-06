@@ -299,8 +299,9 @@ entries in the snapshot; the skeleton row is specified but the files are not
 retained.}
 \label{tab:memory}
 \footnotesize
-\setlength{\tabcolsep}{2pt}
-\begin{tabular}{@{}p{0.28\columnwidth}p{0.36\columnwidth}r@{}}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}p{0.30\columnwidth}p{0.36\columnwidth}r@{}}
 \toprule
 \textbf{Artifact} & \textbf{Content} & \textbf{Size} \\
 \midrule
@@ -314,7 +315,8 @@ not retained \\
 \file{proof\_log.jsonl} & one JSON audit record per run & 90 records \\
 \file{failures.jsonl} & recurring Lean error and fix & not populated \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \paragraph{Contract.}
