@@ -4,8 +4,9 @@
 - 調査日: **2026-11-28**
 - 対象: SilicaMine（Lean 4 による幅非依存 `∀ W`・非有界サイクル `∀ t` の形式ハードウェア検証）
 - 目的: 既存の AI Research Agent と Formal Theorem-Proving / Hardware-Verification Agent の**具体的機構**を抽出し、SilicaMine の Geologist / Foreman / Miner ワークフローを v2 に更新する
-- 検証済み件数: **30 件（論文 17 件 + GitHub リポジトリ 13 件）**
+- 検証済み件数: **30 件（論文 17 件 + GitHub リポジトリ 13 件）**（2026-11-28 時点）
 - 表記: `[G#]` は一般自律研究エージェント、`[F#]` は形式定理証明・HW 検証エージェント、`[R#]` はリポジトリ。本文中のリンクはすべて 2026-11-28 にライブ照合済み。
+- **更新 2026-12-06**: issue #61 の G0 再確認で `[F10]`–`[F12]` の 3 件を arXiv abs + OpenAlex で個別実照合し、§2.4 / §5.6 に追記した（Cumulative 33 件 = 論文 20 + repo 13）。既存セクションの 2026-11-28 時点の記述は維持する。
 
 > **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
 
@@ -108,6 +109,9 @@
 | F7 | CircuitProver | arXiv 2026 | パラメトリック HW → Lean + **proof-accumulation** + 再利用ライブラリ | 63 タスク全証明、vanilla 92.1%、証明長 -16.3%、検証時間 -23.2% | 証明ライブラリと反復ループ |
 | F8 | Rtl2lean | arXiv 2026 | RTL → Lean + **4 層定理フレームワーク** + kernel 検証済み補題プール | 6 設計、403 定理、補題再利用率 80.2% | 階層定理生成と補題再利用 |
 | F9 | claimcheck | arXiv 2026 | **逆翻訳 + judge** による仕様忠実性監査 | 3,234 行、4 言語、macro recall +8.2〜9.8 | 仕様の vacuity / faithfulness 監査 |
+| F10 | ProofLoom (v2) | arXiv 2026 (2026-11-14 revised) | **オープンな proof obligation 駆動**の定義・補題・証明計画構築、signature contract、独立 Judge、Planner–Audit、SOptLib 補題メモリ | 15 タスク、human rating 6.3/7・6.4/7（baseline 4.9/7・5.0/7）、490,693 行 no sorry、28 件の誤り検出 | G1 contract / G4 faithfulness / lemma memory の先行研究 |
+| F11 | Turing Agent | arXiv 2026 | **2 層エージェント**（statement + proof formalization）、構造分解、並列検証、証明経験の蓄積、selective semantic review | Formal TCS Bench 57–62% faithful、RLMEval TCS subset pass@1 83%、DeepSeek 系（DeepSeek-V4-Pro / GLM-5.3） | 役割分離・独立レビューの先行研究 |
+| F12 | Paper2Lean | arXiv 2026 (math.OC) | 論文→**依存 DAG**、専門エージェント（statement / semantic check・repair / proof / integration）、意味修復ループ | OptPaper-20: 20 論文、494 Lean ファイル、110,910 行、audit で未解決差違なし | blueprint DAG / frozen statement / 「compile 成功 ≠ faithful」の先行研究 |
 
 ### 2.2 各システムの具体的機構
 
@@ -168,6 +172,16 @@
 6. **評価**: Lean カーネル + axiom audit + 仕様忠実性（F9, G6）。
 
 SilicaMine は 1・3 の一部を持っているが、2・4・5・6 が弱い。v2 はこの 4 層を埋める作業である。
+
+### 2.4 G0 再確認（2026-12-06）: エージェント手続きは先行研究
+
+`docs/paper_radar.md` の初回スキャンで A 分類された 3 件を、arXiv abs + OpenAlex で個別実照合した（書誌情報は §5.6）。いずれも SilicaMine の**手続き**（役割分離・契約・監査・補題メモリ）と直接重なる。
+
+- **[F10] ProofLoom v2** — オープンな proof obligation が定義・インターフェース・補題・証明計画の開発を駆動する。signature contract がモデル改訂の証拠と義務を記録し、**独立 Judge が根拠のない仮定と弱められた結論を却下**する。Planner が公開証明を中間主張へ展開し、Audit が Lean 証明がそれに従うか検査する。`SOptLib` が検証済み数学と構成経験（再利用結果・modeling decisions・失敗した証明経路）を蓄積し、後続タスクが検索して再利用する。→ SilicaMine の G1 contract、G4 faithfulness、lemma memory とほぼ同型。**「contract を凍結し、独立 Judge が弱化を拒否し、検証済み補題を再利用する」こと自体は新規性主張にできない。**
+- **[F11] Turing Agent** — 定理形式化と証明形式化の 2 層アーキテクチャに、構造的証明分解・並列検証・証明経験の蓄積・**selective semantic review** を組み合わせる。DeepSeek 系モデル（DeepSeek-V4-Pro / GLM-5.3）で Formal TCS Bench の faithful formalization 成功率 57–62%。→ SilicaMine の Geologist/Foreman/Miner/Auditor 分離と G4 の独立レビューに対応。**エージェント構成とモデル系まで重なるため、役割分離そのものも新規性に使わない。**
+- **[F12] Paper2Lean** — 論文を依存 DAG に抽出し、statement formalization / semantic checking・repair / proof construction / project integration の専門エージェントを調整する。20 論文すべてが proof placeholder なしでコンパイルしたが、人手レビューと意味修復の後に初めて「audit で未解決差違なし」となる。**「compile 成功 ≠ semantic fidelity」** を明示する。→ blueprint DAG / frozen statement / G4 faithfulness の先行例。なお提案書の要約にある "frozen statements" は、abs で確認できる「依存 DAG + statement formalization + 意味修復ループ」からの要約であり、abs に "frozen" という語は明示されていない（過大評価しない）。
+
+**新規性境界の再定義（Paper 4 / `papers/agent-audit/` に適用）。** 上記 3 件により、以下の要素は**すべて先行研究**として扱う: (i) 役割分離と生成/評価の分離、(ii) 契約・signature contract による変更証拠の記録、(iii) 独立 Judge / 独立レビューによる仮定追加・定理弱化の却下、(iv) 検証済み補題の再利用メモリ、(v) 論文→DAG の構造分解と並列証明、(vi) 「コンパイル成功は忠実性を意味しない」という問題意識。Paper 4 の寄与はこれらではなく、**ハードウェア × 定量誤差仕様（`∀ W` / `∀ t`、MXFP8 スケール、丸め・飽和）という設定**と、**実行可能な G4 敵対監査（contract lint + コンパイル必須の vacuity witness + 全 mutant が失敗しなければならない意味変異検査）の実測**に置く。実測値は 39 タスク / 163 mutant（すべて kill）/ そのうち 42 件がレビュー時に contract のみから書いた reviewer-authored mutant、20 件の独立 exact-arithmetic cross-check（652,082 assertions）。Paper 4 自身が既に明記している通り、kill された mutant は「そのバグを仕様が区別した」ことしか示さず、自然言語要求との一致（external faithfulness）は示さない。この限界を引っ込めてはならない。
 
 ---
 
@@ -962,3 +976,27 @@ https://api.github.com/search/repositories?q=mini-Lean-agent
 - GitHub の star 数は 2026-11-28 時点の値であり、変動する。
 - 本稿の SilicaMine 診断と v2 プロトコルは、文献調査に基づく**提案**である。実装・実験による検証は次の PR で行う。
 - 検証済み件数は **30 件**（論文 17 件 + リポジトリ 13 件）。本文の `[G1]`–`[G8]`、`[F1]`–`[F9]`、`[R1]`–`[R13]` に対応する。
+- **2026-12-06 追加**: `[F10]`–`[F12]` の 3 件を個別実照合した（§5.6）。累計は **33 件**（論文 20 件 + リポジトリ 13 件）。上の 30 件は 2026-11-28 時点の値として維持する。
+
+### 5.6 追加実照合（2026-12-06, issue #61 G0 再確認）
+
+> 以下はすべて **2026-12-06 にライブ API で照合**した。arXiv abs の Title / Authors / Submission history / Comments、および OpenAlex DOI 解決（`api.openalex.org/works/https://doi.org/...`）の title / publication_date / authorships を突き合わせた。記憶ベースの会場・DOI は記入していない。arXiv の DOI は DataCite 発行であり Crossref では 404 となる（既存 `2609.34960` で確認）。したがって Crossref での不在は「未検証」を意味しない。
+
+- **[F10]** Feiming Wang, Daibo Li, Kun Yuan. *ProofLoom: Proof-Obligation-Driven Theory Construction for Autoformalizing Research-Level Stochastic Optimization.* **arXiv:2609.34960 [cs.AI; math.OC]** — submitted 2026-09-28 (v1), **last revised 2026-11-14 (v2)**, 38 pages, 4 figures. DOI: https://doi.org/10.48550/arXiv.2609.34960 / OpenAlex `W7214769641`. https://arxiv.org/abs/2609.34960
+- **[F11]** Yang Chen, Qianyi Wang, Ronghui Yang, Zhanhao Li, Yu Cong, Chen Zhang, Hangfan Zhang, Shao Zhang, Shuai Li, Toru Takisaka, Chao Xu, Yi Zhou, Zhihao Tang, Xiao Wang, Bo Zhang, Shuyue Hu (**16 名**). *Turing Agent: Agentic Formal Verification for Mathematical Research.* **arXiv:2611.21299 [cs.AI]** — submitted 2026-11-16. DOI: https://doi.org/10.48550/arXiv.2611.21299 / OpenAlex `W7235295683`. https://arxiv.org/abs/2611.21299
+- **[F12]** Yifan Bai, Yantao Li, Jian Yu, Jingwei Liang. *Paper2Lean: Agentic Autoformalization of Mathematical Research Papers at Scale.* **arXiv:2611.26272 [math.OC]** — submitted 2026-11-19. DOI: https://doi.org/10.48550/arXiv.2611.26272 / OpenAlex `W7237052166`. https://arxiv.org/abs/2611.26272
+
+**照合クエリログ（2026-12-06）**
+
+```text
+https://arxiv.org/abs/2609.34960                                  # ProofLoom v2, 2026-11-14 v2
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2609.34960
+https://arxiv.org/abs/2611.21299                                  # Turing Agent
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2611.21299?select=id,doi,title,publication_date,authorships,primary_location
+https://arxiv.org/abs/2611.26272                                  # Paper2Lean
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2611.26272?select=id,doi,title,publication_date,authorships,primary_location
+https://api.crossref.org/works/10.48550/arXiv.2609.34960          # 404 (DataCite DOI; 期待どおり)
+```
+
+**B 監視項目（分類 B、References 追加なし）**: `2612.03410` Gradus（contract-guided waypoints + persistent Kernel Memory）、`2612.01783` Beyond Equivalence（task-level 検証契約で LLM アーキテクチャ最適化）、`2611.08849` Lea（blueprint / LSP / Loogle / SafeVerify を配線した数学者向け Lean エージェント）。いずれも `docs/paper_radar.md` の既存エントリを参照するのみで、Paper 4 の Related Work には追加しない（主張が重ならないため）。
+
