@@ -1,0 +1,84 @@
+# SilicaMine 論文レーダー（日次スキャン）
+
+**目的**: SilicaMine（Lean 4 による幅非依存・非有界サイクル形式ハードウェア検証、近似演算 MXFP8/FP8、LLM エージェントによる定理証明）に関連する新着論文を**毎日 09:00 JST** に探索し、先行研究・新規性の脅威・手法の参考を早期に検出する。
+
+- 実行: OpenCode automation `SilicaMine paper radar`（cron `0 9 * * *`, `Asia/Tokyo`）
+- 出力: このファイルに日付付きで追記 ＋ セッションに要約（最大 10 行、日本語）
+- 関連調査: [survey_itp_hardware.md](survey_itp_hardware.md), [survey_llm_fv_and_approx.md](survey_llm_fv_and_approx.md), [survey_research_agents.md](survey_research_agents.md), [novelty_ledger.md](novelty_ledger.md)
+
+---
+
+## 1. 日次スキャン手順（automation 用）
+
+1. **窓**: 前回スキャン日から現在まで（初期値 2026-11-28、既存サーベイ最終調査日）。数日空いた場合は **7 日** まで遡る。
+2. **検索クエリ**（取捨選択して構わないが、最低 3 系統をカバー）:
+   - `site:arxiv.org "formal verification" "Lean 4" hardware RTL refinement 2026`
+   - `site:arxiv.org approximate arithmetic FP8 MXFP8 microscaling formal verification error bound 2026`
+   - `site:arxiv.org LLM agent theorem proving hardware verification autoformalization 2026`
+   - `site:arxiv.org SAT LRAT certificate Lean circuit verification 2026`
+   - 補助: OpenAlex `https://api.openalex.org/works?search=<keyword>&filter=from_publication_date:<YYYY-MM-DD>`（arXiv API は 429 が出やすいので `arxiv.org/abs/<ID>` と `arxiv.org/search/` を併用）
+3. **実照合（必須）**: 候補は arXiv abs ページ（タイトル／著者／投稿日／カテゴリ）、OpenAlex または Crossref で確認する。記憶ベースの DOI・会場・著者は採用しない（`docs/survey_llm_fv_and_approx.md` §1.2 の誤引用監査に従う）。
+4. **重複排除**: §3 の既知インデックス、および `docs/survey_*.md`, `docs/novelty_ledger.md`, `research/tasks/*/G0_novelty.md` に載っている ID/タイトルは報告しない（新バージョン等で内容が変わった場合のみ「更新」として記載）。
+5. **分類**:
+   - `A 直接`: SilicaMine の証明対象・新規性主張・エージェント手続きと重なる（要 G0 再確認候補）。
+   - `B 隣接`: 手法・ベンチマーク・ツールの参考になるが主張は重ならない。
+   - `C 低関連`: キーワード一致のみ。記録は最小限。
+6. **書き込み**: §4「日次ログ」の**末尾**に `### YYYY-MM-DD` セクションを追加。各項目は `ID / タイトル / 著者 / 投稿日 / URL / 一行関連性 / 分類 / 推奨アクション`。新着なしなら明示的に「新着なし」と書く。最後に §3 既知インデックスを更新して同じ論文を翌日以降再報告しないようにする。
+7. **セッション報告**: 日本語で最大 10 行。A 分類を先頭に、各論文を 1 行、最後にファイルパスと「新着なし」の有無。API 失敗・照合不可の項目は「未検証」と明記して推奨アクションに回さない。
+
+> 注意: このスキャンは参考文献の**監視**のみを行う。論文の主張を SilicaMine の新規性として自動で採用したり、arXiv / Zenodo への投稿・バージョン更新を行ったりしてはならない（contract の publish 禁止条項を守る）。
+
+---
+
+## 2. 初回スキャン（2026-12-06）
+
+既存サーベイ最終更新 2026-11-28 以降を中心に、追加で SilicaMine の中核テーマ（MX スケール誤差、エージェント型形式化）を揉み出した。以下は **arXiv abs ページで 2026-12-06 に実照合済み** の項目。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| A | [2612.05654](https://arxiv.org/abs/2612.05654) | **TensorLean: Formal Verification of Production GPU Kernels** — Wei Qiang, Ganxiang Yang, Yi Rong, Ronghui Gu / 2026-12-03 | PTX 意味論を Lean 4 で形式化し、実浮動小数点 PTX へ **inductive round-off bound inference** で保証を拡張。2,078 kernel instance を検証し 66 件の新規バグを発見。SilicaMine の `Approx*` 誤差界、`MXFP8Systolic` の end-to-end 誤差分解と手法が最も近い。MX ブロック共有指数の扱いはない。 | `MXFP8` / `SaturatingAccum` の G0 先行研究に追加。round-off bound の inductive 推論が既出である点を明記。 |
+| A | [2611.37210](https://arxiv.org/abs/2611.37210) | **Composing SAT and Algebraic Certificates in Lean for End-to-End Circuit Verification** — Daniela Kaufmann, Pedro Saccomani / 2026-11-27 | PAC 証明（代数）と LRAT 反駁（SAT）を **単一の Lean 4 定理**に合成し、PAC の公理と入力回路を接続。`BVDecideBridge`（CaDiCaL + LRAT の固定幅リーフ検証）と証明書合成の問題意識が一致。64-bit AOKI 乗算器 192 個を各 7 分以内で認証。 | `BVDecideBridge` の G0 に追加。「証明書の合成」は既出、SilicaMine の差別化は `∀ W` 構造帰納であることを再確認。 |
+| A | [2609.34960](https://arxiv.org/abs/2609.34960) | **ProofLoom: Proof-Obligation-Driven Theory Construction for Autoformalizing Research-Level Stochastic Optimization** (v2, 2026-11-14) — Feiming Wang, Daibo Li, Kun Yuan | オープンな proof obligation が定義・補題・証明計画の開発を駆動。signature contract が変更証拠を記録し、**独立 Judge が仮定追加・定理弱化を却下**。Planner–Audit が原本の議論との一致を検査し、`SOptLib` に再利用補題を蓄積。`AGENTS.md` の G1 contract / G4 faithfulness / lemma memory と概念的にほぼ同型。 | 研究エージェント手続きの先行研究として `docs/survey_research_agents.md` と AGENTS.md の比較表に追加。新規性は「汎用数学」ではなく「ハードウェア×定量誤差仕様」にある点を再確認。 |
+| A | [2611.21299](https://arxiv.org/abs/2611.21299) | **Turing Agent: Agentic Formal Verification for Mathematical Research** — Yang Chen 他 16 名 / 2026-11-16 | 2 層エージェント（定理形式化＋証明形式化）、構造的証明分解、並列検証、証明経験の蓄積、**selective semantic review**。 Formal TCS Bench で 57–62% faithful formalization、DeepSeek-V4-Pro を使用。SilicaMine の Geologist/Foreman/Miner/Auditor 分離と G4 の独立レビューに対応。 | 同上。モデル系（DeepSeek）まで重なるため「エージェント構成自体」は新規性主張に使わない。 |
+| A | [2611.26272](https://arxiv.org/abs/2611.26272) | **Paper2Lean: Agentic Autoformalization of Mathematical Research Papers at Scale** — Yifan Bai, Yantao Li, Jian Yu, Jingwei Liang / 2026-11-19 | 論文を依存 DAG に分解し、ステートメントを凍結してから並列証明。conversation の意味検査・修復ループと監査で「コンパイル成功 ≠ faithful」を指摘。`AGENTS.md` の blueprint DAG／frozen theorem statements／G4 faithfulness と直接対応。 | 同上。frozen contract の先行例として参照。 |
+| A | [2601.19026](https://arxiv.org/abs/2601.19026) | **Is Finer Better? The Limits of Microscaling Formats in Large Language Models** — Andrea Fasoli 他 / 2026-01-26 (ICLR 2026) | MX のブロックサイズを小さくすると精度が**逆に悪化**する現象を実験＋理論で解析。原因はせまいテンソル分布と量子化スケールのダイナミックレンジの相互作用。SilicaMine の `MXScaleGap`（step bound は error bound でない／E8M0 誤差が任意 n 倍になり得る）と同じ理論的領域。形式化なし。 | `MXScaleGap` / `MXScale` の G0 先行研究に追加（未載だった）。「E8M0 スケール誤差の限界」は実験・理論ともに既出である点を明記。 |
+| B | [2612.03410](https://arxiv.org/abs/2612.03410) | **Gradus: Reaching Hard-to-Hit Functional Coverage Targets via Contract-Guided Waypoints** — Nanbing Li, Yansong Xu, Yun Liang / 2026-12-02 | LLM エージェントが RTL の到達困難なカバレッジを contract 付き waypoint で探索し、検証済み遷移を **persistent Kernel Memory** に蓄積して再利用。局部 BMC とシミュレーションの使い分け。SilicaMine の lemma memory / 反例再利用の参考。 | 監視のみ（カバレッジ閉loop は SilicaMine の対象外）。 |
+| B | [2612.01783](https://arxiv.org/abs/2612.01783) | **Beyond Equivalence: Task-Level Verification Unlocks Architectural Optimizations by LLM Agents** — Felix Arnold, Ryan Amaudruz, Renzo Andri, Lukas Cavigelli / 2026-12-01 | cycle 単位の等価性ではなく task 単位の出力正しさへ検証契約を緩め、LLM がアーキテクチャ最適化を行う（area-runtime 最大 82% 改善）。SilicaMine の「サイクル級 vs トランザクション級 refinement」の契約設計と対比可能。 | 監視のみ（RTL 最適化は対象外だが、refinement 契約の議論で引用候補）。 |
+| B | [2611.08849](https://arxiv.org/abs/2611.08849) | **Lea: An Agent Backbone for Mathematician-Controlled Formalization in Lean** — Shaswat Patel 他 / 2026-11-06 | blueprint / LSP / Loogle / SafeVerify を配線した Lean エージェント基盤。数学者が証明分解を保持したまま対話的に形式化。SilicaMine の automation＋workflow 運用の参考。 | 監視のみ。 |
+
+**除外（既知として重複排除）**: LeanHardware `2612.05355`、QiMeng-TheoremV `2611.36857`、Golden Ruler `2606.09686`、FloatLib `2609.19352`、Rtl2lean `2607.16855`、CircuitProver `2607.27259`（いずれも repo 内 survey / G0 / references.bib に記載済み）。
+
+---
+
+## 3. 既知論文インデックス（重複排除用）
+
+新しい項目を報告したら、ここに `arXiv ID` を追加する。ID のない場合はタイトルと著者を一行で。
+
+```text
+2606.09686  Golden Ruler (numeric format catalog)
+2607.16855  Rtl2lean
+2607.27259  CircuitProver
+2609.19352  FloatLib
+2609.34960  ProofLoom (v2 2026-11-14)
+2611.08849  Lea
+2611.21299  Turing Agent
+2611.26272  Paper2Lean
+2611.36857  QiMeng-TheoremV
+2611.37210  Composing SAT and Algebraic Certificates in Lean
+2612.01783  Beyond Equivalence
+2612.03410  Gradus
+2612.05355  LeanHardware
+2612.05654  TensorLean
+2601.19026  Is Finer Better?
+```
+
+---
+
+## 4. 日次ログ
+
+### 2026-12-06（初回）
+
+- arXiv abs で 14 候補を実照合、既知 5 件を除外し **新着 9 件**（A: 6 / B: 3）を記録。
+- 最優先: `2612.05654` TensorLean（浮動小数点 round-off の inductive 推論）、`2611.37210`（PAC+LRAT の Lean 合成）、`2609.34960` ProofLoom（contract/Judge/監査/補題メモリ）。
+- 既存 G0 に未載だった MX 理論: `2601.19026`（ICLR 2026）。
+- 新規性・投稿アクションは発生せず。参考文献の監視のみ。
