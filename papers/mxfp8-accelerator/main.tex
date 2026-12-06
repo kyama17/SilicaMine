@@ -995,8 +995,14 @@ Flocq~\cite{boldo2011flocq} provides a unified Coq library for IEEE rounding;
 Gappa~\cite{daumas2010gappa} certifies bounds on rounded expressions; FPTaylor
 \cite{solovyev2018fptaylor} estimates round-off error by symbolic Taylor
 expansion; and Russinoff's ACL2 line~\cite{russinoff2022book} demonstrates
-industrial-scale bit-level floating-point verification at fixed formats.  These
-tools address rounding \emph{per se}; they do not model a block-scaled format
+industrial-scale bit-level floating-point verification at fixed formats.  A
+closer large-scale point is TensorLean~\cite{qiang2026tensorlean}, which
+mechanizes PTX semantics in Lean~4, reduces concurrent kernels to sequential
+ones, and lifts functional correctness to the actual floating-point PTX by
+inductive round-off bound inference over 2,078 kernel instances; it verifies
+compiled kernels against tensor-level specifications and does not model a
+block-shared exponent or a data-dependent scale policy.  These tools address
+rounding \emph{per se}; they do not model a block-scaled format
 with one exponent shared across $k$ elements, nor a handshaked array over
 unbounded time.  For Lean~4, FloatLib \cite{george2026floatlib} and FLoPS
 \cite{chang2026flops} supply verified arithmetic and P3109 format semantics;
@@ -1007,9 +1013,14 @@ tail bounds, the closest prior art to the stochastic-rounding lemmas of
 \paragraph{Formats}
 FP8 formats for deep learning are described by~\cite{micikevicius2022fp8};
 microscaling formats, including the E8M0 shared exponent, by
-\cite{rouhani2023mx}.  Our interpretation $2^{s-127}$ follows the OCP
-convention; a vendor-specific reading would change constants but not the
-composition structure.
+\cite{rouhani2023mx}.  Fasoli et al.~\cite{fasoli2026finer} show empirically
+and theoretically that, on narrow LLM tensor distributions, decreasing the MX
+block size below a threshold can degrade accuracy because of the limited
+dynamic range of the scales; they propose UE5M3 as a hardware-friendly scale
+format for FP4 MX.  Their claim concerns model accuracy under block-size
+changes, not a mechanized bound on the scale chosen for one fixed block.  Our
+interpretation $2^{s-127}$ follows the OCP convention; a vendor-specific
+reading would change constants but not the composition structure.
 
 \paragraph{Parametric hardware in ITPs}
 Kami~\cite{choi2017kami} and K\^oika~\cite{bourgeat2020koika} support

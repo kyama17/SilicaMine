@@ -121,7 +121,11 @@ one concrete width; bounded model checking establishes it up to a bound.
 Interactive developments such as Kami~\cite{choi2017kami} and
 K\^oika~\cite{bourgeat2020koika} support parametric hardware and unbounded
 time, but target functional correctness with equality refinement, not a numeric
-error index.  On the numeric side, Flocq~\cite{boldo2011flocq},
+error index.  TensorLean~\cite{qiang2026tensorlean} mechanizes PTX semantics
+in Lean~4 and extends kernel correctness to floating-point execution by
+inductive round-off bound inference, but it checks compiled instances against
+tensor-level specifications rather than composing a budget for every width
+and cycle.  On the numeric side, Flocq~\cite{boldo2011flocq},
 Gappa~\cite{daumas2010gappa}, FPTaylor~\cite{solovyev2018fptaylor}, and the
 ACL2/Russinoff line~\cite{russinoff2000athlon,russinoff2022book} give deep
 guarantees about rounding, but for straight-line expressions or a fixed RTL
@@ -208,7 +212,14 @@ possibly loose, and budgets add along composition.  The latency index of
 \S\ref{sec:latency} records registered pipeline delay only: it is not a timing
 model, and throughput is not an index.  Fixed-width leaves delegate
 to \texttt{bv\_decide}~\cite{boving2025bvdecide}, which emits a native LRAT
-trust axiom.  The reference RTL files \file{rtl/rca.sv},
+trust axiom.  Composing evidence from two certificate systems is itself prior
+art: Kaufmann and Saccomani~\cite{kaufmann2026certificates} compose PAC
+(algebraic) and LRAT (SAT) certificates into a single Lean~4 theorem that
+connects an AIGER input circuit to the facts established by the solver,
+certifying all 192 AOKI multipliers with 64-bit operands.  Our bridge instead
+uses the fixed-width LRAT check as one leaf oracle; it does not compose two
+certificate systems, and the width-generic induction remains the specification
+of record.  The reference RTL files \file{rtl/rca.sv},
 \file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv} are parameterized
 counterparts of the Lean arithmetic, related by a manual table, not a proof.
 Section~\ref{sec:limits} discusses each threat.
