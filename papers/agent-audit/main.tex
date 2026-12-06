@@ -514,7 +514,7 @@ Spec       & 45 & 349 & 42\% \\
 Table~\ref{tab:audit} reproduces the thirty-nine log records: every lint passed
 with an empty error list, every witness compiled, every mutant was killed.  The
 runner executes every mutant file present, so a task with more mutants than its
-contract minimum counts all of them; thirty mutants carry the \texttt{indep\_}
+contract minimum counts all of them; forty-two mutants carry the \texttt{indep\_}
 prefix, meaning they were written at Stage~4 by a reviewer who saw only the
 contract, and every one is killed at the theorem rather than by a type error.
 
@@ -766,9 +766,9 @@ mutants could use the runner.
 \label{sec:threats}
 
 \paragraph{The audit is small.}
-Eleven tasks and thirty mutants are a smoke test, not a mutation score with
+Thirty-nine tasks and one hundred and sixty-three mutants are a smoke test, not a mutation score with
 statistical content.  The contracts ask for one to three mutants per task, and
-every task meets its minimum.  A 30/30 kill rate mostly says
+every task meets its minimum.  A 163/163 kill rate mostly says
 that the mutants we wrote are caught by the specifications we wrote.  It does not
 estimate the probability that an unanticipated bug survives.
 
