@@ -726,6 +726,29 @@ vacuity witnesses and mutants are cheaper and automatic, but probe
 \emph{external} faithfulness (the statement says what the requirement says).  A
 faithfulness audit in the spirit of claimcheck is specified but not automated.
 
+\paragraph{Agent-workflow prior art (2026-12-06 G0 recheck).}
+A first daily paper-radar scan surfaced three systems that remove any claim to novelty
+for the workflow itself.  ProofLoom~\cite{wang2026proofloom} drives definitions, lemmas and
+proof plans from open proof obligations, records revision evidence in signature contracts,
+uses an independent Judge to reject unsupported assumptions and weakened conclusions,
+checks faithfulness with a Planner--Audit split, and accumulates reusable verified
+mathematics in SOptLib.  Turing Agent~\cite{chen2026turingagent} combines theorem- and
+proof-formalization agents with structured decomposition, parallel verification,
+accumulated proof experience and selective semantic review, reporting 57--62\% faithful
+formalization on Formal TCS Bench with DeepSeek-family models.  Paper2Lean~\cite{bai2026paper2lean}
+extracts a dependency DAG from a research paper, coordinates statement, semantic-repair,
+proof and integration agents, and reports that a clean build is not semantic fidelity
+(OptPaper-20: 20 papers, 494 Lean files, 110,910 lines).  Role separation, frozen
+contracts, independent judging and lemma memory are therefore prior art, and the
+protocol architecture is not our contribution.  What remains is the setting---hardware
+with quantitative-error specifications, universally quantified in width and cycle---and
+the executable G4 audit: a contract lint, a vacuity witness that must compile, and
+semantic mutants that must all fail.  We report 39 tasks, 163 mutants (all killed), 42 of
+them reviewer-authored from the contract alone, and 20 exact-arithmetic cross-checks
+adding 652,082 assertions.  As stated in Section~\ref{sec:threats}, a killed mutant shows
+that the specification distinguishes that bug, not that it matches the natural-language
+requirement; we keep that limitation in view rather than withdrawing the measurements.
+
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls
 CaDiCaL, and checks the LRAT proof inside Lean; it backs the fixed-width leaves
