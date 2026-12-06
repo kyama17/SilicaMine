@@ -37,8 +37,9 @@
 \title{Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation
 Auditing for an Agentic {Lean}~4 Hardware-Verification Workflow}
 \author{%
-\IEEEauthorblockN{SilicaMine Project}
-\IEEEauthorblockA{Artifact: \url{https://github.com/kyama17/SilicaMine}}
+\IEEEauthorblockN{Kensuke Yamamoto}
+\IEEEauthorblockA{SilicaMine Project\\
+Artifact: \url{https://github.com/kyama17/SilicaMine}}
 }
 \maketitle
 
@@ -806,9 +807,9 @@ Kernel acceptance is necessary and cheap; it is not sufficient.  A proof can be
 vacuous, and it can formalize a weaker claim than the one asked for.
 SilicaMine~v2 responds with a written protocol: five roles, six gates, a frozen
 contract, a leaf-first blueprint, a durable lemma index and audit log, and a G4
-audit that compiles a vacuity witness and requires every mutant to fail.  On eleven
-tasks it passes 11/11 witnesses and kills 30/30 mutants, with Lean's diagnostics as
-evidence that the kills are real.
+audit that compiles a vacuity witness and requires every mutant to fail.  On thirty-nine tasks it passes 39/39 witnesses and kills 163/163 mutants, with
+Lean's diagnostics as evidence that the kills are real.
+The reverse direction---starting from a specification and looking for mutants it fails to kill, then repairing the specification with new kernel-checked theorems---is a companion result in the \texttt{rtl-link} preprint; it does not change the scope of this audit protocol.
 The honest summary is narrower: the audit shows each specification distinguishes
 the specific bugs we encoded; it does not show that the specifications match the
 natural-language requirements, nor estimate the residual bug population.  The
@@ -821,11 +822,14 @@ artifact is a replayable protocol with a small, positive audit result---not a
 certificate that the specifications are right.
 
 \section*{Artifact Availability}
-
-\section*{Artifact Availability}
 The Lean development, contracts, blueprints, vacuity witnesses, mutants, and the
 audit log are available at \url{https://github.com/kyama17/SilicaMine} under the
-MIT license for code and CC BY 4.0 for the manuscripts \cite{silicamine2026artifact}; the audit is reproduced with
+MIT license for code and CC BY 4.0 for the manuscripts~\cite{silicamine2026artifact}.
+The versioned snapshot matching this paper is tagged \texttt{artifact-v1.3} and
+archived at DOI~\url{https://doi.org/10.5281/zenodo.24857569} (concept DOI
+\url{https://doi.org/10.5281/zenodo.24736256}); the counts are read from
+\file{research/memory/lemma\_index.json} and \file{research/logs/proof\_log.jsonl}.
+The audit is reproduced with
 \texttt{python3 scripts/audit\_runner.py research/tasks/<id>} for each task.
 
 \bibliographystyle{IEEEtran}
