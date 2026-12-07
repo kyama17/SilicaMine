@@ -7,6 +7,7 @@
 - 検証済み件数: **30 件（論文 17 件 + GitHub リポジトリ 13 件）**（2026-11-28 時点）
 - 表記: `[G#]` は一般自律研究エージェント、`[F#]` は形式定理証明・HW 検証エージェント、`[R#]` はリポジトリ。本文中のリンクはすべて 2026-11-28 にライブ照合済み。
 - **更新 2026-12-06**: issue #61 の G0 再確認で `[F10]`–`[F12]` の 3 件を arXiv abs + OpenAlex で個別実照合し、§2.4 / §5.6 に追記した（Cumulative 33 件 = 論文 20 + repo 13）。既存セクションの 2026-11-28 時点の記述は維持する。
+- **更新 2026-12-07**: issue #64 の G0 再確認で `[F13]`–`[F14]` の 2 件を arXiv abs + OpenAlex で個別実照合し、§2.1 / §2.5 / §5.7 に追記した（Cumulative 35 件 = 論文 22 + repo 13）。既存セクションの 2026-11-28 / 2026-12-06 時点の記述は維持する。
 
 > **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
 
@@ -112,6 +113,8 @@
 | F10 | ProofLoom (v2) | arXiv 2026 (2026-11-14 revised) | **オープンな proof obligation 駆動**の定義・補題・証明計画構築、signature contract、独立 Judge、Planner–Audit、SOptLib 補題メモリ | 15 タスク、human rating 6.3/7・6.4/7（baseline 4.9/7・5.0/7）、490,693 行 no sorry、28 件の誤り検出 | G1 contract / G4 faithfulness / lemma memory の先行研究 |
 | F11 | Turing Agent | arXiv 2026 | **2 層エージェント**（statement + proof formalization）、構造分解、並列検証、証明経験の蓄積、selective semantic review | Formal TCS Bench 57–62% faithful、RLMEval TCS subset pass@1 83%、DeepSeek 系（DeepSeek-V4-Pro / GLM-5.3） | 役割分離・独立レビューの先行研究 |
 | F12 | Paper2Lean | arXiv 2026 (math.OC) | 論文→**依存 DAG**、専門エージェント（statement / semantic check・repair / proof / integration）、意味修復ループ | OptPaper-20: 20 論文、494 Lean ファイル、110,910 行、audit で未解決差違なし | blueprint DAG / frozen statement / 「compile 成功 ≠ faithful」の先行研究 |
+| F13 | LAIF | arXiv 2026 (2026-12-01, cs.AI) | 問題選択・アルゴリズム設計・Lean 4 証明をエージェントが実行。**エージェント制御外**の独立 referee / 「newest theorem を壊す」adversary / 非空虚補題（仮定が成立し結論が失敗しうることを示す）で検証 | 264 results / 44 fields（2026-10・11）、194 pages、2 figures | 独立 AI レビュー・adversary・vacuity 監査の先行例 |
+| F14 | SpecBridge | NeurIPS 2026 (arXiv 2026-12-01, cs.SE) | NL 要件＋固定シグネチャ → **NLFP 中間表現** → Lean 仕様。soundness / coverage / multiplicity obligation の明示スロット、検証フィードバックで正しい出力を受け入れ corrupt 出力を拒否 | CLEVER: few-shot+CoT 比 +6.1 / +15.2 / +28.4 pt（LLM-judged alignment / validation / verification） | G1 `nl_spec` / G4 mutant adequacy の先行例 |
 
 ### 2.2 各システムの具体的機構
 
@@ -182,6 +185,15 @@ SilicaMine は 1・3 の一部を持っているが、2・4・5・6 が弱い。
 - **[F12] Paper2Lean** — 論文を依存 DAG に抽出し、statement formalization / semantic checking・repair / proof construction / project integration の専門エージェントを調整する。20 論文すべてが proof placeholder なしでコンパイルしたが、人手レビューと意味修復の後に初めて「audit で未解決差違なし」となる。**「compile 成功 ≠ semantic fidelity」** を明示する。→ blueprint DAG / frozen statement / G4 faithfulness の先行例。なお提案書の要約にある "frozen statements" は、abs で確認できる「依存 DAG + statement formalization + 意味修復ループ」からの要約であり、abs に "frozen" という語は明示されていない（過大評価しない）。
 
 **新規性境界の再定義（Paper 4 / `papers/agent-audit/` に適用）。** 上記 3 件により、以下の要素は**すべて先行研究**として扱う: (i) 役割分離と生成/評価の分離、(ii) 契約・signature contract による変更証拠の記録、(iii) 独立 Judge / 独立レビューによる仮定追加・定理弱化の却下、(iv) 検証済み補題の再利用メモリ、(v) 論文→DAG の構造分解と並列証明、(vi) 「コンパイル成功は忠実性を意味しない」という問題意識。Paper 4 の寄与はこれらではなく、**ハードウェア × 定量誤差仕様（`∀ W` / `∀ t`、MXFP8 スケール、丸め・飽和）という設定**と、**実行可能な G4 敵対監査（contract lint + コンパイル必須の vacuity witness + 全 mutant が失敗しなければならない意味変異検査）の実測**に置く。実測値は 39 タスク / 163 mutant（すべて kill）/ そのうち 42 件がレビュー時に contract のみから書いた reviewer-authored mutant、20 件の独立 exact-arithmetic cross-check（652,082 assertions）。Paper 4 自身が既に明記している通り、kill された mutant は「そのバグを仕様が区別した」ことしか示さず、自然言語要求との一致（external faithfulness）は示さない。この限界を引っ込めてはならない。
+
+### 2.5 G0 再確認（2026-12-07）: 監査手続きと仕様充足スロットも先行研究
+
+`docs/paper_radar.md` の 2026-12-07 追記で A 分類された 2 件を、arXiv abs + OpenAlex で個別実照合した（書誌情報は §5.7）。両者は §2.4 の 3 件に続き、SilicaMine の**監査・仕様生成の手続きそのもの**を先行研究にする。
+
+- **[F13] LAIF** — エージェントが問題選択・アルゴリズム設計・上限証明を行い、スクリプトと **エージェント制御外の verifier** で結果を検査する。full text（2026-12-07 照合）には、意図された結論を知らされず rubric で採点する **independent referee**、**「an adversary whose only goal is to break the newest theorem」**、および「仮定を満たす例と結論が失敗しうる例を示す **non-vacuity lemma**」が明記され、すべての verifier が試行前に固定され working agent から変更できないとある。→ SilicaMine の独立 AI レビュー（G4 faithfulness）、newest theorem を壊す adversary（G4 mutation）、`audit/vacuity.lean`（G4 vacuity）、frozen contract（G1）と一対一で対応する。**「独立レビュー・adversary・vacuity 監査を持つこと」は新規性主張にできない。**
+- **[F14] SpecBridge** — NL 要件と固定シグネチャから Lean 仕様を合成する際、中間表現 NLFP の固定 grammar が **soundness / coverage / multiplicity obligation の明示スロット**を与え、reconstruction で計画の充足可能性を、検証フィードバック（Lean 証明）で「正しい出力を受け入れ、corrupt した出力を拒否する」ことを検査する。→ `contract.json` の `nl_spec`（G1）と、意味変異体をすべて kill する G4 mutant adequacy の先行例。**仕様の「充足可能性」と「過剰制約」を両側から検査する発想も既出**であり、contract lint 単独の新規性は主張しない。
+
+**新規性境界の更なる狭窄化（Paper 4 / `papers/agent-audit/` に適用）。** §2.4 の 6 要素に加え、以下も**すべて先行研究**として扱う: (vii) 独立 AI レビュー（LAIF の referee）、(viii) 最新定理を壊すことだけを目的とする adversary（LAIF）、(ix) 仮定成立・結論失敗の non-vacuity witness による vacuity 監査（LAIF）、(x) 仕様充足義務の明示スロットと corrupt 出力の拒否検査（SpecBridge）。Paper 4 が保持するのはこれらではなく、**ハードウェア × 定量誤差仕様（`∀ W` / `∀ t`、MXFP8 スケール、丸め・飽和）という設定**と、**実行可能な G4 敵対監査の実測**（contract lint、コンパイル必須の vacuity witness、全 mutant 失敗必須の意味変異検査、20 件の独立 exact-arithmetic cross-check）に限られる。実測値は 39 タスク / 163 mutant（すべて kill）/ 42 件 reviewer-authored / 652,082 assertions で、**いずれも撤回しない**。kill された mutant が内部一致しか示さず external faithfulness を示さないという Section「Threats to Validity」の限界も維持する。
 
 ---
 
@@ -977,6 +989,7 @@ https://api.github.com/search/repositories?q=mini-Lean-agent
 - 本稿の SilicaMine 診断と v2 プロトコルは、文献調査に基づく**提案**である。実装・実験による検証は次の PR で行う。
 - 検証済み件数は **30 件**（論文 17 件 + リポジトリ 13 件）。本文の `[G1]`–`[G8]`、`[F1]`–`[F9]`、`[R1]`–`[R13]` に対応する。
 - **2026-12-06 追加**: `[F10]`–`[F12]` の 3 件を個別実照合した（§5.6）。累計は **33 件**（論文 20 件 + リポジトリ 13 件）。上の 30 件は 2026-11-28 時点の値として維持する。
+- **2026-12-07 追加**: `[F13]`–`[F14]` の 2 件を個別実照合した（§5.7）。累計は **35 件**（論文 22 件 + リポジトリ 13 件）。上の 33 件は 2026-12-06 時点の値として維持する。
 
 ### 5.6 追加実照合（2026-12-06, issue #61 G0 再確認）
 
@@ -999,4 +1012,24 @@ https://api.crossref.org/works/10.48550/arXiv.2609.34960          # 404 (DataCit
 ```
 
 **B 監視項目（分類 B、References 追加なし）**: `2612.03410` Gradus（contract-guided waypoints + persistent Kernel Memory）、`2612.01783` Beyond Equivalence（task-level 検証契約で LLM アーキテクチャ最適化）、`2611.08849` Lea（blueprint / LSP / Loogle / SafeVerify を配線した数学者向け Lean エージェント）。いずれも `docs/paper_radar.md` の既存エントリを参照するのみで、Paper 4 の Related Work には追加しない（主張が重ならないため）。
+
+### 5.7 追加実照合（2026-12-07, issue #64 G0 再確認）
+
+> 以下はすべて **2026-12-07 にライブ API で照合**した。arXiv abs の `citation_title` / `citation_author` / `citation_date` / `citation_comment` / Submission history、および OpenAlex DOI 解決（`api.openalex.org/works/https://doi.org/...`）の `title` / `publication_date` / `authorships` / `ids` を突き合わせた。記憶ベースのタイトル・著者・会場は記入していない。LAIF の機構（referee / adversary / non-vacuity lemma）は abs だけでなく arXiv HTML full text も照合した。
+
+- **[F13]** Sebastian Senge（**1 名**）. *LAIF: Autoresearch for the Rest of Us. A Framework for Open Computational Problems, with its Results of October and November 2026.* **arXiv:2612.01141 [cs.AI]** — submitted **2026-12-01** (v1), 194 pages, 2 figures, results repository `github.com/ssenge/LAIF`. DOI: https://doi.org/10.48550/arXiv.2612.01141 / OpenAlex `W7241646313` (publication_date 2026-12-01). https://arxiv.org/abs/2612.01141
+  - 注意: `docs/paper_radar.md` の短縮タイトル "LAIF: Autoresearch for the Rest of Us" は便宜的な略記であり、**正式タイトルは上の通り長い**。会場は確認できず「arXiv 年」と記載する（Zenodo Copy の DOI は参考文献ではなく pre-print の別置きとして OpenAlex に記録される）。
+- **[F14]** Wenjie Zhang, Yun Lin, Zining He, Meiqi Wu, Jin Song Dong（**5 名**）. *SpecBridge: Learning Natural-Language Formalization Plans for the Formal Specification Synthesis Task.* **arXiv:2612.01482 [cs.SE]** — submitted **2026-12-01** (v1), **Accepted at NeurIPS 2026**（arXiv comment で確認）, 24 pages, 9 figures, 9 tables. DOI: https://doi.org/10.48550/arXiv.2612.01482 / OpenAlex `W7242315596` (publication_date 2026-12-01; OpenAlex は arXiv preprint ロケーションのみを記録し、会場は comment 由来). https://arxiv.org/abs/2612.01482
+
+**照合クエリログ（2026-12-07）**
+
+```text
+https://arxiv.org/abs/2612.01141                                                  # LAIF, abs メタデータ
+https://arxiv.org/html/2612.01141v1                                               # LAIF, full text（referee / adversary / non-vacuity の実在確認）
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.01141          # OpenAlex W7241646313
+https://arxiv.org/abs/2612.01482                                                  # SpecBridge, abs メタデータ
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.01482          # OpenAlex W7242315596
+```
+
+**この G0 での非採用項目**: A2 の 2 件は参考文献に採用したが、`2612.06013` FuzzTLA と `2611.40707` OPAL は B2 の監視のみ（参考文献追加なし）。Cumulative は **35 件**（論文 22 + repo 13）。
 

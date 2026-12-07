@@ -749,6 +749,9 @@ adding 652,082 assertions.  As stated in Section~\ref{sec:threats}, a killed mut
 that the specification distinguishes that bug, not that it matches the natural-language
 requirement; we keep that limitation in view rather than withdrawing the measurements.
 
+\paragraph{Autoresearch audits and specification obligations (2026-12-07 G0 recheck).}
+Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (39 tasks, 163 mutants all killed, 42 reviewer-authored from the contract alone, 20 exact-arithmetic cross-checks adding 652,082 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.
+
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls
 CaDiCaL, and checks the LRAT proof inside Lean; it backs the fixed-width leaves
