@@ -70,6 +70,10 @@
 2612.05355  LeanHardware
 2612.05654  TensorLean
 2601.19026  Is Finer Better?
+2612.01141  LAIF (autoresearch framework)
+2612.01482  SpecBridge (NL formalization plan)
+2612.06013  FuzzTLA / Who Checks the Model Checkers
+2611.40707  OPAL (v2 2026-12-01)
 ```
 
 ---
@@ -82,3 +86,18 @@
 - 最優先: `2612.05654` TensorLean（浮動小数点 round-off の inductive 推論）、`2611.37210`（PAC+LRAT の Lean 合成）、`2609.34960` ProofLoom（contract/Judge/監査/補題メモリ）。
 - 既存 G0 に未載だった MX 理論: `2601.19026`（ICLR 2026）。
 - 新規性・投稿アクションは発生せず。参考文献の監視のみ。
+
+### 2026-12-07
+
+- 検索: arXiv 4 系統（`formal verification` + Lean / MXFP8 quantization error bound / agent theorem proving Lean / circuit verification LRAT Lean、いずれも告知日順）＋ OpenAlex 2 系統（2026-12-05 以降）。
+- **12/6 以降の新投稿は検出されず**（arXiv 検索の先頭は 12/3 投稿の `2612.06013`）。ただし初回スキャンのクエリでは拾えていなかった **12/1–12/3 投稿の取りこぼし 4 件** を、重複排除のうえ記録する。すべて arXiv abs ページで 2026-12-07 に実照合。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| A | [2612.01141](https://arxiv.org/abs/2612.01141) | **LAIF: Autoresearch for the Rest of Us** — Sebastian Senge / 2026-12-01 | エージェントが問題を選び、スクリプト・**エージェント制御外の独立 AI レビュア**・Lean 4 で検証。科学スキル（手続きのパッケージ化）、ワークフローエンジン、計算スケジューラ、文献ゲートを備え、**vacuous statement の監査**と「newest theorem を壊すことだけを目的とする adversary」を明示的に持つ。`AGENTS.md` の G4（vacuity / mutation / 独立レビュー）と workflow 設計の先行例。 | `docs/survey_research_agents.md` の G0 比較に追加。独立レビュー・adversary・vacuity 監査は先行研究として扱い、Paper 4 の差別化はハードウェア×定量誤差仕様に限定。 |
+| A | [2612.01482](https://arxiv.org/abs/2612.01482) | **SpecBridge: Learning Natural-Language Formalization Plans for the Formal Specification Synthesis Task** — Wenjie Zhang, Yun Lin, Zining He, Meiqi Wu, Jin Song Dong / 2026-12-01 (NeurIPS 2026) | NL 要件＋固定シグネチャから Lean 仕様を合成。中間表現 NLFP に soundness / coverage / multiplicity obligation のスロットを明示し、検証フィードバックで**正しい出力は受け入れ、 corrupt した出力は拒否**することを Lean 証明で検査。`contract.json` の `nl_spec` と G4 の mutant adequacy に相当。 | G1 contract / G4 mutation の先行例として記録。仕様の「充足可能性」と「過剰制約」の両側検査が既出である点を明記。 |
+| B | [2612.06013](https://arxiv.org/abs/2612.06013) | **Who Checks the Model Checkers: Hardened Testing of TLA+ Tools** — Igor Konnov / 2026-12-03 | FuzzTLA が TLC / Apalache を差分・property-based・**mutation**・metamorphic テストで検査し、2026 年 8–12 月に 110 件（誤判定を含む）を発見。frontier AI がモデルチェッカの判定を信じて証明探索を進める危険を指摘。SilicaMine の G4 mutant 監査対象は実装だが、**ツール側の誤判定**という前提注意に直結。 | `novelty_ledger.md` の「MC は safety のみと言わない」注意の補強として参照。証明カーネル（Lean）と外部オラクル（pono/Yosys）の信頼境界を再把握。 |
+| B | [2611.40707](https://arxiv.org/abs/2611.40707) | **OPAL: Optimizing Proofs at Library Scale via Metric-Driven Coding Agents** (v2, 2026-12-01; AAAI 2027) — Chengwu Liu 他 11 名 | blueprint の `\lean{}` リンクが最終ターゲット定理を固定し、**ステートメントを保存する実行可能な意味保存チェッカ**を提供。補助コード 81–95% は自由にリファクタ可能。contract がないと受理された改善の約半数が意味検査で落ちる。AGENTS.md の frozen theorem signatures / G4 faithfulness の先行例。 | 監視のみ。frozen contract の設計根拠として参照可。 |
+
+- API 状況: OpenAlex `fulltext.search` は該当しない文献（羊膜・看護文献など）を多数返すため候補抽出のみに利用し、採用はすべて arXiv abs で照合。arXiv API は 429 回避のため未使用（abs / search HTML を使用）。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
