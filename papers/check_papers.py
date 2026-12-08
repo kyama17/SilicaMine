@@ -112,6 +112,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.XFreeRefinement": 9,
         "SilicaMine.Spec.XOptimismCheck": 23,
         "SilicaMine.Spec.StatefulXDetector": 10,
+        "SilicaMine.Spec.StatefulXDetectorWidth": 10,
     },
 }
 

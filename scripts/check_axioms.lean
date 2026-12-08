@@ -450,3 +450,12 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifoAsync_full_conservative
 #print axioms SilicaMine.Spec.primFifoAsync_empty_conservative
 #print axioms SilicaMine.Spec.primFifoAsync_kth_pop
+
+-- Width-generalised stateful X-taint detector (issue #67)
+#print axioms SilicaMine.Spec.xHold_step_width
+#print axioms SilicaMine.Spec.xSticky_until_clear_width
+#print axioms SilicaMine.Spec.xRst_x_optimism_width
+#print axioms SilicaMine.Spec.xMux_sound_width
+#print axioms SilicaMine.Spec.xMux_false_positive_width
+#print axioms SilicaMine.Spec.xTaintCountW_le_width
+#print axioms SilicaMine.Spec.rtlSkid_xfree_trace_width
