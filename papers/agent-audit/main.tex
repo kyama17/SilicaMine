@@ -56,8 +56,8 @@ thirty-nine contracts lint clean, all thirty-nine vacuity witnesses compile, and
 one hundred and sixty-three mutants are killed, forty-two of them written at review
 time from the contract alone.  Vacuity checks take 1.2--423\,s (the long ones are
 finite-state \texttt{decide} tables), and the twenty independent cross-checks
-add 652,082 exact-arithmetic assertions.  The artifact contains 1342 declarations
-(836 kernel-checked theorems, 506 other declarations) in 81 Lean modules, covering
+add 652,082 exact-arithmetic assertions.  The artifact contains 1422 declarations
+(836 kernel-checked theorems, 586 other declarations) in 81 Lean modules, covering
 all 70 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
@@ -103,9 +103,9 @@ SilicaMine is a Lean~4 library of width-generic ($\forall W$) and
 unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
-saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 572
-declarations, 325 of them theorems, over 27 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 28 targets, all resolving
+saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 1422
+declarations, 836 of them theorems, over 81 modules and five ``veins'' (Core,
+Arithmetic, Protocol, Approx, Spec).  The registry has 70 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -134,7 +134,7 @@ thirty-nine of thirty-nine vacuity witnesses compiled, with wall times and failu
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 572 declarations, an append-only audit log, and a
+tree, a searchable index of 1422 declarations, an append-only audit log, and a
 failure memory.  The index and log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
@@ -146,7 +146,7 @@ study uses one Miner model without a control condition.
 \subsection{Non-claims}
 
 We do not claim that an LLM discovers mathematics autonomously, that the
-five-task audit is a statistically meaningful mutation score, or that a killed
+thirty-nine-task audit is a statistically meaningful mutation score, or that a killed
 mutant proves the specification correct.  We do not claim that the RTL
 correspondence is mechanized.  A planned benchmark of automatic
 quantitative-error specification and mutant adequacy, \texttt{SilicaMineBench},
@@ -341,15 +341,15 @@ The blueprint is a leaf-first DAG: definitions, then arithmetic and monotonicity
 lemmas, then the composition theorem.  The Foreman writes it before the Miner
 starts, the subgoal-decomposition discipline of
 DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} and
-CircuitProver~\cite{yang2026circuitprover} in much smaller form.  Four of the
-five audited tasks carry a committed \file{blueprint.md}; the MXFP8 block-dot
+CircuitProver~\cite{yang2026circuitprover} in much smaller form.  Thirty-eight of
+the forty tasks carry a committed \file{blueprint.md}; the MXFP8 block-dot
 task does not, and Section~\ref{sec:case} reconstructs it from the module.
 
 \paragraph{Skeleton.}
 The skeleton holds target signatures with bodies left open, outside
 \file{SilicaMine/}, so the production build never contains a placeholder; it is
 the G2 artifact and the natural place to diff a statement against the contract.
-The snapshot retains four blueprints and the audit files, but not the skeletons.
+The snapshot retains thirty-eight blueprints and the audit files, but not the skeletons.
 
 \paragraph{Lemma index.}
 \file{scripts/lemma\_index.py} scans every \texttt{*.lean} file under
@@ -358,8 +358,9 @@ The snapshot retains four blueprints and the audit files, but not the skeletons.
 \texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
 declaration it stores kind, fully qualified name, module, file, line, up to three
 signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
-has 572 entries: 325 theorems, 210 definitions, 31 structures, four abbreviations,
-two inductive types, over 27 modules.
+has 1422 entries: 836 theorems (834 \texttt{theorem} and two \texttt{lemma}),
+491 definitions, 57 structures, 31 abbreviations, and seven inductive types,
+over 81 modules.
 
 Search is lexical, not learned: a query scores an exact substring match in the
 name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
@@ -389,7 +390,7 @@ already an error class.
 \section{Adversarial Audit Mechanics}
 \label{sec:audit}
 
-The auditor is \file{scripts/audit\_runner.py}, a 144-line Python script with no
+The auditor is \file{scripts/audit\_runner.py}, a 230-line Python script with no
 dependencies beyond the standard library and the Lean toolchain.  It takes one
 task directory and runs three checks in a fixed order; the axiom check is
 separate and lives in the purity gate.
@@ -472,8 +473,8 @@ return 0 if ok else 1
 \end{lstlisting}
 
 There is no per-file timeout: \texttt{max\_wall\_min} is a planning number, not
-an enforced limit.  In the five runs reported here the slowest Lean invocation was
-the 5.76\,s vacuity witness of \texttt{sat-accum-sr}.
+an enforced limit.  Across the thirty-nine runs reported here the slowest Lean
+invocation was the 423.13\,s vacuity witness of \texttt{top2-mask}.
 
 % =====================================================================
 \section{Results}
@@ -488,7 +489,7 @@ theorems, or 71\%, and the artifact has 81 modules across five veins.
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-836 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 506
+836 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 586
 declarations (definitions, structures, abbreviations, inductive types) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
@@ -498,11 +499,11 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \toprule
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
-Core       &  6 &  50 &  6\% \\
+Core       &  7 &  50 &  6\% \\
 Arithmetic &  5 &  33 &  4\% \\
 Protocol   &  8 & 158 & 19\% \\
 Approx     & 17 & 246 & 29\% \\
-Spec       & 45 & 349 & 42\% \\
+Spec       & 44 & 349 & 42\% \\
 \midrule
 \textbf{Total} & \textbf{81} & \textbf{836} & 100\% \\
 \bottomrule
@@ -518,11 +519,13 @@ contract minimum counts all of them; forty-two mutants carry the \texttt{indep\_
 prefix, meaning they were written at Stage~4 by a reviewer who saw only the
 contract, and every one is killed at the theorem rather than by a type error.
 
-Vacuity time totals 1420\,s, but the distribution is bimodal: twenty-two tasks
-finish under seven seconds, while five spend 100--423\,s in finite-state
+Vacuity time totals 2063.9\,s, but the distribution is bimodal: twenty-six tasks
+finish under seven seconds, while nine spend 100--423\,s in finite-state
 \texttt{decide} tables (\texttt{top2-mask}, \texttt{rtl-cost}, \texttt{softmax-l1},
-\texttt{deadline-policy}, \texttt{cdc-latency}).  That cost is the price of a
-witness that evaluates concrete states rather than asserting them.
+\texttt{model-reduce-bench}, \texttt{prim-arbiter-curiosity},
+\texttt{deadline-policy}, \texttt{cdc-latency}, \texttt{yosys-fifo-param},
+\texttt{curiosity-blindspot}).  That cost is the price of a witness that evaluates
+concrete states rather than asserting them.
 
 \begin{table*}[t]
 \centering
@@ -770,33 +773,36 @@ mutants could use the runner.
 
 \paragraph{The audit is small.}
 Thirty-nine tasks and one hundred and sixty-three mutants are a smoke test, not a mutation score with
-statistical content.  The contracts ask for one to three mutants per task, and
-every task meets its minimum.  A 163/163 kill rate mostly says
+statistical content.  The contracts ask for one to three mutants per task, the
+runner executes every mutant file present (up to nine in one task), and every
+task meets its minimum.  A 163/163 kill rate mostly says
 that the mutants we wrote are caught by the specifications we wrote.  It does not
 estimate the probability that an unanticipated bug survives.
 
-\paragraph{The mutants and the specification share an author.}
-The protocol separates the Auditor from the Miner, but in the artifact the mutant
-files were authored during mining, by the same project that wrote the theorem.
-Independent mutant authoring is a protocol goal, not an enforced property.  An
-adversarial third party would likely find bugs that our mutants miss, especially
-in the interaction between handshake control and numeric bounds.
+\paragraph{Independent mutants are still same-project.}
+The protocol separates the Auditor from the Miner, and forty-two mutants were
+written at Stage~4 by a reviewer in a fresh context who saw only the contract.
+They were still authored within the same project and by the same human author:
+the separation is procedural, not between independent parties.  A genuinely
+external reviewer would likely find bugs that our mutants miss, especially in
+the interaction between handshake control and numeric bounds.
 
 \paragraph{The runner does not classify failures.}
 Killed is defined as a nonzero exit code.  A broken import, a syntax error, or a
 missing Mathlib cache entry would also be ``killed''.  The log stores the first
-diagnostic line, and we checked that all twenty-seven lines are ordinary proof failures
-(unsolved goals, \texttt{linarith} failure, a counterexample, a \texttt{decide}
-rejection, or a tactic suggestion).  This is a manual verification of a machine
-record, not a machine-checked classification.  A future runner should require the
-failure to mention the mutant's theorem name or come from the proof block.
+diagnostic line; of the 163 latest records, 158 first lines are ordinary proof
+failures (unsolved goals, \texttt{linarith}/\texttt{omega} failure, a counterexample,
+a \texttt{decide} rejection, or a tactic suggestion) and five open with an
+unused-variable warning.  None is a missing import.  This is a manual verification
+of a machine record, not a machine-checked classification.  A future runner should
+require the failure to mention the mutant's theorem name or come from the proof block.
 
 \paragraph{Vacuity is one instance.}
 A compiling witness shows that one instantiation is non-trivial.  It does not
 show that all hypotheses are jointly satisfiable in the intended regime, and it
 cannot show that the conclusion is strong enough.  The saturating-accumulator
-witness is the strongest of the five because it attains the error bound with
-equality on a concrete run (error $1 = 2\cdot\tfrac12 + 0$), which rules out a
+witness is the strongest of the thirty-nine because it attains the error bound
+with equality on a concrete run (error $1 = 2\cdot\tfrac12 + 0$), which rules out a
 strictly weaker bound being proved by the same statement; the others are
 non-degeneracy checks, not tightness proofs.
 
@@ -824,9 +830,9 @@ the proof throughput to the protocol, the model, or the lemma index.  The audit
 results are about the artifact, not the model's capability.
 
 \paragraph{The corpus is not a benchmark sample.}
-The eleven audited tasks were chosen because they exercise different veins
+The thirty-nine audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 28/28 artifact coverage and the 325 theorems describe
+sampled at random.  The 70/70 artifact coverage and the 836 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================

@@ -4,6 +4,8 @@ Self-contained IEEEtran conference paper (target: FMCAD tool track /
 DATE-ICCAD artifact) on machine-checked RTL links, pointer arithmetic and exact
 cycle costs.
 
+**Preprint:** <https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs>
+
 ## Summary
 
 A protocol theorem is only as good as its link to the RTL.  This paper builds
