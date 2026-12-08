@@ -1,0 +1,254 @@
+{
+  "task_id": "prim-arbiter-ppc-generic-n",
+  "title": "Lift the pinned OpenTitan prim_arbiter_ppc top-closed mask / bounded response / rank laws from N=4,8 instances to a reusable forall-N Lean API over Fin N and reconnect it to the existing per-N netlist links",
+  "issue": 66,
+  "stage": "G0 done (stage:2-novelty; hand off to stage:3-mining G1-G5)",
+  "novelty_status": "REFORMALIZATION (library / artifact extension)",
+  "classification_note": "All ingredients are already known: prefix-OR/top-closed mask induction and one-step links (#50/#52/#56), parameterized round-robin liveness (RoundRobinArbiter.arbiter_starvation_free : forall N), ranking functions for round-robin, parameterized-synthesis/liveness cutoffs (arXiv 1401.3588 / 1605.02350), and parameterized HW-to-Lean translation (CircuitProver 2607.27259, Rtl2lean 2607.16855, LeanHardware 2612.05355v2). The narrow NEW is only the reusable forall-N Lean API over Fin N for this pinned external RTL. No mathematical novelty, no generic arbitration novelty, no agent-workflow novelty. Verdict NOT duplicate; see G0_novelty.md.",
+  "nl_spec": "For every Nat N with [NeZero N] (the cases N <= 1 are trivial), define a generic closed-form algorithm model of the documented-shim, commit-pinned OpenTitan prim_arbiter_ppc over Fin N (arbReq = if mask &&& req = 0 then req else mask &&& req, prefix-OR ppc, winner = ppc ^^^ (ppc <<< 1), and the maskNext / ppcStep / ppcOut state and output maps). Prove in the Lean kernel that (i) the top-closed mask invariant ppcMaskTop N is preserved by one ppcStep, by Fin N prefix-OR induction and NOT by re-instantiating the N=4/N=8 generated-model theorems; (ii) the rank ppcRank N m i = (i.val + (BitVec.cpop m).toNat) % N obeys the DISJUNCTIVE step gnt_i OR rank' < rank, where a bare strict '<' is false at the granting cycle; and (iii) a continuously asserted requester i is granted within N cycles, expressed as exists k : Fin (N+1). For N=4 and N=8 only, add one-step bridge lemmas identifying ppcStep/ppcOut with the existing frozen gStep/gOut generated-model maps, reusing primArbiterPpc_mask_top_step and primArbiterPpcN8MaskTopStep; transfer the bounded-response trace to the frozen abstract arbiter_starvation_free : forall N via alpha(mask) = if m = 0 then 0 else N - (BitVec.cpop m).toNat, gnt.getLsbD i <-> grant i, and time shift t -> t+1. No theorem signature, frozen definition or hypothesis is weakened; no native_decide, no axiom outside [propext, Classical.choice, Quot.sound], no sorry/admit. EnDataPort=1 data gating (A3) and N=16/32 netlists (A4) are out of this contract.",
+  "toolchain_pin": {
+    "lean": "same Mathlib/toolchain pin as repository HEAD (no toolchain change allowed)",
+    "yosys": "0.71+164 (git sha1 9e75a4385) only for the inherited pinned 18/22/26-cell images; no new netlist pin in this contract",
+    "kernel": "plain `decide` over finite concrete instances and structural/tactic proofs over Fin N; `native_decide` and external solvers are forbidden in acceptance proofs"
+  },
+  "source_pin": {
+    "repo": "lowRISC/opentitan",
+    "commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+    "kind": "commit",
+    "not_master": true,
+    "license": "Apache-2.0",
+    "license_note": "Upstream files are read-only; only the documented three-item shim is stored in SilicaMine. No Apache code is vendored. No new pin is added by this contract.",
+    "images_reused": [
+      {
+        "id": "n4_edp0",
+        "path": "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+        "sha256": "ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c",
+        "cells": 18,
+        "role": "N=4 per-N bridge target only"
+      },
+      {
+        "id": "n8_edp0",
+        "path": "research/tasks/model-reduce-bench/data/prim_arbiter_ppc_n8_edp0_dw32.json",
+        "sha256": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
+        "cells": 26,
+        "role": "N=8 per-N bridge target only"
+      }
+    ]
+  },
+  "formal": {
+    "module": "SilicaMine.Spec.PpcArbiterGeneric",
+    "module_path_at_g3": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+    "module_note": "New module authored at G3 (not at Stage 2). All generic definitions and forall-N theorems live in namespace SilicaMine.Spec.PpcArbiterGeneric. Signatures below are frozen now; do not split or rename the module at Stage 3 without a new G0.",
+    "theorem": "ppcMaskTop_step",
+    "statement": "theorem ppcMaskTop_step (N : Nat) [NeZero N] (s : SilicaMine.Spec.PpcArbiterGeneric.PpcState N) (req : BitVec N) (ready : Bool) (hM : SilicaMine.Spec.PpcArbiterGeneric.ppcMaskTop N s.mask) : SilicaMine.Spec.PpcArbiterGeneric.ppcMaskTop N (SilicaMine.Spec.PpcArbiterGeneric.ppcStep N s true req ready).mask",
+    "statement_note": "Stage 1 first lemma from issue #66 verbatim apart from fully qualified namespace prefixes; no semantic change, no weakened hypothesis. No True/False/sorry/admit in the statement.",
+    "first_lemma": {
+      "name": "ppcMaskTop_step",
+      "definition_signature": "def ppcMaskTop (N : Nat) (m : BitVec N) : Prop := ∀ i : Fin (N - 1), m.getLsbD i.val = true → m.getLsbD (i.val + 1) = true  (trivial when N <= 1)",
+      "proof_method": "Fin N prefix-OR induction over the closed-form maskNext update; NOT a re-instantiation of primArbiterPpc_mask_top_step (N=4) or primArbiterPpcN8MaskTopStep (N=8). Those frozen theorems are layer-4 bridge relevance checks only.",
+      "rationale": "Smallest forall-N theorem that typechecks within one week without adding any netlist pin or breaking the existing N=4/8 links."
+    },
+    "definitions_to_author": [
+      {
+        "name": "PpcState",
+        "signature": "structure PpcState (N : Nat) [NeZero N] where mask : BitVec N; idx : Fin N",
+        "note": "mask is the top-closed priority mask; idx is the held winner index (needed for the backpressure lock bridge)."
+      },
+      {
+        "name": "ppcMaskTop",
+        "signature": "def ppcMaskTop (N : Nat) (m : BitVec N) : Prop := ∀ i : Fin (N - 1), m.getLsbD i.val = true → m.getLsbD (i.val + 1) = true",
+        "note": "N >= 2 form from issue #66; N <= 1 instances are discharged as trivial, not excluded by a new hypothesis."
+      },
+      {
+        "name": "ppcStep",
+        "signature": "def ppcStep (N : Nat) [NeZero N] (s : PpcState N) (rst_n : Bool) (req : BitVec N) (ready : Bool) : PpcState N",
+        "note": "Generic closed form: arbReq = if mask &&& req = 0 then req else mask &&& req; ppc = prefix-OR; winner = ppc ^^^ (ppc <<< 1); maskNext rotates ppc <<< 1 when ready and holds it under backpressure."
+      },
+      {
+        "name": "ppcOut",
+        "signature": "def ppcOut (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) : PpcOut N",
+        "note": "Contract-level gloss only: PpcOut N is a new output record with fields gnt : BitVec N and idx : Fin N; exact fields are fixed in the G2 skeleton without changing any theorem statement."
+      },
+      {
+        "name": "ppcRank",
+        "signature": "def ppcRank (N : Nat) [NeZero N] (m : BitVec N) (i : Fin N) : Nat := (i.val + (BitVec.cpop m).toNat) % N",
+        "note": "Explanatory certificate for the step disjunction only (F1 fired in #56); not a kernel termination measure."
+      },
+      {
+        "name": "ppcRun",
+        "signature": "def ppcRun (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) : Nat → PpcState N | 0 => s | k + 1 => ppcStep N s true req true",
+        "note": "Constant-input run used by ppc_bounded_response; monotone in k without native_decide."
+      }
+    ],
+    "supporting_theorems": [
+      {
+        "name": "ppcRank_step",
+        "statement": "theorem ppcRank_step (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (i : Fin N) (hM : ppcMaskTop N s.mask) (hi : req.getLsbD i.val = true) : (ppcOut N s req).gnt.getLsbD i.val = true ∨ ppcRank N (ppcStep N s true req true).mask i < ppcRank N s.mask i",
+        "role": "Layer 3 disjunctive rank step. The bare '<' is FALSE at the granting cycle (the mask rotates past the winner), so the gnt_i disjunct is mandatory; do not drop it or add a hypothesis.",
+        "exact_issue_text": true
+      },
+      {
+        "name": "ppc_bounded_response",
+        "statement": "theorem ppc_bounded_response (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (i : Fin N) (hM : ppcMaskTop N s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin (N+1), (ppcOut N (ppcRun N s req k.val) req).gnt.getLsbD i.val = true",
+        "role": "Layer 3 bounded response: Fin (N+1) generalizes N=4 -> Fin 5 and N=8 -> Fin 9 from #56. Transferred to the frozen abstract liveness at layer 5.",
+        "exact_issue_text": true
+      },
+      {
+        "name": "ppcStep_bridge4",
+        "statement": "one-step equality of ppcStep 4 / ppcOut 4 with the frozen generated-model gStep / gOut at N=4 (exact Lean signature fixed at G2)",
+        "role": "Layer 4 per-N bridge only; kills no generic lemma and is not used to prove ppcMaskTop_step."
+      },
+      {
+        "name": "ppcStep_bridge8",
+        "statement": "one-step equality of ppcStep 8 / ppcOut 8 with the frozen gStep8 / gOut8 at N=8 (exact Lean signature fixed at G2)",
+        "role": "Layer 4 per-N bridge only; reuses primArbiterPpcN8MaskTopStep."
+      },
+      {
+        "name": "ppc_liveness_transfer",
+        "statement": "one-step commuting of alpha(mask) = if m = 0 then 0 else N - (BitVec.cpop m).toNat with gnt.getLsbD i <-> grant i, followed by time shift t -> t+1, transfers ppc_bounded_response to the frozen SilicaMine.Protocol.arbiter_starvation_free : forall N (exact Lean signature fixed at G2)",
+        "role": "Layer 5 abstract transfer; the frozen abstract file is untouched. Contract-level gloss; elaborated verbatim in the G2 skeleton."
+      }
+    ],
+    "reused_modules": [
+      "SilicaMine.Protocol.RoundRobinArbiter",
+      "SilicaMine.Spec.YosysPrimArbiterPpc",
+      "SilicaMine.Spec.Gen.PrimArbiterPpcN4",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8Base",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink",
+      "SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers",
+      "SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link"
+    ],
+    "reused_frozen_theorems": [
+      "primArbiterPpc_mask_top_step",
+      "primArbiterPpcN8MaskTopStep",
+      "primArbiterPpcMaskTopStepEdp1",
+      "primArbiterPpc_backpressure_lock",
+      "arbiter_starvation_free"
+    ],
+    "link_map": {
+      "alpha": "alpha(mask) = if mask = 0 then 0 else N - (BitVec.cpop m).toNat",
+      "grant_decode": "gnt.getLsbD i = true <-> abstract grant i = true",
+      "time_shift": "t -> t + 1",
+      "note": "N RTL requesters vs N+1 abstract clients; the index map must be proved explicitly at layer 5, not assumed."
+    }
+  },
+  "definitions_frozen": [
+    "SilicaMine/Protocol/RoundRobinArbiter.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean"
+  ],
+  "frozen_hashes": {
+    "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+    "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2dafb04ada62056552222cd1e70acfdc06bfe5215db3e18b71",
+    "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean": "091b66a2e185afd6192be94452427edfed2ebbd3f960fd8ed6fed1a5f4bea0b3",
+    "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean": "4f8f8c67ac1841cb54fe51f5c54c11f8367c79155dc438a174e8534b170262ec",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Base.lean": "57441df74719424baa2f50ee5acbdae2c27649bf23dbce8e87f510fa5c733348",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8MaskLink.lean": "22cca5d75af089db76c15fc8f3a64b83f43e978eeb077178e6bf0f5a16f572d9",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8GntLink.lean": "93143bfd1c99194101d64a994b53700cc080fa78a214e9ba33fccaeca9b66ccb",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8IdxGntLink.lean": "70b39fddece1821b87aad94431d2b77d1322b015f1574fa74cd3e2cd5f274366",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8BackpressureLink.lean": "670b8de5f26fff6a24a77011feb11241cbf11732db81128afe46e530f90cef1d",
+    "SilicaMine/Spec/YosysPrimArbiterPpcN8Helpers.lean": "ed7f06ccc198e299fdc71e357b0b7f204f11de071832476727b8bad8a133df6f"
+  },
+  "hash_note": "SHA-256 over file bytes, computed 2026-12-09 on main with `sha256sum` (Stage 2: no edits to frozen files). Any frozen-hash change requires a new G0. The new generic module and all Stage 3 skeletons/audit/crosscheck files are outputs, not frozen inputs. The pre-existing modification to docs/paper_radar.md is unrelated user work and is not touched by this task.",
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "vacuity_witness": "audit/vacuity.lean (exit 0), concrete instantiations of the forall-N API at N in {1,2,3,4,8}, including non-power-of-two and the N=1 trivial case, plus one granting-cycle witness showing the bare rank '<' is false and the gnt_i disjunct is necessary.",
+    "vacuity_traces": [
+      "1. N=1 trivial: PpcState 1 with any mask and any req; ppcMaskTop 1 holds vacuously (Fin (1-1) = Fin 0) and ppcMaskTop_step is discharged by simp, showing the API covers degenerate widths without a new hypothesis.",
+      "2. N=3 non-power-of-two: mask=100 (bit 2 set, bits 0/1 clear) fails ppcMaskTop; mask=110 (bits 1/2 set) satisfies it; ppcStep 3 with req=010 keeps ppcMaskTop 3. This kills the claim that the generic closed form needs N a power of two.",
+      "3. N=4 bridge: with mask=1000, req=0011, ready=true, ppcStep 4 agrees with frozen gStep and the result mask=1110 is top-closed; with ready=false the held ppc_out preserves idx=0, matching primArbiterPpc_backpressure_lock.",
+      "4. N=8 grant cycle: mask=10000000, req=00000011, i=0 -> gnt_0 = true while the rank after the rotation is NOT strictly smaller than before, so ppcRank_step without its gnt_i disjunct is refuted."
+    ],
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mut_prefix_or_dropped",
+        "mutation": "Define the generic maskNext from req alone (skip the prefix-OR / mask &&& req merge), so the rotated mask need not be top-closed.",
+        "killed_by": "ppcMaskTop_step (first lemma)",
+        "witness": "N=4, mask=1000 (top-closed), req=0010, ready=true: correct ppc=1111 -> mask'=1110 top-closed; mutant gives mask'=0100, which violates ppcMaskTop 4."
+      },
+      {
+        "name": "mut_top_closed_off_by_one",
+        "mutation": "Define ppcMaskTop N m with the implication m.getLsbD (i.val+2) instead of (i.val+1).",
+        "killed_by": "ppcMaskTop_step + vacuity trace 2",
+        "witness": "N=3, mask=110: correct ppcMaskTop holds (1->2), mutant checks bit 0 -> bit 2 and fails, so the step lemma cannot be stated over the same invariant."
+      },
+      {
+        "name": "mut_rank_bare_lt",
+        "mutation": "Drop the gnt_i disjunct from ppcRank_step, asserting only ppcRank N mask' i < ppcRank N mask i.",
+        "killed_by": "ppcRank_step",
+        "witness": "N=8, mask=10000000, req=00000011, i=0, ready=true: gnt_0 is true but the rotated rank is not strictly smaller; the mutant is false while the disjunctive theorem holds."
+      }
+    ],
+    "independent_mutants": 1,
+    "independent_mutants_note": "Stage 4 reviewer authors at least one audit/mutants/indep_*.lean from contract.json alone (--require-independent-mutants 1).",
+    "crosscheck": "scripts/crosscheck/prim-arbiter-ppc-generic-n.py (authored at Stage 3)",
+    "crosscheck_content": "Pure Python stdlib (fractions/collections only, no Lean import, no Z3): re-implement the generic prefix-OR / winner / rank closed forms over Fin N and verify ppcMaskTop_step, the disjunctive ppcRank_step and the Fin (N+1) bounded response for N in {1,2,3,4,5,8}; also replay the four vacuity traces and confirm each of the three mutants is killed. Include a sabotage switch that flips one prefix-OR bit and MUST make the checker fail (evidence the check is non-vacuous). Emit JSON with pass/checks/failures.",
+    "audit": "python3 scripts/audit_runner.py research/tasks/prim-arbiter-ppc-generic-n --require-independent-mutants 1",
+    "gates": "G3: lake build of the new generic module exits 0 with zero sorry/admit/custom axiom and no native_decide; G4: vacuity exit 0, 3/3 mutants killed, crosscheck PASS including sabotage failure, #print axioms inside whitelist; G5: verify.sh exit 0, indexes refreshed, committed and pushed. A3/A4/A5 are NOT part of this contract's acceptance."
+  },
+  "budget": {
+    "max_rounds": 14,
+    "max_wall_min": 360,
+    "host_note": "Host has 7.6 GiB / 4 cores and WIP limit 2. Size M: A1+A2+A3(supporting)+2 per-N bridges + layer-5 transfer. No full-state decide for arbitrary N; split large proofs into separate modules rather than raising heartbeats globally. A4 is size L and out of scope."
+  },
+  "non_claims": [
+    "No agent-workflow novelty: contract/blueprint/independent-audit/lemma-memory are borrowed machinery (ProofLoom 2609.34960, Turing Agent 2611.21299, Paper2Lean 2611.26272, LAIF 2612.01141, SpecBridge 2612.01482).",
+    "No generic arbitration novelty: parameterized synthesis/liveness/cutoffs are in arXiv 1401.3588 and 1605.02350, and abstract starvation freedom already exists in SilicaMine.Protocol.RoundRobinArbiter; no claim of a new arbitration principle.",
+    "Not byte-identical upstream RTL: only the documented-shim adapted netlist is referenced; no new pin is added in this contract.",
+    "No full LTL / model-checking completeness; no claim that all model checkers are safety-only (Pono 2.0 FM 2026 supports liveness); no ASIClib or pono code used or vendored.",
+    "No CDC/metastability, X/Z semantics, synthesis, timing or SystemVerilog assertion conformance.",
+    "No new mathematics; no claim that well-founded induction is necessary (F1 fired in #56). The rank is an explanatory certificate for the disjunctive step only, not a kernel termination measure.",
+    "A3 (EnDataPort=1 one-word data_o = data_i[idx] &&& 1) is a separate candidate, not in this contract; the full-word form is killed by #52's counterexample.",
+    "A4 (N=16/32 netlist, new JSON pin, size L) and A5 (large-facade integration) are explicitly out of this contract.",
+    "No changes to frozen safety definitions, theorem signatures or hashes; all reuse is additive.",
+    "No native_decide, no axiom outside the whitelist, no sorry/admit, no weakened hypotheses or added preconditions.",
+    "No new arXiv version published automatically; paper 7 (arXiv:2612.05355v1) updates are v1.1-style and require user approval."
+  ],
+  "falsifiers": {
+    "F1": "forall-N の補題が既存 arbiter_starvation_free／N=4,8 定理の再インスタンス化か 1–2 行の simp に還元され、再利用可能 API が増えない → engineering note に格下げ。",
+    "F1_procedure": "At G3 inspect the proof term: ppcMaskTop_step must be a Fin N prefix-OR induction, not an instantiation of primArbiterPpc_mask_top_step / primArbiterPpcN8MaskTopStep and not a one-line simp. If it collapses, demote to an engineering note and close #66 as REFORMALIZATION.",
+    "F2": "汎用閉形式が N=1/3 や 2 冪でない N で偽、または whitelist 外の公理・native_decide・信頼できる new pin なしの netlist 主張が必要 → STUCK/kill。rank は選言形を外せない（gnt_i で単純 < は偽）。",
+    "F2_procedure": "Probe N in {1,2,3,4,5,8} before G2. Reject any proof using native_decide, an axiom outside the whitelist, sorry/admit, or a new precondition. Freeze ppcRank_step as gnt_i OR rank' < rank; the bare '<' is false at the granting cycle (#56 counterexample).",
+    "F3": "A4 は新しい pin が無ければ RTL 主張を出せず、単独では headline にならない。A3 は完全語長形を復活させた時点で #52 の反例で kill。",
+    "F3_procedure": "Keep A4 and the full-word A3 form out of this contract. Any attempt to reintroduce them requires a fresh G0 with a new netlist pin / corrected one-word data form."
+  },
+  "stage1_record": {
+    "issue": "https://github.com/kyama17/SilicaMine/issues/66",
+    "date": "2026-12-09",
+    "verdict": "stage-1 survey filled in the issue body; G0: NOT duplicate, REFORMALIZATION with narrow NEW limited to the reusable forall-N Lean API",
+    "candidates": 5,
+    "recommended": "A1 ppcMaskTop_step (first lemma)",
+    "mine_map_check": "SIMILAR_EXISTS (exit 12); not ALREADY_MINED / IN_PROGRESS",
+    "prior_art_ids": [
+      "arXiv:2607.16855 (Rtl2lean)",
+      "arXiv:2607.27259 (CircuitProver)",
+      "arXiv:2612.05355v2 (LeanHardware)",
+      "asiclib commit 09e586dea24df6de4caeef96b77e921b3491020e (SPEC: liveness out of scope)",
+      "arXiv:2611.36857v2 (QiMeng-TheoremV)",
+      "arXiv:1401.3588v2 (Jacobs & Bloem, Parameterized Synthesis)",
+      "arXiv:1605.02350 (Farzan, Kincaid, Podelski, Proving Liveness of Parameterized Programs)",
+      "Sparkle/Verification/ArbiterProps.lean + IP/Arbiter/RoundRobin.lean"
+    ],
+    "host_notes": "No worktree, no Lean build, no commits at Stage 2. Work on main; write only G0_novelty.md, contract.json, blueprint.md, one ledger row. Do not move labels; the controller has already claimed issue #66."
+  }
+}

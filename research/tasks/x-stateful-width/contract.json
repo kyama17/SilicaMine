@@ -1,0 +1,187 @@
+{
+  "task_id": "x-stateful-width",
+  "title": "Width-Generalised (forall W) Per-Bit X Bundle for Paper 8's Stateful X Detector: Additive Kernel-Checked Hold, Sticky, Reset and Mux Theorems",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 67,
+  "source": "https://github.com/kyama17/SilicaMine/issues/67",
+  "date": "2026-12-09",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Extend Paper 8's already-public 1-bit stateful X-taint detector (XFreeRefinement 9 + XOptimismCheck 23 + StatefulXDetector 10 = 42 theorems) to an arbitrary positive word width W, as an additive, kernel-checked library artifact in pure Lean 4. Introduce the point-wise bundles XStateW W := Fin W -> XState and SkidInput4W W := Fin W -> SkidInput4 and define every width operation by lifting the frozen 1-bit definitions componentwise (xStepW s i j := xStep (s j) (i j), xRunW inp t j := xRun (fun n => inp n j) t). Prove that X hold is per-bit (xHold_step_width: a component whose reg is .x stays .x after one step for every sampled input), that it is sticky across any number of cycles (xRun_hold_width / xSticky_until_clear_width, with no explicit clear bit because xStep has none), that the reset-uninitialized boundary replicates per component (xRst_x_optimism_width: xDet (xReset sj) = .top and the flag deasserts after one step), that the control-mux soundness and the conservative false-positive witness lift with a component index (xMux_sound_width, xMux_false_positive_width), and that the existing scoped 4-to-2 skid trace transfer re-applies point-wise (rtlSkid_xfree_trace_width) as a later stage. Hold applies to .x only: .z must remain overwritable by the input. W >= 1 is explicit ([NeZero W]) so W = 0 cannot be the only instance; G4 must exhibit a concrete W = 2, j = 0 witness and W = 1 must reduce to the existing 1-bit theorem. A full word-level BitVec W skid transfer is out of scope at this stage. All new declarations are additive: no frozen definition, theorem statement or proof of the 42 existing Paper 8 theorems is edited, weakened or replaced. This is a REFORMALIZATION (library/benchmark/engineering artifact) with no mathematical novelty, no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate delay or scheduling), no synthesis/timing claim, no Yosys/pono/parser dependency and no external trusted tool.",
+  "formal": {
+    "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+    "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+    "theorem": "xHold_step_width",
+    "statement": "theorem xHold_step_width (W : Nat) [NeZero W] (s : Fin W -> XState) (i : Fin W -> SkidInput4) (j : Fin W) (h : (s j).reg = .x) : (xStep (s j) (i j)).reg = .x",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. Stage 3 must typecheck it in sketches/Skeleton.lean with set_option autoImplicit false, then close it with the existing 1-bit xHold_step (s j) (i j) h. No True/False/sorry/admit appears in the statement; [NeZero W] encodes W >= 1 explicitly.",
+    "supporting_theorems": [
+      {
+        "name": "xRun_hold_width",
+        "statement": "theorem xRun_hold_width (W : Nat) [NeZero W] (inp : Nat -> Fin W -> SkidInput4) (t : Nat) (j : Fin W) (h : ((xRunW inp t) j).reg = .x) : ((xRunW inp (t + 1)) j).reg = .x",
+        "role": "one-step lift of xHold_step_width along the point-wise trajectory"
+      },
+      {
+        "name": "xSticky_until_clear_width",
+        "statement": "theorem xSticky_until_clear_width (W : Nat) [NeZero W] (inp : Nat -> Fin W -> SkidInput4) (j : Fin W) (t k : Nat) (h : ((xRunW inp t) j).reg = .x) : ((xRunW inp (t + k)) j).reg = .x",
+        "role": "arbitrary-cycle sticky invariant, by induction on k; no clearBit is introduced because xStep has none"
+      },
+      {
+        "name": "xRst_x_optimism_width",
+        "statement": "theorem xRst_x_optimism_width (W : Nat) [NeZero W] (j : Fin W) (i : SkidInput4) (sj : XState) : xDet (xReset sj) = .top ∧ (xStep (xReset sj) i).underRst = false",
+        "role": "reset-uninitialized boundary replicated per component; W = 1 is the existing xRst_x_optimism special case"
+      },
+      {
+        "name": "xMux_sound_width",
+        "statement": "theorem xMux_sound_width (W : Nat) [NeZero W] (j : Fin W) (c : Fin W -> FourState) (t f : Fin W -> XState) : Dom.gamma (xDet (xMux (c j) (t j) (f j))) (mux4 (c j) (t j).reg (f j).reg)",
+        "role": "component-indexed reuse of xMux_sound and the frozen mux4 / Dom.gamma tables"
+      },
+      {
+        "name": "xMux_false_positive_width",
+        "statement": "theorem xMux_false_positive_width (W : Nat) [NeZero W] (j : Fin W) : ∃ (c : Fin W -> FourState) (t f : Fin W -> XState), xDet (xMux (c j) (t j) (f j)) = .top ∧ XFree (mux4 (c j) (t j).reg (f j).reg)",
+        "role": "component-indexed conservativeness witness: c j = .x, (t j).reg = (f j).reg = .one; mux4 .x .one .one = .one is X-free while the detector says .top"
+      },
+      {
+        "name": "rtlSkid_xfree_trace_width",
+        "statement": "theorem rtlSkid_xfree_trace_width (W : Nat) [NeZero W] (inp : Nat -> Fin W -> SkidInput4) (inp2 : Nat -> Fin W -> SkidInput Bool) (h : ∀ t j, (inp t j).to2 = some (inp2 t j)) (t : Nat) (j : Fin W) : rtlSkidAbs4 (rtlSkidRun4 (fun n => inp n j) t) = some (rtlSkidRun (fun n => inp2 n j) t)",
+        "role": "B5, LATER STAGE ONLY: point-wise re-application of rtlSkid_xfree_trace; a word-level BitVec W skid transfer is out of scope and needs a separate G0"
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure XState where reg : FourState; underRst : Bool; muxX : Bool (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean)",
+    "def xStep (s : XState) (i : SkidInput4) : XState := { reg := if s.reg = .x then .x else i.inData, underRst := false, muxX := false } (existing, frozen; .z is NOT sticky)",
+    "def xRun (inp : Nat -> SkidInput4) : Nat -> XState (existing, frozen)",
+    "def xReset (s : XState) : XState := { reg := .x, underRst := true, muxX := false } (existing, frozen)",
+    "def xDet (s : XState) : Dom (existing, frozen)",
+    "def xMux (c : FourState) (t f : XState) : XState (existing, frozen; reuses mux4)",
+    "def XStateW (W : Nat) := Fin W -> XState (new module only, point-wise lift)",
+    "def SkidInput4W (W : Nat) := Fin W -> SkidInput4 (new module only, point-wise lift)",
+    "def xStepW (s : Fin W -> XState) (i : Fin W -> SkidInput4) (j : Fin W) := xStep (s j) (i j) (new module only)",
+    "def xRunW (inp : Nat -> Fin W -> SkidInput4) (t : Nat) (j : Fin W) := xRun (fun n => inp n j) t (new module only)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1"
+    },
+    {
+      "path": "SilicaMine/Core/BitVecExt.lean",
+      "sha256": "32a43ddb5e96101704fe67370f35ee143f9909de64a738a8851a24593cfa0476",
+      "note": "frozen and importable only if B5 is re-scoped; never edited by this task"
+    },
+    {
+      "path": "papers/xfree-semantics/main.tex",
+      "sha256": "8f9a44de2363cef9c732064c683307934186dee174ea0836e599ed312ffe19ab"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for xHold_step_width, xSticky_until_clear_width, xRst_x_optimism_width, xMux_sound_width, xMux_false_positive_width in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-stateful-width/audit/vacuity.lean must instantiate W = 2 with j = 0 and j = 1: (s 0).reg = .x and (i 0).inData = .one give (xStepW s i 0).reg = .x non-trivially (the input differs from the held value), (s 1).reg = .one gives xDet (xReset (s 1)) = .top, and mux4 .x .one .one = .one is X-free while the detector says .top. W = 1 must reduce xHold_step_width to the existing xHold_step. [NeZero W] forbids W = 0, so W = 0 must not be the only instance.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_x_step_width_clears_x",
+        "mutation": "xStepW clears .x to .zero instead of holding it",
+        "killed_by": "xHold_step_width and xSticky_until_clear_width"
+      },
+      {
+        "name": "mutant_x_step_width_z_sticky",
+        "mutation": "xStepW also holds .z instead of overwriting it with the input",
+        "killed_by": "vacuity witness at W = 2 with .z input, plus the frozen xStep definition (kill criterion 2)"
+      },
+      {
+        "name": "mutant_x_mux_width_ignores_x_select",
+        "mutation": "xMux.muxX stays false when the component select is .x",
+        "killed_by": "xMux_false_positive_width (mux4 .x .one .one = .one is X-free)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-stateful-width.py; Python standard library only, independently re-implements the point-wise W = 2 xStepW/xRunW/xDet/xMux tables, the .x-only stickiness, the false-positive witness and the W = 1 reduction to the 1-bit theorem; final line Checker.finish() emitting {\"task_id\": \"x-stateful-width\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.StatefulXDetectorWidth exit 0 + zero sorry/admit/custom axiom; G4 vacuity (W = 2 witness) compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0"
+  },
+  "budget": {
+    "max_rounds": 8,
+    "max_wall_min": 45,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "non_claims": [
+    "No full Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser.",
+    "No synthesis or timing claims; detection only, no X-optimism removal.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide, or MetaM tactics.",
+    "No word-level BitVec W skid transfer at this stage; B5 is point-wise only and needs a separate G0 for a genuine word-level model.",
+    "No .z stickiness: xStep holds .x only and .z is overwritten by the sampled input.",
+    "No weakening of the 42 existing Paper 8 theorems (9 + 23 + 10); all new declarations are additive and no frozen def or signature is edited.",
+    "No mathematical novelty claimed: REFORMALIZATION (Paper 8 artifact/library extension).",
+    "No new arXiv version without user approval."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/ (BitVecExt.lean may be imported for a later re-scope, never edited)",
+      "Spec/Gen/PrimArbiterPpc*",
+      "Spec/YosysPrimArbiterPpcLarge",
+      "scripts/yosys_to_lean.py",
+      "bench/",
+      "papers/rtl-link/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean (new module only)",
+      "papers/xfree-semantics/ (additive results/limitations text only)",
+      "research/tasks/x-stateful-width/"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF",
+      "scripts/check_axioms.lean: one #print axioms block for the width theorems"
+    ],
+    "ledger": "docs/novelty_ledger.md receives exactly one appended row from Stage 2 (this task); append only, never rewrite existing rows",
+    "reason": "stage 2 document-only task; no label changes, no commit, no Lean proof files"
+  },
+  "stage1_record": {
+    "issue": 67,
+    "classification": "REFORMALIZATION",
+    "baseline_theorems": {"XFreeRefinement": 9, "XOptimismCheck": 23, "StatefulXDetector": 10, "total": 42},
+    "mine_map": "SIMILAR_EXISTS (exit 12) on 2026-12-09: no ALREADY_MINED, no IN_PROGRESS, no width target in mine_registry.json",
+    "first_lemma": "B1 xHold_step_width",
+    "prior_art_kinds": ["methodology", "operational semantics", "theorem prover artifact", "faithfulness benchmark"],
+    "query_scope_note": "zero-hit width-generic X search is bounded negative evidence, not a completeness proof"
+  },
+  "falsifier": {
+    "primary": "If every width theorem closes as a bare point-wise wrapper `fun j => <existing 1-bit theorem>` with no width-specific definition, aggregation or W >= 1 non-vacuity witness (e.g. W = 2, j = 0), the width-axis claim is killed and demoted to an engineering note in Paper 8.",
+    "F2": "If xHold_step_width closes but a later layer (xSticky_until_clear_width / xRst_x_optimism_width / xMux_false_positive_width) does not within 8 rounds / 45 min, report STUCK, keep the closed prefix, drop the unproved layer from the headline and never weaken a frozen signature.",
+    "F3": "If Stage 3 needs to edit any off-limits file or full Verilog X semantics / an RTL parser, stop and escalate; no shared-file edits from the worker.",
+    "kill_criteria": [
+      "point-wise reduction with no width-specific content",
+      "weakening of the 42 Paper 8 theorems or making .z sticky",
+      "W = 0 vacuity with no concrete W >= 1 witness",
+      "live API re-check finds a mechanised width-generic X detector",
+      "full Verilog X semantics or RTL parser becomes necessary"
+    ]
+  }
+}
