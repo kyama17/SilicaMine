@@ -14,7 +14,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array, and an external OpenTitan `prim_fifo_sync` through a pinned commit, a documented shim and a Yosys 0.71 image) plus the exact AXI4-Lite write cost and WCET | 206 |
-| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 32 |
+| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, and a width-generalised stateful detector | 52 |
 
 **alphaXiv preprints.**
 [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), the technical pillar;
@@ -31,13 +31,14 @@ published release with a new DOI; the artifact DOI is
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
-The theorem counts partition the whole corpus: `174 + 173 + 180 + 216 + 32 = 775`,
-the sum of the `EXPECTED` per-module figures in
-[`check_papers.py`](check_papers.py).  The index
+The theorem counts partition the whole corpus by paper ownership:
+`174 + 173 + 180 + 265 + 52 = 844`, the sum of the `EXPECTED` per-module figures
+in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 776 theorems because it also counts one `lemma` declaration; it holds
-1274 declarations over 63 Lean modules.  Paper 4 is the meta-paper and owns
-no module of its own; it reports on the same artifact.
+reports 846 theorems because it also counts two `lemma` declarations outside
+any paper's module set; it holds 1437 declarations over 82 Lean modules.
+Paper 4 is the meta-paper and owns no module of its own; it reports on the
+same artifact.
 
 Papers 7 (`rtl-link/`) and 8 (`xfree-semantics/`) were split out of paper 3;
 each moved its modules, registry targets, `EXPECTED` entry, manuscript, and

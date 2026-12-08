@@ -93,8 +93,10 @@ while the two collapses $X \mapsto 0$ and $X \mapsto 1$ emit different bits.
 A stateful extension turns the expression-layer checker into a kernel-checked
 detector that carries $X$ across cycles, marks a reset-uninitialized boundary,
 and conservatively reports a verdict at a control mux even when the mux output
-is X-free.  The result is a semantics result for a one-bit subset, not an
-IEEE-conformant Verilog semantics.
+is X-free.  A point-wise lift carries the detector to a positive word width,
+adding a component-indexed hold invariant and an aggregate taint bound.  The
+result is a semantics result for a one-bit subset (plus that width-indexed
+lift), not an IEEE-conformant Verilog semantics.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -163,6 +165,11 @@ marker, with a multi-cycle hold invariant, a reset/deassert boundary at which
 the expression-layer checker becomes usable, state-level mux soundness reusing
 \texttt{muxA\_sound}, and a concrete false-positive witness at an X select over
 equal known branches.  All ten theorems are additive over the 32 baselines.
+\item \textbf{A width-generalised stateful detector} (\S\ref{sec:width}): a
+point-wise lift of the detector to a positive word width $W$, with a
+component-indexed hold invariant, a reset/deassert boundary, a control-mux
+verdict, and an aggregate taint count bounded by $W$.  These results are
+additive over the earlier three modules; no existing signature is weakened.
 \end{enumerate}
 
 \subsection{Scope}
@@ -523,6 +530,40 @@ even though the concrete mux output is known.  It is a conservativeness
 witness, not an unsoundness result; detection is the whole claim, and no
 X-optimism removal is performed.
 
+\subsection{A width-generalised stateful detector}
+\label{sec:width}
+
+The detector of \S\ref{sec:stateful} is indexed by one component.  We lift it
+point-wise to a positive word width $W$: \lean{XStateW} at $W$ is
+\texttt{Fin W -> XState} and \lean{SkidInput4W} at $W$ is
+\texttt{Fin W -> SkidInput4}, with $\mathrm{NeZero}\ W$ recording $W \geq 1$.
+The transition \lean{xStepW} and the trajectory \lean{xRunW} apply the frozen
+one-bit functions at each component $j$; no word-level \texttt{BitVec W} skid
+transfer is defined.
+
+\paragraph{Hold, reset boundary and mux at an arbitrary component}
+The component-indexed lift of the hold lemma, \lean{xHold\_step\_width}, closes
+by the frozen \lean{xHold\_step}; \lean{xRun\_hold\_width} and
+\lean{xSticky\_until\_clear\_width} propagate the hold along \lean{xRunW}.
+The reset boundary and the control-mux verdict are obtained component-wise in
+\lean{xRst\_x\_optimism\_width}, \lean{xMux\_sound\_width} and
+\lean{xMux\_false\_positive\_width}; the last one carries the conservativeness
+witness to any component.  The concrete two-component witness
+\lean{xHold\_step\_width\_w2\_nonvacuous} holds one component at $X$ while a
+second takes a distinct known value from its sampled input, so the lift is not
+a vacuous wrapper.  Finally \lean{rtlSkid\_xfree\_trace\_width} reapplies
+\lean{rtlSkid\_xfree\_trace} at a component; it is a point-wise transfer, not a
+word-level skid theorem.
+
+\paragraph{Aggregate taint count}
+The word-level aggregation \lean{xTaintCountW} counts components whose detector
+verdict is $\mathit{top}$.  \lean{xTaintCountW\_le\_width} bounds it by $W$, and
+\lean{xTaintCountW\_pos\_of\_x} shows that a component whose register holds
+$X$ contributes at least one.  This is the only genuinely word-level content:
+it uses a finite-cardinality argument over \texttt{Fin W}, not a one-bit lemma
+reused verbatim.  All new results are additive; no signature in the three
+earlier modules is weakened.
+
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
@@ -562,13 +603,16 @@ stream on which the optimistic branch and the two completions disagree.
 \section{Artifact and Audit}
 \label{sec:artifact}
 
-The development consists of 2 modules, \file{Spec/XFreeRefinement.lean} and
-\file{Spec/XOptimismCheck.lean}, written in Lean~4, which import the frozen
-two-state model.  The
+The development consists of four modules, \file{Spec/XFreeRefinement.lean},
+\file{Spec/XOptimismCheck.lean}, \file{Spec/StatefulXDetector.lean} and
+\file{Spec/StatefulXDetectorWidth.lean}, written in Lean~4, which import the
+frozen two-state model.  The
 refinement module contains 9 theorems among 37 indexed declarations; the
-checker module contains 23 theorems among 49 declarations, so the two modules
-contribute 42 theorems.  The corpus as a whole has 836 theorems among 1366
-declarations over 81 modules.  \texttt{lake build} and
+checker module contains 23 theorems among 49 declarations; the detector module
+contains 10 theorems among 16 declarations; the width module contains 10
+theorems among 15 declarations.  The four modules contribute 52 theorems among
+117 declarations.  The corpus as a whole has 846 theorems among 1437
+declarations over 82 modules.  \texttt{lake build} and
 \texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
 \texttt{admit}, and no custom axiom.  The axiom audit prints
 \texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
@@ -577,10 +621,11 @@ and \lean{classification\_counts}, and \texttt{[propext, Quot.sound]} for
 \lean{rtlSkid\_xfree\_trace} and \lean{rtlSkid\_xfree\_necessary}.  No proof
 uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
 
-The stateful detector of \S\ref{sec:stateful} is additive to this paper: with
-\file{Spec/StatefulXDetector.lean} Paper~8 spans \textbf{3 modules and 42
-theorems} ($9 + 23 + 10$).  The corpus-wide totals above are reconciled with the current
-artifact (issue \#53 and the parallel RTL-link work have merged).  Its axiom audit prints \texttt{[propext]} for
+The stateful detector of \S\ref{sec:stateful} and its width lift of
+\S\ref{sec:width} are additive to this paper: Paper~8 spans \textbf{4 modules
+and 52 theorems} ($9 + 23 + 10 + 10$).  The corpus-wide totals above are
+reconciled with the current artifact (issues \#53 and \#67 and the parallel
+RTL-link work have merged).  Its axiom audit prints \texttt{[propext]} for
 \lean{xHold\_step}, \lean{xRun\_hold}, \lean{xRst\_x\_optimism},
 \lean{xDet\_sound} and \lean{xMux\_sound}, and \texttt{[propext, Quot.sound]}
 for \lean{xMux\_false\_positive}, all inside the allowed set
@@ -594,6 +639,12 @@ states and 64 inputs, the reset/deassert boundary, soundness over all 16
 states and $4 \times 16 \times 16$ mux combinations, both false-positive
 witnesses, and four sabotage sensitivity checks.  One further independent
 mutant is reserved for the Stage-4 reviewer.
+
+The width module of \S\ref{sec:width} has its own G4 audit: a vacuity witness
+compiles, all three mutants are killed (3/3), and the standard-library
+cross-check independently re-implements the component-indexed hold and the
+aggregate count and passes 37 checks.  Its \texttt{\#print axioms} lines are
+collected in \file{scripts/check\_axioms.lean} under the issue \#67 section.
 
 The G4 audit runs a vacuity witness and five mutants.  The witness is a file
 of concrete instantiations, not a per-theorem non-vacuity proof; it compiles in
@@ -732,6 +783,14 @@ conservative verdict: it never removes X-optimism.  The multi-cycle hold and
 the reset boundary are kernel-checked invariants of this small model, not a
 new Verilog semantics; the classification is a \emph{reformalization}, and no
 mathematical novelty is claimed.
+
+\paragraph{Width-lift non-claims}
+The width extension of \S\ref{sec:width} is a point-wise lift plus an aggregate
+count.  It does not give full Verilog X semantics: no $Z$ strength, tri-state
+resolution, gate or transport delays are modelled.  There is no synthesis or
+timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The forty-two
+pre-existing results of this paper are unchanged, the alphaXiv v1 stays as
+published, and no new arXiv version is made without explicit user approval.
 
 % =====================================================================
 \section*{Artifact Availability}
