@@ -3,6 +3,11 @@
 Paper 4 of 8 (meta-paper): the SilicaMine v2 agentic proof protocol, its
 adversarial audit, and its lemma memory.
 
+**alphaXiv preprints:**
+
+- [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — technical pillar (Paper 7).
+- [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — methodology and audit pillar (this paper, Paper 4).
+
 ## Summary
 
 The paper argues that Lean kernel acceptance is necessary but not sufficient:

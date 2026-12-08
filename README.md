@@ -4,6 +4,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857569.svg)](https://doi.org/10.5281/zenodo.24857569)
 
+**alphaXiv preprints:** [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) (technical, Paper 7 `rtl-link`) · [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) (methodology and audit, Paper 4 `agent-audit`).
+
 SilicaMine is an open formal hardware verification framework built on **Lean 4**. Instead of checking fixed bit-widths or bounded cycle depths via SAT/SMT model checking, SilicaMine proves **universally quantified correctness theorems** (`∀ W : Nat`, `∀ t : Nat`, `∀ α : Type`) using structural and temporal induction—eliminating state-space explosion by construction.
 
 ## Architecture

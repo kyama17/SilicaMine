@@ -4,7 +4,10 @@ Self-contained IEEEtran conference paper (target: FMCAD tool track /
 DATE-ICCAD artifact) on machine-checked RTL links, pointer arithmetic and exact
 cycle costs.
 
-**Preprint:** <https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs>
+**alphaXiv preprints:**
+
+- [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — technical pillar (this paper, Paper 7).
+- [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — methodology and audit pillar (Paper 4).
 
 ## Summary
 

@@ -16,8 +16,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array, and an external OpenTitan `prim_fifo_sync` through a pinned commit, a documented shim and a Yosys 0.71 image) plus the exact AXI4-Lite write cost and WCET | 206 |
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, and an X-optimism necessity witness | 32 |
 
-**Preprint links.** Paper 7 (`rtl-link/`) is available on
-[alphaXiv](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs).
+**alphaXiv preprints.**
+[From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), the technical pillar;
+[Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), the methodology and audit pillar.
 
 **Where the PDFs are.** Every push that touches `papers/` builds all eight
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
