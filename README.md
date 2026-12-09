@@ -2,7 +2,7 @@
 
 **Width-Independent & Unbounded-Cycle Formal Hardware Verification in Lean 4**
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24857569.svg)](https://doi.org/10.5281/zenodo.24857569)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25009700.svg)](https://doi.org/10.5281/zenodo.25009700)
 
 **alphaXiv preprints:** [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) (technical, Paper 7 `rtl-link`) · [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) (methodology and audit, Paper 4 `agent-audit`).
 
@@ -137,7 +137,7 @@ SilicaMine/
 ## Cite
 
 The artifact is released as [`artifact-v1.4`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.4)
-and archived with DOI [`10.5281/zenodo.24857569`](https://doi.org/10.5281/zenodo.24857569) (concept [`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)) (metadata in [`.zenodo.json`](.zenodo.json),
+and archived with DOI [`10.5281/zenodo.25009700`](https://doi.org/10.5281/zenodo.25009700) (concept [`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)) (metadata in [`.zenodo.json`](.zenodo.json),
 citation stub in [`CITATION.cff`](CITATION.cff)).  When you use the artifact,
 cite the release and the paper(s) it accompanies; the eight manuscripts are
 listed in [`papers/README.md`](papers/README.md).
