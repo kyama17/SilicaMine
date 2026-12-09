@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-09T11:27:33+09:00",
-  "total_entries": 1498,
-  "theorem_count": 895,
-  "def_count": 603,
+  "generated_at": "2026-12-09T11:53:27+09:00",
+  "total_entries": 1513,
+  "theorem_count": 905,
+  "def_count": 608,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -68,6 +68,7 @@
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
     "SilicaMine/Spec/StatefulXDetector.lean": "b596f06cc62618b9",
+    "SilicaMine/Spec/StatefulXDetectorWidth.lean": "ceb81a30bab85d3e",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
     "SilicaMine/Spec/XOptimismCheck.lean": "d6456b5f12ea6ad4",
     "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
@@ -10143,6 +10144,126 @@
       "file": "SilicaMine/Spec/StatefulXDetector.lean",
       "line": 175,
       "signature": "theorem xMux_false_positive : ∃ (c : FourState) (t f : XState), xDet (xMux c t f) = .top ∧ XFree (mux4 c t.reg f.reg) := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "XStateW",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 28,
+      "signature": "abbrev XStateW (W : Nat) := Fin W → XState"
+    },
+    {
+      "kind": "abbrev",
+      "name": "SkidInput4W",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 29,
+      "signature": "abbrev SkidInput4W (W : Nat) := Fin W → SkidInput4"
+    },
+    {
+      "kind": "def",
+      "name": "xStepW",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 31,
+      "signature": "def xStepW {W : Nat} (s : XStateW W) (i : SkidInput4W W) (j : Fin W) : XState := xStep (s j) (i j)"
+    },
+    {
+      "kind": "def",
+      "name": "xRunW",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 34,
+      "signature": "def xRunW {W : Nat} (inp : Nat → SkidInput4W W) (t : Nat) (j : Fin W) : XState := xRun (fun n => inp n j) t"
+    },
+    {
+      "kind": "theorem",
+      "name": "xHold_step_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 41,
+      "signature": "theorem xHold_step_width (W : Nat) [NeZero W] (s : Fin W → XState) (i : Fin W → SkidInput4) (j : Fin W) (h : (s j).reg = .x) : (xStep (s j) (i j)).reg = .x := by exact xHold_step (s j) (i j) h"
+    },
+    {
+      "kind": "theorem",
+      "name": "xHold_step_width_w2_nonvacuous",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 50,
+      "signature": "theorem xHold_step_width_w2_nonvacuous : let s : Fin 2 → XState := fun j =>"
+    },
+    {
+      "kind": "theorem",
+      "name": "xRun_hold_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 63,
+      "signature": "theorem xRun_hold_width (W : Nat) [NeZero W] (inp : Nat → Fin W → SkidInput4) (t : Nat) (j : Fin W) (h : ((xRunW inp t) j).reg = .x) : ((xRunW inp (t + 1)) j).reg = .x := by change (xRun (fun n => inp n j) t).reg = .x at h change (xRun (fun n => inp n j) (t + "
+    },
+    {
+      "kind": "theorem",
+      "name": "xSticky_until_clear_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 68,
+      "signature": "theorem xSticky_until_clear_width (W : Nat) [NeZero W] (inp : Nat → Fin W → SkidInput4) (j : Fin W) (t k : Nat) (h : ((xRunW inp t) j).reg = .x) : ((xRunW inp (t + k)) j).reg = .x := by induction k with | zero => simpa using h"
+    },
+    {
+      "kind": "theorem",
+      "name": "xRst_x_optimism_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 78,
+      "signature": "theorem xRst_x_optimism_width (W : Nat) [NeZero W] (j : Fin W) (i : SkidInput4) (sj : XState) : xDet (xReset sj) = .top ∧ (xStep (xReset sj) i).underRst = false := by exact xRst_x_optimism (xReset sj) i (by simp [xReset])"
+    },
+    {
+      "kind": "theorem",
+      "name": "xMux_sound_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 81,
+      "signature": "theorem xMux_sound_width (W : Nat) [NeZero W] (j : Fin W) (c : Fin W → FourState) (t f : Fin W → XState) : Dom.gamma (xDet (xMux (c j) (t j) (f j))) (mux4 (c j) (t j).reg (f j).reg) := by exact xMux_sound (c j) (t j) (f j)"
+    },
+    {
+      "kind": "theorem",
+      "name": "xMux_false_positive_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 84,
+      "signature": "theorem xMux_false_positive_width (W : Nat) [NeZero W] (j : Fin W) : ∃ (c : Fin W → FourState) (t f : Fin W → XState), xDet (xMux (c j) (t j) (f j)) = .top ∧ XFree (mux4 (c j) (t j).reg (f j).reg) := by let c : Fin W → FourState := fun _ => .x"
+    },
+    {
+      "kind": "def",
+      "name": "xTaintCountW",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 97,
+      "signature": "def xTaintCountW {W : Nat} (s : XStateW W) : Nat := (Finset.univ.filter (fun j : Fin W => xDet (s j) = .top)).card"
+    },
+    {
+      "kind": "theorem",
+      "name": "xTaintCountW_le_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 101,
+      "signature": "theorem xTaintCountW_le_width (W : Nat) (s : XStateW W) : xTaintCountW s ≤ W := by unfold xTaintCountW calc"
+    },
+    {
+      "kind": "theorem",
+      "name": "xTaintCountW_pos_of_x",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 110,
+      "signature": "theorem xTaintCountW_pos_of_x (W : Nat) [NeZero W] (s : XStateW W) (j : Fin W) (h : (s j).reg = .x) : 0 < xTaintCountW s := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "rtlSkid_xfree_trace_width",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "file": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "line": 121,
+      "signature": "theorem rtlSkid_xfree_trace_width (W : Nat) [NeZero W] (inp : Nat → Fin W → SkidInput4) (inp2 : Nat → Fin W → SkidInput Bool) (h : ∀ t j, (inp t j).to2 = some (inp2 t j)) (t : Nat) (j : Fin W) : rtlSkidAbs4 (rtlSkidRun4 (fun n => inp n j) t) = some (rtlSkidRun"
     },
     {
       "kind": "inductive",

@@ -56,9 +56,9 @@ thirty-nine contracts lint clean, all thirty-nine vacuity witnesses compile, and
 one hundred and sixty-three mutants are killed, forty-two of them written at review
 time from the contract alone.  Vacuity checks take 1.2--423\,s (the long ones are
 finite-state \texttt{decide} tables), and the twenty independent cross-checks
-add 652,082 exact-arithmetic assertions.  The artifact contains 1498 declarations
+add 652,082 exact-arithmetic assertions.  The artifact contains 1513 declarations
 (895 kernel-checked theorems, 603 other declarations) in 82 Lean modules, covering
-all 71 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+all 72 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -104,7 +104,7 @@ unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
 saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 1422
-declarations, 895 of them theorems, over 82 modules and five ``veins'' (Core,
+declarations, 895 of them theorems, over 83 modules and five ``veins'' (Core,
 Arithmetic, Protocol, Approx, Spec).  The registry has 71 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
@@ -134,7 +134,7 @@ thirty-nine of thirty-nine vacuity witnesses compiled, with wall times and failu
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 1498 declarations, an append-only audit log, and a
+tree, a searchable index of 1513 declarations, an append-only audit log, and a
 failure memory.  The index and log are populated; the failure memory is
 specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
@@ -358,9 +358,9 @@ The snapshot retains thirty-eight blueprints and the audit files, but not the sk
 \texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
 declaration it stores kind, fully qualified name, module, file, line, up to three
 signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
-has 1498 entries: 895 theorems (838 \texttt{theorem} and 57 \texttt{lemma}),
+has 1498 entries: 905 theorems (838 \texttt{theorem} and 57 \texttt{lemma}),
 506 definitions, 59 structures, 31 abbreviations, and seven inductive types,
-over 82 modules.
+over 83 modules.
 
 Search is lexical, not learned: a query scores an exact substring match in the
 name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
@@ -482,14 +482,14 @@ invocation was the 423.13\,s vacuity witness of \texttt{top2-mask}.
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 895 theorems down by vein, from
+Table~\ref{tab:corpus} breaks the 905 theorems down by vein, from
 \file{research/memory/lemma\_index.json}.  Approx and Spec account for 654
-theorems, or 73\%, and the artifact has 82 modules across five veins.
+theorems, or 73\%, and the artifact has 83 modules across five veins.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-895 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 603
+905 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 603
 declarations (definitions, structures, abbreviations, inductive types) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
@@ -832,7 +832,7 @@ results are about the artifact, not the model's capability.
 \paragraph{The corpus is not a benchmark sample.}
 The thirty-nine audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 71/71 artifact coverage and the 895 theorems describe
+sampled at random.  The 71/71 artifact coverage and the 905 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================

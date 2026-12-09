@@ -1889,6 +1889,37 @@
       ]
     },
     {
+      "id": "spec_stateful_x_detector_width",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Width-generalised stateful X-taint detector (component hold, mux verdict, aggregate taint count)",
+      "module": "SilicaMine.Spec.StatefulXDetectorWidth",
+      "lean_path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "rtl_path": null,
+      "keywords": [
+        "x",
+        "x-optimism",
+        "four-valued",
+        "stateful",
+        "width",
+        "mux",
+        "reset",
+        "taint count"
+      ],
+      "expected_theorems": [
+        "xHold_step_width",
+        "xHold_step_width_w2_nonvacuous",
+        "xRun_hold_width",
+        "xSticky_until_clear_width",
+        "xRst_x_optimism_width",
+        "xMux_sound_width",
+        "xMux_false_positive_width",
+        "xTaintCountW_le_width",
+        "xTaintCountW_pos_of_x",
+        "rtlSkid_xfree_trace_width"
+      ]
+    },
+    {
       "id": "gen_prim_fifo_async_d4_w8",
       "paper": "rtl-link",
       "vein": "Spec",

@@ -65,6 +65,7 @@ import SilicaMine.Spec.RtlCost
 import SilicaMine.Spec.XFreeRefinement
 import SilicaMine.Spec.XOptimismCheck
 import SilicaMine.Spec.StatefulXDetector
+import SilicaMine.Spec.StatefulXDetectorWidth
 import SilicaMine.Spec.Gen.PrimFifoAsyncD4W8
 import SilicaMine.Spec.PrimFifoAsyncModel
 import SilicaMine.Spec.CdcFifoAsync

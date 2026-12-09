@@ -1,11 +1,11 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-09T11:27:39+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-09T11:53:28+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `82 / 84` 坑道
-- **Worktree 採掘完了（未マージ）**: `1` 坑道
+- **Main 検証済み**: `83 / 84` 坑道
+- **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
 - **観測された定理総数**: `904` 件
@@ -23,8 +23,8 @@
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 30 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
-| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 3 / 3 | 42 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 13 | 10 | - |
+| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 4 / 4 | 52 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (45/47)"]
+    Root --> V_Spec["Spec (46/47)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -173,6 +173,8 @@ flowchart LR
     class T_spec_ppc_arbiter_generic verified
     V_Spec --> T_spec_stateful_x_detector["Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_stateful_x_detector verified
+    V_Spec --> T_spec_stateful_x_detector_width["Width-generalised stateful X-taint detector (component hold, mux verdict, aggregate taint count)<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_stateful_x_detector_width verified
     V_Spec --> T_gen_prim_fifo_async_d4_w8["Generated adapted OpenTitan prim_fifo_async netlist model (Depth=4, Width=8, 59 cells)<br/>[VERIFIED] 0 thm / 0 sorry<br/>paper: rtl-link"]
     class T_gen_prim_fifo_async_d4_w8 verified
     V_Spec --> T_spec_prim_fifo_async_model["Two-clock nondeterministic resolve model and stale-pointer invariant for prim_fifo_async<br/>[VERIFIED] 2 thm / 0 sorry<br/>paper: rtl-link"]
@@ -203,8 +205,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysSkidParam_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_StatefulXDetectorWidth_lean["StatefulXDetectorWidth<br/>[READY] 10 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_StatefulXDetectorWidth_lean ready
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -220,7 +220,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 45 / 47 | 2 | 417 | 0 |
+| **Spec** | Theme 2 | 46 / 47 | 1 | 417 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -306,6 +306,7 @@ flowchart LR
 | `VERIFIED` | Spec | Abstract liveness wrappers and RTL-to-protocol transfer for prim_arbiter_ppc | [`SilicaMine/Spec/ArbiterLivenessAbstract.lean`](../SilicaMine/Spec/ArbiterLivenessAbstract.lean) | [`rtl-link`](../papers/rtl-link/) | 3 | 0 | `main (SilicaMine/Spec/ArbiterLivenessAbstract.lean)` |
 | `VERIFIED` | Spec | Generic forall-N prim_arbiter_ppc kernel API (top-closed mask step, disjunctive rank, bounded response, liveness transfer) | [`SilicaMine/Spec/PpcArbiterGeneric.lean`](../SilicaMine/Spec/PpcArbiterGeneric.lean) | [`rtl-link`](../papers/rtl-link/) | 59 | 0 | `main (SilicaMine/Spec/PpcArbiterGeneric.lean)` |
 | `VERIFIED` | Spec | Stateful X-taint detector (multi-cycle hold, reset boundary, mux optimism) | [`SilicaMine/Spec/StatefulXDetector.lean`](../SilicaMine/Spec/StatefulXDetector.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetector.lean)` |
+| `VERIFIED` | Spec | Width-generalised stateful X-taint detector (component hold, mux verdict, aggregate taint count) | [`SilicaMine/Spec/StatefulXDetectorWidth.lean`](../SilicaMine/Spec/StatefulXDetectorWidth.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/StatefulXDetectorWidth.lean)` |
 | `VERIFIED` | Spec | Generated adapted OpenTitan prim_fifo_async netlist model (Depth=4, Width=8, 59 cells) | [`SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean`](../SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean) | [`rtl-link`](../papers/rtl-link/) | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoAsyncD4W8.lean)` |
 | `VERIFIED` | Spec | Two-clock nondeterministic resolve model and stale-pointer invariant for prim_fifo_async | [`SilicaMine/Spec/PrimFifoAsyncModel.lean`](../SilicaMine/Spec/PrimFifoAsyncModel.lean) | [`rtl-link`](../papers/rtl-link/) | 2 | 0 | `main (SilicaMine/Spec/PrimFifoAsyncModel.lean)` |
 | `VERIFIED` | Spec | Kernel-checked CDC safety headline theorems for adapted prim_fifo_async | [`SilicaMine/Spec/CdcFifoAsync.lean`](../SilicaMine/Spec/CdcFifoAsync.lean) | [`rtl-link`](../papers/rtl-link/) | 11 | 0 | `main (SilicaMine/Spec/CdcFifoAsync.lean)` |
@@ -321,7 +322,6 @@ flowchart LR
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
-| `UNMERGED_DONE` | Spec | StatefulXDetectorWidth | `SilicaMine/Spec/StatefulXDetectorWidth.lean` | - | 10 | 0 | `task/x-stateful-width (SilicaMine-wt-xwidth)` |
 
 ### 確認済み定理一覧
 
@@ -1272,6 +1272,17 @@ flowchart LR
   - `xMux_sound` (L155)
   - `xMuxA_sound` (L164)
   - `xMux_false_positive` (L175)
+- **SilicaMine.Spec.StatefulXDetectorWidth** (`VERIFIED` @ `main (SilicaMine/Spec/StatefulXDetectorWidth.lean)`)
+  - `xHold_step_width` (L41)
+  - `xHold_step_width_w2_nonvacuous` (L50)
+  - `xRun_hold_width` (L63)
+  - `xSticky_until_clear_width` (L68)
+  - `xRst_x_optimism_width` (L78)
+  - `xMux_sound_width` (L81)
+  - `xMux_false_positive_width` (L84)
+  - `xTaintCountW_le_width` (L101)
+  - `xTaintCountW_pos_of_x` (L110)
+  - `rtlSkid_xfree_trace_width` (L121)
 - **SilicaMine.Spec.PrimFifoAsyncModel** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoAsyncModel.lean)`)
   - `asyncStep_inv_preserve` (L141)
   - `asyncInit_inv` (L155)
@@ -1287,14 +1298,3 @@ flowchart LR
   - `primFifoAsync_empty_conservative` (L104)
   - `async_pops_ok` (L119)
   - `primFifoAsync_kth_pop` (L143)
-- **SilicaMine.Spec.StatefulXDetectorWidth** (`UNMERGED_DONE` @ `task/x-stateful-width (SilicaMine-wt-xwidth)`)
-  - `xHold_step_width` (L41)
-  - `xHold_step_width_w2_nonvacuous` (L50)
-  - `xRun_hold_width` (L63)
-  - `xSticky_until_clear_width` (L68)
-  - `xRst_x_optimism_width` (L78)
-  - `xMux_sound_width` (L81)
-  - `xMux_false_positive_width` (L84)
-  - `xTaintCountW_le_width` (L101)
-  - `xTaintCountW_pos_of_x` (L110)
-  - `rtlSkid_xfree_trace_width` (L121)
