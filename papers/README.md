@@ -17,8 +17,9 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, and a width-generalised stateful detector | 52 |
 
 **alphaXiv preprints.**
-[From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), the technical pillar;
-[Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), the methodology and audit pillar.
+[From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), RTL links;
+[Four-State RTL Scoped Refinement and X-Optimism](https://www.alphaxiv.org/abs/2612.four-state-rtl-scoped-refinement-x-optimism) — Paper 8 (`xfree-semantics/`), four-state/X semantics;
+[Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), methodology and audit.
 
 **Where the PDFs are.** Every push that touches `papers/` builds all eight
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release

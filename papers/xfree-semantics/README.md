@@ -4,6 +4,12 @@ Self-contained IEEEtran conference paper (target: CPP / CAV) on the scoped
 four-state to two-state refinement of the one-bit skid-buffer RTL model, with
 an X-optimism necessity witness and a width-generalised stateful detector.
 
+**alphaXiv preprints:**
+
+- [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — RTL links (Paper 7).
+- [Four-State RTL Scoped Refinement and X-Optimism](https://www.alphaxiv.org/abs/2612.four-state-rtl-scoped-refinement-x-optimism) — four-state/X semantics (this paper, Paper 8).
+- [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — methodology and audit (Paper 4).
+
 ## Summary
 
 RTL simulation is four-state (`0`/`1`/`X`/`Z`); RTL proofs are usually
