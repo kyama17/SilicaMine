@@ -12,7 +12,8 @@ re-instantiation of those frozen finite-state theorems.
 Scope: closed-form algorithm model over `Fin N` only.  The per-N netlist
 bridges, the disjunctive rank step, bounded response and the abstract liveness
 transfer belong to later layers of the blueprint.  No `native_decide`, no
-`sorry`/`admit`, no custom axiom; all kernel proofs use plain computation.
+proof holes or placeholders, no custom axiom; all kernel proofs use plain
+computation.
 -/
 
 import Mathlib
