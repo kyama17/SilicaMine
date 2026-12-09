@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-05T12:53:06+09:00",
-  "total_entries": 1422,
-  "theorem_count": 836,
-  "def_count": 586,
+  "generated_at": "2026-12-09T11:27:33+09:00",
+  "total_entries": 1498,
+  "theorem_count": 895,
+  "def_count": 603,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -45,7 +45,7 @@
     "SilicaMine/Spec/ArbiterLivenessAbstract.lean": "9c2a5e6d958b4c9c",
     "SilicaMine/Spec/ArbiterLivenessLarge.lean": "d1745029531f2bbe",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
-    "SilicaMine/Spec/CdcFifoAsync.lean": "5dfabe3914eaaf6c",
+    "SilicaMine/Spec/CdcFifoAsync.lean": "a59c908d9d44afe4",
     "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
     "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
     "SilicaMine/Spec/Gen/ArbiterN4.lean": "09e1e7c630ee36b4",
@@ -59,6 +59,7 @@
     "SilicaMine/Spec/Gen/PrimFifoD2.lean": "a1f472415204eb7b",
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
+    "SilicaMine/Spec/PpcArbiterGeneric.lean": "a8b7c11c392b7951",
     "SilicaMine/Spec/PrimFifoAsyncModel.lean": "ba956252a3627830",
     "SilicaMine/Spec/PrimFifoObservables.lean": "233783610a833e24",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
@@ -8038,6 +8039,614 @@
       "file": "SilicaMine/Spec/OnfiTiming.lean",
       "line": 311,
       "signature": "theorem programBound_mono_tPROG (p : OnfiProfile) (poll dt : Nat) : programBound p poll ≤ programBound { p with tPROG := p.tPROG + dt } poll := by"
+    },
+    {
+      "kind": "structure",
+      "name": "PpcState",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 33,
+      "signature": "structure PpcState (N : Nat) [NeZero N] where /-- Top-closed priority mask. -/ mask : BitVec N"
+    },
+    {
+      "kind": "structure",
+      "name": "PpcOut",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 40,
+      "signature": "structure PpcOut (N : Nat) [NeZero N] where /-- `gnt.getLsbD i` grants requester `i`; one-hot-or-zero. -/ gnt : BitVec N"
+    },
+    {
+      "kind": "def",
+      "name": "ppcMaskTop",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 48,
+      "signature": "def ppcMaskTop (N : Nat) (m : BitVec N) : Prop := ∀ i : Fin (N - 1), m.getLsbD i.val = true → m.getLsbD (i.val + 1) = true"
+    },
+    {
+      "kind": "def",
+      "name": "arbReq",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 52,
+      "signature": "def arbReq (N : Nat) [NeZero N] (mask : BitVec N) (req : BitVec N) : BitVec N := let masked := mask &&& req"
+    },
+    {
+      "kind": "def",
+      "name": "ppcPrefix",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 59,
+      "signature": "def ppcPrefix (N : Nat) [NeZero N] (a : BitVec N) : BitVec N := BitVec.ofFnLE (fun i : Fin N => decide (∃ j : Fin N, j.val ≤ i.val ∧ a.getLsbD j.val = true))"
+    },
+    {
+      "kind": "def",
+      "name": "ppcWinner",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 64,
+      "signature": "def ppcWinner (N : Nat) [NeZero N] (a : BitVec N) : BitVec N := let p := ppcPrefix N a"
+    },
+    {
+      "kind": "def",
+      "name": "maskNext",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 70,
+      "signature": "def maskNext (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (ready : Bool) : BitVec N :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcStep",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 78,
+      "signature": "def ppcStep (N : Nat) [NeZero N] (s : PpcState N) (rst_n : Bool) (req : BitVec N) (ready : Bool) : PpcState N :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcOut",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 84,
+      "signature": "def ppcOut (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) : PpcOut N := { gnt := ppcWinner N (arbReq N s.mask req)"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRank",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 89,
+      "signature": "def ppcRank (N : Nat) [NeZero N] (m : BitVec N) (i : Fin N) : Nat := (i.val + (BitVec.cpop m).toNat) % N"
+    },
+    {
+      "kind": "def",
+      "name": "ppcRun",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 93,
+      "signature": "def ppcRun (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) : Nat → PpcState N | 0 => s | k + 1 => ppcStep N (ppcRun N s req k) true req true"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_getLsbD",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 100,
+      "signature": "lemma ppcPrefix_getLsbD (N : Nat) [NeZero N] (a : BitVec N) (i : Fin N) : (ppcPrefix N a).getLsbD i.val = decide (∃ j : Fin N, j.val ≤ i.val ∧ a.getLsbD j.val = true) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_top",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 108,
+      "signature": "lemma ppcPrefix_top (N : Nat) [NeZero N] (a : BitVec N) : ppcMaskTop N (ppcPrefix N a) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_shift_top",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 120,
+      "signature": "lemma ppcPrefix_shift_top (N : Nat) [NeZero N] (a : BitVec N) : ppcMaskTop N (ppcPrefix N a <<< 1) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppcMaskTop_step",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 139,
+      "signature": "theorem ppcMaskTop_step (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (ready : Bool) (hM : ppcMaskTop N s.mask) : ppcMaskTop N (ppcStep N s true req ready).mask := by"
+    },
+    {
+      "kind": "def",
+      "name": "onesFrom",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 151,
+      "signature": "def onesFrom (N t : Nat) : BitVec N := BitVec.ofFnLE (fun j : Fin N => decide (t ≤ j.val))"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_get",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 154,
+      "signature": "lemma onesFrom_get (N t : Nat) (j : Fin N) : (onesFrom N t).getLsbD j.val = decide (t ≤ j.val) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_cons",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 158,
+      "signature": "lemma onesFrom_cons (n t : Nat) : onesFrom (n + 1) t = BitVec.cons (decide (t ≤ n)) (onesFrom n t) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_concat_false",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 170,
+      "signature": "lemma onesFrom_concat_false (n t : Nat) (ht : t ≤ n) : (onesFrom n t).concat false = onesFrom (n + 1) (t + 1) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_allOnes_zero",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 188,
+      "signature": "lemma onesFrom_allOnes_zero (n : Nat) : onesFrom n 0 = BitVec.allOnes n := by apply BitVec.eq_of_getLsbD_eq intro j hj"
+    },
+    {
+      "kind": "lemma",
+      "name": "cpopNatRec_of_all_false",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 194,
+      "signature": "lemma cpopNatRec_of_all_false {w : Nat} {x : BitVec w} {n acc : Nat} (h : ∀ j : Nat, j < n → x.getLsbD j = false) : x.cpopNatRec n acc = acc := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "cpopNatRec_onesFrom",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 206,
+      "signature": "lemma cpopNatRec_onesFrom (n t acc : Nat) (ht : t ≤ n) : (onesFrom n t).cpopNatRec n acc = acc + (n - t) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "cpop_onesFrom",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 229,
+      "signature": "lemma cpop_onesFrom (n t : Nat) (ht : t ≤ n) : (onesFrom n t).cpop.toNat = n - t := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "toNat_cpop_concat",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 234,
+      "signature": "lemma toNat_cpop_concat (n : Nat) (x : BitVec n) (b : Bool) : (x.concat b).cpop.toNat = b.toNat + x.cpop.toNat := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "topClosed_zero_true_allOnes",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 240,
+      "signature": "lemma topClosed_zero_true_allOnes (n : Nat) [NeZero n] (x : BitVec n) (hx : ppcMaskTop n x) (hx0 : x.getLsbD 0 = true) : x = BitVec.allOnes n := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "decomp_concat",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 255,
+      "signature": "lemma decomp_concat (n : Nat) (m : BitVec (n + 2)) : m = (BitVec.extractLsb (n + 1) 1 m).concat (m.getLsbD 0) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "topClosed_eq_onesFrom",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 268,
+      "signature": "lemma topClosed_eq_onesFrom (N : Nat) [NeZero N] (m : BitVec N) (hM : ppcMaskTop N m) : m = onesFrom N (N - m.cpop.toNat) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "exists_getLsbD_of_ne_zero",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 330,
+      "signature": "lemma exists_getLsbD_of_ne_zero (N : Nat) (x : BitVec N) (hx : x ≠ 0) : ∃ n : Nat, n < N ∧ x.getLsbD n = true := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "decide_eq_decide_of_iff",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 340,
+      "signature": "lemma decide_eq_decide_of_iff {p q : Prop} [Decidable p] [Decidable q] (h : p ↔ q) : decide p = decide q := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_eq_onesFrom_of_min",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 348,
+      "signature": "lemma ppcPrefix_eq_onesFrom_of_min (N : Nat) [NeZero N] (a : BitVec N) (w : Fin N) (hw : a.getLsbD w.val = true) (hmin : ∀ j : Fin N, a.getLsbD j.val = true → w.val ≤ j.val) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_shiftLeft_one",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 365,
+      "signature": "lemma onesFrom_shiftLeft_one (N t : Nat) (ht : t < N) : onesFrom N t <<< 1 = onesFrom N (t + 1) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_xor_shift_bit",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 381,
+      "signature": "lemma onesFrom_xor_shift_bit (N w i : Nat) (hw : w < N) (hi : i < N) : (decide (w ≤ i) ^^ (decide (i < N) && !decide (i < 1) && decide (w ≤ i - 1))) = decide (i = w) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcWinner_get_eq",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 401,
+      "signature": "lemma ppcWinner_get_eq (N : Nat) [NeZero N] (a : BitVec N) (w : Fin N) (hw : a.getLsbD w.val = true) (hmin : ∀ j : Fin N, a.getLsbD j.val = true → w.val ≤ j.val)"
+    },
+    {
+      "kind": "lemma",
+      "name": "mod_add_sub_ge",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 420,
+      "signature": "lemma mod_add_sub_ge (N i t : Nat) (hN : 0 < N) (hi : i < N) (ht : t ≤ N) (hit : t ≤ i) : (i + (N - t)) % N = i - t := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mod_add_sub_lt",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 426,
+      "signature": "lemma mod_add_sub_lt (N i t : Nat) (hN : 0 < N) (hi : i < t) (ht : t ≤ N) : (i + (N - t)) % N = i + (N - t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppcRank_step",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 432,
+      "signature": "theorem ppcRank_step (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (i : Fin N) (hM : ppcMaskTop N s.mask) (hi : req.getLsbD i.val = true) : (ppcOut N s req).gnt.getLsbD i.val = true ∨"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcRun_succ_eq",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 568,
+      "signature": "lemma ppcRun_succ_eq (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (k : Nat) : ppcRun N s req (k + 1) = ppcRun N (ppcStep N s true req true) req k := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_bounded_by_rank",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 577,
+      "signature": "lemma ppc_bounded_by_rank (N : Nat) [NeZero N] (req : BitVec N) (i : Fin N) (hi : req.getLsbD i.val = true) : ∀ r : Nat, ∀ s : PpcState N, ppcMaskTop N s.mask → ppcRank N s.mask i = r →"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_bounded_response",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 601,
+      "signature": "theorem ppc_bounded_response (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (i : Fin N) (hM : ppcMaskTop N s.mask) (hi : req.getLsbD i.val = true) : ∃ k : Fin (N + 1), (ppcOut N (ppcRun N s req k.val) req).gnt.getLsbD i.val = true := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMaskTop_iff_n4",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 614,
+      "signature": "lemma ppcMaskTop_iff_n4 (m : BitVec 4) : ppcMaskTop 4 m ↔ SilicaMine.Spec.maskTopInv m := Iff.rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_eq_n4",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 617,
+      "signature": "lemma ppcPrefix_eq_n4 (m req : BitVec 4) : ppcPrefix 4 (arbReq 4 m req) = SilicaMine.Spec.Gen.PrimArbiterPpcN4.ppcOut ⟨m⟩ req := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "n4_shift1",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 622,
+      "signature": "lemma n4_shift1 (p : BitVec 4) : p <<< 1 = BitVec.ofBoolListLE [false, p.getLsbD 0, p.getLsbD 1, p.getLsbD 2] := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcStep_bridge4_mask",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 626,
+      "signature": "lemma ppcStep_bridge4_mask (s : PpcState 4) (req : BitVec 4) (ready : Bool) : (ppcStep 4 s true req ready).mask = (SilicaMine.Spec.PrimArbiterPpcLink.gStep ⟨s.mask⟩ true req ready).mask := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOut_bridge4_gnt",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 635,
+      "signature": "lemma ppcOut_bridge4_gnt (s : PpcState 4) (req : BitVec 4) (i : Fin 4) : (ppcOut 4 s req).gnt.getLsbD i.val = (SilicaMine.Spec.PrimArbiterPpcLink.gOut ⟨s.mask⟩ req true).gnt.getLsbD i.val := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMaskTop_step_bridge4",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 643,
+      "signature": "lemma ppcMaskTop_step_bridge4 (s : PpcState 4) (req : BitVec 4) (ready : Bool) (hM : ppcMaskTop 4 s.mask) : SilicaMine.Spec.maskTopInv"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMaskTop_iff_n8",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 652,
+      "signature": "lemma ppcMaskTop_iff_n8 (m : BitVec 8) : ppcMaskTop 8 m ↔ SilicaMine.Spec.maskTopInv8 m := Iff.rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_eq_list8",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 655,
+      "signature": "lemma ppcPrefix_eq_list8 (a : BitVec 8) : ppcPrefix 8 a = BitVec.ofBoolListLE [a.getLsbD 0, a.getLsbD 0 || a.getLsbD 1,"
+    },
+    {
+      "kind": "lemma",
+      "name": "n8_shifts_or_eq_list8",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 666,
+      "signature": "lemma n8_shifts_or_eq_list8 (a : BitVec 8) : (a <<< 0 ||| a <<< 1 ||| a <<< 2 ||| a <<< 3 ||| a <<< 4 ||| a <<< 5 ||| a <<< 6 ||| a <<< 7) = BitVec.ofBoolListLE"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_eq_n8",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 678,
+      "signature": "lemma ppcPrefix_eq_n8 (m req : BitVec 8) : ppcPrefix 8 (arbReq 8 m req) = SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0.ppcOut ⟨m⟩ req := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcStep_bridge8_mask",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 686,
+      "signature": "lemma ppcStep_bridge8_mask (s : PpcState 8) (req : BitVec 8) (ready : Bool) : (ppcStep 8 s true req ready).mask = (SilicaMine.Spec.PrimArbiterPpcLargeLink.gStep8 ⟨s.mask⟩ true req ready).mask := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOut_bridge8_gnt",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 694,
+      "signature": "lemma ppcOut_bridge8_gnt (s : PpcState 8) (req : BitVec 8) (i : Fin 8) : (ppcOut 8 s req).gnt.getLsbD i.val = (SilicaMine.Spec.PrimArbiterPpcLargeLink.gOut8 ⟨s.mask⟩ req true).gnt.getLsbD i.val := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMaskTop_step_bridge8",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 702,
+      "signature": "lemma ppcMaskTop_step_bridge8 (s : PpcState 8) (req : BitVec 8) (ready : Bool) (hM : ppcMaskTop 8 s.mask) : SilicaMine.Spec.maskTopInv8"
+    },
+    {
+      "kind": "def",
+      "name": "alpha",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 724,
+      "signature": "def alpha (N : Nat) (m : BitVec N) : Nat := if m = 0 then 0 else N - (BitVec.cpop m).toNat"
+    },
+    {
+      "kind": "def",
+      "name": "beta",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 727,
+      "signature": "def beta (N p : Nat) : Nat := if p = N then 0 else p"
+    },
+    {
+      "kind": "def",
+      "name": "absReq",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 729,
+      "signature": "def absReq (N : Nat) (req : BitVec N) : Nat → Bool := fun k => if k < N then req.getLsbD k else false"
+    },
+    {
+      "kind": "def",
+      "name": "absInp",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 732,
+      "signature": "def absInp (N : Nat) (req : BitVec N) : Nat → SilicaMine.Protocol.ArbInput := fun _ => ⟨absReq N req⟩"
+    },
+    {
+      "kind": "def",
+      "name": "ppcInit",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 735,
+      "signature": "def ppcInit (N : Nat) [NeZero N] : PpcState N := { mask := BitVec.allOnes N, idx := 0 }"
+    },
+    {
+      "kind": "lemma",
+      "name": "onesFrom_N_self",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 738,
+      "signature": "lemma onesFrom_N_self (N : Nat) : onesFrom N N = 0 := by apply BitVec.eq_of_getLsbD_eq intro j hj"
+    },
+    {
+      "kind": "lemma",
+      "name": "alpha_onesFrom",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 744,
+      "signature": "lemma alpha_onesFrom (N t : Nat) (ht : t ≤ N) : alpha N (onesFrom N t) = beta N t := by by_cases htN : t = N · subst t"
+    },
+    {
+      "kind": "lemma",
+      "name": "alpha_allOnes",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 762,
+      "signature": "lemma alpha_allOnes (N : Nat) [NeZero N] : alpha N (BitVec.allOnes N) = 0 := by have hne : (BitVec.allOnes N : BitVec N) ≠ 0 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "beta_alpha",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 775,
+      "signature": "lemma beta_alpha (N : Nat) [NeZero N] (m : BitVec N) (hM : ppcMaskTop N m) : beta N (alpha N m) = alpha N m := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcInit_top",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 793,
+      "signature": "lemma ppcInit_top (N : Nat) [NeZero N] : ppcMaskTop N (ppcInit N).mask := by intro j simp [ppcInit, BitVec.getLsbD_allOnes, show j.val + 1 < N by omega]"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcRun_top",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 797,
+      "signature": "lemma ppcRun_top (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (hM : ppcMaskTop N s.mask) : ∀ t, ppcMaskTop N (ppcRun N s req t).mask := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcPrefix_zero",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 806,
+      "signature": "lemma ppcPrefix_zero (N : Nat) [NeZero N] : ppcPrefix N 0 = 0 := by apply BitVec.eq_of_getLsbD_eq intro j hj"
+    },
+    {
+      "kind": "lemma",
+      "name": "mod_add_eq_of_lt",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 814,
+      "signature": "lemma mod_add_eq_of_lt (n p q d : Nat) (hp : p < n) (hq : q < p) (hd : d < n) (heq : (p + d) % n = q) : d = q + n - p := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mod_add_eq_of_ge",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 828,
+      "signature": "lemma mod_add_eq_of_ge (n p q d : Nat) (hq : p ≤ q) (hqn : q < n) (hd : d < n) (heq : (p + d) % n = q) : d = q - p := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "scanFrom_add_n",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 841,
+      "signature": "lemma scanFrom_add_n (n : Nat) (req : Nat → Bool) (p k : Nat) : SilicaMine.Protocol.scanFrom n req (p + n) k = SilicaMine.Protocol.scanFrom n req p k := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "scanFrom_eq_of_last_false",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 860,
+      "signature": "lemma scanFrom_eq_of_last_false (n : Nat) (req : Nat → Bool) (p k : Nat) (h : req ((p + k) % n) = false) : SilicaMine.Protocol.scanFrom n req p (k + 1) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "findGrant_idle_eq_zero",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 883,
+      "signature": "lemma findGrant_idle_eq_zero (N : Nat) (req : Nat → Bool) (hNidle : req N = false) : SilicaMine.Protocol.findGrant (N + 1) N req = SilicaMine.Protocol.findGrant (N + 1) 0 req := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "findGrant_eq_of_min_dist",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 898,
+      "signature": "lemma findGrant_eq_of_min_dist {n p i : Nat} {req : Nat → Bool} (hn : 0 < n) (hp : p < n) (hi : i < n) (hreqi : req i = true) (hmin : ∀ d, d < n → req ((p + d) % n) = true → (i + n - p) % n ≤ d) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_findGrant_eq_some",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 922,
+      "signature": "lemma ppc_findGrant_eq_some (N : Nat) [NeZero N] (m : BitVec N) (hM : ppcMaskTop N m) (req : BitVec N) (w : Fin N) (hw : (arbReq N m req).getLsbD w.val = true)"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_findGrant_beta",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 1056,
+      "signature": "lemma ppc_findGrant_beta (N : Nat) [NeZero N] (p : Fin (N + 1)) (req : BitVec N) : SilicaMine.Protocol.findGrant (N + 1) p.val (absReq N req) = SilicaMine.Protocol.findGrant (N + 1) (beta N p.val) (absReq N req) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_grant_abs",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 1069,
+      "signature": "lemma ppc_grant_abs (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (i : Fin N) (hM : ppcMaskTop N s.mask) : (SilicaMine.Protocol.mkGrant"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_alpha_step_proj",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 1128,
+      "signature": "lemma ppc_alpha_step_proj (N : Nat) [NeZero N] (s : PpcState N) (req : BitVec N) (p : Fin (N + 1)) (hM : ppcMaskTop N s.mask) (hp : beta N p.val = alpha N s.mask) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppc_ptr_run_eq_alpha",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 1191,
+      "signature": "lemma ppc_ptr_run_eq_alpha (N : Nat) [NeZero N] (req : BitVec N) (t : Nat) : beta N (SilicaMine.Protocol.ptrRunFrom N 0 (absInp N req) t) = alpha N (ppcRun N (ppcInit N) req t).mask := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppc_liveness_transfer",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "file": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "line": 1214,
+      "signature": "theorem ppc_liveness_transfer (N : Nat) [NeZero N] (req : BitVec N) (i : Fin N) (hi : req.getLsbD i.val = true) : (∃ t : Nat, t ≤ N + 1 ∧"
     },
     {
       "kind": "def",

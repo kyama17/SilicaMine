@@ -101,6 +101,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.ArbiterLiveness": 7,
         "SilicaMine.Spec.ArbiterLivenessLarge": 12,
         "SilicaMine.Spec.ArbiterLivenessAbstract": 3,
+        "SilicaMine.Spec.PpcArbiterGeneric": 4,
         "SilicaMine.Spec.FifoDepthLink": 18,
         "SilicaMine.Spec.FifoDepthSchema": 11,
         "SilicaMine.Spec.PrimFifoObservables": 3,
