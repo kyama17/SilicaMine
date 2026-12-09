@@ -1,5 +1,8 @@
 % =====================================================================
 % SilicaMine paper 8 --- four-state to two-state RTL refinement
+% First public version (v1): adds the width-generic stateful X detector
+% (Fin W per-bit X bundle, 10 additive theorems and a width aggregation
+% witness) to the original 42-theorem slice.
 %
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
@@ -796,8 +799,11 @@ published, and no new arXiv version is made without explicit user approval.
 \section*{Artifact Availability}
 The Lean development, task contract, audit files, and proof logs are at
 \url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
-CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  The versioned
-snapshot matching this paper is tagged \texttt{artifact-v1.3} and archived at
+CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  This is the
+\textbf{first public version} of this manuscript: it extends the original
+one-bit slice with a width-generic ($\forall W$) stateful X detector while
+leaving the original 42 theorems unchanged.  The versioned snapshot matching
+this paper is tagged \texttt{artifact-v1.4} and archived at
 DOI~\url{https://doi.org/10.5281/zenodo.24857569} (concept DOI
 \url{https://doi.org/10.5281/zenodo.24736256}); the counts are read from
 \file{research/memory/lemma\_index.json} and the audit numbers from

@@ -74,6 +74,16 @@
 2612.01482  SpecBridge (NL formalization plan)
 2612.06013  FuzzTLA / Who Checks the Model Checkers
 2611.40707  OPAL (v2 2026-12-01)
+2612.05161  InFormal (SystemVerilog FPV)
+2612.05746  Arrayset Revisited (ACL2-2026)
+2612.04376  Verifier-Guided Repair of TLA+ Specifications
+2612.07467  Lean-Blockchain Agentic Coding
+2612.04218  Preserving Regularity in Finite-Precision Transformer Approximation
+2612.10971  EvoSVA (skill-learning SVA generation)
+2612.08845  HierAssert (hierarchical RTL assertion generation)
+2612.09760  OAK-Forge (verdict errors in AI-infra agents)
+2612.11070  ReFuzzRTL (RL RTL fuzzing)
+2612.09384  SiliconCoder (semiconductor code LLM)
 ```
 
 ---
@@ -100,4 +110,40 @@
 | B | [2611.40707](https://arxiv.org/abs/2611.40707) | **OPAL: Optimizing Proofs at Library Scale via Metric-Driven Coding Agents** (v2, 2026-12-01; AAAI 2027) — Chengwu Liu 他 11 名 | blueprint の `\lean{}` リンクが最終ターゲット定理を固定し、**ステートメントを保存する実行可能な意味保存チェッカ**を提供。補助コード 81–95% は自由にリファクタ可能。contract がないと受理された改善の約半数が意味検査で落ちる。AGENTS.md の frozen theorem signatures / G4 faithfulness の先行例。 | 監視のみ。frozen contract の設計根拠として参照可。 |
 
 - API 状況: OpenAlex `fulltext.search` は該当しない文献（羊膜・看護文献など）を多数返すため候補抽出のみに利用し、採用はすべて arXiv abs で照合。arXiv API は 429 回避のため未使用（abs / search HTML を使用）。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+
+### 2026-12-08
+
+- 検索: arXiv 4 系統（前日と同じ `formal verification` + Lean / hardware verification / theorem proving agent Lean / quantization error bound、いずれも告知日順）＋ websearch 1 系統。新着の先頭は 12/4 投稿の `2612.07467`。
+- **前回スキャン以降の新投稿 1 件**（`2612.07467`）に加え、**12/2–12/3 投稿の取りこぼし 4 件** を重複排除のうえ記録。すべて arXiv abs ページで 2026-12-08 に実照合。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| A | [2612.05161](https://arxiv.org/abs/2612.05161) | **InFormal: An Open-Source Formal Verifier for SystemVerilog** — Mayur Kubavat / 2026-12-03 | SystemVerilog/SVA → word-level Btor2 のオープン FPV。未モデル構文を推測せず拒否し、**proven / cex / vacuous / not modeled の 4 状態契約**を明示。前処理とビットレベル求解を TCB 外に置き、SAFE/UNSAFE 判定を未前処理モデルの fresh encoding で再検査。矛盾仮定・到達不能 antecedent もスクリーニング。SilicaMine の G4 vacuity 監査・RTL リンク・TCB 境界と直接重なる。 | RTL リンクと G4 の先行研究として `docs/survey_itp_hardware.md` に追加。「vacuous 判定の明示分離」と「判定の再エンコーディング再検査」は既出として扱う。 |
+| B | [2612.05746](https://arxiv.org/abs/2612.05746) | **Arrayset Revisited** — David Hardin (Collins Aerospace) / 2026-12-03 (ACL2-2026, EPTCS 459) | 任意サイズの背配列を持つ multiset データ構造の完全な機能正しさを ACL2 で証明し、Verus（SMT）と比較。ハードウェア実装向け RAR（Restricted Algorithmic Rust）＋検証済み機能を HW/SW へ割り当てるハイブリッド運用。SilicaMine の幅非依存データ構造・再利用補題ライブラリと問題意識が近い。 | 監視のみ。`SyncFifo` / キュー系の先行研究として参照可。 |
+| B | [2612.04376](https://arxiv.org/abs/2612.04376) | **Verifier-Guided Repair of LLM-Generated TLA+ Specifications: A Skill-Mediated Agentic Loop for NASA DDMR-26** — Tianxiang Lu / 2026-11-25 (ETECOM 2026) | TLC の診断＋再利用可能な repair skill で生成仕様を 1 回だけ修復。生成された TLC 設定が **88 件中 87 件で符号化済み不変条件を省略**しており、executable pass と property pass が大きく乖離（88/100 vs 75/100）。SilicaMine の G3 retry と G4 vacuity 対策（「通った」の意味を疑う）に直結する警告例。 | 監視のみ。G4 の「合格の定義」を仕様側にも適用する根拠として参照。 |
+| B | [2612.07467](https://arxiv.org/abs/2612.07467) | **Lean-Blockchain Agentic Coding: Certifying Existing Python in Lean 4** — Leo Brunswic, Jinhua Wang, Prajakt Tagalpallewar, Biswa Sengupta / 2026-12-04 | 各バージョンを Lean カーネルが受け入れる「ブロック」として扱い、変更部分の証明だけを添えて再認証を局所化。PySem に対する連鎖したインタプリタの意味等価を証明し、41 ラウンドで 29 倍高速化。SilicaMine の compositional refinement／証明再利用と発想が近いが対象は Python。 | 監視のみ。証明の局部再認証の先行例として記録。 |
+| B | [2612.04218](https://arxiv.org/abs/2612.04218) | **Preserving Regularity in Finite-Precision Transformer Approximation** — Yuling Jiao, Huazhen Lin, Yuchen Luo, Wei Shao, Jerry Zhijian Yang / 2026-12-02 | 固定小数点ビット幅を共有する Transformer で一様誤差 ε と記憶量 $O(\varepsilon^{-D/\lambda})$ の最適性を解析。量子化が正則性を劣化させ得ることを定式化。SilicaMine の量子化誤差界・丸め向きの話題と理論的に隣接（形式化なし）。 | 監視のみ。`UniformQuant` / `ApproxMul` の定量比較候補として記録。 |
+
+- API 状況: OpenAlex は前日同様ノイズが多いため今回は未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+
+### 2026-12-09
+
+- 検索: arXiv 4 系統（前日と同じ `formal verification` + Lean / hardware verification / theorem proving agent Lean / quantization error bound、いずれも告知日順）。新着の先頭は 12/7 投稿の `2612.11070` / `2612.10971`。
+- **前回スキャン以降の新投稿 5 件**（A なし、B 4 / C 1）を記録。すべて arXiv abs ページで 2026-12-09 に実照合。加えて既知 2 件の新バージョンを確認した。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| B | [2612.10971](https://arxiv.org/abs/2612.10971) | **EvoSVA: Evolutionary SVA Generation via Skill Learning from Verification Trajectories** — Wenbin Che, Hongce Zhang / 2026-12-07 | 検証義務への分解、候補アサーションの進化的生成、構文・形式検証・カバレッジによる評価、成功／失敗／非昇格の軌跡を**再利用可能スキルへ蒸留**。既存手法が「構文的に正しく証明できるが vacuous」アサーションを生む問題を明示的にターゲット。SilicaMine の G4 vacuity と failure memory の先行例。 | 監視のみ。SVA 生成は既に飽和しているというサーベイ評価を維持しつつ、vacuity 対策とスキル再利用の先行例として参照。 |
+| B | [2612.08845](https://arxiv.org/abs/2612.08845) | **HierAssert: Bridging Specifications and RTL Implementations through Hierarchical Constraint Construction for RTL Assertion Generation** — Yonghao Wang, Sing Sen Ye, Long Fung Lok, Hongqin Lyu, Evangeline F. Y. Young / 2026-12-05 | 仕様を機能責任と詳細制約へ階層分解し、**SAT ベースの contract composition** と反例駆動洗練で制約ギャップを検出。mutation ベースの誤 detection 率も評価軸に含む。G1 contract／G4 mutation と発想が近いが対象は SVA 生成。 | 監視のみ。contract 合成＋反例洗練の先行例として参照。 |
+| B | [2612.09760](https://arxiv.org/abs/2612.09760) | **OAK-Forge: Measuring and Mitigating Verdict Errors in AI-Infrastructure Agents** — Zhenming Liu 他 6 名 / 2026-12-06 | エージェントの判定誤差を noise/selection・adaptive reuse・in-process tampering に分解し、**contract-frozen harness**、同ジョブ交互ペアリング、held-out ゲート、完全オフライン再生で緩和。量子化判断 644 件の再現実験で選択分割の楽観バイアスと不正提出の受け入れを定量。外部オラクルの判定を信じる SilicaMine の G4 にも通じる。 | 監視のみ。ベンチマーク／オラクルの「判定の信頼性」監査の参考として記録。 |
+| B | [2612.11070](https://arxiv.org/abs/2612.11070) | **ReFuzzRTL: Fuzzing RISC-V RTL with Reinforcement Learning and Mined Assertions** — Mohammad Reza Heidari Iman, Oscar Francisco Lopez Carrasco, Giorgio Di Natale / 2026-12-07 | Multi-Armed Bandit による刺激生成と、**マイニングされたアサーションの信頼性をラベル付けしてフィルタ**する手続き。形式的証明ではなくシミュレーションベースだが、アサーションの選択は G4 の vacuity／mutant adequacy と問題意識が近い。 | 監視のみ。 |
+| C | [2612.09384](https://arxiv.org/abs/2612.09384) | **SiliconCoder: Learning to Code Professionally across the Semiconductor Design Flow** — Hongcheng Gao 他 9 名 / 2026-12-06 | 半導体向け 27B code LLM。自動検証可能なコーディング課題で学習するが、形式検証や証明は対象外。 | 記録のみ。 |
+
+**既知項目の更新（arXiv abs で確認）**:
+- `2612.05161` InFormal **v2**（2026-12-06）: 計測を c6a4235 / 9912654c に統一し、945 properties 中 837 判定、167 designs 中 163 読み込み、SymbiYosys と 467/467 一致。4 状態契約・TCB 外再検査の主張は不変。
+- `2612.04376` TLA+ repair **v2**（2026-12-06）: 出版情報（ETECOM 2026, DOI `10.1109/ETECOM71863.2026.11811287`）を追加。実験数値と「87/88 で不変条件が省略されていた」指摘は不変。
+
+- API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。

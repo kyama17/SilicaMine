@@ -136,7 +136,7 @@ SilicaMine/
 
 ## Cite
 
-The artifact is released as [`artifact-v1.3`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.3)
+The artifact is released as [`artifact-v1.4`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.4)
 and archived with DOI [`10.5281/zenodo.24857569`](https://doi.org/10.5281/zenodo.24857569) (concept [`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)) (metadata in [`.zenodo.json`](.zenodo.json),
 citation stub in [`CITATION.cff`](CITATION.cff)).  When you use the artifact,
 cite the release and the paper(s) it accompanies; the eight manuscripts are

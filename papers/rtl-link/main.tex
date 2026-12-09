@@ -1,5 +1,9 @@
 % =====================================================================
 % SilicaMine paper 7 --- Verilog-to-Lean RTL links and cycle costs
+% Version 2: adds the reusable forall-N OpenTitan prim_arbiter_ppc API
+% (kernel-checked mask/rank/bounded-response/liveness transfer and N=4/8
+% observable bridges).  Version 1 was published on alphaXiv; see the
+% Artifact Availability section.
 %
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
@@ -1827,10 +1831,13 @@ fabric needs deadlock freedom and response ordering across blocks.
 The Lean development, reference SystemVerilog, audit runner, task contracts,
 cross-check scripts and proof logs are at
 \url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
-CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  A reader-facing
-version of the preprint with discussion is on
+CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  This is
+\textbf{version~2}: it adds a reusable $\forall N$ kernel API for the
+commit-pinned OpenTitan \texttt{prim\_arbiter\_ppc} (top-closed mask,
+disjunctive rank, bounded response, liveness transfer and N=4/8 observable
+bridges).  Version~1, with the earlier 265-theorem slice, is on
 alphaXiv at \url{https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs}.
-The versioned snapshot matching this paper is tagged \texttt{artifact-v1.3}
+The versioned snapshot matching this paper is tagged \texttt{artifact-v1.4}
 and archived at
 DOI~\url{https://doi.org/10.5281/zenodo.24857569} (concept DOI
 \url{https://doi.org/10.5281/zenodo.24736256}); the counts in
