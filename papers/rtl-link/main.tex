@@ -92,8 +92,8 @@ theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 265
-theorems among 447 declarations in 32 modules, has no \texttt{sorry}, no
+fixed-shift latency relation provably cannot.  The development contains 269
+theorems among 523 declarations in 33 modules, has no \texttt{sorry}, no
 \texttt{admit} and no custom axiom, and an adversarial audit exercises fourteen
 tasks and kills all 64 mutants, 21 of them written at review time from the
 contracts alone.  Three of the eleven links rest on a manual transcription; eight
@@ -1382,15 +1382,15 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the thirty-two modules: 447 declarations, of which 265
+Table~\ref{tab:blocks} lists the thirty-three modules: 523 declarations, of which 269
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1437 declarations---846 theorems over 82 modules---so this
-paper owns 265 of the 846 theorems and 32 of the 82 modules.
+whole artifact has 1513 declarations---905 theorems over 83 modules---so this
+paper owns 269 of the 905 theorems and 33 of the 83 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The twenty-nine RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The thirty-three RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -1424,11 +1424,12 @@ Larger link     & YosysPpcLarge & mask  & \texttt{N}=4/8  & \lean{primArbiterPpc
 Liveness N=4    & ArbiterLiveness & mask   & \texttt{N}=4, \texttt{ready}=1 & \lean{ppc\_bounded\_response4} & 7 & 13 \\
 Liveness N=8    & ArbiterLivenessLarge & mask & \texttt{N}=8, \texttt{ready}=1 & \lean{ppc\_bounded\_response8} & 12 & 19 \\
 Abstract fairness & ArbLivenessAbs & ptr, grant & $N+1$ clients & \lean{ppc\_liveness\_transfer} & 3 & 3 \\
+Generic forall-N & PpcArbiterGeneric & mask, idx & $\forall N$, \texttt{NeZero} & \lean{ppc\_liveness\_transfer} & 4 & 76 \\
 Generated async FIFO & Gen.AsyncFifoD4W8 & wptr, rptr, two-stage sync & \texttt{Depth}=4, \texttt{Width}=8, 59 cells & \lean{dec2gray} & 0 & 11 \\
 Async resolve model & AsyncFifoModel & wptr, rptr, rsync, wsync & 2 clocks, \texttt{hamming}$\le1$, \texttt{stale}$\le2$ & \lean{resolve} & 2 & 23 \\
 CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{PTR\_WIDTH}=3 & \lean{primFifoAsync\_kth\_pop} & 10 & 11 \\
 \midrule
-\textbf{Total}   & 32 modules     &                          &                        &                                    & \textbf{265} & \textbf{447} \\
+\textbf{Total}   & 33 modules     &                          &                        &                                    & \textbf{269} & \textbf{523} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1436,12 +1437,32 @@ CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 197 of the 265 theorems, and the FIFO and
+table and the schema account for 197 of the 269 theorems, and the FIFO and
 arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
 quantitative entries: their theorems are inequalities or equalities over
 cycles, not Boolean safety properties.
+
+\subsection{A generic $\forall N$ kernel API}
+\label{sec:generic-n}
+
+A further results layer is a generic kernel API quantified over every $N$ with
+\texttt{NeZero N}, proved in \file{Spec/PpcArbiterGeneric.lean} without
+instantiating any per-$N$ generated theorem.  The frozen first lemma
+\lean{ppcMaskTop\_step} preserves the top-closed mask invariant for every input
+and \texttt{ready} value; the disjunctive \lean{ppcRank\_step} either grants the
+requesting client or strictly lowers its rank, and
+\lean{ppc\_bounded\_response} converts that rank drop into a grant within
+$N+1$ cycles.  The generic transfer \lean{ppc\_liveness\_transfer} feeds the
+same trace through the frozen abstract arbiter, while
+\lean{ppcStep\_bridge4\_mask} and \lean{ppcMaskTop\_step\_bridge8} connect the
+model to observable $N=4$ and $N=8$ steps.  We scope this as a REFORMALIZATION
+and engineering result: we claim no generic arbitration novelty and no
+agent-workflow novelty, no upstream byte-identical RTL and no new netlist pin.
+The bridges are at the observable level only, $N=1$ and $N=3$ are included,
+and the \texttt{gnt} disjunct in \lean{ppcRank\_step} is necessary rather than
+removable.
 
 \subsection{What was actually checked}
 
@@ -1793,7 +1814,7 @@ every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-265 theorems among 447 declarations in 32 modules, has no proof holes and no
+269 theorems among 523 declarations in 33 modules, has no proof holes and no
 custom axioms, and kills all 64 mutants across fourteen audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual

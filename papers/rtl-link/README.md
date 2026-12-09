@@ -52,13 +52,16 @@ the link for five blocks and attaches a cycle cost:
   `$logic_and`), a kernel-checked in-range lemma for the shift amount, an
   explicit two-state totalisation of the out-of-range `x` fill, a 1,024-case
   table and `genArb_step`;
+- a generic `forall N` kernel API (`Spec/PpcArbiterGeneric.lean`): the frozen
+  `ppcMaskTop_step` invariant, the disjunctive `ppcRank_step`, bounded response
+  and the abstract liveness transfer, with observable-level N=4/N=8 bridges;
 - the quantitative layer: `axi_write_cost_eq` (cost `1 + skew`), the sharp WCET
   2, `axi_write_costRefines`, `axi_write_no_const_latency`, and the `CostRefines`
   relation.
 
 ## Counts and audit
 
-The fifteen modules own **216 theorems among 315 declarations**:
+The thirty-three modules own **269 theorems among 523 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -66,21 +69,40 @@ The fifteen modules own **216 theorems among 315 declarations**:
 | `SilicaMine.Spec.RtlSkid` | 15 | 25 |
 | `SilicaMine.Spec.RtlSyncFifo` | 37 | 53 |
 | `SilicaMine.Spec.RtlArbiter` | 19 | 30 |
+| `SilicaMine.Spec.RtlCost` | 25 | 29 |
+| `SilicaMine.Core.CostRefinement` | 2 | 3 |
 | `SilicaMine.Spec.YosysSkid` | 14 | 20 |
 | `SilicaMine.Spec.YosysSkidParamLink` | 14 | 20 |
 | `SilicaMine.Spec.YosysFifoParamLink` | 15 | 20 |
 | `SilicaMine.Spec.YosysPrimFifo` | 20 | 26 |
 | `SilicaMine.Spec.YosysArbiter` | 13 | 21 |
-| `SilicaMine.Spec.FifoDepthSchema` | 11 | 22 |
-| `SilicaMine.Spec.FifoDepthLink` | 18 | 22 |
-| `SilicaMine.Core.CostRefinement` | 2 | 3 |
-| `SilicaMine.Spec.RtlCost` | 25 | 29 |
 | `SilicaMine.Spec.YosysPrimArbiterPpc` | 7 | 13 |
-| **Total (15 modules)** | **216** | **315** |
+| `SilicaMine.Core.ModelReduce` | 0 | 4 |
+| `SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8` | 0 | 10 |
+| `SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0` | 0 | 10 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcEdp1Link` | 7 | 13 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8Base` | 2 | 8 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8Helpers` | 2 | 3 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8MaskLink` | 1 | 1 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8GntLink` | 1 | 1 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8IdxGntLink` | 1 | 1 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcN8BackpressureLink` | 1 | 1 |
+| `SilicaMine.Spec.YosysPrimArbiterPpcLarge` | 0 | 0 |
+| `SilicaMine.Spec.ArbiterLiveness` | 7 | 13 |
+| `SilicaMine.Spec.ArbiterLivenessLarge` | 12 | 19 |
+| `SilicaMine.Spec.ArbiterLivenessAbstract` | 3 | 3 |
+| `SilicaMine.Spec.PpcArbiterGeneric` | 4 | 76 |
+| `SilicaMine.Spec.FifoDepthLink` | 18 | 22 |
+| `SilicaMine.Spec.FifoDepthSchema` | 11 | 22 |
+| `SilicaMine.Spec.PrimFifoObservables` | 3 | 5 |
+| `SilicaMine.Spec.Gen.PrimFifoAsyncD4W8` | 0 | 11 |
+| `SilicaMine.Spec.PrimFifoAsyncModel` | 2 | 23 |
+| `SilicaMine.Spec.CdcFifoAsync` | 10 | 11 |
+| **Total (33 modules)** | **269** | **523** |
 
-The corpus is 776 theorems among 1274 declarations over 63 modules
+The corpus is 905 theorems among 1513 declarations over 83 modules
 (the extra modules include generated `Spec/Gen/` images, which own no paper
-slice; the paper's own 216/315 counts the fifteen registry modules).
+slice; the paper's own 269/523 counts the 33 registry modules).
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
@@ -112,7 +134,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(216 theorems, 15 modules) match the index.
+(269 theorems, 33 modules) match the index.
 
 ## Build
 

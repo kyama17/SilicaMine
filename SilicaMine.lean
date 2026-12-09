@@ -55,6 +55,7 @@ import SilicaMine.Spec.YosysPrimArbiterPpc
 import SilicaMine.Spec.Gen.PrimArbiterPpcN4Edp1Dw8
 import SilicaMine.Spec.Gen.PrimArbiterPpcN8Edp0
 import SilicaMine.Spec.YosysPrimArbiterPpcLarge
+import SilicaMine.Spec.PpcArbiterGeneric
 import SilicaMine.Spec.ArbiterLiveness
 import SilicaMine.Spec.ArbiterLivenessLarge
 import SilicaMine.Spec.ArbiterLivenessAbstract

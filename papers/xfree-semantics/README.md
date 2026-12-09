@@ -35,8 +35,8 @@ The module `SilicaMine.Spec.XFreeRefinement` owns **9 theorems among 37
 declarations**; `SilicaMine.Spec.XOptimismCheck` owns **23 among 49**,
 `SilicaMine.Spec.StatefulXDetector` owns **10 among 16**, and the new
 `SilicaMine.Spec.StatefulXDetectorWidth` owns **10 among 15**.  This paper owns
-**4 modules, 52 theorems and 117 declarations**; the corpus is **846 theorems
-among 1437 declarations over 82 modules**.
+**4 modules, 52 theorems and 117 declarations**; the corpus is **905 theorems
+among 1513 declarations over 83 modules**.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and
 no custom axiom.  The axiom audit prints `[propext]` for `alpha_eval4`,

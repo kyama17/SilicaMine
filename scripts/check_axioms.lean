@@ -451,6 +451,13 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifoAsync_empty_conservative
 #print axioms SilicaMine.Spec.primFifoAsync_kth_pop
 
+-- Generic forall-N prim_arbiter_ppc kernel API (issue #66)
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppcMaskTop_step
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppcRank_step
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppc_bounded_response
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppc_liveness_transfer
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppcStep_bridge4_mask
+#print axioms SilicaMine.Spec.PpcArbiterGeneric.ppcMaskTop_step_bridge8
 -- Width-generalised stateful X-taint detector (issue #67)
 #print axioms SilicaMine.Spec.xHold_step_width
 #print axioms SilicaMine.Spec.xSticky_until_clear_width

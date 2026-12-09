@@ -1831,6 +1831,35 @@
       ]
     },
     {
+      "id": "spec_ppc_arbiter_generic",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "Generic forall-N prim_arbiter_ppc kernel API (top-closed mask step, disjunctive rank, bounded response, liveness transfer)",
+      "module": "SilicaMine.Spec.PpcArbiterGeneric",
+      "lean_path": "SilicaMine/Spec/PpcArbiterGeneric.lean",
+      "rtl_path": null,
+      "keywords": [
+        "opentitan",
+        "prim_arbiter_ppc",
+        "generic",
+        "forall N",
+        "Fin N",
+        "top-closed mask",
+        "prefix or",
+        "bounded response",
+        "disjunctive rank",
+        "liveness transfer",
+        "observable bridge",
+        "REFORMALIZATION"
+      ],
+      "expected_theorems": [
+        "ppcMaskTop_step",
+        "ppcRank_step",
+        "ppc_bounded_response",
+        "ppc_liveness_transfer"
+      ]
+    },
+    {
       "id": "spec_stateful_x_detector",
       "paper": "xfree-semantics",
       "vein": "Spec",
