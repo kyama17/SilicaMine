@@ -591,6 +591,15 @@ is a different way to avoid committing to one completion.  Sparkle, Rtl2lean,
 and ARCH~\cite{sparkle2026,lyu2026rtl2lean,zhao2026arch} likewise work over
 \texttt{BitVec} or comparable two-state data; they translate or generate
 circuits, and none relates a four-state source run to a two-state abstraction.
+LeanHardware~\cite{leanhardware2026} is the closest unbounded-refinement flow:
+it proves Lean-checked refinement from LLM-generated Verilog, translated by a
+deterministic parser into a two-state \texttt{LeanRTL}, against a clarified
+\texttt{LeanSpec}, with 79.0\% cycle-level and 92.1\% transaction-level coverage
+over 329 designs.  That parser has no $X/Z$ carrier, so X propagation and
+X-optimism are outside its observation: a two-state refinement proof may hold
+while an optimistic four-state source run silently selects one completion.  Our
+abstraction theorem and the width-generic stateful detector attack exactly that
+blind spot; the two lines are complementary, not competing.
 
 \paragraph{X-optimism methodology}
 The phenomenon is well known to simulation practitioners.  Bening's two-state
