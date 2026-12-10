@@ -1,0 +1,241 @@
+{
+  "task_id": "yosys-netlist-xshadow",
+  "title": "Cell-Level X-Shadow of Pinned Yosys Netlist Images and W=2 Control-vs-Data Taint Fan-Out: Additive Kernel-Checked Artifact Extension",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 70,
+  "source": "https://github.com/kyama17/SilicaMine/issues/70",
+  "date": "2026-12-10",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-verified 2-state Yosys link and Paper 8's frozen four-state X-detector library with a cell-level X-shadow of the two checked-in 32-cell skid_buffer netlist images: DATA_W = 1 (JSON sha256 71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d) and DATA_W = 2 (JSON sha256 7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a), both from Yosys 0.33 (git sha1 2584903a060). Introduce, in a new module only, frozen pin records that name the actual $adff cells ($procdff$58 at DW1, $procdff$60 at W2) and a shadow state/input layer built from the frozen FourState / and4 / or4 / not4 / mux4 / XState / xStep / xDet / xTaintCountW API. Prove the enabling bridge netlistXShadow_adff_hold: a cell-level X held in the pinned main-valid $adff persists across one shadow step with the asynchronous reset deasserted and the detector verdict is .top (a conservative upper bound, never an optimistic known value). Prove the novelty-core xControlFanoutW_w2: for the W = 2 image, an X on the control mux select (i.inValid) with differing data/register branches taints both data lanes, so xTaintCountW of the shadow output data equals 2; the companion xControlFanoutW_w2_data_single shows an X on data bit 0 alone gives count 1 and leaves bit 1 known. Include concrete W = 2 non-vacuity witnesses and a W = 0 refusal witness (data/skid_w0_refused.json, sha256 2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d). All new declarations are additive: no frozen definition, theorem statement or proof of the 42 Paper 8 theorems (XFreeRefinement 9 + XOptimismCheck 23 + StatefulXDetector 10), the Yosys link theorems, or the width-detector theorems is edited or weakened. This is a REFORMALIZATION / artifact-library extension of spec_yosys_skid; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new parser/emitter/pin, no bv_decide/native_decide, no synthesis/timing claim, and no mathematical arbitration or agent-procedure novelty. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.YosysNetlistXShadow",
+    "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
+    "theorem": "netlistXShadow_adff_hold",
+    "statement": "theorem netlistXShadow_adff_hold (s : NetShadowState 1) (i : NetShadowInput 1) (hcell : cellShadowedX s netlistPinDw1.mainValidCell) : (netShadowStep s .one i).mainValid.reg = .x ∧ xDet (netShadowStep s .one i).mainValid = .top",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. Stage 3 must typecheck it in sketches/Skeleton.lean with set_option autoImplicit false, then close it from the frozen xHold_step / xDet definitions plus the checked-in DW1 pin witness ($procdff$58, ARST_POLARITY=0, ARST_VALUE=0, 32 cells). No True/False/sorry/admit appears in the statement; .one is the deasserted rst_n of the pinned async reset port.",
+    "supporting_theorems": [
+      {
+        "name": "xControlFanoutW_w2",
+        "statement": "theorem xControlFanoutW_w2 (s : NetShadowState 2) (i : NetShadowInput 2) (hsel : (i.inValid).reg = .x) (hbr : ∀ j : Fin 2, (i.inData j).reg ≠ (s.mainData j).reg) : xTaintCountW (netShadowOutData (netShadowStep s .one i)) = 2",
+        "role": "NOVELTY CORE / second first lemma (C2). Cell-level control-fan-out count on the pinned W=2 image; must mention the W=2 pin and mux4's merge-equal-branches rule, not collapse to xMux_sound_width alone."
+      },
+      {
+        "name": "xControlFanoutW_w2_data_single",
+        "statement": "theorem xControlFanoutW_w2_data_single (s : NetShadowState 2) (i : NetShadowInput 2) (hsel : (i.inValid).reg = .one) (hd0 : (i.inData 0).reg = .x) (hd1 : (i.inData 1).reg = .one) : xTaintCountW (netShadowOutData (netShadowStep s .one i)) = 1 ∧ xDet ((netShadowOutData (netShadowStep s .one i)) 1) = .cst true",
+        "role": "Companion that separates data-bit X (one lane) from control X (all lanes); kills the mutant that spreads a data X across W."
+      },
+      {
+        "name": "netlistXShadow_det_sound_w2",
+        "statement": "theorem netlistXShadow_det_sound_w2 (s : NetShadowState 2) : ∀ j : Fin 2, Dom.gamma (xDet ((netShadowOutData s) j)) ((netShadowOutData s j).reg)",
+        "role": "Conservative upper-bound lemma: at every W=2 data lane the detector verdict concretises the shadow carrier, so .top is never an optimistic known value. Reuses the frozen xDet_sound at each component."
+      },
+      {
+        "name": "netlistXShadow_w2_nonvacuous",
+        "statement": "theorem netlistXShadow_w2_nonvacuous : ∃ (s : NetShadowState 2) (i : NetShadowInput 2), (i.inValid).reg = .x ∧ (∀ j : Fin 2, (i.inData j).reg ≠ (s.mainData j).reg) ∧ xTaintCountW (netShadowOutData (netShadowStep s .one i)) = 2",
+        "role": "G4 vacuity witness at W=2: defuses kill criteria 1, 4 and 6; proves both first lemmas instantiate non-trivially on the pinned image."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure NetShadowState (W : Nat) where mainValid : XState; mainData : Fin W -> XState; skidValid : XState; skidData : Fin W -> XState (new module only; each field is one pinned $adff Q shadow)",
+    "structure NetShadowInput (W : Nat) where inValid : XState; inData : Fin W -> XState; outReady : XState (new module only; shadow of the sampled netlist ports)",
+    "def netlistPinDw1 : NetPin (new module only; json sha256 71ebba82..., cells = 32, yosys = 0.33/2584903a060, mainValidCell = \"$procdff$58\")",
+    "def netlistPinW2 : NetPin (new module only; json sha256 7d871c15..., cells = 32, yosys = 0.33/2584903a060, mainValidCell = \"$procdff$60\")",
+    "def cellShadowedX {W : Nat} (s : NetShadowState W) (c : NetCellId) : Prop (new module only; hypothesis that a named pinned cell's carrier is .x)",
+    "def netShadowStep {W : Nat} (s : NetShadowState W) (rst_n : FourState) (i : NetShadowInput W) : NetShadowState W (new module only; 4-state shadow of the pinned image's D-cones built from frozen and4/or4/not4/mux4/xStep; .one is reset deasserted)",
+    "def netShadowOutData {W : Nat} (s : NetShadowState W) : Fin W -> XState := s.mainData (new module only; the W data lanes whose xTaintCountW is counted)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xDet_sound / xMux_sound / xMux_false_positive (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean; .x hold only, .z overwritten)",
+    "XStateW / SkidInput4W / xStepW / xRunW / xTaintCountW / xTaintCountW_pos_of_x / xHold_step_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean)",
+    "mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "genStep / genOut / genInit and yosysSkid_* (existing, frozen in SilicaMine/Spec/YosysSkid.lean and SilicaMine/Spec/Gen/SkidDw1.lean; imported only, never edited)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysSkid.lean",
+      "sha256": "fad0fa58bcaef5d9939a5fd1803a1ec75c3fd06a54f9c588acb75e82fae11970",
+      "note": "the spec_yosys_skid substrate; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/Gen/SkidDw1.lean",
+      "sha256": "3317238ac617e1e7dbf0bff7a439e10c1bb9fba5d9414d872fdd4462fb68e9c9",
+      "note": "generated DW1 netlist model; DO NOT EDIT"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysSkidParam.lean",
+      "sha256": "52064b8ada2d3e90635ad44b9d587d91b90ae7347dea3d59295f37dd928f9471",
+      "note": "generated symbolic-width netlist model; DO NOT EDIT"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "sha256": "6f72e815715f26c4621cbe54a1960f1880e1817bf06008dd7490101f5602d237"
+    },
+    {
+      "path": "research/tasks/yosys-translator/data/skid_dw1.json",
+      "sha256": "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d"
+    },
+    {
+      "path": "research/tasks/yosys-param/data/skid_w2.json",
+      "sha256": "7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a"
+    },
+    {
+      "path": "research/tasks/yosys-param/data/manifest.json",
+      "sha256": "d5264a1c55a0b7380bd490537d0c58bb028bcc081e65d8e1644c7f8ca3dfed49"
+    },
+    {
+      "path": "research/tasks/yosys-param/data/skid_w0_refused.json",
+      "sha256": "2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d",
+      "note": "W = 0 refusal negative test (kill criterion 6)"
+    },
+    {
+      "path": "papers/xfree-semantics/main.tex",
+      "sha256": "d5ee482887f60bda9da40c356feb9c0b5000c6eff5330f8f8c38ac82d722bb9f"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "29c2542644a2807997c3a96426453711810512bda28b951d329c302b723e05d0",
+      "note": "fixed anchor: one import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "94d035d3f766bb6964e78ba19ff652db66592371c1a55266b50f22fcc9ffe189",
+      "note": "fixed anchor: one #print axioms block in Stage 3"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for netlistXShadow_adff_hold, xControlFanoutW_w2, xControlFanoutW_w2_data_single, netlistXShadow_det_sound_w2 in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/yosys-netlist-xshadow/audit/vacuity.lean must (a) instantiate the pinned DW1 image with cellShadowedX s netlistPinDw1.mainValidCell so (netShadowStep s .one i).mainValid.reg = .x and xDet = .top non-trivially (the sampled data would be known), (b) instantiate W = 2 with (i.inValid).reg = .x and both branches differing so xTaintCountW of the shadow output data = 2, (c) instantiate W = 2 with a data-bit X on lane 0 and known lane 1 so the count = 1 and lane 1 is .cst true, and (d) exhibit the manifest's W = 0 refusal witness (sha256 2f6fc131...). The count 2 vs 1 distinction is mandatory: a shadow that cannot separate them fails vacuity.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_netlist_adff_hold_clears_x",
+        "mutation": "netShadowStep clears the pinned $adff main-valid carrier to .zero instead of holding .x when rst_n = .one",
+        "killed_by": "netlistXShadow_adff_hold and the pinned DW1 cell witness (kill criterion 1)"
+      },
+      {
+        "name": "mutant_netlist_control_no_fanout",
+        "mutation": "the X on the W=2 control select reaches only data lane 0 instead of both lanes",
+        "killed_by": "xControlFanoutW_w2 (expects xTaintCountW = 2) and netlistXShadow_w2_nonvacuous"
+      },
+      {
+        "name": "mutant_netlist_data_x_spreads",
+        "mutation": "an X on data bit 0 taints both W=2 lanes instead of only lane 0",
+        "killed_by": "xControlFanoutW_w2_data_single (expects count = 1 and lane 1 = .cst true)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/yosys-netlist-xshadow.py; Python standard library only, no Lean import: verify the two pinned JSON sha256 hashes and the 32-cell / 4-$adff / control-mux census, re-implement and4/or4/not4/mux4, xDet and xTaintCountW in exact boolean/four-state arithmetic, check the 2-vs-1 fan-out counts and the W=0 refusal, run sabotage variants that must fail, and end with Checker.finish() emitting {\"task_id\": \"yosys-netlist-xshadow\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.YosysNetlistXShadow exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm the two first lemmas mention the pinned cell identity / W=2 JSON and are not restatements of xHold_step / xMux_sound_width; otherwise kill criteria 1 and 4 fire"
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval. The Stage-1 paper-wording correction (LeanHardware 'two-state' -> 'published text describes word-level LeanRTL and does not mention an X/Z carrier - our inference') is recorded in G0_novelty.md section 7 as a candidate only; any manuscript edit is Stage 3/4 work subject to independent review.",
+  "non_claims": [
+    "No full Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin or Yosys re-run: both JSONs and the W=0 refusal are checked in and frozen; the kernel proves the pinned image, not Yosys or the emitter.",
+    "No synthesis, timing, resource or X-optimism-removal claim; conservative detection only.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics.",
+    "No general arbitration novelty and no agent-procedure novelty.",
+    "No weakening of the 42 Paper 8 theorems (9 + 23 + 10), the yosysSkid_* link theorems or the width-detector theorems; all new declarations are additive and no frozen def or signature is edited.",
+    "No claim about bit-level arithmetic inside a word: the netlist topology has no datapath cell on the payload, so truncation/endianness are invisible to this claim.",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension of spec_yosys_skid and Paper 8).",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/Gen/",
+      "SilicaMine/Spec/YosysSkid.lean",
+      "SilicaMine/Spec/YosysSkidParam.lean",
+      "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/yosys-param/data/",
+      "research/tasks/yosys-translator/data/",
+      "bench/",
+      "papers/rtl-link/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/YosysNetlistXShadow.lean (new module only)",
+      "research/tasks/yosys-netlist-xshadow/",
+      "scripts/crosscheck/yosys-netlist-xshadow.py (new file only)",
+      "papers/xfree-semantics/ (additive results/limitations text only, subject to Stage 4 review)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems"
+    ],
+    "ledger": "docs/novelty_ledger.md received exactly one appended row from Stage 2 (this task); append only, never rewrite existing rows",
+    "reason": "stage 2 document-only task on main; no label changes, no issue/PR writes, no commit, no push, no Lean proof files"
+  },
+  "stage1_record": {
+    "issue": 70,
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "CONDITIONAL PASS with four evidence caveats (see G0_novelty.md section 7)",
+    "baseline_theorems": {"XFreeRefinement": 9, "XOptimismCheck": 23, "StatefulXDetector": 10, "total": 42},
+    "mine_map": "ALREADY_MINED (exit 10) for the legacy names yosysSkid_xshadow_adff_hold and yosysSkid_x_control_fanout_w2, matching only the spec_yosys_skid substrate; renamed to netlistXShadow_adff_hold / xControlFanoutW_w2 -> CLEAR_TO_MINE (exit 0) on 2026-12-10",
+    "first_lemma": ["netlistXShadow_adff_hold (enabling bridge, C1)", "xControlFanoutW_w2 (novelty core, C2)"],
+    "prior_art_kinds": ["methodology", "4-state operational semantics", "2-state foundational verification", "generated-model theorem framework", "own Yosys/X-detector substrate"],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; arXiv 'stateful X detector width' (194) and OpenAlex fulltext (23) are noisy, not zero"
+  },
+  "falsifier": {
+    "primary": "If either first lemma reduces to the frozen 1-bit xHold_step / xMux_sound with no reference to the pinned cell identity or checked-in JSON, or the same fan-out count holds in the abstract Fin 2 skid model with the netlist removed, the claim is killed and demoted to an engineering note in Paper 8.",
+    "F2": "If the bridge closes but the novelty-core fan-out layer does not within 10 rounds / 60 min, report STUCK, keep the closed prefix, drop the unproved layer from the headline and never weaken a frozen signature.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add a pin, require full Verilog X semantics / an RTL parser, or change any of the 42 Paper 8 theorems, stop and escalate.",
+    "kill_criteria": [
+      "shadow theorem reduces to general xRun/xStep with no pinned-cell or JSON reference",
+      "accepted cells contain no X path",
+      "Z strength, multiple drivers or delay become necessary",
+      "abstract skid model gives the same W=2 fan-out count without the netlist",
+      "all control selects are one-hot and X-unreachable at every pin",
+      "no W=0 refusal / W=2 non-vacuity witness exists",
+      "any of the 42 Paper 8 theorems or frozen definitions must change",
+      "live API re-check finds a mechanised cell-level netlist X-shadow / control-fan-out-count theorem"
+    ]
+  }
+}
