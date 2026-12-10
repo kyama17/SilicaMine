@@ -718,6 +718,24 @@ targets quantitative error bounds parametric in width and cycle count.  The lemm
 index is a small, lexical version of their proof libraries, and the audit is
 orthogonal: it could be applied to their outputs unchanged.
 
+\paragraph{Intent-to-RTL refinement and the certification boundary.}
+LeanHardware~\cite{leanhardware2026} combines execution-guided specification
+clarification with agentic, unbounded Lean-checked refinement from LLM-generated
+Verilog (through a deterministic two-state parser) to an executable
+\texttt{LeanSpec}, reporting 79.0\% cycle-level and 92.1\% transaction-level
+proof coverage over 329 benchmark designs.  Its own conclusion is directly
+relevant here: for the strongest RTL generators, specification clarification
+drives most of the correctness gain and formal proving primarily provides
+\emph{certification}.  A kernel certificate establishes $R \sqsubseteq S$ only
+for the frozen $S$, so the remaining question is whether $S$ is too weak; that
+is the question G4 asks with a contract lint, a vacuity witness that must
+compile, independent mutants that must all fail, and exact-arithmetic
+cross-checks.  The two settings are complementary: LeanHardware removes
+ambiguity upstream with a designer oracle before RTL exists, whereas Paper~4
+attacks specification blindness downstream, after the RTL and its theorems are
+in hand.  Like the other hardware lines above it is two-state and functional
+rather than four-state or quantitative in time.
+
 \paragraph{Specification faithfulness and vacuity.}
 claimcheck~\cite{amster2026claimcheck} is the methodological warning that a proof
 means only what its specification says.  It back-translates a formal artifact

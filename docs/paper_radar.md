@@ -84,6 +84,10 @@
 2612.09760  OAK-Forge (verdict errors in AI-infra agents)
 2612.11070  ReFuzzRTL (RL RTL fuzzing)
 2612.09384  SiliconCoder (semiconductor code LLM)
+2612.12814  AssertLLM-Agent (agentic FPV improvement)
+2612.13627  Blaze (portable ML compilation, Lean 4 theorems)
+2612.12488  XDOTP16 (packed INT16 dot-product instruction)
+2612.12096  Verifiable agentic quantum compiler (NA-MLIR)
 ```
 
 ---
@@ -144,6 +148,24 @@
 **既知項目の更新（arXiv abs で確認）**:
 - `2612.05161` InFormal **v2**（2026-12-06）: 計測を c6a4235 / 9912654c に統一し、945 properties 中 837 判定、167 designs 中 163 読み込み、SymbiYosys と 467/467 一致。4 状態契約・TCB 外再検査の主張は不変。
 - `2612.04376` TLA+ repair **v2**（2026-12-06）: 出版情報（ETECOM 2026, DOI `10.1109/ETECOM71863.2026.11811287`）を追加。実験数値と「87/88 で不変条件が省略されていた」指摘は不変。
+
+- API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+
+### 2026-12-10
+
+- 検索: arXiv 4 系統（前日と同じ `formal verification` + Lean / hardware verification / theorem proving agent Lean / quantization error bound、いずれも告知日順）。新着の先頭は 12/8 投稿の `2612.13627` / `2612.12814` / `2612.12488`。
+- **前回スキャン以降の新投稿 4 件**（A なし、B 3 / C 1）を記録。すべて arXiv abs ページで 2026-12-10 に実照合。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| B | [2612.12814](https://arxiv.org/abs/2612.12814) | **AssertLLM-Agent: From LLM-based Assertion Generation to Agentic Verification Improvement** — Wenji Fang, Yuchao Wu, Zhiyuan Yan, Mengming Li, Min Li, Shang Liu, Junxian He, Fengbin Tu, Hongce Zhang, Zhiyao Xie / 2026-12-08 | AssertLLM のジャーナル拡張。testplan 生成→SVA 合成→FPV・カバレッジ・**mutation testing** による洗練を反復し、成功軌跡を再利用スキルへ蒸留。20 仕様で pre-RTL 84% FPV / 88% COI、post-RTL 100% FPV / **92% mutation kill rate**。SilicaMine の G4 mutant adequacy と lemma/failure memory の先行例。 | 監視のみ。SVA 生成は飽和領域だが、mutation を feedback に使う点とスキル再利用は G4 設計の比較対象として参照。 |
+| B | [2612.13627](https://arxiv.org/abs/2612.13627) | **Blaze: Portable ML Compilation From Plain Loops for Humans and Agents** — Manjeet Singh / 2026-12-08 | 型付きループ言語＋宣言的スケジュール＋MLIR、6 バックエンド。23 フォーマットの量子化レジストリを持ち、**22 個の hash-anchored Lean 4 コンパイラ定理**・Z3 チェック・float64 shadow run の 4 段検証を備える。TensorLean と同じ「Lean 4＋量子化＋実行検証」の領域だが、証明対象はコンパイラ。 | 監視のみ。`MXFP8` / `BVDecideBridge` の外部ツール比較候補として記録。 |
+| B | [2612.12488](https://arxiv.org/abs/2612.12488) | **XDOTP16: A Packed-INT16 Dot-Product Custom Instruction for a Five-Stage RISC-V Pipeline on a Zynq UltraScale+ FPGA** — Yu-Chen Chao, Chi-Chia Tseng, How-Rern Lin / 2026-12-08 | 2 つの signed INT16 ペアのドット積を 1 命令で実行し、5 段パイプラインへ統合。AXI4-Lite IP としてパッケージング。検証は独立 Python ISA モデル・12 directed testbench・riscv-arch-test・**mutation testing**・ボード上のサイクル単位トレース比較。SilicaMine のドット積 IP と AXI4-Lite リンク、独立モデルでの crosscheck に近い。 | 監視のみ。ドット積命令の機能等価・IP 統合の比較例として参照（形式証明なし）。 |
+| C | [2612.12096](https://arxiv.org/abs/2612.12096) | **A Verifiable Agentic Shuttling-Based Quantum Compiler for Reconfigurable Atom Arrays with Neutral-Atom MLIR** — Khushbo Qayyum, Abhoy Kole, Muhammad Hassan, Rolf Drechsler / 2026-12-07 | LLM エージェントが原子的配置・移動・ゲートスケジュールを生成し、**deterministic verifier** が依存関係とハードウェア制約を検査して違反を再合成に戻す。G3 の verifier-feedback ループと同型だが対象は量子コンパイラ。 | 記録のみ。 |
+
+**既知項目の更新（arXiv abs / HTML v2 で実照合）**:
+- `2612.05355` **LeanHardware v2**（v1 12/03、v2 12/04）: 著者 14 名（Wenji Fang と Ziyi Yang が equal contribution、HKUST / HKUST-GZ / Microsoft Research）。329 設計で機能正解 98/98/94/91\%（VerilogEval / RTLLM / CVDP / ChipBench）、unbounded refinement 79.0\%（cycle）/92.1\%（transaction）。§3 の既知インデックス登録済みのため「新着」としては再報告しない。Paper 7 は Related Work に引用済み（bib の URL を v1 → v2 に更新し、4 点の境界を明記）；Paper 4 の Related Work にも「認証は $R \sqsubseteq S$ であって $S$ の正しさではない」という観点で追加。差別化 4 点: (i) 外部実 RTL と再利用可能 `∀ W` / `∀ N` ライブラリ、(ii) 定量サイクルコスト・WCET・定数シフト不可能性、(iii) 4-state / X-optimism と幅汎用 stateful X 検出、(iv) 事後の仕様監査（G4）。Strong LLM では仕様明確化が主で証明は certification という自らの結論は、Paper 4 の監査主張と補完関係にある。
 
 - API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。

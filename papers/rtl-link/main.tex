@@ -199,6 +199,14 @@ and none attaches a cycle cost to the transferred interface.  Our links are
 small, but they close that loop for six blocks through eleven links and expose
 exactly what is trusted.
 
+The closest intent-to-RTL neighbour is LeanHardware~\cite{leanhardware2026},
+which proves unbounded refinement for 329 LLM-generated benchmark designs.  Its
+parser is two-state, its target is functional conformance to a designer-clarified
+reference, and each refinement proof is design-local.  It therefore neither
+transfers properties into a reusable parametric protocol library, nor attaches a
+cycle cost to that interface, nor observes X propagation; the Related Work
+section spells out the four boundaries.
+
 \subsection{Scope}
 \label{sec:scope}
 
@@ -1686,17 +1694,32 @@ resolved by questions to a designer oracle, and a proof agent establishes an
 unbounded refinement from the generated \texttt{LeanRTL} to a two-level
 \texttt{LeanSpec}.  Its translation is validated by round-tripping and a
 commercial Cadence Jasper SEC equivalence check, and its evaluation covers 329
-benchmark designs plus a 38-instruction RISC-V core.  The starting point is
-therefore a *newly generated* design with a human resolving specification
-ambiguities *before* proof, whereas \texttt{rtl-link} starts from externally
-authored RTL (an OpenTitan block through a documented shim, not a
-byte-identical upstream compile), uses only open-source Yosys plus
-cross-checks, and attacks spec incompleteness *after* the fact with
-\texttt{spec\_blindspot}: a deterministic mutant that is functionally
-different yet survives the current Lean theorems is turned into a new
-kernel-checked protocol theorem.  The two lines are complementary: one
-disambiguates intent before generation, the other audits the specification
-after the RTL exists.
+benchmark designs plus a 38-instruction RISC-V core: 98/98/94/91\% functional
+correctness on VerilogEval/RTLLM/CVDP/ChipBench, and unbounded refinement for
+79.0\% of designs against cycle-level and 92.1\% against transaction-level
+specifications.  The starting point is therefore a *newly generated* design
+with a human resolving specification ambiguities *before* proof, whereas
+\texttt{rtl-link} starts from externally authored RTL (an OpenTitan block
+through a documented shim, not a byte-identical upstream compile), uses only
+open-source Yosys plus cross-checks, and attacks spec incompleteness *after*
+the fact with \texttt{spec\_blindspot}: a deterministic mutant that is
+functionally different yet survives the current Lean theorems is turned into a
+new kernel-checked protocol theorem.  Four boundaries keep the contributions
+distinct.  (i) Their deterministic parser is two-state and has no X/Z carrier;
+four-state refinement and the width-generic stateful X detector (Paper~8) are
+outside its target.  (ii) Their refinement is functional; it carries no cycle
+cost, no WCET statement, and no constant-shift impossibility such as
+\lean{axi\_write\_no\_const\_latency}, whereas our \lean{CostRefines} and
+\lean{LatencyRefines} separate cost from latency.  (iii) Their proofs are
+design-local; we transfer liveness, absence of starvation and $2^{k}$ depth
+bounds into a reusable library parametric in $\forall W$ and $\forall N$.
+(iv) They freeze the specification by designer feedback before generation;
+we audit it downstream even after the RTL and its theorems exist.  Their own
+finding is complementary rather than competitive: for the strongest generators
+specification clarification supplies most of the gain and formal proving
+primarily provides certification.  A kernel certificate establishes only
+$R \sqsubseteq S$ for the frozen $S$, which is exactly why we do not stop at a
+passing build: the specification itself must be attacked.
 
 \paragraph{Agentic end-to-end RTL proofs.}
 QiMeng-TheoremV~\cite{qimeng2026} builds Lean~4 proofs of end-to-end
