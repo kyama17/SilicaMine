@@ -22,8 +22,8 @@ plus the separate axiom purity gate).
 Reported results, all from `research/logs/proof_log.jsonl` and
 `research/memory/lemma_index.json`:
 
-- corpus: 1513 declarations = 905 theorems (848 `theorem` + 57 `lemma`)
-  + 509 defs + 59 structures + 33 abbrevs + 7 inductive types, in 83 Lean modules;
+- corpus: 1535 declarations = 915 theorems (848 `theorem` + 57 `lemma`)
+  + 509 defs + 59 structures + 33 abbrevs + 7 inductive types, in 84 Lean modules;
 - 72 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
 - G4: 39/39 vacuity witnesses compiled, 163/163 mutants killed across 39 tasks

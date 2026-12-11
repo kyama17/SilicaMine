@@ -47,9 +47,9 @@ The image builds the quick tier at image-build time, so `docker run` is fast.
 
 ## DOI
 
-This artifact is archived on Zenodo: the `artifact-v1.3` release has DOI
-[`10.5281/zenodo.25009700`](https://doi.org/10.5281/zenodo.25009700);
-`artifact-v1.3` adds the `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` / `prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free `model_reduce` tactic, the stateful X detector and the final paper-7 text under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
+This artifact is archived on Zenodo: the `artifact-v1.5` release has DOI
+[`10.5281/zenodo.25090112`](https://doi.org/10.5281/zenodo.25090112);
+`artifact-v1.5` adds the cell-level X shadow of pinned Yosys netlist images, and earlier versions added the `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` / `prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free `model_reduce` tactic, the stateful X detector and the final paper-7 text under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
 the repository; `.zenodo.json` supplies the metadata and a later release gets a
 new version DOI under the same concept.
 

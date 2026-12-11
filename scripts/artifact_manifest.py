@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "artifact" / "manifest.json"
-DOI = "10.5281/zenodo.24857569"  # artifact-v1.3 (concept: 10.5281/zenodo.24736256)
+DOI = "10.5281/zenodo.25090112"  # artifact-v1.5 (concept: 10.5281/zenodo.24736256)
 
 
 def sha256(path: Path) -> str:
@@ -44,7 +44,7 @@ def build() -> dict:
     return {
         "doi": DOI,
         "commit": git("rev-parse", "HEAD"),
-        "described": git("describe", "--always", "--dirty"),
+        "described": git("describe", "--tags", "--always"),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
         "dependencies": deps,
         "counts": {

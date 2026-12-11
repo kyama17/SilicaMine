@@ -36,9 +36,9 @@ The theorem counts partition the whole corpus by paper ownership:
 `174 + 173 + 180 + 269 + 52 = 848`, the sum of the `EXPECTED` per-module figures
 in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 905 theorems because it also counts `lemma` declarations (including the
-55 helper lemmas in the new generic arbiter module); it holds 1513 declarations
-over 83 Lean modules.
+reports 915 theorems because it also counts `lemma` declarations (including the
+55 helper lemmas in the new generic arbiter module); it holds 1535 declarations
+over 84 Lean modules.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 
