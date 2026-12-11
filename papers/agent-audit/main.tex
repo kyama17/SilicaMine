@@ -721,7 +721,8 @@ orthogonal: it could be applied to their outputs unchanged.
 \paragraph{Intent-to-RTL refinement and the certification boundary.}
 LeanHardware~\cite{leanhardware2026} combines execution-guided specification
 clarification with agentic, unbounded Lean-checked refinement from LLM-generated
-Verilog (through a deterministic two-state parser) to an executable
+Verilog (through a deterministic parser described at word level; no X/Z carrier
+is mentioned in that paper, so ``two-state'' is our reading) to an executable
 \texttt{LeanSpec}, reporting 79.0\% cycle-level and 92.1\% transaction-level
 proof coverage over 329 benchmark designs.  Its own conclusion is directly
 relevant here: for the strongest RTL generators, specification clarification
@@ -733,7 +734,7 @@ compile, independent mutants that must all fail, and exact-arithmetic
 cross-checks.  The two settings are complementary: LeanHardware removes
 ambiguity upstream with a designer oracle before RTL exists, whereas Paper~4
 attacks specification blindness downstream, after the RTL and its theorems are
-in hand.  Like the other hardware lines above it is two-state and functional
+in hand.  Like the other hardware lines above it is word-level and functional
 rather than four-state or quantitative in time.
 
 \paragraph{Specification faithfulness and vacuity.}

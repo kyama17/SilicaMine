@@ -109,7 +109,8 @@
     },
     {
       "path": "papers/xfree-semantics/main.tex",
-      "sha256": "d5ee482887f60bda9da40c356feb9c0b5000c6eff5330f8f8c38ac82d722bb9f"
+      "sha256": "084c4e52dfb97ccaf85c26b48bd1a3f384d5875dd1decd9ef6722037495570fa",
+      "note": "Stage 4 reviewer-requested correction: additive G5 paragraph plus LeanHardware word-level wording; hash refreshed at Stage 4, no frozen theorem touched"
     },
     {
       "path": "SilicaMine.lean",
