@@ -109,8 +109,8 @@
     },
     {
       "path": "papers/xfree-semantics/main.tex",
-      "sha256": "084c4e52dfb97ccaf85c26b48bd1a3f384d5875dd1decd9ef6722037495570fa",
-      "note": "Stage 4 reviewer-requested correction: additive G5 paragraph plus LeanHardware word-level wording; hash refreshed at Stage 4, no frozen theorem touched"
+      "sha256": "e2fc4d4c1c4475406345aa2c78b89299042ed31a377a12ff4c48583ac9b0d825",
+      "note": "Stage 4 reviewer-requested correction: additive G5 paragraph, LeanHardware word-level wording, and corpus counts 915/1535/84; hash refreshed at Stage 4, no frozen theorem touched"
     },
     {
       "path": "SilicaMine.lean",
