@@ -201,8 +201,9 @@ exactly what is trusted.
 
 The closest intent-to-RTL neighbour is LeanHardware~\cite{leanhardware2026},
 which proves unbounded refinement for 329 LLM-generated benchmark designs.  Its
-parser is two-state, its target is functional conformance to a designer-clarified
-reference, and each refinement proof is design-local.  It therefore neither
+parser is described at word level with no X/Z carrier mentioned (our reading,
+not a claim of that paper), its target is functional conformance to a
+designer-clarified reference, and each refinement proof is design-local.  It therefore neither
 transfers properties into a reusable parametric protocol library, nor attaches a
 cycle cost to that interface, nor observes X propagation; the Related Work
 section spells out the four boundaries.
@@ -1397,8 +1398,8 @@ extracted from SystemVerilog.
 Table~\ref{tab:blocks} lists the thirty-three modules: 523 declarations, of which 269
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
-whole artifact has 1513 declarations---905 theorems over 83 modules---so this
-paper owns 269 of the 905 theorems and 33 of the 83 modules.
+whole artifact has 1535 declarations---915 theorems over 84 modules---so this
+paper owns 269 of the 915 theorems and 33 of the 84 modules.
 
 \begin{table*}[t]
 \centering
@@ -1705,9 +1706,10 @@ open-source Yosys plus cross-checks, and attacks spec incompleteness *after*
 the fact with \texttt{spec\_blindspot}: a deterministic mutant that is
 functionally different yet survives the current Lean theorems is turned into a
 new kernel-checked protocol theorem.  Four boundaries keep the contributions
-distinct.  (i) Their deterministic parser is two-state and has no X/Z carrier;
-four-state refinement and the width-generic stateful X detector (Paper~8) are
-outside its target.  (ii) Their refinement is functional; it carries no cycle
+distinct.  (i) Their parser is described at word level and the paper does not
+mention an X/Z carrier (our inference, not a claim of LeanHardware); four-state
+refinement and the width-generic stateful X detector (Paper~8) are therefore
+outside the setting it describes.  (ii) Their refinement is functional; it carries no cycle
 cost, no WCET statement, and no constant-shift impossibility such as
 \lean{axi\_write\_no\_const\_latency}, whereas our \lean{CostRefines} and
 \lean{LatencyRefines} separate cost from latency.  (iii) Their proofs are

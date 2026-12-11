@@ -466,3 +466,8 @@ import SilicaMine
 #print axioms SilicaMine.Spec.xMux_false_positive_width
 #print axioms SilicaMine.Spec.xTaintCountW_le_width
 #print axioms SilicaMine.Spec.rtlSkid_xfree_trace_width
+-- Cell-level X-shadow of the pinned Yosys netlist images (issue #70)
+#print axioms SilicaMine.Spec.netlistXShadow_adff_hold
+#print axioms SilicaMine.Spec.xControlFanoutW_w2
+#print axioms SilicaMine.Spec.xControlFanoutW_w2_data_single
+#print axioms SilicaMine.Spec.netlistXShadow_det_sound_w2

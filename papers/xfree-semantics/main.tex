@@ -593,10 +593,11 @@ and ARCH~\cite{sparkle2026,lyu2026rtl2lean,zhao2026arch} likewise work over
 circuits, and none relates a four-state source run to a two-state abstraction.
 LeanHardware~\cite{leanhardware2026} is the closest unbounded-refinement flow:
 it proves Lean-checked refinement from LLM-generated Verilog, translated by a
-deterministic parser into a two-state \texttt{LeanRTL}, against a clarified
+deterministic parser into a word-level \texttt{LeanRTL}, against a clarified
 \texttt{LeanSpec}, with 79.0\% cycle-level and 92.1\% transaction-level coverage
-over 329 designs.  That parser has no $X/Z$ carrier, so X propagation and
-X-optimism are outside its observation: a two-state refinement proof may hold
+over 329 designs.  The published description does not mention an $X/Z$ carrier
+(our inference, not a claim of that paper), so X propagation and X-optimism are
+outside the setting it describes: a two-state refinement proof may hold
 while an optimistic four-state source run silently selects one completion.  Our
 abstraction theorem and the width-generic stateful detector attack exactly that
 blind spot; the two lines are complementary, not competing.
@@ -623,8 +624,8 @@ refinement module contains 9 theorems among 37 indexed declarations; the
 checker module contains 23 theorems among 49 declarations; the detector module
 contains 10 theorems among 16 declarations; the width module contains 10
 theorems among 15 declarations.  The four modules contribute 52 theorems among
-117 declarations.  The corpus as a whole has 905 theorems among 1513
-declarations over 83 modules.  \texttt{lake build} and
+117 declarations.  The corpus as a whole has 915 theorems among 1535
+declarations over 84 modules.  \texttt{lake build} and
 \texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
 \texttt{admit}, and no custom axiom.  The axiom audit prints
 \texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
@@ -803,6 +804,23 @@ resolution, gate or transport delays are modelled.  There is no synthesis or
 timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The forty-two
 pre-existing results of this paper are unchanged, the alphaXiv v1 stays as
 published, and no new arXiv version is made without explicit user approval.
+
+\paragraph{Cell-level netlist X-shadow: additive artifact and limits}
+An additive module shadows the register and data carries of the two checked-in
+32-cell \texttt{skid\_buffer} images of Yosys 0.33 (the pinned
+\texttt{DATA\_W=1} and \texttt{DATA\_W=2} JSON snapshots): an X held in the named
+main-valid \texttt{\$procdff\$58} register persists across one deasserted-reset
+shadow step with the conservative top verdict, and on the $W=2$ image
+an X on the control mux select taints both data lanes
+(\lean{xTaintCountW} $=2$) whereas a single data-bit X taints one lane ($=1$).
+This is a \emph{reformalization} and an artifact-library extension of the
+two-state Yosys link and the stateful detector, not a new mathematical theorem:
+there is no full Verilog four-state semantics (no $Z$ strength, tri-state
+resolution, multiple drivers, gate or transport delay, event scheduling or
+IEEE-1800 conformance), no new pin, parser or emitter, no synthesis, timing or
+X-optimism-removal claim, and no external tool in the trusted base.  The
+forty-two pre-existing results of this paper and the Yosys link theorems are
+unchanged; no new arXiv version or Zenodo deposit is made.
 
 % =====================================================================
 \section*{Artifact Availability}

@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-09T11:53:28+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-11T13:37:31+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `83 / 84` 坑道
+- **Main 検証済み**: `84 / 85` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `1` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `904` 件
+- **観測された定理総数**: `914` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -24,7 +24,7 @@
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 30 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 4 / 4 | 52 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 13 / 13 | 10 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -35,7 +35,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (46/47)"]
+    Root --> V_Spec["Spec (47/48)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -203,6 +203,8 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean["YosysNetlistXShadow<br/>[VERIFIED] 10 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysSkidParam_lean verified
 
@@ -220,7 +222,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 46 / 47 | 1 | 417 | 0 |
+| **Spec** | Theme 2 | 47 / 48 | 1 | 427 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -232,7 +234,6 @@ flowchart LR
 | `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
 | `(detached)` | `SilicaMine-wt-review57` | - | - | 1 changed |
 | `pr59-review` | `SilicaMine-wt-review59` | - | - | 2 changed |
-| `task/x-stateful-width` | `SilicaMine-wt-xwidth` | - | - | `StatefulXDetectorWidth.lean` (10 thm, 0 sorry) |
 
 ## 6. 坑道・定理インデックス（既掘チェック用）
 
@@ -321,6 +322,7 @@ flowchart LR
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
+| `VERIFIED` | Spec | YosysNetlistXShadow | [`SilicaMine/Spec/YosysNetlistXShadow.lean`](../SilicaMine/Spec/YosysNetlistXShadow.lean) | - | 10 | 0 | `main (SilicaMine/Spec/YosysNetlistXShadow.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
 
 ### 確認済み定理一覧
@@ -1202,65 +1204,65 @@ flowchart LR
   - `no_starvation` (L29)
   - `ppc_liveness_transfer` (L43)
 - **SilicaMine.Spec.PpcArbiterGeneric** (`VERIFIED` @ `main (SilicaMine/Spec/PpcArbiterGeneric.lean)`)
-  - `ppcPrefix_getLsbD` (L100)
-  - `ppcPrefix_top` (L108)
-  - `ppcPrefix_shift_top` (L120)
-  - `ppcMaskTop_step` (L139)
-  - `onesFrom_get` (L154)
-  - `onesFrom_cons` (L158)
-  - `onesFrom_concat_false` (L170)
-  - `onesFrom_allOnes_zero` (L188)
-  - `cpopNatRec_of_all_false` (L194)
-  - `cpopNatRec_onesFrom` (L206)
-  - `cpop_onesFrom` (L229)
-  - `toNat_cpop_concat` (L234)
-  - `topClosed_zero_true_allOnes` (L240)
-  - `decomp_concat` (L255)
-  - `topClosed_eq_onesFrom` (L268)
-  - `exists_getLsbD_of_ne_zero` (L330)
-  - `decide_eq_decide_of_iff` (L340)
-  - `ppcPrefix_eq_onesFrom_of_min` (L348)
-  - `onesFrom_shiftLeft_one` (L365)
-  - `onesFrom_xor_shift_bit` (L381)
-  - `ppcWinner_get_eq` (L401)
-  - `mod_add_sub_ge` (L420)
-  - `mod_add_sub_lt` (L426)
-  - `ppcRank_step` (L432)
-  - `ppcRun_succ_eq` (L568)
-  - `ppc_bounded_by_rank` (L577)
-  - `ppc_bounded_response` (L601)
-  - `ppcMaskTop_iff_n4` (L614)
-  - `ppcPrefix_eq_n4` (L617)
-  - `n4_shift1` (L622)
-  - `ppcStep_bridge4_mask` (L626)
-  - `ppcOut_bridge4_gnt` (L635)
-  - `ppcMaskTop_step_bridge4` (L643)
-  - `ppcMaskTop_iff_n8` (L652)
-  - `ppcPrefix_eq_list8` (L655)
-  - `n8_shifts_or_eq_list8` (L666)
-  - `ppcPrefix_eq_n8` (L678)
-  - `ppcStep_bridge8_mask` (L686)
-  - `ppcOut_bridge8_gnt` (L694)
-  - `ppcMaskTop_step_bridge8` (L702)
-  - `onesFrom_N_self` (L738)
-  - `alpha_onesFrom` (L744)
-  - `alpha_allOnes` (L762)
-  - `beta_alpha` (L775)
-  - `ppcInit_top` (L793)
-  - `ppcRun_top` (L797)
-  - `ppcPrefix_zero` (L806)
-  - `mod_add_eq_of_lt` (L814)
-  - `mod_add_eq_of_ge` (L828)
-  - `scanFrom_add_n` (L841)
-  - `scanFrom_eq_of_last_false` (L860)
-  - `findGrant_idle_eq_zero` (L883)
-  - `findGrant_eq_of_min_dist` (L898)
-  - `ppc_findGrant_eq_some` (L922)
-  - `ppc_findGrant_beta` (L1056)
-  - `ppc_grant_abs` (L1069)
-  - `ppc_alpha_step_proj` (L1128)
-  - `ppc_ptr_run_eq_alpha` (L1191)
-  - `ppc_liveness_transfer` (L1214)
+  - `ppcPrefix_getLsbD` (L101)
+  - `ppcPrefix_top` (L109)
+  - `ppcPrefix_shift_top` (L121)
+  - `ppcMaskTop_step` (L140)
+  - `onesFrom_get` (L155)
+  - `onesFrom_cons` (L159)
+  - `onesFrom_concat_false` (L171)
+  - `onesFrom_allOnes_zero` (L189)
+  - `cpopNatRec_of_all_false` (L195)
+  - `cpopNatRec_onesFrom` (L207)
+  - `cpop_onesFrom` (L230)
+  - `toNat_cpop_concat` (L235)
+  - `topClosed_zero_true_allOnes` (L241)
+  - `decomp_concat` (L256)
+  - `topClosed_eq_onesFrom` (L269)
+  - `exists_getLsbD_of_ne_zero` (L331)
+  - `decide_eq_decide_of_iff` (L341)
+  - `ppcPrefix_eq_onesFrom_of_min` (L349)
+  - `onesFrom_shiftLeft_one` (L366)
+  - `onesFrom_xor_shift_bit` (L382)
+  - `ppcWinner_get_eq` (L402)
+  - `mod_add_sub_ge` (L421)
+  - `mod_add_sub_lt` (L427)
+  - `ppcRank_step` (L433)
+  - `ppcRun_succ_eq` (L569)
+  - `ppc_bounded_by_rank` (L578)
+  - `ppc_bounded_response` (L602)
+  - `ppcMaskTop_iff_n4` (L615)
+  - `ppcPrefix_eq_n4` (L618)
+  - `n4_shift1` (L623)
+  - `ppcStep_bridge4_mask` (L627)
+  - `ppcOut_bridge4_gnt` (L636)
+  - `ppcMaskTop_step_bridge4` (L644)
+  - `ppcMaskTop_iff_n8` (L653)
+  - `ppcPrefix_eq_list8` (L656)
+  - `n8_shifts_or_eq_list8` (L667)
+  - `ppcPrefix_eq_n8` (L679)
+  - `ppcStep_bridge8_mask` (L687)
+  - `ppcOut_bridge8_gnt` (L695)
+  - `ppcMaskTop_step_bridge8` (L703)
+  - `onesFrom_N_self` (L739)
+  - `alpha_onesFrom` (L745)
+  - `alpha_allOnes` (L763)
+  - `beta_alpha` (L776)
+  - `ppcInit_top` (L794)
+  - `ppcRun_top` (L798)
+  - `ppcPrefix_zero` (L807)
+  - `mod_add_eq_of_lt` (L815)
+  - `mod_add_eq_of_ge` (L829)
+  - `scanFrom_add_n` (L842)
+  - `scanFrom_eq_of_last_false` (L861)
+  - `findGrant_idle_eq_zero` (L884)
+  - `findGrant_eq_of_min_dist` (L899)
+  - `ppc_findGrant_eq_some` (L923)
+  - `ppc_findGrant_beta` (L1057)
+  - `ppc_grant_abs` (L1070)
+  - `ppc_alpha_step_proj` (L1129)
+  - `ppc_ptr_run_eq_alpha` (L1192)
+  - `ppc_liveness_transfer` (L1215)
 - **SilicaMine.Spec.StatefulXDetector** (`VERIFIED` @ `main (SilicaMine/Spec/StatefulXDetector.lean)`)
   - `xHold_step` (L96)
   - `xRun_hold` (L104)
@@ -1298,3 +1300,14 @@ flowchart LR
   - `primFifoAsync_empty_conservative` (L104)
   - `async_pops_ok` (L119)
   - `primFifoAsync_kth_pop` (L143)
+- **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
+  - `cellShadowedX_dw1_mainValid` (L141)
+  - `netlistPinW2_control_select` (L148)
+  - `fin2_eq_zero_or_one` (L153)
+  - `xTaintCountW_fin2_one` (L164)
+  - `xTaintCountW_fin2_two` (L174)
+  - `netlistXShadow_adff_hold` (L189)
+  - `xControlFanoutW_w2` (L203)
+  - `xControlFanoutW_w2_data_single` (L216)
+  - `netlistXShadow_det_sound_w2` (L233)
+  - `netlistXShadow_w2_nonvacuous` (L241)
