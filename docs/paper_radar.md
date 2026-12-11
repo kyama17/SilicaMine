@@ -12,12 +12,12 @@
 
 1. **窓**: 前回スキャン日から現在まで（初期値 2026-11-28、既存サーベイ最終調査日）。数日空いた場合は **7 日** まで遡る。
 2. **検索クエリ**（取捨選択して構わないが、最低 3 系統をカバー）:
-   - `site:arxiv.org "formal verification" "Lean 4" hardware RTL refinement 2026`
-   - `site:arxiv.org approximate arithmetic FP8 MXFP8 microscaling formal verification error bound 2026`
-   - `site:arxiv.org LLM agent theorem proving hardware verification autoformalization 2026`
-   - `site:arxiv.org SAT LRAT certificate Lean circuit verification 2026`
-   - 補助: OpenAlex `https://api.openalex.org/works?search=<keyword>&filter=from_publication_date:<YYYY-MM-DD>`（arXiv API は 429 が出やすいので `arxiv.org/abs/<ID>` と `arxiv.org/search/` を併用）
-3. **実照合（必須）**: 候補は arXiv abs ページ（タイトル／著者／投稿日／カテゴリ）、OpenAlex または Crossref で確認する。記憶ベースの DOI・会場・著者は採用しない（`docs/survey_llm_fv_and_approx.md` §1.2 の誤引用監査に従う）。
+   - `"formal verification" "Lean 4" hardware RTL refinement`
+   - `approximate arithmetic FP8 MXFP8 microscaling formal verification error bound`
+   - `LLM agent theorem proving hardware verification autoformalization`
+   - `SAT LRAT certificate Lean circuit verification`
+   - **paper-search-pro（導入済み）**: `PSP_HOME=$HOME/.config/opencode/skills/paper-search-pro`, `PSP_PY=$HOME/.paper-search-pro/venv/bin/python`。日次差分の主経路は `PYTHONPATH=$PSP_HOME $PSP_PY -m scripts.arxiv_helper freshness "<query>" --days 2 --limit 20`（arXiv の T-0〜T-2。キー不要）。補助で `PYTHONPATH=$PSP_HOME $PSP_PY -m scripts.agent_search "<query>" --year-min <year-1> --per-strategy 20 --limit 30`（OpenAlex。キーなしでは 429 が出ることがあるので警告を記録し、失敗時は arXiv search HTML にフォールバック）。
+3. **実照合（必須）**: 候補は arXiv abs ページ（タイトル／著者／投稿日／カテゴリ）で確認する。引用しようとする DOI・タイトルは `PYTHONPATH=$PSP_HOME $PSP_PY -m scripts.agent_search --verify-refs refs.json` で OpenAlex → CrossRef → Semantic Scholar の実在照合を通す（`exists: false` は採用しない）。記憶ベースの DOI・会場・著者は絶対に採用しない（`docs/survey_llm_fv_and_approx.md` §1.2 の誤引用監査に従う）。paper-search-pro の関連度スコアは `heuristic_v1` の下限シグナルにすぎず、A/B/C は必ず意味で判断する。
 4. **重複排除**: §3 の既知インデックス、および `docs/survey_*.md`, `docs/novelty_ledger.md`, `research/tasks/*/G0_novelty.md` に載っている ID/タイトルは報告しない（新バージョン等で内容が変わった場合のみ「更新」として記載）。
 5. **分類**:
    - `A 直接`: SilicaMine の証明対象・新規性主張・エージェント手続きと重なる（要 G0 再確認候補）。
@@ -188,3 +188,4 @@
 
 - API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+- **G0 再確認（issue #72）**: A `2612.15219` Diffo をトリアージし、API 裏取り済みの先行研究表・5 理由・crosscheck 監査（22 本、SHA+census は 5 本）・判定（既知先行研究として記録 / マイニングなし）を `research/tasks/diffo-transfer-g0/G0_novelty.md` に記録。ここでは上記 4 件を重複記載しない。

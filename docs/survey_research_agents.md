@@ -8,6 +8,7 @@
 - 表記: `[G#]` は一般自律研究エージェント、`[F#]` は形式定理証明・HW 検証エージェント、`[R#]` はリポジトリ。本文中のリンクはすべて 2026-11-28 にライブ照合済み。
 - **更新 2026-12-06**: issue #61 の G0 再確認で `[F10]`–`[F12]` の 3 件を arXiv abs + OpenAlex で個別実照合し、§2.4 / §5.6 に追記した（Cumulative 33 件 = 論文 20 + repo 13）。既存セクションの 2026-11-28 時点の記述は維持する。
 - **更新 2026-12-07**: issue #64 の G0 再確認で `[F13]`–`[F14]` の 2 件を arXiv abs + OpenAlex で個別実照合し、§2.1 / §2.5 / §5.7 に追記した（Cumulative 35 件 = 論文 22 + repo 13）。既存セクションの 2026-11-28 / 2026-12-06 時点の記述は維持する。
+- **更新 2026-12-11**: issue #72 の G0 再確認で `[F15]` の 1 件を arXiv abs + HTML + OpenAlex で個別実照合し、§2.1 / §2.2 / §2.6 / §5.8 に追記した（Cumulative 36 件 = 論文 23 + repo 13）。**Diffo は先行研究であり、新規性主張は追加しない**。既存セクションの 2026-11-28 / 2026-12-06 / 2026-12-07 時点の記述は維持する。
 
 > **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
 
@@ -21,7 +22,7 @@
 4. **AlphaEvolve [G7] / FunSearch [G8] の「LLM + 自動評価器 + プログラムデータベース」は、証明探索と相性がよい。** 評価器が機械的に強い（Lean が通る/通らない、残ゴール数、axiom purity）ため、進化ループの報酬を捏造しにくい。
 5. **形式証明エージェントの現在地は「サブゴール分解 + コンパイラフィードバック + 補題ライブラリ」である。** DeepSeek-Prover-V2 [F2] は再帰的サブゴール分解、Goedel-Prover-V2 [F3] は Lean コンパイラによる自己修正、Kimina-Prover [F4] は formal reasoning pattern、CircuitProver [F7] / Rtl2lean [F8] は証明ライブラリと補題再利用を前面に出す。
 6. **SilicaMine に最も近い先行研究は CircuitProver [F7] と Rtl2lean [F8] である。** 両者は「パラメトリック HW → Lean」「Lean フィードバックによる反復証明」「カーネル検証済み補題の再利用」を実装している。SilicaMine が差別化できるのは、`∀ W` / `∀ t` の普遍量化、定量誤差仕様、近似演算、そして**仕様忠実性の監査**である。
-7. **claimcheck [F9] は SilicaMine の最大の盲点を突いている。** Lean が通っても「要求より弱い仕様」なら意味がない。現行 `verify.sh` は `sorry` / `admit` / 独自 axiom を見るが、**vacuous（空虚）な定理・仕様の弱化・バグ RTL に対する無反応**は検出できない。
+7. **claimcheck [F9] は SilicaMine の最大の盲点を突いている。** Lean が通っても「要求より弱い仕様」なら意味がない。現行 `verify.sh` は `sorry` / `admit` / 独自 axiom を見るが、**vacuous（空虚）な定理・仕様の弱化・バグ RTL に対する無反応**は検出できない。Diffo [F15] はこの盲点をさらに外側へ押し出し、「モデルについて証明された定理」が「元のプログラム/RTL について成り立つ」ことを意味しないという **transfer problem** を定式化した（279 リポジトリ中 20 件 = 7.2% しか共通入力で両側を走らせていない）。**「compile ≠ faithful」は既出であり、SilicaMine の新規性ではない。**
 8. **現行 SilicaMine ワークフローの弱点は 6 つに整理できる。** (W1) vacuity / faithfulness / mutation の自動監査がない、(W2) blueprint / skeleton-first の契約がない、(W3) 失敗・戦術・補題の永続記憶がない、(W4) 形式的新規性・先行研究ゲートがない、(W5) 証明試行・コスト・補題再利用の定量ログがない、(W6) 独立 critic / ポートフォリオ探索 / 予算付きエスカレーションがない。
 9. **v2 プロトコルの最小差分は「契約 → 骨格 → 探索 → 敵対監査 → 統合 → 記憶」の 6 フェーズ + 6 ゲートである。** すぐ導入できる artifact は `contract.yaml`、`blueprint.md`、`sketches/Skeleton.lean`、`logs/proof_log.jsonl`、`audit/vacuity.lean`、`audit/mutants/`、`memory/lemma_index.json`、`novelty_report.json` の 8 つ。
 10. **最初の 2 週間でやるべきは、証明を増やすことではなく「証明の主張を監査可能にすること」である。** 既存の `rca_toNat`、`skid_data_integrity`、`approxMul_error_bound`、`fp8_e4m3_round_error_bound`、`mx_block_dot_error_bound` の 5 つに契約と監査を付けるだけで、SilicaMineBench の原型になる。
@@ -115,6 +116,7 @@
 | F12 | Paper2Lean | arXiv 2026 (math.OC) | 論文→**依存 DAG**、専門エージェント（statement / semantic check・repair / proof / integration）、意味修復ループ | OptPaper-20: 20 論文、494 Lean ファイル、110,910 行、audit で未解決差違なし | blueprint DAG / frozen statement / 「compile 成功 ≠ faithful」の先行研究 |
 | F13 | LAIF | arXiv 2026 (2026-12-01, cs.AI) | 問題選択・アルゴリズム設計・Lean 4 証明をエージェントが実行。**エージェント制御外**の独立 referee / 「newest theorem を壊す」adversary / 非空虚補題（仮定が成立し結論が失敗しうることを示す）で検証 | 264 results / 44 fields（2026-10・11）、194 pages、2 figures | 独立 AI レビュー・adversary・vacuity 監査の先行例 |
 | F14 | SpecBridge | NeurIPS 2026 (arXiv 2026-12-01, cs.SE) | NL 要件＋固定シグネチャ → **NLFP 中間表現** → Lean 仕様。soundness / coverage / multiplicity obligation の明示スロット、検証フィードバックで正しい出力を受け入れ corrupt 出力を拒否 | CLEVER: few-shot+CoT 比 +6.1 / +15.2 / +28.4 pt（LLM-judged alignment / validation / verification） | G1 `nl_spec` / G4 mutant adequacy の先行例 |
+| F15 | Diffo | arXiv 2026 (2026-12-09, cs.SE; cs.AI; cs.LO; cs.PL) | **transfer problem** を定式化。3 条件で不一致を排除し、証明と不一致が共存する **5 つの網羅的・最小理由**を Lean 机械化。copy-aware pairing、harness の silent agreement に対する **7 checks**、property-based differential testing、定理への不一致分類 | 279 Lean リポジトリ中 20 件（7.2%）が共通入力で両側実行。34 モデルで 148 誤り / 19 リポジトリ（モデル 138・元 10）、144 報告・37 修正・6 確認済み | 「compile ≠ faithful」/ 差分監査 / copy-aware pairing / harness 検証の先行例（新規性主張しない） |
 
 ### 2.2 各システムの具体的機構
 
@@ -163,6 +165,11 @@
 - **機構.** 自然言語要求と形式 artifact の意味のずれを測る。Dafny contracts、Lean 4、Isabelle、Rocq の 4 言語にまたがる 3,234 行のベンチマークを構築。各行は自然言語要求・形式 artifact・実行/証明/既存ベンチマークで確立したラベルを持つ。**形式 artifact を、要求を見ていないモデルに英語へ逆翻訳させ、別の judge モデルが要求と一致するか判定する**。4 言語すべてで、要求と artifact を同時に見る単一呼び出しより macro recall が 8.2〜9.8 ポイント高い。
 - **示唆.** SilicaMine の `verify.sh` は「証明が通った」ことしか見ない。claimcheck の逆翻訳 + judge を**仕様忠実性ゲート**として追加すれば、「要求より弱い定理」を検出できる。特に定量誤差仕様（`≤ ε` の `ε` が緩すぎる、`∀ W` が `W ≥ 1` に弱められている）に有効。
 
+#### [F15] Diffo（arXiv 2026）
+
+- **機構.** 元プログラムとその Lean モデルに対する外部監査。「モデルについての定理が入力 x で元の結果について成り立つとき transfer する」と定義し、不一致 f(x) ≉ m(x) を排除する 3 条件（元が定理を破らない／モデルが定理を破らない／定理が結果を一意に定める）を与える。条件の失敗から、証明と不一致が共存する **5 つの網羅的・最小理由**（`No theorem` / `False of the original` / `Another copy` / `Leaves x out` / `Too weak`）を導き、完全性・最小性を Lean で机械化した。ツールは (1) すべての executable definition（copy を含む）を対応物と **pairing** し、(2) harness を silent agreement に対して **7 checks**（実ターゲットを呼ぶ／両側が実際に目標に到達する／ planted error を検出する 等）で検証し、(3) property-based differential testing を走らせ、(4) 不一致を証明された定理へ分類する。planted mutation に対して ≥95% kill を harness 受理条件とする。
+- **示唆.** SilicaMine の G4（vacuity witness + mutant + exact-arithmetic crosscheck）は定理とモデルの**内部一致**を測るが、Diffo の transfer problem はそれが元の RTL/ソフトウェアの正しさを意味しないことを示す。自前 `scripts/crosscheck/*.py` の監査では、SHA+census を pin するのは 22 本中 5 本（census 併用 4 本）に留まり、copy-aware pairing と harness の planted-error 感度検査はどのスクリプトにもない（詳細は §2.6）。**「コンパイル成功 ≠ faithful」「transfer problem」「差分監査」は先行研究として扱い、Paper 4 の差別化はハードウェア × 定量誤差仕様と実行可能 G4 監査の実測に限定する。**
+
 ### 2.3 形式証明エージェントの共通スタック
 
 現時点の強い形式証明エージェントは、次の 6 層に分解できる。
@@ -194,6 +201,18 @@ SilicaMine は 1・3 の一部を持っているが、2・4・5・6 が弱い。
 - **[F14] SpecBridge** — NL 要件と固定シグネチャから Lean 仕様を合成する際、中間表現 NLFP の固定 grammar が **soundness / coverage / multiplicity obligation の明示スロット**を与え、reconstruction で計画の充足可能性を、検証フィードバック（Lean 証明）で「正しい出力を受け入れ、corrupt した出力を拒否する」ことを検査する。→ `contract.json` の `nl_spec`（G1）と、意味変異体をすべて kill する G4 mutant adequacy の先行例。**仕様の「充足可能性」と「過剰制約」を両側から検査する発想も既出**であり、contract lint 単独の新規性は主張しない。
 
 **新規性境界の更なる狭窄化（Paper 4 / `papers/agent-audit/` に適用）。** §2.4 の 6 要素に加え、以下も**すべて先行研究**として扱う: (vii) 独立 AI レビュー（LAIF の referee）、(viii) 最新定理を壊すことだけを目的とする adversary（LAIF）、(ix) 仮定成立・結論失敗の non-vacuity witness による vacuity 監査（LAIF）、(x) 仕様充足義務の明示スロットと corrupt 出力の拒否検査（SpecBridge）。Paper 4 が保持するのはこれらではなく、**ハードウェア × 定量誤差仕様（`∀ W` / `∀ t`、MXFP8 スケール、丸め・飽和）という設定**と、**実行可能な G4 敵対監査の実測**（contract lint、コンパイル必須の vacuity witness、全 mutant 失敗必須の意味変異検査、20 件の独立 exact-arithmetic cross-check）に限られる。実測値は 39 タスク / 163 mutant（すべて kill）/ 42 件 reviewer-authored / 652,082 assertions で、**いずれも撤回しない**。kill された mutant が内部一致しか示さず external faithfulness を示さないという Section「Threats to Validity」の限界も維持する。
+
+### 2.6 G0 再確認（2026-12-11）: transfer problem と外部差分監査も先行研究
+
+`docs/paper_radar.md` の 2026-12-11 追記 A1 `[F15]` Diffo を、arXiv abs + arXiv HTML full text + OpenAlex で個別実照合した（書誌は §5.8）。**分類は「既知先行研究としての記録 / REFORMALIZATION」であり、DUPLICATE ではない**（Diffo は SilicaMine の鉱脈を同じ定義で再証明したものではなく、外部から形式化を監査する手法・ツールである）。新規性主張は追加しない。
+
+- **[F15] Diffo** — 「verified in Lean」が元プログラムの正しさを意味しないという **transfer problem** を定式化。定理が元の結果について成り立つことを transfer と定義し、3 条件（元が定理を破らない／モデルが定理を破らない／定理が結果を一意に定める）で不一致を排除する。条件の失敗から 5 つの網羅的・最小理由（`No theorem` / `False of the original` / `Another copy` / `Leaves x out` / `Too weak`）を導き、完全性・最小性を Lean で机械化した。279 公開 Lean リポジトリ中 20 件（7.2%）しか原文と実行可能モデルを共通入力で走らせていない。34 モデルで 148 件の誤り（モデル 138 / 元 10、19 リポジトリ）、144 報告・37 修正・6 確認済み。ツールは copy を含む全 executable definition の **pairing**、silent agreement に対する **7 harness checks**（planted error の検出を含む; ≥95% mutant kill を受理条件）、property-based differential testing、定理への不一致分類から成る。→ G4 faithfulness / RTL↔Lean crosscheck / vacuity の核心に直撃するが、**外部監査の先行研究として扱う**。
+
+**新規性境界の更なる狭窄化（Paper 4 / `papers/agent-audit/` に適用）。** §2.4 の 6 要素と §2.5 の (vii)–(x) に加え、以下も**すべて先行研究**として扱う: (xi) transfer problem の定式化と「compile ≠ faithful」の明示（Diffo; claimcheck [F9] と同系統）、(xii) 差分監査と copy-aware pairing（Diffo は copy を含む全定義を対応物と pair にする）、(xiii) harness の silent agreement に対する検証（Diffo の 7 checks と planted-error kill）。Paper 4 が保持するのはこれらではなく、**ハードウェア × 定量誤差仕様（`∀ W` / `∀ t`、MXFP8 の共有指数、丸め・飽和）という設定**と、**実行可能な G4 監査の実測**（**39 tasks / 163 mutants すべて kill / 42 件 reviewer-authored / 20 件 exact-arithmetic cross-check / 652,082 assertions**）に限られる。数値は一切撤回・変更しない。kill は内部一致しか示さず external faithfulness を示さないという Section「Threats to Validity」の限界を維持する。
+
+**自前 crosscheck の監査（2026-12-11、スクリプト改変なし）。** `scripts/crosscheck/*.py` 22 本を走査した結果、SHA-256 を pin するのは 5 本（`model-reduce-bench`, `opentitan-fifo`, `prim-arbiter-curiosity`, `yosys-fifo-param`, `yosys-netlist-xshadow`）、うち cell census も併用するのは 4 本。HIGH risk は `curiosity-blindspot.py`（記録済み score 統計の再計算に留まり、上流の copy 誤読を共有し得る; データ SHA 未 pin）と `fifo-depth-harness.py`（3 JSON をパスで読むだけで SHA/census 未 pin、生成 Lean は部分文字列検査、harness の planted-error 感度検査なし）。加えて `prim-arbiter-ppc.py` は `prim-arbiter-curiosity.py` への `runpy` alias であり独立実装ではない。copy-aware pairing と harness validation はどのスクリプトにも無く、既存の `mutants` / `sabotage` はモデルの感度を測るだけである。全 22 本の表・6 ギャップ・推奨アクションは `research/tasks/diffo-transfer-g0/G0_novelty.md` §6 に記録した（別 issue 範囲; 本 G0 では未修正）。**kill criterion**: Diffo は planted mutation に対して ≥95% kill を harness 受理条件とし、自前 crosscheck は README の「sabotage switch が検出されなければ decoration」を最小基準とする。
+
+**決定: マイニングなし（Stage 3 不要）。既知先行研究として記録するのみ。** `docs/novelty_ledger.md` は controller が追記する。
 
 ---
 
@@ -990,6 +1009,7 @@ https://api.github.com/search/repositories?q=mini-Lean-agent
 - 検証済み件数は **30 件**（論文 17 件 + リポジトリ 13 件）。本文の `[G1]`–`[G8]`、`[F1]`–`[F9]`、`[R1]`–`[R13]` に対応する。
 - **2026-12-06 追加**: `[F10]`–`[F12]` の 3 件を個別実照合した（§5.6）。累計は **33 件**（論文 20 件 + リポジトリ 13 件）。上の 30 件は 2026-11-28 時点の値として維持する。
 - **2026-12-07 追加**: `[F13]`–`[F14]` の 2 件を個別実照合した（§5.7）。累計は **35 件**（論文 22 件 + リポジトリ 13 件）。上の 33 件は 2026-12-06 時点の値として維持する。
+- **2026-12-11 追加**: `[F15]` の 1 件を個別実照合した（§5.8）。累計は **36 件**（論文 23 件 + リポジトリ 13 件）。上の 35 件は 2026-12-07 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
 
 ### 5.6 追加実照合（2026-12-06, issue #61 G0 再確認）
 
@@ -1032,4 +1052,22 @@ https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.01482        
 ```
 
 **この G0 での非採用項目**: A2 の 2 件は参考文献に採用したが、`2612.06013` FuzzTLA と `2611.40707` OPAL は B2 の監視のみ（参考文献追加なし）。Cumulative は **35 件**（論文 22 + repo 13）。
+
+### 5.8 追加実照合（2026-12-11, issue #72 G0 再確認）
+
+> 以下はすべて **2026-12-11 にライブ API で照合**した。arXiv abs の `citation_title` / `citation_author` / `citation_date` / `citation_abstract` / Subjects / Submission history と、arXiv HTML full text の本文（5 理由の Table 1、3 条件の Prop. 3.3、7 harness checks の Fig. 5）、および OpenAlex DOI 解決（`api.openalex.org/works/https://doi.org/...`）の `title` / `publication_date` / `authorships` / `ids` を突き合わせた。記憶ベースのタイトル・著者・会場は記入していない。Crossref は arXiv DOI（DataCite）を収録しないため 404 となるが、これは未検証を意味しない。
+
+- **[F15]** Yifeng He, Yinzhe Zhao, Hao Chen（**3 名**、UC Davis / Zhejiang University / The University of Hong Kong）. *Diffo: Differential Auditing of Formalizations of Code.* **arXiv:2612.15219 [cs.SE; cs.AI; cs.LO; cs.PL]** — submitted **2026-12-09** (v1). DOI: https://doi.org/10.48550/arXiv.2612.15219 / OpenAlex `W7250232024` (publication_date 2026-12-09). https://arxiv.org/abs/2612.15219
+  - 会場は確認できず「arXiv 年」と記載する。abs の Comments に実装 `github.com/pae-labs/Diffo` があるが本 G0 では未監査。**先行研究としてのみ記録し、新規性主張は追加しない**（§2.6）。
+
+**照合クエリログ（2026-12-11）**
+
+```text
+https://arxiv.org/abs/2612.15219                                                  # Diffo, abs メタデータ
+https://arxiv.org/html/2612.15219v1                                               # Diffo, full text（5 理由 / 3 条件 / 7 harness checks / 数値の実在確認）
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.15219          # OpenAlex W7250232024
+https://arxiv.org/abs/2610.17358                                                  # claimcheck, 書誌再確認（既存 [F9]）
+```
+
+**この G0 での非採用項目**: マイニング（Stage 3）なし。Diffo は Paper 4 / 7 の Related Work と本サーベイに先行研究として追加するのみ。`2612.14168` LePallas / `2612.14358` closure soundness / `2612.14014` BitExact LLM は既存の 2026-12-11 radar エントリを参照するのみで、本 G0 では再報告しない。Cumulative は **36 件**（論文 23 + repo 13）。
 

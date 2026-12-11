@@ -241,6 +241,7 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 - **FP8** は `FP8.lean` のコメントで「All 256 patterns are given a total value; the E4M3 NaN pattern is therefore assigned a finite surrogate value」と明記されている。**IEEE 754 の NaN 伝播や例外フラグをモデル化したものではない**。`fp8_e4m3_round_error_bound` は正規 binade の丸め誤差に関するもので、IEEE 準拠を主張する定理ではない。
 - **Trust base:** README は「`rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry`」と述べている。本調査では `scripts/verify.sh` を再実行していないため、**「現時点で sorry がない」ことはソース/README ベースの主張** として扱う。本稿では「no custom axioms / no sorry（プロジェクトの主張）」と注記する。
 - **RTL 対応:** `docs/rtl_correspondence.md` は手動の信号/状態/遷移対応表であり、機械検証された refinement ではない。`Spec` 鉱脈の「RTL correspondence」は、Rtl2lean [P4] や CircuitProver [P3] のような自動化とはまだ距離がある。
+- **外部証拠（2026-12-11 追加、arXiv:2612.15219 / Diffo, He・Zhao・Chen）:** 「Lean で検証済み」は元の RTL/ソフトウェアの正しさを意味しない。Diffo は 279 公開 Lean リポジトリ中 20 件（7.2%）しか原文と実行可能モデルを共通入力で走らせておらず、34 モデルで 148 件の誤り（モデル 138 / 元 10）を発見した。したがってカーネルが受け入れた定理は、それがモデルについての証明である限り、元設計についての命題ではない。**ただし Diffo は外部からの差分監査であり、カーネル検証済みの refinement 証明そのものではない**（本稿の one-step co-simulation / refinement 義務 [P3][P4] を置き換えるものではない）。SilicaMine の RTL リンクは機械検証された step/trace 等価を対象とするが、その $R \sqsubseteq S$ が元 RTL の正しさを意味するかは transcription / shim / 共有入力の検証という別問題として残る（§8 の参照数 39 には含めない外部証拠）。
 
 ---
 

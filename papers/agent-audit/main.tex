@@ -748,6 +748,33 @@ vacuity witnesses and mutants are cheaper and automatic, but probe
 \emph{external} faithfulness (the statement says what the requirement says).  A
 faithfulness audit in the spirit of claimcheck is specified but not automated.
 
+\paragraph{Differential auditing and the transfer problem (2026-12-11 G0 recheck).}
+Diffo~\cite{he2026diffo} makes that gap external.  It formulates the
+\emph{transfer problem}: a theorem about a Lean model transfers to the original
+program at an input only if its statement holds of the original's outcome there.
+Under three conditions the proved theorems rule out a model/original
+discrepancy; their failure yields five exhaustive, minimal reasons why proofs
+and a discrepancy coexist---\texttt{No theorem}, \texttt{False of the original},
+\texttt{Another copy}, \texttt{Leaves x out} and \texttt{Too weak}---mechanized
+in Lean.  Of 279 public Lean formalizations only 20 (7.2\%) run the original and
+an executable model on shared inputs; across 34 models Diffo reports 148
+distinct errors in 19 repositories (138 in models, ten across six originals),
+144 reported, 37 fixed and six confirmed.  Its auditor pairs every executable
+definition, including every copy, with a counterpart, validates harnesses
+against silent agreement with seven checks and planted mutations (requiring at
+least 95\% kills), and classifies discrepancies against the proved theorems.
+Thus a proof and even the authors' own differential test can be sound while the
+other copy is wrong: internal consistency of the kind G4 measures---mutants that
+fail and a vacuity witness that compiles---does not establish external
+faithfulness to the program or RTL.  The transfer problem, differential
+auditing, copy-aware pairing and harness validation are prior art, not a
+contribution of this paper.  Paper~4 therefore retains only the
+hardware~$\times$~quantitative-error setting ($\forall W$ / $\forall t$, MXFP8
+scale, rounding and saturation) and the executable G4 measurements (39 tasks,
+163 mutants all killed, 42 reviewer-authored from the contract alone, 20
+exact-arithmetic cross-checks adding 652,082 assertions), with the
+internal-versus-external limit unchanged.
+
 \paragraph{Agent-workflow prior art (2026-12-06 G0 recheck).}
 A first daily paper-radar scan surfaced three systems that remove any claim to novelty
 for the workflow itself.  ProofLoom~\cite{wang2026proofloom} drives definitions, lemmas and
@@ -772,7 +799,7 @@ that the specification distinguishes that bug, not that it matches the natural-l
 requirement; we keep that limitation in view rather than withdrawing the measurements.
 
 \paragraph{Autoresearch audits and specification obligations (2026-12-07 G0 recheck).}
-Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (39 tasks, 163 mutants all killed, 42 reviewer-authored from the contract alone, 20 exact-arithmetic cross-checks adding 652,082 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.
+Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (39 tasks, 163 mutants all killed, 42 reviewer-authored from the contract alone, 20 exact-arithmetic cross-checks adding 652,082 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.  Diffo~\cite{he2026diffo} sharpens that limit in 2026-12-11: even a proved and author-tested model can diverge from the original at an unpaired copy, so these measurements remain evidence about our specifications, not about the shipped RTL.
 
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls

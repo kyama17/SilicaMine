@@ -1721,7 +1721,7 @@ finding is complementary rather than competitive: for the strongest generators
 specification clarification supplies most of the gain and formal proving
 primarily provides certification.  A kernel certificate establishes only
 $R \sqsubseteq S$ for the frozen $S$, which is exactly why we do not stop at a
-passing build: the specification itself must be attacked.
+passing build: the specification itself must be attacked.  Diffo~\cite{he2026diffo} is external differential auditing rather than a kernel refinement proof: a proved, even differentially tested, model can still diverge from the original at an unpaired copy, so our passage from $R \sqsubseteq S$ to a claim about the shipped RTL still rests on the transcription and the documented shim.
 
 \paragraph{Agentic end-to-end RTL proofs.}
 QiMeng-TheoremV~\cite{qimeng2026} builds Lean~4 proofs of end-to-end
