@@ -804,6 +804,23 @@ timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The forty-two
 pre-existing results of this paper are unchanged, the alphaXiv v1 stays as
 published, and no new arXiv version is made without explicit user approval.
 
+\paragraph{Cell-level netlist X-shadow: additive artifact and limits}
+An additive module shadows the register and data carries of the two checked-in
+32-cell \texttt{skid\_buffer} images of Yosys 0.33 (the pinned
+\texttt{DATA\_W=1} and \texttt{DATA\_W=2} JSON snapshots): an X held in the named
+main-valid \texttt{\$procdff\$58} register persists across one deasserted-reset
+shadow step with the conservative \lean{.top} verdict, and on the $W=2$ image
+an X on the control mux select taints both data lanes
+(\lean{xTaintCountW} $=2$) whereas a single data-bit X taints one lane ($=1$).
+This is a \emph{reformalization} and an artifact-library extension of the
+two-state Yosys link and the stateful detector, not a new mathematical theorem:
+there is no full Verilog four-state semantics (no $Z$ strength, tri-state
+resolution, multiple drivers, gate or transport delay, event scheduling or
+IEEE-1800 conformance), no new pin, parser or emitter, no synthesis, timing or
+X-optimism-removal claim, and no external tool in the trusted base.  The
+forty-two pre-existing results of this paper and the Yosys link theorems are
+unchanged; no new arXiv version or Zenodo deposit is made.
+
 % =====================================================================
 \section*{Artifact Availability}
 The Lean development, task contract, audit files, and proof logs are at
