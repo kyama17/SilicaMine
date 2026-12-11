@@ -88,6 +88,10 @@
 2612.13627  Blaze (portable ML compilation, Lean 4 theorems)
 2612.12488  XDOTP16 (packed INT16 dot-product instruction)
 2612.12096  Verifiable agentic quantum compiler (NA-MLIR)
+2612.15219  Diffo (differential auditing of formalizations)
+2612.14168  LePallas (Lean 4 TPU Pallas kernels)
+2612.14358  Closure soundness in RTL verification
+2612.14014  BitExact LLM (bit-identical BF16 inference)
 ```
 
 ---
@@ -166,6 +170,21 @@
 
 **既知項目の更新（arXiv abs / HTML v2 で実照合）**:
 - `2612.05355` **LeanHardware v2**（v1 12/03、v2 12/04）: 著者 14 名（Wenji Fang と Ziyi Yang が equal contribution、HKUST / HKUST-GZ / Microsoft Research）。329 設計で機能正解 98/98/94/91\%（VerilogEval / RTLLM / CVDP / ChipBench）、unbounded refinement 79.0\%（cycle）/92.1\%（transaction）。§3 の既知インデックス登録済みのため「新着」としては再報告しない。Paper 7 は Related Work に引用済み（bib の URL を v1 → v2 に更新し、4 点の境界を明記）；Paper 4 の Related Work にも「認証は $R \sqsubseteq S$ であって $S$ の正しさではない」という観点で追加。差別化 4 点: (i) 外部実 RTL と再利用可能 `∀ W` / `∀ N` ライブラリ、(ii) 定量サイクルコスト・WCET・定数シフト不可能性、(iii) 4-state / X-optimism と幅汎用 stateful X 検出、(iv) 事後の仕様監査（G4）。Strong LLM では仕様明確化が主で証明は certification という自らの結論は、Paper 4 の監査主張と補完関係にある。
+
+- API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+
+### 2026-12-11
+
+- 検索: arXiv 4 系統（前日と同じ `formal verification` + Lean / hardware verification / theorem proving agent Lean / quantization error bound、いずれも告知日順）。新着の先頭は 12/9 投稿の `2612.15219` / `2612.14358`、12/8 投稿の `2612.14168`。
+- **前回スキャン以降の新投稿 4 件**（A 2 / B 2）を記録。すべて arXiv abs ページで 2026-12-11 に実照合。前日追記済みの LeanHardware v2 は既知として再報告しない。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| A | [2612.15219](https://arxiv.org/abs/2612.15219) | **Diffo: Differential Auditing of Formalizations of Code** — Yifeng He, Yinzhe Zhao, Hao Chen / 2026-12-09 | 「Lean で検証済み」が元プログラムの正しさを意味しないという **transfer problem** を定式化。定理がモデルと元の不一致を排除する 3 条件と、証明と不一致が共存する 5 つの網羅的・最小理由を Lean で机械化。279 公開 Lean リポジトリのうち原文と実行可能モデルを共通入力で走らせていたのは 20 件（7.2%）のみ。Diffo は各実行可能 Lean 定義を対応物とペアにし、property-based differential testing で 34 モデル中 19 リポジトリの 148 件の誤りを検出。SilicaMine の G4 faithfulness／RTL↔Lean crosscheck／vacuity の核心に直撃。 | **最優先で G0 再確認**: 「Lean カーネルが受け入れた定理」と「RTL の正しさ」の移送を明示的に契約化する根拠として参照。既存の crosscheck スクリプトがモデルの意味を保っているか監査対象に含める。 |
+| A | [2612.14168](https://arxiv.org/abs/2612.14168) | **LePallas: Lean-Assisted Formal Verification of TPU Pallas Kernels** — Tianle Liu, Zeyu Wang, Sihan Liu, Yiheng Duan, Chuan He, Liang Liu / 2026-12-09 | Mosaic MLIR を直接対象に、TPU grid / VMEM / 非同期 DMA の Lean 4 実行モデルでタイリング・オンチップメモリ規則・DMA race-free を証明。機能等価はカーネルと JAX 参照を**2 つの独立な翻訳器**で共通 Lean 値モデルへ写し、機能的・数値的に一致することを証明。202 カーネル中 138 認証、64 未認証中 26 件の違反を確認。TensorLean に続く「実カーネル×Lean 4×数値」の先行例。 | `MXFP8Systolic` / `SystolicArray` の G0 に追加。独立翻訳器による crosscheck と DMA/格子ルールの証明は既出として扱い、SilicaMine の差別化は MX ブロック共有指数と連続サイクル誤差に絞る。 |
+| B | [2612.14358](https://arxiv.org/abs/2612.14358) | **What Does 100% Functional Coverage Guarantee? Measuring and Achieving Closure Soundness in RTL Verification** — Veni Mohan / 2026-12-09 | 「100% カバレッジ」がどのバグを検出保証するかを **closure soundness**（各 mutants を脱落させる revealing bin の割合）として定式化。2QBF robust-kill cube の kill-region partitioning で 92.3–100% を達成する一方、単純な 1D covergroup は `axi_addr` 系の未知 mutants を 1 つも保証しない。G4 mutant adequacy の「何をもって十分とするか」に直結。 | 監視のみ。mutant を「 kill された数」ではなく「どのクラスが kill されないか」で分類する根拠として参照。 |
+| B | [2612.14014](https://arxiv.org/abs/2612.14014) | **BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts** — Yu Mao / 2026-12-08 | BF16 重みを 3 本の signed INT8 limb＋sparse residual へビット単位分解し、オーバーフロー検査付き固定小数で演算。H100 Triton / cuBLAS / x86 CPU 間で 0-bit の logit・token 差を達成し、暗号学的 receipt を発行。形式証明はないが、ビット単位の再現性と独立検証レイヤは SilicaMine の crosscheck 思想と近い。 | 監視のみ。量子化誤差とは無関係（こちらは厳密再現）である点を明記したうえで参照。 |
 
 - API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
