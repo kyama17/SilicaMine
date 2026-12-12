@@ -92,6 +92,9 @@
 2612.14168  LePallas (Lean 4 TPU Pallas kernels)
 2612.14358  Closure soundness in RTL verification
 2612.14014  BitExact LLM (bit-identical BF16 inference)
+2612.16181  Vigil (deductive RTL liveness verification)
+2612.16515  OptiLean (trusted agentic hardware optimization)
+2612.16166  Machine-Checked Proof Companions (QuantLib)
 ```
 
 ---
@@ -189,3 +192,19 @@
 - API 状況: OpenAlex はノイズ多めのため未使用。arXiv search（HTML）と abs ページで全候補を照合し、照合失敗なし。arXiv API は 429 回避のため未使用。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
 - **G0 再確認（issue #72）**: A `2612.15219` Diffo をトリアージし、API 裏取り済みの先行研究表・5 理由・crosscheck 監査（22 本、SHA+census は 5 本）・判定（既知先行研究として記録 / マイニングなし）を `research/tasks/diffo-transfer-g0/G0_novelty.md` に記録。ここでは上記 4 件を重複記載しない。
+- **訂正（2026-12-12 再照合）**: `2612.17179` From Coverage to Checking（CheckmateRTL）は OpenAlex `W7250368044` に **INDEXED** となり、従前の `exists: false`（未インデックス）マーカーは stale。上表 4 件の重複記載なし・検索手順の変更なし。
+
+### 2026-12-12
+
+- **paper-search-pro 初回運用**: `arxiv_helper freshness --days 2` を 4 系統実行したが、2 系統は `export.arxiv.org` の ReadTimeout、残り 2 系統も空配列を返し、**主経路は失敗**。プロンプトの指示どおり arXiv search HTML + abs ページにフォールバックした。OpenAlex 補助（`agent_search`, `--year-min 2026`）は exit 0 だが 429 警告あり。
+- **新着 3 件**（A 2 / B 1）を記録。いずれも arXiv abs で実照合し、`--verify-refs` でタイトル一致 1.00（OpenAlex）を確認。arXiv DOI（DataCite 発行）は OpenAlex の DOI 解決ではヒットしない点に注意（タイトルで存在確認済み）。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| A | [2612.16181](https://arxiv.org/abs/2612.16181) | **Vigil: Scalable Deductive Liveness Verification for RTL** — Jingyu Ke, Boxuan Liang, Jingyang Li, Guoqiang Li / 2026-12-10 | 完全 LTL の健全な証明計算（certificate calculus）に基づく RTL liveness 検証器。過去演算を決定論的 Boolean history に符号化して memoryless reactivity 正規形へ書き換え、SCC を bit-vector ranking function と単ステップ word-level SMT で排除。LLM 駆動の反例誘導ループで証明書を生成・洗練。340 SystemVerilog liveness ベンチ（OpenTitan / CVA6 / PULP 含む）で 338/340 解決、マルチモジュール 99/101。SilicaMine の #56 liveness／arbiter と、novelty ledger の「MC は safety のみと言わない」注意に直撃。 | **G0 再確認候補**: `arbiter-liveness` の先行研究に追加。ranking function＋単ステップ SMT による非有界 liveness 証明は既出として扱い、SilicaMine の差別化は外部 RTL pin と明示的 fairness 前提に絞る。 |
+| A | [2612.16515](https://arxiv.org/abs/2612.16515) | **OptiLean: Trusted and Scalable Agentic Hardware Optimization under Formal Specifications** — Felix Arnold, Giulio Girelli, Ryan Amaudruz, Renzo Andri, Lukas Cavigelli / 2026-12-10 | LLM エージェントが実装と Lean 証明を提案し、**信頼された検証ゲート**が設計を Lean へ翻訳して固定仕様に対して証明を検査、検証済み候補だけを受理。構造的証明用の関数コンビネータと**階層的 contract 合成**を導入。compute-array ケーススタディで面積・完了時間を改善しつつ、機能と最悪完了時間の上限を形式検証。G1 contract／G4 gate／定量サイクルコストの主張と直接重なる。 | **G0 再確認候補**: `deadline-policy` / 契約設計の先行研究に追加。frozen spec＋信頼ゲート＋階層 contract＋WCET 界は既出として扱う。 |
+| B | [2612.16166](https://arxiv.org/abs/2612.16166) | **Machine-Checked Proof Companions for a Quant Library: What Derived Limits Disclose, and What They Cost** — Ye Yang / 2026-12-10 | QuantLib の変更に、名前付き仮定の下で値・極限・境界を述べる **Lean の proof companion** を添付する実践。9 件中 8 件に companion。コードより後に定理を書くため「guide ではなく companion」と位置づけ、証明できないこと（浮動小数点挙動・early return・入力検証）を明示。mutation-harness 収量を項目別に報告。Diffo と同系統だが対象は金融ライブラリ。 | 監視のみ。G4 の「証明範囲の開示」と mutation adequacy の比較例として Diffo と併せて参照。 |
+
+- **未検証（採用せず）**: `2612.17179` From Coverage to Checking（CheckmateRTL, 12/10, DATE 2027）は arXiv abs では実照合できたが、`--verify-refs` が `exists: false`（OpenAlex 未インデックス、token overlap 0.06）のため §3 には登録しない。インデックスされる次回以降に再評価する。
+- API 状況: paper-search-pro / arXiv API はタイムアウト・空結果（4/4 失敗）。OpenAlex は 429 警告あり（3 件はタイトル照合で成功）。フォールバックの arXiv HTML/abs で全採用候補を照合。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。

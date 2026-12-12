@@ -1,0 +1,226 @@
+{
+  "task_id": "x-timing-latency",
+  "title": "Stateful X vs Timing: a Kernel-Checked Blind-Spot and X-Default Repair Pair for LatencyRefines (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 73,
+  "source": "https://github.com/kyama17/SilicaMine/issues/73",
+  "date": "2026-12-12",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only, connect the already-verified reset-free width-generic stateful X carrier to the frozen LatencyRefines / CostRefines relations. Freeze an X-shadow sequential circuit over the width-indexed XStateW W state, an X-top observation and an X-free ideal stream specification. Prove the blind-spot theorem xSticky_blocks_latencyRefines: for every positive width W, component j and shift l, if epsilon < 1 then LatencyRefines is false, witnessed by a stream that injects an X at component j at cycle 0 and by xSticky_until_clear_width carrying that X to the evaluation cycle t + l while the X-free ideal spec at cycle t observes a known bit (observation gap exactly 1), the same impossibility shape as axi_write_no_const_latency but driven by sticky X instead of handshake skew. Prove the repair theorem xDefault_recovers_latency: under an explicit XDefaultAt premise (an X at j is defaulted to a known bit d at the observed cycle) and with an X-default interpretation of the observation, LatencyRefines holds at epsilon >= 0 and the same shift l, so sub-unity refinement is recovered by an assumption rather than by weakening epsilon. Reuse xSticky_until_clear_width, xDet_sound, xTaintCountW_pos_of_x, LatencyRefines, latencyRefines_weaken, costRefines_of_latencyRefines and axi_write_no_const_latency verbatim; do not edit, weaken or restate any of them. This is a REFORMALIZATION / artifact extension of spec_stateful_x_detector, x-stateful-width, deadline-policy/rtl-cost and yosys-netlist-xshadow; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new pin, no new cost API, no external tool, and no mathematical novelty. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XStickyLatency",
+    "path": "SilicaMine/Spec/XStickyLatency.lean",
+    "theorem": "xSticky_blocks_latencyRefines",
+    "statement": "theorem xSticky_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (xShadowCircuit W) (xFreeStreamSpec j false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. Stage 3 must typecheck it in sketches/Skeleton.lean with set_option autoImplicit false, then close it from xSticky_until_clear_width (sticky X at component j persists to cycle 1 + l), xShadow_eval_eq_xRunW, xTopObs_top_eq_one and a concrete X-injecting stream; the observation gap is 1, contradicting hε by norm_num + linarith. No True/False/sorry/admit appears in the statement; 'false' is the Bool default of the X-free ideal spec, not the Prop.",
+    "supporting_theorems": [
+      {
+        "name": "xDefault_recovers_latency",
+        "statement": "theorem xDefault_recovers_latency (W : Nat) [NeZero W] (j : Fin W) (l : Nat) (d : Bool) {ε : ℝ} (hε : 0 ≤ ε) (hdef : ∀ (inp : Nat → SkidInput4W W) (t : Nat), XDefaultAt inp j (t + l) d) : LatencyRefines (xDefObs j d) ε l (xShadowCircuit W) (xFreeStreamSpec j d)",
+        "role": "NOVELTY CORE / second first lemma (repair half). Must genuinely use hdef and stay at epsilon >= 0 with any epsilon (in particular epsilon < 1); a proof closing without hdef or by bumping epsilon to at least 1 fires the repair kill."
+      },
+      {
+        "name": "xShadow_eval_eq_xRunW",
+        "statement": "theorem xShadow_eval_eq_xRunW (W : Nat) [NeZero W] (inp : Nat → SkidInput4W W) (t : Nat) (j : Fin W) : (xShadowCircuit W).eval inp t j = xRunW inp t j",
+        "role": "Leaf bridge: identifies the new SeqCircuit trajectory with the frozen point-wise xRunW trajectory so xSticky_until_clear_width transfers verbatim."
+      },
+      {
+        "name": "xTopObs_top_eq_one",
+        "statement": "theorem xTopObs_top_eq_one {W : Nat} (j : Fin W) (s : XStateW W) (h : xDet (s j) = .top) : xTopObs j s = 1",
+        "role": "Observation leaf: a tainted (top) component contributes exactly 1; paired with the known-bit companion it yields the gap-1 witness."
+      },
+      {
+        "name": "xSticky_latency_nonvacuous",
+        "statement": "theorem xSticky_latency_nonvacuous (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : ∃ inp : Nat → SkidInput4W W, ((xShadowCircuit W).eval inp (1 + l)) j).reg = .x ∧ xTopObs j (xFreeStreamSpec j false inp 1) = 0",
+        "role": "G4 vacuity witness: defuses the point-wise-reduction and vacuity kills by exhibiting a stream whose sticky X is present at the evaluation cycle while the X-free ideal spec observes a known bit at cycle 1."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def xShadowCircuit (W : Nat) : SeqCircuit (XStateW W) (SkidInput4W W) (XStateW W) (new module only; init = fun _ => {reg := .zero, underRst := false, muxX := false}, next s i := fun j => xStepW s i j, out := id)",
+    "def xTopObs {W : Nat} (j : Fin W) (s : XStateW W) : ℝ (new module only; 1 if xDet (s j) = .top else 0)",
+    "def xFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (SkidInput4W W) (XStateW W) (new module only; X-free ideal: component j is the known image of (inp t j).inData, X/Z defaulted to d)",
+    "def xDefObs {W : Nat} (j : Fin W) (d : Bool) (s : XStateW W) : ℝ (new module only; interprets .top as the explicit default d)",
+    "def XDefaultAt {W : Nat} (inp : Nat → SkidInput4W W) (j : Fin W) (τ : Nat) (d : Bool) : Prop (new module only; explicit X-default premise at component j and cycle τ)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "CostRefines / costRefines_mono / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "bObs / axiWriteSpec / awFirstStream / axi_write_cost_eq / axi_write_wcet / axi_write_costRefines / axi_write_no_const_latency (existing, frozen in SilicaMine/Spec/RtlCost.lean; imported only, never edited)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean)",
+    "Dom / Dom.gamma / Dom.join / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xRun_hold / xSticky_until_clear / xDet_sound / xMux_sound (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean)",
+    "XStateW / SkidInput4W / xStepW / xRunW / xHold_step_width / xSticky_until_clear_width / xTaintCountW / xTaintCountW_pos_of_x / xMux_sound_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "source of xSticky_until_clear_width / xRunW / xTaintCountW_pos_of_x; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / SkidInput4 / XFree; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma / xDet_sound target; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "xStep ( absorbing .x ; no clear path ) / xRun / xDet; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and the weakening/mono/register/seq API; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines / costRefines_of_latencyRefines; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency impossibility template; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval substrate; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/ApproxRefinement.lean",
+      "sha256": "cc42788db09c643360d40cea0a9c1fc24f11f22324f48286acddafde07f6c438",
+      "note": "transitive import of LatencyRefinement; imported only"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4Lite.lean",
+      "sha256": "f748d62683524031ab36dee268ac02dab4539aefebfaf118b860016b5a08ed8c",
+      "note": "transitive import of RtlCost; imported only"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "99169cfcda859ebc4177568d9df00ca3f6016b9dbb393798193205e4cd26c02d",
+      "note": "fixed anchor: one import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "502a524aafa26a2265763cd8a24c05f2cde7ceabfc72aacaa98432ad79ce6355",
+      "note": "fixed anchor: one #print axioms block in Stage 3"
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for xSticky_blocks_latencyRefines, xDefault_recovers_latency, xShadow_eval_eq_xRunW, xSticky_latency_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-timing-latency/audit/vacuity.lean must instantiate a concrete W >= 1 (W = 2, j = 0) stream that injects .x at component j at cycle 0, show via xSticky_until_clear_width that the X-shadow state at cycle 1 + l has (reg = .x) and xTopObs = 1 while xFreeStreamSpec at cycle 1 observes a known bit with xTopObs = 0 (gap 1), and show that the X-default premise makes xDefObs agree with the X-free ideal at epsilon < 1. A W = 0 refusal witness is out of scope: [NeZero W] is frozen.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_xsticky_observation_no_gap",
+        "mutation": "xTopObs maps a top detector verdict to 0 instead of 1, so the X-injection stream no longer produces an observation gap against the X-free spec",
+        "killed_by": "xSticky_blocks_latencyRefines and xTopObs_top_eq_one"
+      },
+      {
+        "name": "mutant_xsticky_x_clears",
+        "mutation": "xShadowCircuit.next clears the X carrier to .zero after one step instead of applying the frozen absorbing xStep",
+        "killed_by": "xShadow_eval_eq_xRunW and xSticky_latency_nonvacuous"
+      },
+      {
+        "name": "mutant_xdefault_bumps_epsilon",
+        "mutation": "xDefault_recovers_latency is proved by choosing epsilon >= 1 and never uses hdef",
+        "killed_by": "the frozen repair lemma signature (hdef present) plus the faithfulness audit and the independent verifier, which require the conclusion at a sub-unity epsilon and a genuine use of XDefaultAt"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-timing-latency.py; Python standard library only, no Lean import: re-implement FourState / xStep / xSticky (X absorbing) / xDet in exact arithmetic, verify that a cycle-0 X injection makes the observed value 1 at cycle 1 + l while the X-free ideal observes 0 at cycle 1, so the exact gap is 1 and 1 > epsilon for epsilon = 1/2, 9/10; verify the X-default interpretation agrees with the ideal at the default cycle; run sabotage variants that must fail, and end with Checker.finish() emitting {\"task_id\": \"x-timing-latency\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.XStickyLatency exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm that xSticky_blocks_latencyRefines uses the sticky-X transfer and a concrete X-injecting stream (not just axi_write_no_const_latency rewritten), and that xDefault_recovers_latency genuinely uses XDefaultAt at an epsilon that can be sub-unity; if hdef is unused or the proof is a 2-line epsilon weakening, kill the repair half."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "No full Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin, no Yosys re-run: all X-detector and cost artefacts are existing frozen modules, imported only.",
+    "No new cost API and no modification of CostRefines / LatencyRefines: the cost-side follow-up, if any, goes through costRefines_of_latencyRefines only.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics.",
+    "No weakening of the frozen detector theorems, the width-detector theorems, the RtlCost impossibility or the LatencyRefines/CostRefines API; all new declarations are additive in one new module.",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension).",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XStickyLatency.lean (new module only)",
+      "research/tasks/x-timing-latency/",
+      "scripts/crosscheck/x-timing-latency.py (new file only)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; this Stage 2 agent wrote no ledger row and must not touch it",
+    "reason": "stage 2 document-only task on main; no label changes, no issue/PR writes, no commit, no push, no Lean proof files, no paper text beyond the single paper_radar correction line"
+  },
+  "stage1_record": {
+    "issue": 73,
+    "candidate": 4,
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS",
+    "mine_map": "CLEAR_TO_MINE (exit 0) for xSticky_blocks_latencyRefines, measured 2026-12-12",
+    "first_lemma": ["xSticky_blocks_latencyRefines (blind-spot core)", "xDefault_recovers_latency (repair core, CONDITIONAL)"],
+    "prior_art_kinds": ["4-state verdict contract without timing (InFormal)", "trusted gate with WCET without X carrier (OptiLean)", "liveness certificates without X/cost (Vigil)", "external faithfulness / mutation / closure / netlist checking (Diffo, GateTruth, closure soundness, CheckmateRTL)", "own X-detector / pin / cost substrate (#53, #67, #70, #27, #72)"],
+    "query_scope_note": "17 queries and 9 abs verifications found zero X x timing formal handle in the queried scope; zero-hit is bounded negative evidence, not a completeness proof."
+  },
+  "falsifier": {
+    "primary": "If xDet_sound alone yields the cost claim, or the pair reduces to a 2-line rewrite of axi_write_no_const_latency / latencyRefines_weaken with no X-specific definition and no sticky-X witness, the task is killed and demoted to an engineering note.",
+    "F2": "If the impossibility closes but the repair layer does not within 10 rounds / 60 min, report STUCK: <file> <lemma> <error>, keep the closed impossibility, drop the repair from the headline and never weaken a frozen signature.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add a pin, require full Verilog X semantics / Z strength / multiple drivers / delay, or change any frozen definition, stop and escalate.",
+    "kill_criteria": [
+      "sticky-X impossibility reduces to axi_write_no_const_latency with the X stream removed",
+      "xDet_sound alone produces the observation gap",
+      "repair closes only by bumping epsilon to at least 1",
+      "repair proof does not use XDefaultAt (vacuous premise)",
+      "Z strength, multiple drivers or delay become necessary",
+      "no concrete W >= 1 X-injection vacuity witness exists",
+      "any frozen definition, theorem statement or proof must change",
+      "live API re-check finds the exact mechanised X x timing blind-spot and repair theorem"
+    ]
+  }
+}
