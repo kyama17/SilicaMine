@@ -843,6 +843,22 @@ unused-variable warning.  None is a missing import.  This is a manual verificati
 of a machine record, not a machine-checked classification.  A future runner should
 require the failure to mention the mutant's theorem name or come from the proof block.
 
+\paragraph{Witness-indexed classification of mutant survival (issue \#74).}
+An additive kernel-checked module classifies a mutant by refinement and gap
+witnesses rather than by enumerating a frozen mutant list.  Under a
+deadline-window witness-uniqueness hypothesis, a reachable gap witness refutes
+the mutant's claim to the golden contract, and survival is equivalent to the
+absence of a zero-tolerance gap witness.  The G4 audit killed four mutants
+(including a collapsed-window sabotage and a frozen-list \texttt{decide}
+classifier), passed a concrete D=3 reveal witness and a D=1 window-ambiguity
+counterexample with a non-constant window-unique instance, and an independent
+exact-arithmetic cross-check passed 79 assertions.  The latency-side reveal is
+only the contrapositive of the existing weakening lemma and is recorded as a
+boundary witness: the contribution is the certainty of the witness connection,
+not a new mathematical theorem.  The classification remains per-specification:
+it does not estimate the residual bug population, and the window-uniqueness
+hypothesis must be discharged by the modeler at each reached event.
+
 \paragraph{Vacuity is one instance.}
 A compiling witness shows that one instantiation is non-trivial.  It does not
 show that all hypotheses are jointly satisfiable in the intended regime, and it

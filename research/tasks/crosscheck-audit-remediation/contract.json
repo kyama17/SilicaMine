@@ -1,0 +1,183 @@
+{
+  "task_id": "crosscheck-audit-remediation",
+  "title": "crosscheck 是正: 成果物 pin と report-only 不一致分類の後方互換導入",
+  "issue": 77,
+  "date": "2026-12-13",
+  "classification": "tooling / REFORMALIZATION",
+  "novelty_status": "REFORMALIZATION",
+  "novelty_claim": false,
+  "duplicate": false,
+  "nl_spec": "既存 22 本の scripts/crosscheck/*.py に対して、成果物入力の SHA-256 と cell/connection census を pin する共通 helper と、report-only の discrepancy_class 追加キーを後方互換に導入する。既存ゲート判定・定理数・corpus・公開数値は一切変えない。HIGH リスク 2 本（curiosity-blindspot.py, fifo-depth-harness.py）を最初に Checker 化し、prim-arbiter-ppc.py の alias を明示する。ツール改修であり新規数学・新規監査原理の主張はしない。",
+  "scope_one_sentence": "22 本の crosscheck に入力 pin と report-only の不一致分類キーを追加して共有誤読・静かな再定義の検出可能性を高めるが、ゲート・定理数・corpus・公開数値は凍結したままツールのみを改修する。",
+  "formal": {
+    "module": null,
+    "theorem": "",
+    "statement": "",
+    "note": "Tooling task: no Lean theorem, no proof, no Skeleton.lean. Empty statement/theorem keeps audit_runner.lint_contract clean (no forbidden vacuous pattern)."
+  },
+  "definitions_frozen": [
+    "research/tasks/curiosity-blindspot/data/filtered.json",
+    "research/tasks/curiosity-blindspot/data/ranked.json",
+    "research/tasks/curiosity-blindspot/data/ports.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json",
+    "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json",
+    "SilicaMine/Spec/Gen/FifoD2.lean",
+    "SilicaMine/Spec/Gen/FifoD3.lean",
+    "SilicaMine/Spec/Gen/FifoD4.lean",
+    "SilicaMine/Spec/FifoDepthLink.lean",
+    "SilicaMine/Spec/FifoDepthSchema.lean",
+    "rtl/sync_fifo.sv",
+    "rtl/rr_arbiter.sv"
+  ],
+  "frozen_hashes": {
+    "research/tasks/curiosity-blindspot/data/filtered.json": "c752f6df10864f66e482260e8038b74630a3d6cfba630b2bcca3b09a8dc5d648",
+    "research/tasks/curiosity-blindspot/data/ranked.json": "52f3daf3143ca1c2833498be6adb627b0c1822b35a6919512002d29ad9976d84",
+    "research/tasks/curiosity-blindspot/data/ports.json": "a35e675a574b2f3ab14e5bb2d70c5cfedd1c6a002be4854c98f5c9eb6b10e83e",
+    "research/tasks/fifo-depth-harness/data/fifo_d2_w1.json": "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
+    "research/tasks/fifo-depth-harness/data/fifo_d3_w1.json": "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
+    "research/tasks/fifo-depth-harness/data/fifo_d4_w1.json": "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
+    "SilicaMine/Spec/Gen/FifoD2.lean": "6c9f4c2056c3fc4556bda53818a6d308a63d24fef36b65baa4be21170a1d824f",
+    "SilicaMine/Spec/Gen/FifoD3.lean": "6f9b2da3ab1135c2f5948451114b0d8042a5c2bf2114bc6725b3d501eb1a610e",
+    "SilicaMine/Spec/Gen/FifoD4.lean": "23c9b67ca9d97b42bc29dea2b3620ddcf2e5ab22e858f12e61bd5dfadba3c069",
+    "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d56b6379a1d94c83e46b04a669f4f9a2dc63d463d4fc30345b",
+    "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a33653b9b09a1b9022e0183591e31e23c3ece70919e24b995",
+    "rtl/sync_fifo.sv": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+    "rtl/rr_arbiter.sv": "1e9d7585e296950b1c0d87726a08a059e808b9bbf1152a76d5c2164ffc50060f"
+  },
+  "supporting_frozen_hashes": {
+    "research/tasks/fifo-depth-harness/data/manifest.json": "ea6dbc43eedd704d7d56c8fff064c38eaca9f55977b08ea33e653ea780ea390e",
+    "research/tasks/curiosity-blindspot/data/mutants.json": "fd9a7a8e76644403a812788366c437d4212cecf0a73843170462ef5dd6177304",
+    "research/tasks/curiosity-blindspot/data/survivors.json": "f446ae7cacb87fee985f9bb918151efd6c132c209b9f6da8be07b18fd7f31540",
+    "research/tasks/curiosity-blindspot/data/synthesized.json": "6eb725b555ecedc68453cf5472d3be884c505362ccc44fa8fbceefc995abfdb1"
+  },
+  "hash_method": "hashlib.sha256(open(path,'rb').read()).hexdigest(), computed on 2026-12-13 on git main; every value re-verifiable with the same expression.",
+  "absent_anchor_note": "scripts/crosscheck/curiosity-blindspot.py optionally reads research/tasks/curiosity-blindspot/data/past_mutants.json, which DOES NOT EXIST on disk (past=[]). No hash is written for a non-existent file. Stage 3 must decide whether to pin the actual mutants.json (hash in supporting_frozen_hashes) or keep the optional path a no-op; this is an implementation choice, not a reason to alter the frozen corpus.",
+  "files_allowed_to_change": [
+    "scripts/crosscheck/_common.py",
+    "scripts/crosscheck/arbiter-liveness.py",
+    "scripts/crosscheck/cdc-fifo-async.py",
+    "scripts/crosscheck/curiosity-blindspot.py",
+    "scripts/crosscheck/deadline-policy.py",
+    "scripts/crosscheck/fifo-depth-harness.py",
+    "scripts/crosscheck/fp8-nan-bridge.py",
+    "scripts/crosscheck/model-reduce-bench.py",
+    "scripts/crosscheck/opentitan-fifo.py",
+    "scripts/crosscheck/prim-arbiter-curiosity.py",
+    "scripts/crosscheck/prim-arbiter-ppc-generic-n.py",
+    "scripts/crosscheck/prim-arbiter-ppc.py",
+    "scripts/crosscheck/rtl-arbiter.py",
+    "scripts/crosscheck/softmax-l1.py",
+    "scripts/crosscheck/stateful-x-detector.py",
+    "scripts/crosscheck/sync-fifo-rtl.py",
+    "scripts/crosscheck/top2-mask.py",
+    "scripts/crosscheck/width-div.py",
+    "scripts/crosscheck/x-stateful-width.py",
+    "scripts/crosscheck/yosys-fifo-param.py",
+    "scripts/crosscheck/yosys-netlist-xshadow.py",
+    "scripts/crosscheck/yosys-param.py",
+    "scripts/crosscheck/yosys-translator.py",
+    "scripts/audit_runner.py",
+    "research/tasks/crosscheck-audit-remediation/audit/"
+  ],
+  "files_explicitly_frozen": [
+    "SilicaMine/**/*.lean",
+    "SilicaMine.lean",
+    "scripts/check_axioms.lean",
+    "rtl/**/*.sv",
+    "research/memory/lemma_index.json",
+    "research/memory/claims.jsonl",
+    "paper/**",
+    "papers/**",
+    "mine_registry.json",
+    "scripts/crosscheck/README.md",
+    "docs/novelty_ledger.md",
+    ".zenodo.json",
+    "CITATION.cff",
+    "all data/ JSON under research/tasks/**"
+  ],
+  "invariant_all_22_checkers_pass": {
+    "statement": "Every one of the 22 existing checkers keeps passing `python3 scripts/audit_runner.py <task>` for its own task; crosscheck_ok must not regress; the added key never enters the gate.",
+    "checkable_task_dirs": [
+      "arbiter-liveness", "cdc-fifo-async", "curiosity-blindspot", "deadline-policy",
+      "fifo-depth-harness", "fp8-nan-bridge", "model-reduce-bench", "opentitan-fifo",
+      "prim-arbiter-curiosity", "prim-arbiter-ppc-generic-n", "rtl-arbiter",
+      "softmax-l1", "stateful-x-detector", "sync-fifo-rtl", "top2-mask", "width-div",
+      "x-stateful-width", "yosys-fifo-param", "yosys-netlist-xshadow", "yosys-param",
+      "yosys-translator"
+    ],
+    "alias_note": "prim-arbiter-ppc.py has no own task dir (runpy.run_path alias to prim-arbiter-curiosity.py); validate it via its target and do not count it as a 22nd independent verifier."
+  },
+  "acceptance": {
+    "type": "tooling",
+    "tooling_acceptance": [
+      "AC1: for each of the 21 checkable task dirs, `python3 scripts/audit_runner.py research/tasks/<id> --no-log` exits 0 and reports crosscheck.pass != false.",
+      "AC2: `python3 scripts/check_counts.py --strict` PASS with corpus 915/1535/84.",
+      "AC3: `python3 scripts/claims.py check` reports `claims: 42` and PASS.",
+      "AC4: `git diff --check` exits 0 (no whitespace errors).",
+      "AC5: re-hash every path in frozen_hashes and supporting_frozen_hashes; all still equal the recorded SHA-256.",
+      "AC6: no `sorry` / `admit` / custom `axiom` introduced anywhere; no Lean file modified.",
+      "AC7: at least one planted sabotage still detected (kill criterion K1); checkers that cannot fail remain decoration.",
+      "AC8: new `discrepancy_class` key is additive/report-only and never read by the `crosscheck_ok` gate."
+    ],
+    "no_lean_acceptance": true,
+    "vacuity_witness": null,
+    "mutants": null,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "crosscheck": "n/a (this task has no numeric contract and no Lean proof; the 22 checkers are the subject, not this task's verifier)"
+  },
+  "discrepancy_class": {
+    "key": "discrepancy_class",
+    "mode": "additive-report-only",
+    "never_gate": true,
+    "default": [],
+    "consumed_by_gate": false,
+    "description": "Added to Checker.finish() report and propagated by audit_runner.run_crosscheck() as a passthrough field. audit_runner must continue to read only checks/failures/pass when computing crosscheck_ok.",
+    "values": ["False of the original", "Too weak", "Another copy"],
+    "not_addressable_by_numeric_crosscheck": ["No theorem", "Leaves x out"],
+    "owner_of_not_addressable": "issue #72 (external faithfulness / transfer problem)"
+  },
+  "insertion_points": {
+    "_common.py": "Checker.__init__ gains discrepancy_classes=[]; add verify_pin(path, sha256, census=None, module=None) using hashlib + Counter(cell['type']); finish() adds the additive key 'discrepancy_class' next to pass.",
+    "audit_runner.py": "run_crosscheck() copies the report-only discrepancy_class field into its returned dict but does NOT use it in crosscheck_ok or overall_pass.",
+    "backward_compat": "6 non-Checker checkers (arbiter-liveness, cdc-fifo-async, fifo-depth-harness, model-reduce-bench, prim-arbiter-ppc-generic-n, prim-arbiter-ppc) emit default [] and keep their existing report shape."
+  },
+  "budget": {
+    "max_rounds": 3,
+    "max_wall_min": 60,
+    "size": "small (2 shared helper functions + pins on 22 scripts; zero proofs, zero theorems)"
+  },
+  "kill_criteria": [
+    "K1: SHA+census mandatory but zero sabotage detected by any checker -> STOP",
+    "K2: any existing gate breaks (nonzero audit_runner exit or crosscheck_ok regression) -> STOP",
+    "K3: frozen definitions / generated Lean / RTL original change -> STOP",
+    "K4: 42 theorems or corpus 915/1535/84 change -> STOP"
+  ],
+  "boundary": {
+    "issue_72": "#72 (diffo-transfer-g0) owns external faithfulness: original-vs-model shared-input execution, reverse-translation review, transfer conditions and the full 5-reason classification. This task owns only internal crosscheck tooling hygiene.",
+    "frozen_artifact": "No Lean proof, no theorem/lemma change, no frozen definition, no corpus, no paper text, no published number. SHA values are read-only references; adding pins changes checker behaviour only."
+  },
+  "out_of_scope": [
+    "No external oracle added to the trusted computing base",
+    "No RTL / original-program transfer claim",
+    "No publication: no arXiv or Zenodo version, no venue submission, no DOI",
+    "No change to research/memory/lemma_index.json theorem counts",
+    "No change to frozen Lean definitions, paper text, or any published number",
+    "No commit, push, label, issue, or PR operation; no Stage 3 implementation in this document",
+    "docs/novelty_ledger.md is controller-owned and untouched"
+  ],
+  "non_claims": [
+    "No novelty claim (tooling / REFORMALIZATION only).",
+    "No claim of external faithfulness or Diffo-style transfer (owned by #72).",
+    "No claim that SHA+census pins detect every silent redefinition; pins cover only the enumerated frozen anchors.",
+    "No claim that report-only discrepancy_class improves the G4 gate; it is evidence, not a gate."
+  ],
+  "no_publication": true,
+  "verification_commands": [
+    {"cmd": "python3 - <<'PY' ... hashlib.sha256 ... PY", "expect": "all frozen_hashes and supporting_frozen_hashes match", "exit_code": 0},
+    {"cmd": "python3 -c 'import json; json.load(open(\"research/tasks/crosscheck-audit-remediation/contract.json\"))'", "expect": "JSON parse OK", "exit_code": 0},
+    {"cmd": "git diff --check", "expect": "no whitespace errors", "exit_code": 0},
+    {"cmd": "python3 scripts/check_counts.py --strict", "expect": "corpus 915/1535/84", "exit_code": 0},
+    {"cmd": "python3 scripts/claims.py check", "expect": "claims: 42 / PASS", "exit_code": 0}
+  ]
+}

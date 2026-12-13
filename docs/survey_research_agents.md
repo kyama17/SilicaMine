@@ -1071,3 +1071,58 @@ https://arxiv.org/abs/2610.17358                                                
 
 **この G0 での非採用項目**: マイニング（Stage 3）なし。Diffo は Paper 4 / 7 の Related Work と本サーベイに先行研究として追加するのみ。`2612.14168` LePallas / `2612.14358` closure soundness / `2612.14014` BitExact LLM は既存の 2026-12-11 radar エントリを参照するのみで、本 G0 では再報告しない。Cumulative は **36 件**（論文 23 + repo 13）。
 
+
+### 5.9 追加実照合（2026-12-13, issue #81 Stage 0）
+
+> 2026-12-13 にライブ API（arXiv abs、OpenAlex、GitHub code search）で実照合。`docs/paper_radar.md` と `docs/novelty_ledger.md` の既知 ID との重複排除済み。**すべて先行研究としてのみ記録し、SilicaMine の新規性には数えない**（issue #81 は Stage 0 で KILL）。
+
+- **DafnyCert** — arXiv:2611.15548, https://arxiv.org/abs/2611.15548 — weakness certificate = 代替実装＋出力が違う witness input、3,570/3,910（91.3%）自動 certified、16.3% label disagreement。VERIFIED。
+- **MutDafny** — arXiv:2511.15403（ICSE 2026）, https://arxiv.org/abs/2511.15403 — 40 mutation operators / 794 programs。VERIFIED。
+- **SpecMut** — arXiv:2612.16085（ICSE 2027）, https://arxiv.org/abs/2612.16085 — 4,090 NL-spec mutants、adequacy SC/GR。VERIFIED（#76 Stage 1 でも確認）。
+- **KyleClouthier/vacuity** — `lean/Vacuity.lean` に定理 `havoc_decides_vacuity`（"mutant は不要、1 クエリで決定"）、Zenodo `10.5281/zenodo.21865170`、OpenAlex `W7202043583`、"Passing Proofs That Prove Nothing… Machine-Checked in Lean 4"（20 theorems / 14 axiom-free / no sorry）。VERIFIED。
+- **google-deepmind/code-verification** `BugInjection/` — `bug_injection.py run --record`、生成 `Witness.lean`、`#guard` meta-stage。GitHub code search で VERIFIED（clone／監査は未実施）。
+- **strata-org/Strata-Python** `MutantsTest.lean`、**kooshi/hadwiger-nelson** `scripts/vacuity.sh --self-test`（ratchet＋planted negative control）、**resonatehq/** `vacuity.lean`。GitHub code search で VERIFIED（code hit のみ）。
+- **Mutation Analysis for Coq** — OpenAlex `W2998975145`（ASE 2019）。OpenAlex メタデータ VERIFIED。
+
+**照合クエリログ（2026-12-13）**
+
+```text
+https://arxiv.org/abs/2612.15219                                                  # Diffo（#72 G0 既知、再確認）
+https://arxiv.org/abs/2610.17358                                                  # claimcheck（既知）
+https://arxiv.org/abs/2612.16085                                                  # SpecMut
+https://arxiv.org/abs/2612.01482                                                  # SpecBridge（既知）
+https://arxiv.org/abs/2612.01141                                                  # LAIF（既知）
+https://arxiv.org/abs/2611.15548                                                  # DafnyCert
+http://export.arxiv.org/api/query?search_query=all:"mutation testing"+AND+all:"formal specification"  # 1 hit (2511.15403)
+https://api.openalex.org/works?search=mutation%20testing%20Lean%20specification%20vacuity             # count 68
+gh search code "vacuity|mutant" --language=Lean --limit=100                       # 各 100 capped
+```
+
+**この G0 での非採用項目**: マイニングなし。内部 mutant 生成の機械化は既出（DafnyCert / MutDafny / SpecMut / vacuity / DeepMind bug injection）で、Paper 4 の差別化は「ハードウェア×定量誤差仕様」と「実行可能 G4 監査」に限定する旨を維持。LAIF の "adversary breaks newest theorem" は survey §2.5 の全文記録に依存し本次再取得せず（UNVERIFIED）。Semantic Scholar は key なし、paper-search-pro venv は未使用。Cumulative は **42 件**（論文 29 + repo 13）。
+
+### 5.10 追加実照合（2026-12-13, issue #82 Stage 1）
+
+> 認証付き `gh api search/code`（HTTP 200、Stage 0 の 401 は未認証のため）とライブ API で実照合。**先行研究としてのみ記録し、新規性主張はしない**（issue #82 は Stage 1 で KILL）。
+
+- **Granite** — arXiv:2607.27480（Lau / Erbsen / Chlipala, 2026-07-29）. Rocq＋実 RTL で pipelined RISC with speculation / precise interrupts / I/O の cycle-by-cycle timing が ISA leakage contract の observable のみで決まることを証明。leakage-aware refinement via determinism、constant-time discipline が timing leakage を排除。https://arxiv.org/abs/2607.27480 **VERIFIED**。
+- **`emberian/obend`** `lean/Obend/Hardware/PipelinedRisc.lean` — Lean 4 の 5 段パイプライン RISC、forwarding / interlocks、Burch–Dill flushing、**`pipelinedRisc_multiCycle_refines_isa`**、合成可能 RTL の refine 定理。https://github.com/emberian/obend **VERIFIED**。
+- **`anditwasso/gift`** `proofs/lean4/Gift/Security/Gift07_SecurityIfcTiniConstantTime.lean` — `Trace := List Event`、`LowEquiv`、`tini_noninterference`、**`constant_time_trace_equiv`**。https://github.com/anditwasso/gift **VERIFIED**。
+- その他の Lean 4 non-interference: `facebookresearch/atlas-lean/CSLibExt/Security/Noninterference/*`、`spitters/catcrypt-compiler/.../SpeculativeCTMask.lean`、`deterministicstatemachine/dsm/lean4/DSMNonInterference.lean`。GitHub code search **VERIFIED**（clone 監査は未実施）。
+- Kami `10.1145/3110268`、Essence of Bluespec / Kôika `10.1145/3385412.3385965`、SNI `10.1109/CSF.2019.00027`、Spectector `1812.08639`、SNIP `10.1145/3704887`、HW/SW speculation contracts `10.1109/SP40001.2021.00036`、ITree RISC-V `2605.04933`、Vigil `2612.16181`、Fjfj / PLDI 2025 `10.1145/3729331`（正式題名 *Making Concurrent Hardware Verification Sequential*）— すべて Crossref / arXiv / OpenAlex で **VERIFIED**。
+
+**照合クエリログ（2026-12-13）**
+
+```text
+gh api search/code 'constant-time AND language:Lean'                     # 200, 996 hits
+gh api search/code 'noninterference AND language:Lean'                   # 200, 344 hits
+gh api search/code 'pipeline AND refinement AND language:Lean'           # 200, 564 hits
+gh api search/code 'constant-time refinement AND language:Lean'          # 200, 45 hits
+gh api search/code 'constant-time pipeline observer AND language:Lean'   # 200, 6 hits
+https://arxiv.org/abs/2607.27480                                         # Granite
+https://arxiv.org/abs/2605.04933                                         # ITree RISC-V
+https://doi.org/10.1145/3110268                                          # Kami
+https://doi.org/10.1145/3385412.3385965                                  # Essence of Bluespec / Kôika
+https://doi.org/10.1145/3729331                                          # Fjfj / PLDI 2025
+```
+
+**この G0 での非採用項目**: マイニングなし。gift の `constant_time_trace_equiv` と obend の `pipelinedRisc_multiCycle_refines_isa` が直接 artifact として存在し、Granite が security 結果を所有するため、SilicaMine 側に残るのは既存 `LatencyRefines.obs` への 20 行 bridge のみ（新規性なし・別 issue を作らない）。Cumulative は **47 件**（論文 31 + repo 16）。

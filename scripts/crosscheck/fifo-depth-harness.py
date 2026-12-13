@@ -33,9 +33,51 @@ import sys
 from itertools import product
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import Checker  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 TASK = ROOT / "research" / "tasks" / "fifo-depth-harness"
 DEPTHS = (2, 3, 4)
+
+# Read-only anchors from contract.json (frozen_hashes).  Pin failures are
+# report-only: they feed the existing pass/fail report, never a gate decision.
+JSON_SHA = {
+    2: "f04ec8f6bd3f31ce1a1cc3bc5e634402f6e8c79f9b1352e101dfd4cfa56de02b",
+    3: "7a0fc14e4e4a68c05399fe2b52b66430aa4fc133a1a929703740af2d0044e3d4",
+    4: "7c0cd8941e6a73a79fa33559bbda13fdc3f490ba668a1b1bf78f8b781d790f60",
+}
+GEN_LEAN_SHA = {
+    2: "6c9f4c2056c3fc4556bda53818a6d308a63d24fef36b65baa4be21170a1d824f",
+    3: "6f9b2da3ab1135c2f5948451114b0d8042a5c2bf2114bc6725b3d501eb1a610e",
+    4: "23c9b67ca9d97b42bc29dea2b3620ddcf2e5ab22e858f12e61bd5dfadba3c069",
+}
+NETLIST_CENSUS = {
+    2: {"$add": 3, "$adff": 3, "$and": 2, "$dff": 2, "$eq": 2, "$lt": 1,
+        "$mux": 10, "$not": 1, "$pmux": 2, "$reduce_bool": 1, "$sub": 1},
+    3: {"$add": 3, "$adff": 3, "$and": 2, "$dff": 3, "$eq": 8,
+        "$logic_not": 2, "$lt": 1, "$mux": 13, "$pmux": 2,
+        "$reduce_bool": 1, "$sub": 1},
+    4: {"$add": 3, "$adff": 3, "$and": 2, "$dff": 4, "$eq": 10,
+        "$logic_not": 2, "$lt": 1, "$mux": 16, "$pmux": 2,
+        "$reduce_bool": 1, "$sub": 1},
+}
+DISCREPANCY_CLASS = ["Too weak"]
+
+
+def verify_frozen_pins(c: Checker) -> None:
+    """Report-only pins: 3 netlist JSONs (SHA+census) + 3 generated Lean (SHA).
+
+    The generated-Lean SHA pins complement (never replace) the substring check
+    in ``check_emitted``; that check is explicitly a *generated-artifact* check,
+    not a frozen-input check and not a semantic re-implementation.
+    """
+    for depth in DEPTHS:
+        c.verify_pin(TASK / "data" / f"fifo_d{depth}_w1.json",
+                     sha256=JSON_SHA[depth], census=NETLIST_CENSUS[depth],
+                     module="sync_fifo")
+        c.verify_pin(ROOT / "SilicaMine" / "Spec" / "Gen" / f"FifoD{depth}.lean",
+                     sha256=GEN_LEAN_SHA[depth], module=None)
 
 
 class Undefined(Exception):
@@ -407,6 +449,12 @@ def cover(depth: int) -> bool:
 
 
 def check_emitted(depth: int) -> list[str]:
+    """GENERATED-ARTIFACT check (not a frozen-input check).
+
+    A substring check over an emitted Lean file; it is deliberately weaker
+    than semantic equivalence.  The independent frozen-input anchor for this
+    artifact is its SHA-256 pin in ``verify_frozen_pins`` (FifoD{depth}.lean).
+    """
     path = ROOT / "SilicaMine" / "Spec" / "Gen" / f"FifoD{depth}.lean"
     text = path.read_text(encoding="utf-8")
     code = "\n".join(line for line in text.splitlines()
@@ -428,10 +476,12 @@ def check_emitted(depth: int) -> list[str]:
     }
     for needle, what in required.items():
         if needle not in text:
-            errors.append(f"DEPTH {depth}: emitted text lacks {what} ({needle!r})")
+            errors.append(f"GENERATED-ARTIFACT CHECK (not a frozen-input pin) "
+                          f"DEPTH {depth}: emitted text lacks {what} ({needle!r})")
     for forbidden in ("sorry", "admit", "native_decide", "bv_decide", "axiom "):
         if forbidden in code:
-            errors.append(f"DEPTH {depth}: emitted text contains {forbidden!r}")
+            errors.append(f"GENERATED-ARTIFACT CHECK (not a frozen-input pin) "
+                          f"DEPTH {depth}: emitted text contains {forbidden!r}")
     return errors
 
 
@@ -439,6 +489,10 @@ def main() -> int:
     failures: list[str] = []
     report = {"task": "fifo-depth-harness", "depths": {}, "saboteurs": {},
               "checks": 0, "failures": failures}
+    # Report-only pins + classification.  The detailed diagnostic report shape
+    # is preserved; these results are merged into it additively below.
+    c = Checker("fifo-depth-harness", discrepancy_classes=DISCREPANCY_CLASS)
+    verify_frozen_pins(c)
 
     # (1) whole-space equality with the from-scratch SV model.
     for depth in DEPTHS:
@@ -496,6 +550,17 @@ def main() -> int:
         else:
             report["checks"] += 1
 
+    # Merge the report-only pin results.  `failures` is the same list object as
+    # report["failures"], so extending it updates the report in place.
+    failures.extend(c.failures)
+    report["checks"] += c.checks
+    report["pin_checks"] = c.checks
+    report["discrepancy_class"] = c.discrepancy_classes
+    report["discrepancy_class_note"] = (
+        "report-only; not consumed by the crosscheck_ok gate")
+    report["generated_artifact_checks"] = (
+        "check_emitted() is a generated-Lean substring check, complemented by "
+        "an independent SHA pin on the same generated file")
     report["pass"] = not failures
     print(json.dumps(report))
     if failures:

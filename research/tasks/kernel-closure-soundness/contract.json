@@ -1,0 +1,207 @@
+{
+  "task_id": "kernel-closure-soundness",
+  "title": "Kernel-Checked Closure Soundness: Deadline-Witness Reveal and Survivor Classification from Refinement/Gap Witnesses — Additive Kernel-Checked Artifact Extension",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 74,
+  "source": "https://github.com/kyama17/SilicaMine/issues/74",
+  "date": "2026-12-13",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the frozen deadline-indexed cost-refinement API with a kernel-checked account of which mutant failures are revealed inside the certified contract. In a new module only, introduce DeadlineWitnessUnique (the observable reached inside [t, t+D] at a reached event does not depend on which admissible witness k is chosen), HasGapWitness (a reachable cycle where the mutated goal differs from the golden goal by more than tolerance delta), and a Prop-valued witness-indexed BugClass with constructors revealed / tolerated / equivalent. Prove costRefines_reveals_mutant: a mutant C that meets its mutated goal goal' under CostRefines, is deadline-window-unique, and has a reachable gap witness exceeding delta >= 0 cannot also meet the golden goal. Prove survivor_iff_no_witness: under the same window uniqueness and mutant-refinement hypotheses, the mutant still meeting the golden contract is equivalent to the absence of a reachable zero-tolerance gap witness. Prove closureClass classifies by witness existence (classical excluded middle on a Prop, not a decision over a frozen mutant list). Provide a concrete D=3 constant-observation non-vacuity witness, a D=1 window-ambiguous counterexample showing why the uniqueness hypothesis is necessary, and exact-arithmetic cross-checks of the gap and window arithmetic. All declarations are additive: no frozen definition, theorem statement or proof in SilicaMine/Core/ or elsewhere is edited or weakened. The latency-side reveal is explicitly a boundary witness derived from latencyRefines_weaken and is NOT claimed as novelty. This is a REFORMALIZATION / artifact extension; there is no 2QBF or SMT in the trusted computing base, no external faithfulness claim (issue #72), no mutant-list decide classifier, and no new mathematical theorem. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.ClosureSoundness",
+    "path": "SilicaMine/Spec/ClosureSoundness.lean",
+    "theorem": "costRefines_reveals_mutant",
+    "statement": "theorem costRefines_reveals_mutant {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) (hδ : 0 ≤ δ) (huniq : DeadlineWitnessUnique obs D C evt) (hgoalMut : CostRefines obs D C evt goal') (hgap : HasGapWitness evt goal goal' δ) : ¬ CostRefines obs D C evt goal",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. This repairs the ill-formed draft in issue #74 (goal' and δ were unbound and nothing linked the mutant C' to the goal'). The mutatee and the refuted circuit are the SAME circuit so the two existential CostRefines witnesses can be compared; hgoalMut is that missing link. hδ : 0 ≤ δ makes |gap| > δ contradictory once the goals are forced equal. No True/False/sorry/admit appears in the statement. Feasibility proof and typecheck were run in /tmp/opencode/ClosureSoundCheck.lean on 2026-12-13 with lake env lean (exit 0); that temporary file is NOT part of this task's deliverables and must not be copied into the repo.",
+    "supporting_theorems": [
+      {
+        "name": "survivor_iff_no_witness",
+        "statement": "theorem survivor_iff_no_witness {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (huniq : DeadlineWitnessUnique obs D C evt) (hgoalMut : CostRefines obs D C evt goal') : CostRefines obs D C evt goal ↔ ¬ HasGapWitness evt goal goal' 0",
+        "role": "NOVELTY CORE / second first lemma (C2). LHS is the contract-internal 'survivor' proposition (the mutant still meets the golden contract). Forward direction uses window uniqueness to force goal = goal' at the reached event; reverse direction reuses the mutant's witness. Not definitional, not a decide over a frozen mutant list. Typechecked with a closing proof on 2026-12-13."
+      },
+      {
+        "name": "closureClass",
+        "statement": "theorem closureClass {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) : BugClass obs D C evt goal goal' δ",
+        "role": "Witness-indexed classifier: by_cases on HasGapWitness then on pointwise equality; instantiated byBugClass.revealed / tolerated / equivalent. Weak by itself (classical case split); its content is only in combination with costRefines_reveals_mutant and survivor_iff_no_witness. It is instantiated by BugClass.revealed / BugClass.tolerated / BugClass.equivalent. K3 fires if this becomes a decide over a frozen mutant list."
+      },
+      {
+        "name": "latencyRefines_reveals_mutant",
+        "statement": "theorem latencyRefines_reveals_mutant {S I O : Type} (obs : O → ℝ) (ε δ : ℝ) (l : Nat) (C : SeqCircuit S I O) (F G : StreamSpec I O) (h : LatencyRefines obs ε l C F) (hgap : ∃ inp t, |obs (F inp t) - obs (G inp t)| > ε + δ) : ¬ LatencyRefines obs δ l C G",
+        "role": "BOUNDARY WITNESS ONLY — explicitly NOT novelty. This is the triangle-inequality contrapositive of the frozen latencyRefines_weaken. Its presence in the contract documents kill criterion K4: if costRefines_reveals_mutant collapses to this statement, the task is killed. Do not put this in the public headline."
+      },
+      {
+        "name": "closureSound_revealed_nonvacuous",
+        "statement": "theorem closureSound_revealed_nonvacuous : DeadlineWitnessUnique id 3 constOneCircuit EvtB ∧ CostRefines id 3 constOneCircuit EvtB Goal1 ∧ HasGapWitness EvtB Goal0 Goal1 (1 / 2 : ℝ) ∧ ¬ CostRefines id 3 constOneCircuit EvtB Goal0",
+        "role": "G4 vacuity witness at deadline D = 3: a constant observation 1 is window-unique, meets the mutated goal 1, has gap |1 - 0| = 1 > 1/2 at t = 7, and provably fails the golden goal 0. Defuses K1 and K4."
+      },
+      {
+        "name": "closureSound_window_ambiguous_counterexample",
+        "statement": "theorem closureSound_window_ambiguous_counterexample : CostRefines id 1 stepToOneCircuit Evt0 Goal0 ∧ CostRefines id 1 stepToOneCircuit Evt0 Goal1 ∧ HasGapWitness Evt0 Goal0 Goal1 0",
+        "role": "Necessity witness: at D = 1 the circuit observes 0 at cycle 0 and 1 at cycle 1, so it refines both goals at the single event t = 0 despite a zero-tolerance gap witness. This kills any mutant that drops DeadlineWitnessUnique and is the concrete justification for K4."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def DeadlineWitnessUnique {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) : Prop := ∀ inp t, evt inp t → ∀ k k', k ≤ D → k' ≤ D → obs (C.eval inp (t + k)) = obs (C.eval inp (t + k')) (new module only)",
+    "def HasGapWitness {I : Type} (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) : Prop := ∃ inp t, evt inp t ∧ |goal' inp t - goal inp t| > δ (new module only)",
+    "inductive BugClass {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) : Prop with constructors revealed (HasGapWitness) / tolerated (no gap but a reachable difference) / equivalent (pointwise equality at every reached event) (new module only)",
+    "def constOneCircuit : SeqCircuit ℝ Bool ℝ where init := 0; next s _ := s; out s := s + 1 (new module only; D = 3 vacuity witness)",
+    "def stepToOneCircuit : SeqCircuit ℝ Bool ℝ where init := 0; next _ _ := 1; out s := s (new module only; D = 1 window-ambiguous counterexample)",
+    "abbrev EvtB / Evt0 / Goal0 / Goal1 for the two concrete witnesses (new module only)",
+    "CostRefines / costRefines_mono / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; imported only, never edited)",
+    "SeqCircuit / SeqCircuit.eval / SeqCircuit.run / SeqCircuit.run_succ (existing, frozen in SilicaMine/Core/Circuit.lean; imported only, never edited)",
+    "LatencyRefines / StreamSpec / latencyRefines_weaken / latencyRefines_mono (existing, frozen in SilicaMine/Core/LatencyRefinement.lean; imported only, never edited)",
+    "xTaintCountW / xTaintCountW_pos_of_x (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean; available as a concrete revealing observable only, no new claim about it)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "measured 2026-12-13; frozen CostRefines substrate; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "measured 2026-12-13; latencyRefines_weaken boundary witness; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "measured 2026-12-13; SeqCircuit.eval / run substrate"
+    },
+    {
+      "path": "SilicaMine/Core/ApproxRefinement.lean",
+      "sha256": "cc42788db09c643360d40cea0a9c1fc24f11f22324f48286acddafde07f6c438",
+      "note": "measured 2026-12-13; transitive import of LatencyRefinement; frozen"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "measured 2026-12-13; matches the #70 contract hash; xTaintCountW reuse only, never edited"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "99169cfcda859ebc4177568d9df00ca3f6016b9dbb393798193205e4cd26c02d",
+      "note": "fixed anchor: one import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "502a524aafa26a2265763cd8a24c05f2cde7ceabfc72aacaa98432ad79ce6355",
+      "note": "fixed anchor: one #print axioms block in Stage 3"
+    },
+    {
+      "path": "SilicaMine/Spec/ClosureSoundness.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    },
+    {
+      "path": "scripts/crosscheck/kernel-closure-soundness.py",
+      "sha256": null,
+      "note": "new independent verifier, created in Stage 3"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for costRefines_reveals_mutant, survivor_iff_no_witness, closureClass, closureSound_revealed_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/kernel-closure-soundness/audit/vacuity.lean must compile with (a) constOneCircuit at D = 3: DeadlineWitnessUnique id 3 constOneCircuit EvtB, CostRefines id 3 constOneCircuit EvtB Goal1, HasGapWitness EvtB Goal0 Goal1 (1/2) and not CostRefines id 3 constOneCircuit EvtB Goal0 (the sampled golden observation would be 1 while goal is 0), and (b) stepToOneCircuit at D = 1 with event t = 0: both refinements hold with witnesses k = 0 and k = 1 and the zero-tolerance gap witness exists, proving DeadlineWitnessUnique is not vacuous and is genuinely necessary. A monolithic proof that only uses norm_num on the gap is rejected. If every window-unique witness available at G4 is a globally constant observation (F5) with no non-constant instance, K1 fires and the task is demoted to an engineering note.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_reveal_ignores_uniqueness",
+        "mutation": "Delete huniq from costRefines_reveals_mutant: claim the reveal purely from hgoalMut and a gap witness, i.e. assume the two CostRefines witnesses coincide.",
+        "killed_by": "closureSound_window_ambiguous_counterexample (D = 1: both refinements and the gap witness hold, so the mutant conclusion is false); kill criteria K1 and K4"
+      },
+      {
+        "name": "mutant_closureclass_decide_frozen",
+        "mutation": "Replace closureClass by a decide over a frozen mutant list (e.g. always return BugClass.equivalent), removing the HasGapWitness case split.",
+        "killed_by": "closureSound_revealed_nonvacuous (the class is inhabited by revealed) together with survivor_iff_no_witness; kill criterion K3"
+      },
+      {
+        "name": "mutant_survivor_drops_mutant_refinement",
+        "mutation": "Remove hgoalMut from survivor_iff_no_witness so the iff is claimed for an arbitrary circuit C.",
+        "killed_by": "constOneCircuit with goal = Goal1 and goal' = Goal0: the golden refinement holds while a zero-tolerance gap witness exists, so the iff fails; kill criterion K4"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/kernel-closure-soundness.py; Python standard library only, no Lean import: re-implement CostRefines/HasGapWitness/DeadlineWitnessUnique numerically with fractions.Fraction for the two concrete circuits over cycles t = 0..10, verify D = 3 window uniqueness (observation 1 at all 4 witness points) and gap 1 > 1/2, verify D = 1 window ambiguity (observations 0 then 1 at t = 0 and t = 1) and zero-tolerance gap 1 > 0, run two sabotage variants (flip the gap inequality to >=; collapse the D = 1 window to a single cycle) that MUST fail, and end with Checker.finish() emitting {\"task_id\": \"kernel-closure-soundness\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.ClosureSoundness exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm costRefines_reveals_mutant is about CostRefines with an event predicate and existential per-event witnesses plus window uniqueness, and is NOT a relabelled latencyRefines_weaken (F4) nor a classification by enumeration of the frozen mutants; otherwise K3/K4 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, no paper/manuscript edit, and no change to author, licence or artifact availability, without explicit user approval. This Stage 2 task published nothing.",
+  "non_claims": [
+    "No 2QBF, SMT, Yosys, pono, BTOR2, bv_decide, native_decide or MetaM trusted tactic in the trusted computing base.",
+    "No external faithfulness / differential-audit claim (issue #72 owns that); only internal contract adequacy.",
+    "No classification by decide over a frozen mutant list; BugClass is Prop-valued and witness-indexed, and the soundness content lives in the two refinement theorems.",
+    "No claim of the closure-soundness paper's 92.3-100% revealing-bin rate or any simulation metric.",
+    "No full Verilog X semantics, no synthesis, timing or resource claim.",
+    "No mathematical novelty: REFORMALIZATION / artifact extension of the frozen CostRefines / LatencyRefines API.",
+    "No weakening or editing of any frozen definition or theorem in SilicaMine/Core/, the X-detector library (42 Paper 8 theorems), issue #66/#67/#70/#73 artifacts, or corpus counts 915/1535/84.",
+    "No commit, push, label/issue/PR write from this Stage 2 task; no change to docs/novelty_ledger.md (controller-owned)."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "research/tasks/kernel-closure-soundness/sketches/ (Stage 3 only)",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md",
+      "papers/",
+      "rtl/"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/ClosureSoundness.lean (new module only, Stage 3)",
+      "research/tasks/kernel-closure-soundness/G0_novelty.md",
+      "research/tasks/kernel-closure-soundness/contract.json",
+      "research/tasks/kernel-closure-soundness/blueprint.md",
+      "research/tasks/kernel-closure-soundness/sketches/Skeleton.lean (Stage 3, isolated sorries)",
+      "research/tasks/kernel-closure-soundness/audit/ (Stage 4)",
+      "scripts/crosscheck/kernel-closure-soundness.py (new file only, Stage 3)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 did not touch it",
+    "reason": "stage 2 document-only task on main; no label changes, no issue/PR writes, no commit, no push, no existing Lean proof or frozen definition touched"
+  },
+  "stage1_record": {
+    "issue": 74,
+    "classification": "REFORMALIZATION / artifact extension (Stage 2 decision: NOT DUPLICATE, conditional)",
+    "verdict": "必須成果達成・ブロッカーなし; first-lemma type repair and novelty decision delegated to Stage 2",
+    "mine_map": "Stage 1: costRefines_reveals_mutant --external timeout exit 124, local CLEAR_TO_MINE exit 0; NL variant SIMILAR_EXISTS exit 12 with 16 reuse targets. Stage 2: external exit 124 again (timeout 150s, no output), local exit 0, closureClass/BugClass/DeadlineWitnessUnique/costRefinesWithin local exit 0, survivor_iff_no_witness local exit 12 (approx_deadline_policy), bounded grep of .lake/packages exit 1. External verdict UNVERIFIED; local check is operative.",
+    "first_lemma_draft_defect": "Draft had unbound goal' and δ and no link from h : CostRefines … C … to C'; costRefines_mono is deadline monotonicity, not the contrapositive of a spec gap. Repaired as costRefines_reveals_mutant above.",
+    "first_lemma": ["costRefines_reveals_mutant (C1, enabling reveal)", "survivor_iff_no_witness (C2, novelty core)"],
+    "prior_art_kinds": ["simulation metric", "RLVR reward", "benchmark/feedback", "external faithfulness", "legacy fault classification", "own frozen refinement API"],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; MutDafny/Specmut/MCY, Crossref, Semantic Scholar, and mine_map --external remain UNVERIFIED"
+  },
+  "falsifier": {
+    "primary": "If costRefines_reveals_mutant reduces to latencyRefines_weaken or costRefines_mono with no DeadlineWitnessUnique / CostRefines existential-witness content, or if BugClass becomes a decide over the frozen mutant list, the claim is killed and demoted to an engineering note.",
+    "F2": "If the reveal layer closes but survivor_iff_no_witness or closureClass does not within 10 rounds / 60 min, report STUCK, keep the closed prefix, drop the unproved layer from the headline and never weaken a frozen signature.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add an external 2QBF/SMT solver to the TCB, claim external faithfulness, or publish without approval, stop and escalate.",
+    "kill_criteria": [
+      "K1: all frozen mutants are killed by an existing 2-line norm_num to a bound; the classification adds no information",
+      "K2: class separation requires an external 2QBF/SMT solver outside the TCB",
+      "K3: closureClass reduces to a decide over a frozen mutant list with no refinement/gap-witness connection",
+      "K4: the first lemma remains ill-typed or is only a restatement of latencyRefines_weaken (ε+δ) — including the case where DeadlineWitnessUnique is unnecessary"
+    ]
+  }
+}

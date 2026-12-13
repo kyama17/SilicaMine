@@ -482,3 +482,10 @@ import SilicaMine
 #print axioms SilicaMine.Spec.xSticky_blocks_latencyRefines
 #print axioms SilicaMine.Spec.xDefault_recovers_latency_premise_unsat_l0
 #print axioms SilicaMine.Spec.xDefault_recovers_latency_premise_unsat_l2
+-- Kernel-checked closure soundness from refinement/gap witnesses (issue #74)
+#print axioms SilicaMine.Spec.costRefines_reveals_mutant
+#print axioms SilicaMine.Spec.survivor_iff_no_witness
+#print axioms SilicaMine.Spec.closureClass
+#print axioms SilicaMine.Spec.latencyRefines_reveals_mutant
+#print axioms SilicaMine.Spec.closureSound_revealed_nonvacuous
+#print axioms SilicaMine.Spec.closureSound_window_ambiguous_counterexample
