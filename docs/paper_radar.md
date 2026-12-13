@@ -95,6 +95,7 @@
 2612.16181  Vigil (deductive RTL liveness verification)
 2612.16515  OptiLean (trusted agentic hardware optimization)
 2612.16166  Machine-Checked Proof Companions (QuantLib)
+2612.17179  From Coverage to Checking (CheckmateRTL, DATE 2027)
 ```
 
 ---
@@ -207,4 +208,17 @@
 
 - **未検証（採用せず）**: `2612.17179` From Coverage to Checking（CheckmateRTL, 12/10, DATE 2027）は arXiv abs では実照合できたが、`--verify-refs` が `exists: false`（OpenAlex 未インデックス、token overlap 0.06）のため §3 には登録しない。インデックスされる次回以降に再評価する。
 - API 状況: paper-search-pro / arXiv API はタイムアウト・空結果（4/4 失敗）。OpenAlex は 429 警告あり（3 件はタイトル照合で成功）。フォールバックの arXiv HTML/abs で全採用候補を照合。
+- 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
+
+### 2026-12-13
+
+- **新着なし**（日曜のため arXiv の発表がなく、4 系統の先頭は 12/10 投稿の `2612.17179` / `2612.16515` / `2612.16181` で前日と同一）。ただし前日「未検証」として保留した 1 件が `--verify-refs` で `verified` に変わったため、本日採用する。
+- paper-search-pro の `arxiv_helper freshness --days 2` は再び 4/4 空結果（3 件 ReadTimeout、1 件 silently empty）。フォールバックの arXiv HTML で全 4 系統を照合。
+
+| 分類 | arXiv | タイトル / 著者 / 投稿日 | SilicaMine との関係 | 推奨アクション |
+| --- | --- | --- | --- | --- |
+| B | [2612.17179](https://arxiv.org/abs/2612.17179) | **From Coverage to Checking: A Post-Training Recipe for SystemVerilog Testbench Stimulus and Checking** — Cristian Gutierrez-Gomez, Arnau Ayguade, Bernat Homs, Emanuele Parisi, Razine Moundir Ghorab, Gokcen Kestor, Miquel Moreto, Dario Garcia-Gasulla / 2026-12-10 (DATE 2027) | ネットリストレベルの**隠れた変異体集団**を程序生成し、構文・刺激・checking の 6 種類の検証可能報酬で RLVR を行う SystemVerilog テストベンチ生成レシピ（CheckmateRTL）。27B モデルが CVDP で frontier を上回り、機能 checking で最大の改善。G4 の mutation adequacy と「テストが正しく mutant を kill しているか」の問題意識が近いが、形式的証明ではなくシミュレーション。 | 監視のみ。12/12 に arXiv abs で実照合済み。本日 `--verify-refs` が DOI 解決で `exists: true` に反転したため §3 に登録。mutant 生成と checking の報酬設計の比較例として参照。 |
+
+- `--verify-refs`: **verified 1 / not_found 0**（`10.48550/arXiv.2612.17179` が OpenAlex で DOI 解決）。保留が解けたため重複カウントせず、新規 0 件として扱う。
+- API 状況: paper-search-pro arXiv freshness 4/4 失敗（ReadTimeout / 空）。OpenAlex 補助なし（新着なしのため不要）。フォールバックの arXiv HTML で確認。
 - 新規性の自動採用・論文投稿・commit / push は行わず。参考文献の監視のみ。
