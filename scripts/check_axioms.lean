@@ -471,3 +471,10 @@ import SilicaMine
 #print axioms SilicaMine.Spec.xControlFanoutW_w2
 #print axioms SilicaMine.Spec.xControlFanoutW_w2_data_single
 #print axioms SilicaMine.Spec.netlistXShadow_det_sound_w2
+-- Kernel-checked closure soundness from refinement/gap witnesses (issue #74)
+#print axioms SilicaMine.Spec.costRefines_reveals_mutant
+#print axioms SilicaMine.Spec.survivor_iff_no_witness
+#print axioms SilicaMine.Spec.closureClass
+#print axioms SilicaMine.Spec.latencyRefines_reveals_mutant
+#print axioms SilicaMine.Spec.closureSound_revealed_nonvacuous
+#print axioms SilicaMine.Spec.closureSound_window_ambiguous_counterexample
