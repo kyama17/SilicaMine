@@ -1099,3 +1099,30 @@ gh search code "vacuity|mutant" --language=Lean --limit=100                     
 ```
 
 **この G0 での非採用項目**: マイニングなし。内部 mutant 生成の機械化は既出（DafnyCert / MutDafny / SpecMut / vacuity / DeepMind bug injection）で、Paper 4 の差別化は「ハードウェア×定量誤差仕様」と「実行可能 G4 監査」に限定する旨を維持。LAIF の "adversary breaks newest theorem" は survey §2.5 の全文記録に依存し本次再取得せず（UNVERIFIED）。Semantic Scholar は key なし、paper-search-pro venv は未使用。Cumulative は **42 件**（論文 29 + repo 13）。
+
+### 5.10 追加実照合（2026-12-13, issue #82 Stage 1）
+
+> 認証付き `gh api search/code`（HTTP 200、Stage 0 の 401 は未認証のため）とライブ API で実照合。**先行研究としてのみ記録し、新規性主張はしない**（issue #82 は Stage 1 で KILL）。
+
+- **Granite** — arXiv:2607.27480（Lau / Erbsen / Chlipala, 2026-07-29）. Rocq＋実 RTL で pipelined RISC with speculation / precise interrupts / I/O の cycle-by-cycle timing が ISA leakage contract の observable のみで決まることを証明。leakage-aware refinement via determinism、constant-time discipline が timing leakage を排除。https://arxiv.org/abs/2607.27480 **VERIFIED**。
+- **`emberian/obend`** `lean/Obend/Hardware/PipelinedRisc.lean` — Lean 4 の 5 段パイプライン RISC、forwarding / interlocks、Burch–Dill flushing、**`pipelinedRisc_multiCycle_refines_isa`**、合成可能 RTL の refine 定理。https://github.com/emberian/obend **VERIFIED**。
+- **`anditwasso/gift`** `proofs/lean4/Gift/Security/Gift07_SecurityIfcTiniConstantTime.lean` — `Trace := List Event`、`LowEquiv`、`tini_noninterference`、**`constant_time_trace_equiv`**。https://github.com/anditwasso/gift **VERIFIED**。
+- その他の Lean 4 non-interference: `facebookresearch/atlas-lean/CSLibExt/Security/Noninterference/*`、`spitters/catcrypt-compiler/.../SpeculativeCTMask.lean`、`deterministicstatemachine/dsm/lean4/DSMNonInterference.lean`。GitHub code search **VERIFIED**（clone 監査は未実施）。
+- Kami `10.1145/3110268`、Essence of Bluespec / Kôika `10.1145/3385412.3385965`、SNI `10.1109/CSF.2019.00027`、Spectector `1812.08639`、SNIP `10.1145/3704887`、HW/SW speculation contracts `10.1109/SP40001.2021.00036`、ITree RISC-V `2605.04933`、Vigil `2612.16181`、Fjfj / PLDI 2025 `10.1145/3729331`（正式題名 *Making Concurrent Hardware Verification Sequential*）— すべて Crossref / arXiv / OpenAlex で **VERIFIED**。
+
+**照合クエリログ（2026-12-13）**
+
+```text
+gh api search/code 'constant-time AND language:Lean'                     # 200, 996 hits
+gh api search/code 'noninterference AND language:Lean'                   # 200, 344 hits
+gh api search/code 'pipeline AND refinement AND language:Lean'           # 200, 564 hits
+gh api search/code 'constant-time refinement AND language:Lean'          # 200, 45 hits
+gh api search/code 'constant-time pipeline observer AND language:Lean'   # 200, 6 hits
+https://arxiv.org/abs/2607.27480                                         # Granite
+https://arxiv.org/abs/2605.04933                                         # ITree RISC-V
+https://doi.org/10.1145/3110268                                          # Kami
+https://doi.org/10.1145/3385412.3385965                                  # Essence of Bluespec / Kôika
+https://doi.org/10.1145/3729331                                          # Fjfj / PLDI 2025
+```
+
+**この G0 での非採用項目**: マイニングなし。gift の `constant_time_trace_equiv` と obend の `pipelinedRisc_multiCycle_refines_isa` が直接 artifact として存在し、Granite が security 結果を所有するため、SilicaMine 側に残るのは既存 `LatencyRefines.obs` への 20 行 bridge のみ（新規性なし・別 issue を作らない）。Cumulative は **47 件**（論文 31 + repo 16）。
