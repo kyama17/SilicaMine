@@ -100,6 +100,7 @@ def run_crosscheck(script: Path) -> dict[str, Any]:
             "ran": True, "pass": False, "exit_code": None, "checks": 0,
             "failures": ["crosscheck timed out after 300 s"],
             "script": str(script.relative_to(ROOT_DIR)) if script.is_relative_to(ROOT_DIR) else str(script),
+            "discrepancy_class": [],
         }
     lines = (proc.stdout or "").strip().splitlines()
     report: dict[str, Any] | None = None
@@ -115,6 +116,9 @@ def run_crosscheck(script: Path) -> dict[str, Any]:
         "checks": (report or {}).get("checks", 0),
         "failures": (report or {}).get("failures", ["no JSON report on stdout"])[:5],
         "script": str(script.relative_to(ROOT_DIR)) if script.is_relative_to(ROOT_DIR) else str(script),
+        # Report-only passthrough.  Do NOT use this in crosscheck_ok / overall_pass:
+        # audit_runner reads only checks/failures/pass when computing the gate.
+        "discrepancy_class": list((report or {}).get("discrepancy_class", []) or []),
     }
 
 
@@ -176,6 +180,7 @@ def main() -> int:
     crosscheck: dict[str, Any] = {
         "ran": False, "pass": None, "exit_code": None,
         "checks": 0, "failures": [], "script": None,
+        "discrepancy_class": [],
     }
     if not args.no_crosscheck:
         script = find_crosscheck(task_dir, task_id)

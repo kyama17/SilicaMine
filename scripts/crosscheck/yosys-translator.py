@@ -30,6 +30,11 @@ from _common import Checker  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 JSON_PATH = ROOT / "research/tasks/yosys-translator/data/skid_dw1.json"
 
+# Read-only anchors (report-only pins), compiled from the frozen netlist JSON.
+JSON_SHA = "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d"
+JSON_CENSUS = {"$adff": 4, "$eq": 7, "$logic_not": 3, "$mux": 14,
+               "$not": 1, "$pmux": 3}
+
 
 def bit(value) -> int:
     if isinstance(value, str):
@@ -163,6 +168,7 @@ class Netlist:
 
 def main() -> int:
     c = Checker("yosys-translator")
+    c.verify_pin(JSON_PATH, sha256=JSON_SHA, census=JSON_CENSUS, module="skid_buffer")
     net = Netlist(JSON_PATH)
 
     c.equal(len(net.dffs), 4, "four registers in the netlist")
