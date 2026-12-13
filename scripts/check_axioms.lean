@@ -471,3 +471,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.xControlFanoutW_w2
 #print axioms SilicaMine.Spec.xControlFanoutW_w2_data_single
 #print axioms SilicaMine.Spec.netlistXShadow_det_sound_w2
+-- Stateful X vs timing: kernel-checked blind spot only (issue #73)
+-- NOTE: the repair half xDefault_recovers_latency is KILLED: its frozen premise
+-- `∀ inp t, XDefaultAt inp j (t+l) d` is unsatisfiable (it forces every stream
+-- to hold a known bit), so it is intentionally NOT declared.  Two kernel-checked
+-- unsatisfiability facts below certify the kill.
+#print axioms SilicaMine.Spec.xShadow_eval_eq_xRunW
+#print axioms SilicaMine.Spec.xTopObs_top_eq_one
+#print axioms SilicaMine.Spec.xSticky_latency_nonvacuous
+#print axioms SilicaMine.Spec.xSticky_blocks_latencyRefines
+#print axioms SilicaMine.Spec.xDefault_recovers_latency_premise_unsat_l0
+#print axioms SilicaMine.Spec.xDefault_recovers_latency_premise_unsat_l2

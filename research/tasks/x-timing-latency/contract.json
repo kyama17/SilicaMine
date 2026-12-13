@@ -21,7 +21,7 @@
       {
         "name": "xDefault_recovers_latency",
         "statement": "theorem xDefault_recovers_latency (W : Nat) [NeZero W] (j : Fin W) (l : Nat) (d : Bool) {ε : ℝ} (hε : 0 ≤ ε) (hdef : ∀ (inp : Nat → SkidInput4W W) (t : Nat), XDefaultAt inp j (t + l) d) : LatencyRefines (xDefObs j d) ε l (xShadowCircuit W) (xFreeStreamSpec j d)",
-        "role": "NOVELTY CORE / second first lemma (repair half). Must genuinely use hdef and stay at epsilon >= 0 with any epsilon (in particular epsilon < 1); a proof closing without hdef or by bumping epsilon to at least 1 fires the repair kill."
+        "role": "KILLED at G3 (not declared). The frozen premise `hdef : ∀ inp t, XDefaultAt inp j (t + l) d` quantifies over every input stream and is unsatisfiable, so the theorem is vacuously true and establishes no X-default recovery. Two kernel-checked unsatisfiability facts (`xDefault_recovers_latency_premise_unsat_l0/l2`) replace the repair half; the frozen signature stays verbatim in sketches/Skeleton.lean and is not weakened."
       },
       {
         "name": "xShadow_eval_eq_xRunW",
@@ -128,7 +128,7 @@
     "no_admit": true,
     "no_custom_axiom": true,
     "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
-    "axiom_check": "#print axioms for xSticky_blocks_latencyRefines, xDefault_recovers_latency, xShadow_eval_eq_xRunW, xSticky_latency_nonvacuous in scripts/check_axioms.lean at G5",
+    "axiom_check": "#print axioms for xSticky_blocks_latencyRefines, xShadow_eval_eq_xRunW, xTopObs_top_eq_one, xSticky_latency_nonvacuous, xDefault_recovers_latency_premise_unsat_l0, xDefault_recovers_latency_premise_unsat_l2 in scripts/check_axioms.lean at G5",
     "vacuity_witness": "research/tasks/x-timing-latency/audit/vacuity.lean must instantiate a concrete W >= 1 (W = 2, j = 0) stream that injects .x at component j at cycle 0, show via xSticky_until_clear_width that the X-shadow state at cycle 1 + l has (reg = .x) and xTopObs = 1 while xFreeStreamSpec at cycle 1 observes a known bit with xTopObs = 0 (gap 1), and show that the X-default premise makes xDefObs agree with the X-free ideal at epsilon < 1. A W = 0 refusal witness is out of scope: [NeZero W] is frozen.",
     "mutants": 3,
     "mutant_targets": [
@@ -151,7 +151,7 @@
     "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
     "crosscheck": "scripts/crosscheck/x-timing-latency.py; Python standard library only, no Lean import: re-implement FourState / xStep / xSticky (X absorbing) / xDet in exact arithmetic, verify that a cycle-0 X injection makes the observed value 1 at cycle 1 + l while the X-free ideal observes 0 at cycle 1, so the exact gap is 1 and 1 > epsilon for epsilon = 1/2, 9/10; verify the X-default interpretation agrees with the ideal at the default cycle; run sabotage variants that must fail, and end with Checker.finish() emitting {\"task_id\": \"x-timing-latency\", \"checks\": ..., \"failures\": [], \"pass\": true}",
     "gates": "G3 lake build SilicaMine.Spec.XStickyLatency exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
-    "faithfulness": "Independent reverse-translation review must confirm that xSticky_blocks_latencyRefines uses the sticky-X transfer and a concrete X-injecting stream (not just axi_write_no_const_latency rewritten), and that xDefault_recovers_latency genuinely uses XDefaultAt at an epsilon that can be sub-unity; if hdef is unused or the proof is a 2-line epsilon weakening, kill the repair half."
+    "faithfulness": "Independent reverse-translation review must confirm that xSticky_blocks_latencyRefines uses the sticky-X transfer and a concrete X-injecting stream (not just axi_write_no_const_latency rewritten), The repair half is KILLED: the frozen universally quantified premise is unsatisfiable, so no recovery theorem is declared; two kernel-checked unsatisfiability facts certify the kill. The headline is one-sided (blind spot only) and does not claim recovery."
   },
   "budget": {
     "max_rounds": 10,
@@ -210,7 +210,7 @@
   },
   "falsifier": {
     "primary": "If xDet_sound alone yields the cost claim, or the pair reduces to a 2-line rewrite of axi_write_no_const_latency / latencyRefines_weaken with no X-specific definition and no sticky-X witness, the task is killed and demoted to an engineering note.",
-    "F2": "If the impossibility closes but the repair layer does not within 10 rounds / 60 min, report STUCK: <file> <lemma> <error>, keep the closed impossibility, drop the repair from the headline and never weaken a frozen signature.",
+    "F2": "TRIGGERED at G3: the repair layer is KILLED because the frozen premise is unsatisfiable (universal quantification over every input stream), not merely STUCK. The closed impossibility is kept, the repair is dropped from the headline, and the frozen signature stays verbatim.",
     "F3": "If Stage 3 needs to edit any off-limits file, add a pin, require full Verilog X semantics / Z strength / multiple drivers / delay, or change any frozen definition, stop and escalate.",
     "kill_criteria": [
       "sticky-X impossibility reduces to axi_write_no_const_latency with the X stream removed",
@@ -222,5 +222,14 @@
       "any frozen definition, theorem statement or proof must change",
       "live API re-check finds the exact mechanised X x timing blind-spot and repair theorem"
     ]
+  },
+  "stage3_outcome": {
+    "verdict": "IMPOSSIBILITY CORE PROVED; REPAIR HALF KILLED (one-sided blind-spot artifact)",
+    "headline": "kernel-checked sticky-X latency blind spot for LatencyRefines (epsilon < 1)",
+    "repair_kill": "The frozen repair premise `∀ inp t, XDefaultAt inp j (t + l) d` is unsatisfiable: it requires every possible input stream to hold a known bit d at component j from cycle l on, which no stream family satisfies. Hence xDefault_recovers_latency is vacuous and is not declared; two kernel-checked unsatisfiability facts certify the kill. The frozen signature is kept verbatim in sketches/Skeleton.lean and no theorem statement is weakened.",
+    "g3": "lake build SilicaMine.Spec.XStickyLatency exit 0; zero sorry/admit/custom axiom",
+    "g4": "vacuity OK; mutants 3/3 killed; crosscheck scripts/crosscheck/x-timing-latency.py PASS (74 checks)",
+    "axioms": "check_axioms.lean #print axioms entries: xShadow_eval_eq_xRunW, xTopObs_top_eq_one, xSticky_latency_nonvacuous, xSticky_blocks_latencyRefines, xDefault_recovers_latency_premise_unsat_l0/l2; whitelist [propext, Classical.choice, Quot.sound]",
+    "faithfulness": "Reverse translation confirms xSticky_blocks_latencyRefines uses sticky-X transfer (xSticky_until_clear_width) plus a concrete cycle-0 X-injection stream (observation gap 1), not a rewrite of axi_write_no_const_latency. No recovery claim appears in the headline."
   }
 }

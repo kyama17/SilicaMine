@@ -149,3 +149,14 @@ If all three checks fail, report **STUCK for the recovery half only**, keep the 
 ## 10. Decision
 
 **G0 PASS — NOT DUPLICATE, REFORMALIZATION (artifact extension).** Impossibility core FEASIBLE and ready for Stage 3; recovery half CONDITIONAL with explicit STUCK/kill branch (§8.3). Ledger row is controller-owned and was **not** written by this agent.
+
+## 11. Stage 3 outcome (controller record, 2026-12-13)
+
+The §8.3 kill branch fired, with a sharper reason than "STUCK": the frozen
+repair premise `∀ inp t, XDefaultAt inp j (t + l) d` is **unsatisfiable** because
+it quantifies over *every* input stream (it would force a known bit at component
+`j` from cycle `l` on in all streams). `xDefault_recovers_latency` is therefore
+vacuous and is not declared; two kernel-checked unsatisfiability facts replace
+it. The impossibility core `xSticky_blocks_latencyRefines` is proved and the
+headline is **one-sided blind spot only** — no recovery claim survives. G3/G4
+evidence is recorded in `contract.json` (`stage3_outcome`) and the blueprint.
