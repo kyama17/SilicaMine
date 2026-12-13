@@ -178,3 +178,19 @@ from the explicit `XDefaultAt` premise via `xDefObs`, **not** by editing `xStep`
 **PASS — NOT DUPLICATE, REFORMALIZATION.** Impossibility core FEASIBLE; repair
 half CONDITIONAL with the explicit kill branch above. No ledger row, label,
 issue, commit, push or publication was performed by this Stage 2 agent.
+
+## Stage 3 outcome (controller record, 2026-12-13)
+
+- **L4a proved:** `xSticky_blocks_latencyRefines` closes from
+  `xShadow_eval_eq_xRunW` + `xInjectStream_reg_x_at_eval`
+  (`xSticky_until_clear_width`) + the gap-1 observation, by `norm_num` +
+  `linarith`. The concrete W = 2, j = 0 witness is in `audit/vacuity.lean`.
+- **L4b KILLED, not STUCK:** the frozen repair premise
+  `∀ inp t, XDefaultAt inp j (t+l) d` is *unsatisfiable* — it quantifies over
+  every input stream, forcing a known bit at `j` from cycle `l` on. The theorem
+  is therefore vacuous; no recovery theorem is fabricated. Two kernel-checked
+  unsatisfiability facts (`xDefault_recovers_latency_premise_unsat_l0/l2`)
+  certify the kill; the frozen signature stays verbatim in `Skeleton.lean`.
+- **Headline is one-sided:** kernel-checked sticky-X latency blind spot only;
+  no "blind-spot ∧ repair" claim survives. This matches the §8.3 kill branch.
+- G3 `lake build` 0; G4 vacuity OK, mutants 3/3 killed, crosscheck 74 checks.

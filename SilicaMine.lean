@@ -70,4 +70,5 @@ import SilicaMine.Spec.Gen.PrimFifoAsyncD4W8
 import SilicaMine.Spec.PrimFifoAsyncModel
 import SilicaMine.Spec.CdcFifoAsync
 import SilicaMine.Spec.YosysNetlistXShadow
+import SilicaMine.Spec.XStickyLatency
 import SilicaMine.Spec.ClosureSoundness
