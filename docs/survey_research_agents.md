@@ -1071,3 +1071,31 @@ https://arxiv.org/abs/2610.17358                                                
 
 **この G0 での非採用項目**: マイニング（Stage 3）なし。Diffo は Paper 4 / 7 の Related Work と本サーベイに先行研究として追加するのみ。`2612.14168` LePallas / `2612.14358` closure soundness / `2612.14014` BitExact LLM は既存の 2026-12-11 radar エントリを参照するのみで、本 G0 では再報告しない。Cumulative は **36 件**（論文 23 + repo 13）。
 
+
+### 5.9 追加実照合（2026-12-13, issue #81 Stage 0）
+
+> 2026-12-13 にライブ API（arXiv abs、OpenAlex、GitHub code search）で実照合。`docs/paper_radar.md` と `docs/novelty_ledger.md` の既知 ID との重複排除済み。**すべて先行研究としてのみ記録し、SilicaMine の新規性には数えない**（issue #81 は Stage 0 で KILL）。
+
+- **DafnyCert** — arXiv:2611.15548, https://arxiv.org/abs/2611.15548 — weakness certificate = 代替実装＋出力が違う witness input、3,570/3,910（91.3%）自動 certified、16.3% label disagreement。VERIFIED。
+- **MutDafny** — arXiv:2511.15403（ICSE 2026）, https://arxiv.org/abs/2511.15403 — 40 mutation operators / 794 programs。VERIFIED。
+- **SpecMut** — arXiv:2612.16085（ICSE 2027）, https://arxiv.org/abs/2612.16085 — 4,090 NL-spec mutants、adequacy SC/GR。VERIFIED（#76 Stage 1 でも確認）。
+- **KyleClouthier/vacuity** — `lean/Vacuity.lean` に定理 `havoc_decides_vacuity`（"mutant は不要、1 クエリで決定"）、Zenodo `10.5281/zenodo.21865170`、OpenAlex `W7202043583`、"Passing Proofs That Prove Nothing… Machine-Checked in Lean 4"（20 theorems / 14 axiom-free / no sorry）。VERIFIED。
+- **google-deepmind/code-verification** `BugInjection/` — `bug_injection.py run --record`、生成 `Witness.lean`、`#guard` meta-stage。GitHub code search で VERIFIED（clone／監査は未実施）。
+- **strata-org/Strata-Python** `MutantsTest.lean`、**kooshi/hadwiger-nelson** `scripts/vacuity.sh --self-test`（ratchet＋planted negative control）、**resonatehq/** `vacuity.lean`。GitHub code search で VERIFIED（code hit のみ）。
+- **Mutation Analysis for Coq** — OpenAlex `W2998975145`（ASE 2019）。OpenAlex メタデータ VERIFIED。
+
+**照合クエリログ（2026-12-13）**
+
+```text
+https://arxiv.org/abs/2612.15219                                                  # Diffo（#72 G0 既知、再確認）
+https://arxiv.org/abs/2610.17358                                                  # claimcheck（既知）
+https://arxiv.org/abs/2612.16085                                                  # SpecMut
+https://arxiv.org/abs/2612.01482                                                  # SpecBridge（既知）
+https://arxiv.org/abs/2612.01141                                                  # LAIF（既知）
+https://arxiv.org/abs/2611.15548                                                  # DafnyCert
+http://export.arxiv.org/api/query?search_query=all:"mutation testing"+AND+all:"formal specification"  # 1 hit (2511.15403)
+https://api.openalex.org/works?search=mutation%20testing%20Lean%20specification%20vacuity             # count 68
+gh search code "vacuity|mutant" --language=Lean --limit=100                       # 各 100 capped
+```
+
+**この G0 での非採用項目**: マイニングなし。内部 mutant 生成の機械化は既出（DafnyCert / MutDafny / SpecMut / vacuity / DeepMind bug injection）で、Paper 4 の差別化は「ハードウェア×定量誤差仕様」と「実行可能 G4 監査」に限定する旨を維持。LAIF の "adversary breaks newest theorem" は survey §2.5 の全文記録に依存し本次再取得せず（UNVERIFIED）。Semantic Scholar は key なし、paper-search-pro venv は未使用。Cumulative は **42 件**（論文 29 + repo 13）。
