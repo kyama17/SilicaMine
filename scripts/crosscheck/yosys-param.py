@@ -32,7 +32,17 @@ ROOT = Path(__file__).resolve().parents[2]
 TASK = ROOT / "research/tasks/yosys-param"
 MANIFEST = TASK / "data/manifest.json"
 
-
+# Read-only SHA-256 anchors for the family (report-only pins; the manifest and
+# its members are frozen data, not modified here).
+MANIFEST_SHA = "d5264a1c55a0b7380bd490537d0c58bb028bcc081e65d8e1644c7f8ca3dfed49"
+MEMBER_SHA = {
+    "1": "71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d",
+    "2": "7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a",
+    "3": "124f3924e611fb3b7882c1b22b1a27a2c20edcc83a3fddd4fd2a38db0a3b722f",
+    "5": "9fb900e13ba05eb5a74ede7d23766c9b37cf4518057b654cb583c9d8b5d9828e",
+    "8": "992d03395f9324d9f3c8781c52f6931e6578a120ae2cc99d0c87e08c65b9eeac",
+    "32": "48210c8292686b8b1e6bc674423d5eb16bd1c6fff4b8f850dd29fc4a662bf093",
+}
 
 
 def cell_inventory(mod) -> dict[str, int]:
@@ -175,6 +185,7 @@ def rtl_next(mv, md, sv, sd, iv, idata, ordy, W):
 
 def main() -> int:
     c = Checker("yosys-param")
+    c.verify_pin(MANIFEST, sha256=MANIFEST_SHA, module=None)
     man = json.loads(MANIFEST.read_text())
     members = man["members"]
     widths = sorted(int(w) for w in members)
@@ -186,6 +197,7 @@ def main() -> int:
         entry = members[str(w)]
         path = Path(entry["path"])
         path = path if path.is_absolute() else ROOT / path
+        c.verify_pin(path, sha256=MEMBER_SHA[str(w)], module=None)
         mod = next(iter(json.loads(path.read_text())["modules"].values()))
         invs[w] = cell_inventory(mod)
         for name, cell in mod["cells"].items():

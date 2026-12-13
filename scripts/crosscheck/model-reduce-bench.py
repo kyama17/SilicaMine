@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -30,6 +31,16 @@ SHAS = {
     "n8_edp0_dw32": "5e2e8d482a1858b9c65e0e1ad8bbd9b79bdfd7e7a42df7ce2c434970c349fafa",
 }
 CELLS = {"$adff", "$and", "$logic_and", "$logic_not", "$mux", "$or", "$reduce_or", "$xor"}
+# Report-only census pins (cell type -> count) for the three frozen netlist JSONs;
+# compiled from the frozen files, the corpus itself is untouched.
+CENSUS = {
+    "n4_edp0_dw32": {"$adff": 1, "$and": 1, "$logic_and": 2, "$logic_not": 1,
+                     "$mux": 7, "$or": 3, "$reduce_or": 2, "$xor": 1},
+    "n4_edp1_dw8": {"$adff": 1, "$and": 1, "$logic_and": 2, "$logic_not": 1,
+                    "$mux": 11, "$or": 3, "$reduce_or": 2, "$xor": 1},
+    "n8_edp0_dw32": {"$adff": 1, "$and": 1, "$logic_and": 2, "$logic_not": 1,
+                     "$mux": 11, "$or": 7, "$reduce_or": 2, "$xor": 1},
+}
 CHECKS = 0
 FAILURES: list[str] = []
 
@@ -53,6 +64,8 @@ class Net:
         import hashlib
         check(hashlib.sha256(raw).hexdigest() == SHAS[key], f"{key}: JSON SHA mismatch")
         self.mod = json.loads(raw)["modules"]["prim_arbiter_ppc"]
+        check(dict(Counter(c["type"] for c in self.mod["cells"].values())) == CENSUS[key],
+              f"{key}: JSON cell census mismatch")
         self.cells = self.mod["cells"]
         self.ports = self.mod["ports"]
         self.n = 4 if key.startswith("n4") else 8
