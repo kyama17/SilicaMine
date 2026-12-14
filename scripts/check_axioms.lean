@@ -489,3 +489,11 @@ import SilicaMine
 #print axioms SilicaMine.Spec.latencyRefines_reveals_mutant
 #print axioms SilicaMine.Spec.closureSound_revealed_nonvacuous
 #print axioms SilicaMine.Spec.closureSound_window_ambiguous_counterexample
+-- Async-reset release X: reset-seeded sticky X (issue #85)
+#print axioms SilicaMine.Spec.xResetRelease_blocks_latencyRefines
+#print axioms SilicaMine.Spec.xResetRelease_sticky_after_step
+#print axioms SilicaMine.Spec.xResetRelease_flag_clears_reg_stays_x
+#print axioms SilicaMine.Spec.xResetInit_eval_one
+#print axioms SilicaMine.Spec.xResetInit_eval_reg_x_all
+#print axioms SilicaMine.Spec.xResetRelease_unbounded_persistence
+#print axioms SilicaMine.Spec.xResetSticky_nonvacuous
