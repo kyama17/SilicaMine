@@ -1,0 +1,245 @@
+{
+  "task_id": "x-sram-collision",
+  "title": "SRAM/Array Read-Write Collision X: a same-address collision taints only the target cell, persists under arbitrary later accesses, and blocks sub-unity LatencyRefines (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 87,
+  "source": "https://github.com/kyama17/SilicaMine/issues/87",
+  "date": "2026-12-14",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only, add a sparse FourState array (SRAM) cell model over the frozen cells Fin D -> XState. One SRAMInput D per cycle carries waddr, raddr (Fin D), asserted-write we, asserted-read re (FourState; we = .one / re = .one mean asserted in this discrete procedural reading, any other value is not asserted) and write data din. Define memStep: an asserted write updates only the target cell via Function.update; a same-address asserted read+write collision (waddr = raddr) forces the target cell to .x regardless of din; a non-collision asserted write applies the frozen absorbing xStep at the target cell only; no asserted write is the identity on every cell. Prove the first lemma memCollision_taints_only_target (collision: target reg = .x and every clean neighbour b != waddr is preserved cell-for-cell), the persistence-under-arbitrary-access lemma memStep_preserves_x (a .x cell stays .x under any later access, including collision writes elsewhere, non-collision writes elsewhere, and writes to itself, by an address-equality case split combining sparse update with frozen xHold_step; this must not collapse to pointwise xStepW over all cells), and the headline memCollision_blocks_latencyRefines: for every positive depth D, cell a and shift l, if epsilon < 1 then LatencyRefines is false against the X-free ideal, witnessed by a cycle-0 collision write to a with known din = .one (address-origin taint, unlike #73's data-origin injection and #85's reset-origin init) followed by all-known reads, so the circuit observes 1 at cycle 1 + l while the ideal observes a known bit at cycle 1 (observation gap exactly 1). The vacuity witness memCollision_nonvacuous instantiates D = 2: collision at a = 0, clean neighbour b = 1 preserved as the known-zero init cell, spec observation 0. Reuse xTopObs and xFreeStreamSpec from SilicaMine.Spec.XStickyLatency verbatim by import, never redefinition: because xFreeStreamSpec has input type SkidInput4W D and the SRAM circuit has input type SRAMInput D, the frozen spec in the headline is its transport memFreeStreamSpec along the explicit conversion sramToSkidInput (memFreeStreamSpec_apply by rfl); this type-forced adaptation is recorded in statement_note and must be confirmed by the faithfulness audit. Reuse xStep, xHold_step, xTopObs_reg_x_eq_one and LatencyRefines verbatim; do not edit, weaken or restate any frozen declaration. Candidate B1 (bounded-resolution contrast) is KILLED at G0 with reasons in G0_novelty.md and creates nothing. This is a REFORMALIZATION / artifact extension of spec_stateful_x_detector, x-stateful-width, x-timing-latency (#73) and x-reset-sticky (#85); there is no electrical SRAM timing, no read-data path beyond cell state, no full Verilog X semantics, no new pin, no new cost API, no external tool, and no mathematical novelty. The claim is target-only taint plus clean-neighbour preservation, never whole-array taint. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XSramCollision",
+    "path": "SilicaMine/Spec/XSramCollision.lean",
+    "theorem": "memCollision_blocks_latencyRefines",
+    "statement": "theorem memCollision_blocks_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. Stage 3 must typecheck it in sketches/Skeleton.lean with set_option autoImplicit false (done at G2: exit 0, sorry warnings only), then close it from memCollisionStream_reg_x_at_eval (collision at cycle 0 persists to cycle 1 + l by memStep_preserves_x induction), frozen xTopObs_reg_x_eq_one (circuit observes 1), and memCollisionStream_spec_zero (ideal observes 0 at cycle 1), so the gap is 1, contradicting hε by norm_num + linarith. ADAPTATION vs the Stage 1 shorthand: the literal second argument (xFreeStreamSpec a false) does not typecheck against memCircuit D, because LatencyRefines requires one input type and xFreeStreamSpec : StreamSpec (SkidInput4W D) (XStateW D) while memCircuit D : SeqCircuit (XStateW D) (SRAMInput D) (XStateW D). memFreeStreamSpec a false is defined as fun inp t => xFreeStreamSpec a false (fun n => sramToSkidInput (inp n)) t, i.e. the frozen spec transported along the frozen conversion sramToSkidInput; memFreeStreamSpec_apply states this equality by rfl. xTopObs/xFreeStreamSpec are imported verbatim and never redefined. No True/False/sorry/admit appears in the statement; 'false' is the Bool default of the X-free ideal spec, not the Prop.",
+    "supporting_theorems": [
+      {
+        "name": "memCollision_taints_only_target",
+        "statement": "theorem memCollision_taints_only_target (D : Nat) (s : XStateW D) (i : SRAMInput D) (b : Fin D) (hwe : i.we = .one) (hre : i.re = .one) (hcol : i.raddr = i.waddr) (hb : b ≠ i.waddr) : ((memStep s i) i.waddr).reg = .x ∧ (memStep s i) b = s b",
+        "role": "First lemma (Stage 0/1 form): a same-address asserted read+write collision forces the target cell to .x regardless of din, and a clean neighbour b != waddr is preserved cell-for-cell (Function.update_self + update_noteq). The second conjunct is the target-only / no-whole-array-taint content."
+      },
+      {
+        "name": "memStep_preserves_x",
+        "statement": "theorem memStep_preserves_x (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : (s a).reg = .x) : ((memStep s i) a).reg = .x",
+        "role": "Persistence under arbitrary later accesses (F1 core): address-equality case split — no-write identity; collision at a forces .x, collision elsewhere leaves a unchanged; non-collision write at a applies frozen xStep (frozen xHold_step), elsewhere leaves a unchanged. Must not collapse to pointwise xStepW over all cells."
+      },
+      {
+        "name": "memCollisionStream_reg_x_at_eval",
+        "statement": "theorem memCollisionStream_reg_x_at_eval (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (((memCircuit D).eval (memCollisionStream a) (1 + l)) a).reg = .x",
+        "role": "Witness-stream persistence: L1 at cycle 0 (known din = .one, address-origin), then induction on l over SeqCircuit.run using memStep_preserves_x. Deliberately not xSticky_until_clear_width, whose pointwise xRunW trajectory does not describe the sparse memStep."
+      },
+      {
+        "name": "memCollisionStream_spec_zero",
+        "statement": "theorem memCollisionStream_spec_zero {D : Nat} (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memCollisionStream a) 1) = 0",
+        "role": "Spec companion: on the witness stream the transported frozen ideal observes a known bit at cycle 1 (converted inData at a is .one), so the observation gap is exactly 1."
+      },
+      {
+        "name": "memFreeStreamSpec_apply",
+        "statement": "theorem memFreeStreamSpec_apply {D : Nat} (a : Fin D) (d : Bool) (inp : Nat → SRAMInput D) (t : Nat) : memFreeStreamSpec a d inp t = xFreeStreamSpec a d (fun n => sramToSkidInput (inp n)) t",
+        "role": "Adapter leaf: the headline spec is definitionally the frozen xFreeStreamSpec on the converted stream (by rfl). Auditable evidence that the transport adaptation redefines and weakens nothing."
+      },
+      {
+        "name": "memCollision_nonvacuous",
+        "statement": "theorem memCollision_nonvacuous : ∃ inp : Nat → SRAMInput 2, (((memCircuit 2).eval inp 1) 0).reg = .x ∧ ((memCircuit 2).eval inp 1) 1 = { reg := .zero, underRst := false, muxX := false } ∧ xTopObs 0 (memFreeStreamSpec 0 false inp 1) = 0",
+        "role": "G4 vacuity witness (F2) at D = 2: collision at a = 0 taints the target, clean neighbour b = 1 remains the known-zero init cell, and the ideal observes 0 at cycle 1 (gap 1). Witnessed by memCollisionStream 0 via memCollision_taints_only_target."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure SRAMInput (D : Nat) { waddr raddr : Fin D, we re din : FourState } (new module only)",
+    "def memStep {D : Nat} (s : XStateW D) (i : SRAMInput D) : XStateW D (new module only; sparse Function.update: collision -> .x cell regardless of din, non-collision asserted write -> frozen xStep at target only, no asserted write -> identity)",
+    "def memCircuit (D : Nat) : SeqCircuit (XStateW D) (SRAMInput D) (XStateW D) (new module only; init = fun _ => {reg := .zero, underRst := false, muxX := false}, next := memStep, out := id)",
+    "def sramToSkidInput {D : Nat} (i : SRAMInput D) : SkidInput4W D (new module only; component k carries din at waddr else known .one)",
+    "def memFreeStreamSpec {D : Nat} (a : Fin D) (d : Bool) : StreamSpec (SRAMInput D) (XStateW D) (new module only; transport of frozen xFreeStreamSpec along sramToSkidInput, never a redefinition)",
+    "def memCollisionStream {D : Nat} (a : Fin D) : Nat → SRAMInput D (new module only; cycle-0 collision write with known din = .one to a, then all-known reads)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / xSticky_blocks_latencyRefines (existing, frozen in SilicaMine.Spec.XStickyLatency #73; imported verbatim, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "CostRefines / costRefines_mono / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; transitive via XStickyLatency import)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "bObs / axiWriteSpec / awFirstStream / axi_write_cost_eq / axi_write_wcet / axi_write_costRefines / axi_write_no_const_latency (existing, frozen in SilicaMine/Spec/RtlCost.lean; imported only via XStickyLatency, never edited)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean)",
+    "Dom / Dom.gamma / Dom.join / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xRun_hold / xSticky_until_clear / xStep_clear / xReset_reg_is_x / xRst_x_optimism / xDet_sound / xMux_sound (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean)",
+    "XStateW / SkidInput4W / xStepW / xRunW / xHold_step_width / xRun_hold_width / xSticky_until_clear_width / xRst_x_optimism_width / xTaintCountW / xTaintCountW_pos_of_x / xMux_sound_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "xStep (absorbing .x) / xHold_step; imported only, never edited. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW (cell type matches XStateW D); imported only. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim, never redefined or edited. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / SkidInput4; imported only. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma; transitive import via XStickyLatency. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval substrate; imported only. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and weakening API; imported only. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines / costRefines_of_latencyRefines; transitive import via XStickyLatency. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency template; transitive import via XStickyLatency, never edited. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "dc8286a86259477bdce1afdfe27e1a67cc96b0d88c611427dd9aaa3f1ffc1b92",
+      "note": "fixed anchor: one import line at EOF in Stage 3. Live-computed 2026-12-14."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "6bf85469e91fea12f09844d416ac402a943cded47dfd2bf6643356b6b8a2d11d",
+      "note": "fixed anchor: one #print axioms block in Stage 3. Live-computed 2026-12-14."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for memCollision_blocks_latencyRefines, memCollision_taints_only_target, memStep_preserves_x, memCollisionStream_reg_x_at_eval, memCollisionStream_spec_zero, memFreeStreamSpec_apply, memCollision_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-sram-collision/audit/vacuity.lean must instantiate memCollision_nonvacuous at D = 2 (collision at a = 0 with known din, target reg = .x at cycle 1, clean neighbour b = 1 equal to the known-zero init cell, transported ideal observation 0 at cycle 1, gap 1) and show persistence of the target to cycle 1 + l under the all-known-read witness stream. A D = 0 refusal witness is out of scope: [NeZero D] is frozen.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_memcollision_no_taint",
+        "mutation": "memStep collision branch writes din through xStep instead of forcing the target cell to .x, so with known din = .one the target never taints",
+        "killed_by": "memCollision_taints_only_target, memCollisionStream_reg_x_at_eval and memCollision_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_memcollision_whole_array_taint",
+        "mutation": "on collision memStep sets every cell to .x instead of sparsely updating only the target cell, violating clean-neighbour preservation",
+        "killed_by": "the second conjunct of memCollision_taints_only_target and memCollision_nonvacuous (neighbour b = 1 at D = 2)"
+      },
+      {
+        "name": "mutant_memcollision_clears_next_access",
+        "mutation": "memStep treats a .x cell as clearable: a later access to the target overwrites .x with the sampled din (non-sticky cell)",
+        "killed_by": "memStep_preserves_x and memCollisionStream_reg_x_at_eval"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-sram-collision.py; Python standard library only, no Lean import: re-implement FourState / sparse Function.update memStep / frozen xStep cell step in exact arithmetic (fractions), verify at D = 2 that a cycle-0 collision with known din taints only cell 0 (cell 1 stays known-zero), that the tainted cell persists to cycle 1 + l under arbitrary later accesses (other-address writes, reads, no-writes), that the transported ideal observes 0 at cycle 1 so the gap is exactly 1 (1 > epsilon for epsilon = 1/2, 9/10), run sabotage variants (no-taint collision, whole-array taint, clear-on-next-access) that must fail, and end with Checker.finish() emitting {\"task_id\": \"x-sram-collision\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.XSramCollision exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm: (1) memStep is a genuine sparse Function.update (only the target cell changes on a write; no-write is identity), not pointwise xStepW over all cells; (2) memStep_preserves_x is a standalone arbitrary-access persistence theorem combining sparse update with frozen xHold_step, and the headline witness is the cycle-0 collision stream with known din (address-origin), not frozen xInjectStream; (3) memFreeStreamSpec is definitionally the frozen xFreeStreamSpec transported along sramToSkidInput (memFreeStreamSpec_apply by rfl) and xTopObs/xFreeStreamSpec are the frozen #73 declarations by import; (4) the claim is target-only taint plus clean-neighbour preservation, with no whole-array taint, no electrical SRAM timing and no read-data-path claim."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "Target-only taint: a collision taints exactly the addressed cell; clean neighbours are preserved (memCollision_taints_only_target, second conjunct). No whole-array-taint claim is made anywhere.",
+    "No electrical SRAM behaviour: no access-time, sense-amplifier, bitline, multi-port arbitration, clock-domain or metastability-window physics; collision = same-address asserted we/re in one discrete cycle, a modelling choice, not a datasheet claim.",
+    "No read-data path semantics beyond cell state: the output is the cell array itself (out := id); read-address effects enter only through the collision condition and the transported ideal spec.",
+    "Encoding scope: we = .one / re = .one are the asserted values in this procedural reading; other we/re values are no-write/no-read-asserted here. No claim is made about .x/.z-valued enable pins in real SRAM macros.",
+    "No full Verilog X semantics: no Z strength resolution beyond the frozen value layer, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin, no Yosys re-run, no new cost API, and no modification of CostRefines / LatencyRefines; xTopObs and xFreeStreamSpec are frozen #73 declarations imported verbatim (headline spec is their transport along sramToSkidInput, see statement_note).",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics.",
+    "Candidate B1 (bounded-resolution) is killed at G0 (see G0_novelty.md): no bounded-resolution, latch, countdown, MTBF or resolution-after-window claim is made or provable in this task; frozen xSticky_blocks_latencyRefines is cited as prior substrate only, not reproved.",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension).",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XSramCollision.lean (new module only, Stage 3)",
+      "research/tasks/x-sram-collision/",
+      "scripts/crosscheck/x-sram-collision.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other #87-task anchor; B1 is killed at G0 so A1 is currently the sole #87 appendage)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; this Stage 2 agent wrote no ledger row and must not touch it. docs/paper_radar.md carries another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no label changes, no issue/PR writes, no commit, no push, no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re #73/#85; names verified by source grep)"
+  },
+  "stage1_record": {
+    "issue": 87,
+    "candidate": "A1",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "CLEAR_TO_MINE (exit 0) for memCollision_taints_only_target, Stage 1 and Stage 2 re-run 2026-12-14",
+    "first_lemma": ["memCollision_taints_only_target (collision leaf)", "memCollision_blocks_latencyRefines (headline)"],
+    "prior_art_kinds": ["asynchronous SRAM controller formal verification, speed-independent, non-FourState-persistent (ACSD 2017)", "metastability time/value-discrete modelling, physics-leaning (TC 2018)", "DEVS CDC synchronizer simulation (Electronics 2024)", "CDC formal methodology / SFQ metastability FIFO (arXiv 2406.06533, 1910.04907)", "own X-detector / width / latency / reset substrate (#53, #67, #73, #85)", "own two-state FIFO sparse-update precedent, explicitly no X/Z (RtlSyncFifo)"],
+    "query_scope_note": "Stage 0 authenticated gh api searches (FourState follow-ups HTTP 403 SKIP) completed at Stage 1 (FourState sram/clock gating/retention in Lean all 0) and re-spot-checked at Stage 2 (2026-12-14: memCollision 0, SRAMInput 0, boundedResolve 15 resolvent false positives, ResolvedWithin 1 unrelated); Crossref/OpenAlex/arXiv re-resolved. Zero-hit is bounded negative evidence, not a completeness proof. Full log in G0_novelty.md."
+  },
+  "candidate_b1_disposition": {
+    "candidate": "B1 bounded-resolution contrast (x-bounded-resolve)",
+    "verdict": "KILL at G0; nothing created under research/tasks/x-bounded-resolve/",
+    "reason_summary": "The frozen headline form (per-stream ResolvedWithin premise -> LatencyRefines (brTopObs j) 0 (k+2) (boundedCircuit W k) (xFreeStreamSpec j d) over a single reg+countdown+latch cell) cannot be maintained with real content: (1) LatencyRefines is universal over input streams, so a sufficient premise must be forall-inp ResolvedWithin, which the all-.x stream falsifies (the #73 vacuous-forall kill); (2) under the per-stream forall-t premise the countdown circuit still observes .x at the evaluation cycle for t = s-3 after an injection at s (k>=3), and under a bit-valued observation post-latch samples overwrite the latched bit before t+k+2 — forall-t at shift k+2 needs (k+2)-deep delay-line state, not reg+countdown+latch; (3) under top-style observation the latch/agreement bit content is unobservable, leaving only a degenerate ignore-.x circuit. Separation from #58 resolve (BitVec3 masks, stale<=2, per-bit old/new choice, no LatencyRefines) is writable but does not rescue the headline. Reopening requires a new Stage 0/1 with delay-line state and bit-sensitive observation. Full reasons in G0_novelty.md."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline reduces to pointwise xStepW / update_noteq one-step unfold with no persistence-under-arbitrary-access lemma (memStep_preserves_x) and no latency corollary surviving, KILL the task and demote it to a note. The sparse-update + persistence content must survive as standalone theorems (memCollision_taints_only_target second conjunct, memStep_preserves_x, memCollisionStream_reg_x_at_eval).",
+    "F2": "Vacuity witness memCollision_nonvacuous must instantiate at D = 2 (collision at a = 0, clean neighbour b = 1 preserved as known-zero, gap 1); absence of any such witness kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add a pin, redefine xTopObs/xFreeStreamSpec (the transport adapter must stay definitionally the frozen spec), or claim whole-array taint / electrical SRAM timing, stop and escalate to Geologist/Foreman.",
+    "duplicate_abort": "Abort as DUPLICATE if any live re-check finds a mechanised (Lean or comparable kernel-checked) FourState array-collision / sticky-latency theorem; Stage 2 re-check 2026-12-14 found none (FourState sram in Lean = 0).",
+    "kill_criteria": [
+      "headline reduces to pointwise xStepW/update_noteq unfold with no arbitrary-access persistence lemma and no surviving latency corollary",
+      "clean-neighbour preservation fails or is dropped (whole-array taint overclaim)",
+      "no concrete D = 2 (a = 0, b = 1) vacuity witness exists",
+      "witness collapses to frozen xInjectStream data-origin injection (address origin lost)",
+      "any frozen definition, theorem statement or proof must change, or the spec adapter ceases to be definitionally the frozen xFreeStreamSpec",
+      "live API re-check finds the exact mechanised FourState SRAM/array-collision sticky theorem"
+    ]
+  }
+}
