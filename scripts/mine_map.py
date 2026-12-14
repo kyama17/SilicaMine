@@ -1047,140 +1047,338 @@ def render_html(snap: dict[str, Any]) -> str:
     json_blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     generated = html.escape(snap["generated_at"])
 
-    return f"""<!DOCTYPE html>
+    template = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SilicaMine — Formal Hardware Verification Dashboard</title>
+  <title>SilicaMine — Underworld of Formal Hardware Verification</title>
   <style>
-    :root {{
-      --bg: #0b1020;
-      --panel: #121a2e;
-      --border: #24314f;
-      --text: #e5ecf6;
-      --muted: #93a4c3;
-      --green: #22c55e;
-      --blue: #3b82f6;
-      --amber: #f59e0b;
+    :root {
+      --bg: #07050a;
+      --bg-panel: #110d18;
+      --bg-card: #161120;
+      --border: #3a2c4a;
+      --gold: #d4a853;
+      --gold-bright: #f6d887;
+      --gold-dim: #735723;
+      --text: #f1e9d8;
+      --muted: #9e91ad;
+      --green: #34d399;
+      --blue: #60a5fa;
+      --amber: #fbbf24;
+      --red: #fb7185;
+      --purple: #c084fc;
       --gray: #64748b;
-      --red: #ef4444;
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
+    }
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 24px;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      padding: 0;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1c1228 0%, #07050a 65%);
       color: var(--text);
       line-height: 1.5;
-    }}
-    a {{ color: #93c5fd; text-decoration: none; }}
-    a:hover {{ text-decoration: underline; }}
-    .container {{ max-width: 1240px; margin: 0 auto; }}
-    header {{
+      min-height: 100vh;
+    }
+    a { color: var(--gold-bright); text-decoration: none; }
+    a:hover { text-decoration: underline; color: #fff4d2; }
+
+    .hades-font {
+      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      letter-spacing: 0.04em;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 18px 22px 48px; }
+
+    /* Header */
+    header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px;
-    }}
-    h1 {{ margin: 0; font-size: 1.6rem; }}
-    .meta {{ color: var(--muted); font-size: 0.9rem; }}
-    .nav-links {{ display: flex; gap: 12px; align-items: center; font-size: 0.9rem; }}
-    .pill {{
-      display: inline-block; padding: 4px 10px; border-radius: 999px;
-      border: 1px solid var(--border); background: #0f172a; color: var(--text);
-      font-size: 0.8rem; cursor: pointer;
-    }}
-    .pill.active {{ border-color: var(--blue); background: rgba(59,130,246,0.2); color: #bfdbfe; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }}
-    .card {{
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
-    }}
-    .card .label {{ color: var(--muted); font-size: 0.85rem; }}
-    .card .value {{ font-size: 1.7rem; font-weight: 700; margin-top: 4px; }}
-    .section {{ background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 20px; }}
-    .section h2 {{ margin: 0 0 12px 0; font-size: 1.1rem; }}
-    .bar-wrap {{ background: #1e293b; border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px; }}
-    .bar-fill {{ height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); }}
-    .vein-row {{ display: grid; grid-template-columns: 150px 1fr 180px; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1b2540; }}
-    .vein-row:last-child {{ border-bottom: none; }}
-    .mine-map {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }}
-    .vein-card {{ background: #0d1426; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }}
-    .vein-card h3 {{ margin: 0 0 8px 0; font-size: 0.95rem; display: flex; justify-content: space-between; }}
-    .chip {{
-      display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 7px 9px;
-      border-radius: 8px; border: 1px solid var(--border); background: var(--panel);
-      color: var(--text); font-size: 0.82rem; cursor: pointer;
-    }}
-    .chip:last-child {{ margin-bottom: 0; }}
-    .chip.st-VERIFIED {{ border-left: 4px solid var(--green); }}
-    .chip.st-UNMERGED_DONE {{ border-left: 4px solid var(--blue); }}
-    .chip.st-MINING, .chip.st-CLAIMED {{ border-left: 4px solid var(--amber); }}
-    .chip.st-UNEXPLORED {{ border-left: 4px solid var(--gray); opacity: 0.82; }}
-    .filter-bar {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }}
-    input[type="search"] {{
+      border-bottom: 1px solid var(--gold-dim);
+      padding-bottom: 14px; margin-bottom: 18px;
+      position: relative;
+    }
+    header::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.45;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-sigil {
+      width: 42px; height: 42px; border-radius: 8px;
+      background: linear-gradient(135deg, #2a183b, #140c1e);
+      border: 1px solid var(--gold);
+      display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(212, 168, 83, 0.25);
+      font-size: 1.35rem;
+    }
+    h1 {
+      margin: 0; font-size: 1.55rem; color: var(--gold-bright);
+      text-shadow: 0 2px 12px rgba(212, 168, 83, 0.35);
+    }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 6px;
+      border: 1px solid var(--border); background: #140f1d; color: var(--text);
+      font-size: 0.8rem; cursor: pointer; transition: all 0.15s ease;
+    }
+    .pill:hover { border-color: var(--gold); color: var(--gold-bright); text-decoration: none; }
+    .pill.active {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(212,168,83,0.22), rgba(212,168,83,0.08));
+      color: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(212, 168, 83, 0.2);
+    }
+
+    /* Boon Summary Cards */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .card {
+      background: linear-gradient(180deg, #191324 0%, #100c18 100%);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--gold-dim);
+      border-radius: 8px; padding: 12px 16px;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: "◆"; position: absolute; top: 6px; right: 10px;
+      font-size: 0.65rem; color: var(--gold-dim);
+    }
+    .card .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .card .value { font-size: 1.65rem; font-weight: 700; margin-top: 2px; }
+    .card .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    /* Isometric Mine Viewport */
+    .mine-stage {
+      position: relative;
+      background: radial-gradient(ellipse at center, #140e1f 0%, #060409 100%);
+      border: 2px solid var(--gold-dim);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), inset 0 0 60px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      margin-bottom: 22px;
+      height: 680px;
+    }
+    .mine-stage.fullscreen {
+      position: fixed; inset: 12px; z-index: 999; height: auto; margin: 0;
+    }
+    #mine-canvas {
+      display: block; width: 100%; height: 100%; cursor: grab;
+    }
+    #mine-canvas:active { cursor: grabbing; }
+
+    /* HUD Overlays inside Canvas */
+    .hud-top-left {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 8px; pointer-events: none;
+    }
+    .hud-group {
+      display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto;
+      background: rgba(11, 8, 16, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px; padding: 6px 8px;
+    }
+    .hud-btn {
+      background: #1a1426; color: var(--text); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s;
+    }
+    .hud-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+    .hud-btn .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .hud-legend {
+      position: absolute; bottom: 12px; left: 12px;
+      background: rgba(11, 8, 16, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 0.78rem; color: var(--text);
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      pointer-events: auto;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-icon { font-size: 1rem; }
+
+    /* Floating Tooltip */
+    .mine-tooltip {
+      position: absolute; pointer-events: none; z-index: 20;
+      background: rgba(12, 9, 18, 0.96);
+      border: 1px solid var(--gold);
+      border-radius: 8px; padding: 10px 13px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.8);
+      max-width: 310px; font-size: 0.82rem;
+      display: none;
+    }
+    .mine-tooltip .tt-title { font-weight: 700; color: var(--gold-bright); margin-bottom: 3px; }
+    .mine-tooltip .tt-sub { color: var(--muted); font-size: 0.76rem; }
+
+    /* Inspector Drawer (Boon Codex) */
+    .inspector {
+      position: absolute; top: 62px; right: 12px; bottom: 12px; width: 360px; max-width: calc(100% - 24px);
+      background: rgba(14, 10, 22, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.75);
+      display: none; flex-direction: column; z-index: 15;
+      overflow: hidden;
+    }
+    .inspector.open { display: flex; }
+    .inspector-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--gold-dim);
+      background: linear-gradient(90deg, rgba(212,168,83,0.14), transparent);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .inspector-head h3 { margin: 0; font-size: 1rem; color: var(--gold-bright); }
+    .inspector-close {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 5px; width: 26px; height: 26px; cursor: pointer; font-size: 1rem;
+    }
+    .inspector-close:hover { color: var(--gold-bright); border-color: var(--gold); }
+    .inspector-body { padding: 12px 14px; overflow-y: auto; flex: 1; font-size: 0.84rem; }
+    .inspector-body .kv { margin-bottom: 8px; }
+    .inspector-body .k { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .thm-pill {
+      display: inline-block; margin: 2px 4px 2px 0; padding: 2px 7px;
+      background: #1d162c; border: 1px solid var(--border); border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem;
+    }
+
+    /* Sections below */
+    .section {
+      background: linear-gradient(180deg, #130f1c 0%, #0d0a14 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px; margin-bottom: 20px;
+    }
+    .section h2 {
+      margin: 0 0 14px 0; font-size: 1.15rem; color: var(--gold-bright);
+      border-bottom: 1px solid #261d35; padding-bottom: 8px;
+    }
+    .bar-wrap { background: #1e172b; border-radius: 999px; height: 9px; overflow: hidden; margin-top: 6px; border: 1px solid #2f2442; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright)); }
+    .vein-row { display: grid; grid-template-columns: 160px 1fr 180px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #201830; }
+    .vein-row:last-child { border-bottom: none; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    input[type="search"] {
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0a0f1d; color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
-    }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 0.9rem; }}
-    th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #1b2540; vertical-align: top; }}
-    th {{ color: var(--muted); font-weight: 600; }}
-    .badge {{
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
-    }}
-    .b-VERIFIED {{ background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }}
-    .b-UNMERGED_DONE {{ background: rgba(59,130,246,0.18); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }}
-    .b-MINING, .b-CLAIMED {{ background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }}
-    .b-UNEXPLORED {{ background: rgba(100,116,139,0.18); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.4); }}
-    code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; color: #c7d2fe; }}
-    .thm-list {{ margin-top: 4px; color: var(--muted); font-size: 0.8rem; line-height: 1.7; }}
-    .verdict-box {{ padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; background: #0f172a; border: 1px solid var(--border); }}
+      background: #0a0710; color: var(--text); font-size: 0.95rem; margin-bottom: 10px;
+    }
+    input[type="search"]:focus { outline: none; border-color: var(--gold); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #201830; vertical-align: top; }
+    th { color: var(--gold); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    }
+    .b-VERIFIED { background: rgba(52,211,153,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
+    .b-UNMERGED_DONE { background: rgba(96,165,250,0.16); color: #93c5fd; border: 1px solid rgba(96,165,250,0.4); }
+    .b-MINING, .b-CLAIMED { background: rgba(251,191,36,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+    .b-UNEXPLORED { background: rgba(100,116,139,0.18); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.4); }
+
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; color: #ddd6fe; }
+    .thm-list { margin-top: 4px; color: var(--muted); font-size: 0.78rem; line-height: 1.7; }
+    .verdict-box {
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem;
+      background: #140f1e; border: 1px solid var(--gold-dim);
+    }
+
+    @media (max-width: 768px) {
+      .mine-stage { height: 520px; }
+      .vein-row { grid-template-columns: 1fr; }
+      .inspector { width: calc(100% - 24px); }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>SilicaMine — Formal Verification Dashboard</h1>
-        <div class="meta">Generated: {generated}</div>
+      <div class="brand">
+        <div class="brand-sigil">⛏️</div>
+        <div>
+          <h1 class="hades-font">SILICAMINE</h1>
+          <div class="meta">Underworld of Formal Hardware Verification · Snapshot: __GENERATED__</div>
+        </div>
       </div>
       <div class="nav-links">
-        <a class="pill" href="{GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub Repo</a>
-        <a class="pill" href="{GITHUB_REPO_URL}/releases/tag/papers-latest" target="_blank" rel="noopener">Paper PDFs</a>
-        <a class="pill" href="{GITHUB_REPO_URL}/blob/main/docs/mine_map.md" target="_blank" rel="noopener">Mermaid Map</a>
-        <a class="pill" href="{GITHUB_REPO_URL}/actions" target="_blank" rel="noopener">CI / Pages</a>
+        <a class="pill" href="__REPO_URL__" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill" href="__REPO_URL__/releases/tag/papers-latest" target="_blank" rel="noopener">Paper PDFs</a>
+        <a class="pill" href="__REPO_URL__/blob/main/docs/mine_map.md" target="_blank" rel="noopener">Mermaid Map</a>
+        <a class="pill" href="__REPO_URL__/actions" target="_blank" rel="noopener">CI / Pages</a>
       </div>
     </header>
 
     <div class="grid" id="summary-cards"></div>
 
+    <!-- Interactive Hades-style Isometric Mine -->
+    <div class="mine-stage" id="mine-stage">
+      <canvas id="mine-canvas"></canvas>
+
+      <div class="hud-top-left">
+        <div class="hud-group" id="region-jumps"></div>
+        <div class="hud-group">
+          <button class="hud-btn" id="btn-zoom-in" title="Zoom In">＋</button>
+          <button class="hud-btn" id="btn-zoom-out" title="Zoom Out">－</button>
+          <button class="hud-btn" id="btn-fit" title="Fit Entire Mine">⌖ Fit All</button>
+          <button class="hud-btn" id="btn-fullscreen" title="Toggle Fullscreen">⛶ Expand</button>
+        </div>
+      </div>
+
+      <div class="hud-legend">
+        <span class="legend-item"><span class="legend-icon">🕳️</span> <strong>Tunnels (坑道)</strong>: Explored &amp; Verified</span>
+        <span class="legend-item"><span class="legend-icon">🤖</span> <strong>Mining Robot (掘削中)</strong>: Active Exploration</span>
+        <span class="legend-item"><span class="legend-icon">💎</span> <strong>Crystal Ores (鉱石)</strong>: Proved Theorems</span>
+        <span class="legend-item"><span class="legend-icon">🧰</span> <strong>Treasure Chests (宝箱)</strong>: Papers</span>
+        <span class="legend-item"><span class="legend-icon">🪨</span> <strong>Sealed Rock</strong>: Unexplored</span>
+      </div>
+
+      <div class="mine-tooltip" id="mine-tooltip"></div>
+
+      <div class="inspector" id="inspector">
+        <div class="inspector-head">
+          <div>
+            <div class="meta" id="insp-kind">CHAMBER</div>
+            <h3 class="hades-font" id="insp-title">-</h3>
+          </div>
+          <button class="inspector-close" id="insp-close">✕</button>
+        </div>
+        <div class="inspector-body" id="insp-body"></div>
+      </div>
+    </div>
+
     <div class="section">
-      <h2>Papers — Which Targets Are Written Up</h2>
+      <h2 class="hades-font">Treasury Vault — Papers &amp; Relics (宝箱)</h2>
       <div id="papers"></div>
     </div>
 
     <div class="section">
-      <h2>Mine Map — Click any target to filter below</h2>
-      <div class="mine-map" id="mine-map"></div>
-    </div>
-
-    <div class="section">
-      <h2>Progress by Vein</h2>
+      <h2 class="hades-font">Vein Excavation Progress (坑道別進捗)</h2>
       <div id="veins"></div>
     </div>
 
     <div class="section">
-      <h2>Active Miners &amp; Worktrees</h2>
+      <h2 class="hades-font">Active Excavation Robots &amp; Worktrees (稼働中の掘削ロボット)</h2>
       <div id="miners"></div>
     </div>
 
     <div class="section">
-      <h2>Already-Mined Checker &amp; Target Index</h2>
+      <h2 class="hades-font">Already-Mined Checker &amp; Chamber Codex</h2>
       <div class="filter-bar" id="vein-filters"></div>
-      <input type="search" id="search" placeholder="Search targets, modules, or theorems (e.g. ripple carry, Axi4Lite, rca_toNat, FP8, Booth...)" />
+      <input type="search" id="search" placeholder="Search targets, modules, papers, or theorems (e.g. ripple carry, Axi4Lite, rca_toNat, FP8, Booth...)" />
       <div class="verdict-box" id="check-verdict">Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.</div>
       <table>
         <thead>
-          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Paper</th><th>Theorems &amp; RTL</th><th>Location</th></tr>
+          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Paper</th><th>Ores (Theorems) &amp; RTL</th><th>Location</th></tr>
         </thead>
         <tbody id="targets-body"></tbody>
       </table>
@@ -1188,129 +1386,126 @@ def render_html(snap: dict[str, Any]) -> str:
   </div>
 
   <script>
-    const DATA = {json_blob};
+    const DATA = __JSON_BLOB__;
     const targets = DATA.targets;
-    const repoUrl = DATA.repo_url || "{GITHUB_REPO_URL}";
+    const repoUrl = DATA.repo_url || "__REPO_URL__";
     let activeVein = "ALL";
 
-    function esc(s) {{
-      return String(s ?? "").replace(/[&<>"']/g, c => ({{
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }}[c]));
-    }}
+      }[c]));
+    }
 
+    // -------------------------------------------------------------------------
+    // Summary Cards & Tables
+    // -------------------------------------------------------------------------
     const verified = targets.filter(t => t.status === "VERIFIED").length;
     const active = targets.filter(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status)).length;
     const unexplored = targets.filter(t => t.status === "UNEXPLORED").length;
     const thmTotal = targets.reduce((a, t) => a + t.stats.theorem_count, 0);
-    const paperTotal = DATA.paper_summary.filter(p => p.id !== "(unassigned)").length;
+    const paperList = DATA.paper_summary.filter(p => p.id !== "(unassigned)");
 
     document.getElementById("summary-cards").innerHTML = `
-      <div class="card"><div class="label">Verified on Main</div><div class="value" style="color:var(--green)">${{verified}} / ${{targets.length}}</div></div>
-      <div class="card"><div class="label">Active / Unmerged</div><div class="value" style="color:var(--amber)">${{active}}</div></div>
-      <div class="card"><div class="label">Unexplored Targets</div><div class="value" style="color:var(--gray)">${{unexplored}}</div></div>
-      <div class="card"><div class="label">Verified Theorems</div><div class="value" style="color:var(--blue)">${{thmTotal}}</div></div>
-      <div class="card"><div class="label">Papers</div><div class="value" style="color:var(--green)">${{paperTotal}}</div></div>
+      <div class="card">
+        <div class="label">Tunnels Carved (坑道)</div>
+        <div class="value" style="color:var(--green)">${verified} <span style="font-size:1rem;color:var(--muted)">/ ${targets.length}</span></div>
+        <div class="sub">Verified chambers on main</div>
+      </div>
+      <div class="card">
+        <div class="label">Robots Drilling (掘削中)</div>
+        <div class="value" style="color:var(--amber)">${active}</div>
+        <div class="sub">Active / unmerged frontiers</div>
+      </div>
+      <div class="card">
+        <div class="label">Ores Extracted (鉱石)</div>
+        <div class="value" style="color:var(--blue)">${thmTotal}</div>
+        <div class="sub">Formally proved theorems</div>
+      </div>
+      <div class="card">
+        <div class="label">Treasure Chests (宝箱)</div>
+        <div class="value" style="color:var(--gold-bright)">${paperList.length}</div>
+        <div class="sub">Research papers in vault</div>
+      </div>
+      <div class="card">
+        <div class="label">Sealed Rock (未開拓)</div>
+        <div class="value" style="color:var(--gray)">${unexplored}</div>
+        <div class="sub">Unexplored targets</div>
+      </div>
     `;
 
     document.getElementById("papers").innerHTML =
-      `<table><thead><tr><th>Paper</th><th>Venue</th><th>Targets</th><th>Coverage</th><th>Source</th></tr></thead><tbody>` +
-      DATA.paper_summary.map(p => {{
+      `<table><thead><tr><th>Treasure Chest (Paper)</th><th>Venue</th><th>Targets</th><th>Ores &amp; Modules</th><th>Source</th></tr></thead><tbody>` +
+      DATA.paper_summary.map(p => {
+        const isDone = p.verified === p.targets && p.targets > 0;
         const targetsCell = p.companion
           ? `<span class="meta">companion short</span>`
           : p.meta
             ? `<span class="meta">meta-paper</span>`
-            : `<span class="badge b-${{p.verified === p.targets && p.targets > 0 ? "VERIFIED" : "UNEXPLORED"}}">${{p.verified}} / ${{p.targets}}</span>`;
+            : `<span class="badge b-${isDone ? "VERIFIED" : "MINING"}">${p.verified} / ${p.targets}</span>`;
         const src = p.path
-          ? `<a href="${{repoUrl}}/blob/main/${{esc(p.path)}}/main.tex" target="_blank" rel="noopener"><code>${{esc(p.path)}}/main.tex</code></a>`
+          ? `<a href="${repoUrl}/blob/main/${esc(p.path)}/main.tex" target="_blank" rel="noopener"><code>${esc(p.path)}/main.tex</code></a>`
           : "-";
         const coverage = p.companion
-          ? `<span class="meta">reuses ${{esc(p.companion)}}</span>`
+          ? `<span class="meta">reuses ${esc(p.companion)}</span>`
           : p.meta
             ? `<span class="meta">no modules (meta-paper)</span>`
-            : `${{p.theorems}} thm · ${{p.modules}} modules`;
+            : `💎 ${p.theorems} ores · ${p.modules} modules`;
+        const icon = p.id === "(unassigned)" ? "🪨" : (isDone ? "👑" : "🧰");
         return `<tr>
-          <td><strong>${{esc(p.id)}}</strong><br/><span class="meta">${{esc(p.title)}}</span></td>
-          <td>${{esc(p.venue)}}</td>
-          <td>${{targetsCell}}</td>
-          <td>${{coverage}}</td>
-          <td>${{src}}</td>
+          <td>${icon} <strong>${esc(p.id)}</strong><br/><span class="meta">${esc(p.title)}</span></td>
+          <td>${esc(p.venue)}</td>
+          <td>${targetsCell}</td>
+          <td>${coverage}</td>
+          <td>${src}</td>
         </tr>`;
-      }}).join("") + `</tbody></table>`;
+      }).join("") + `</tbody></table>`;
 
-    document.getElementById("mine-map").innerHTML = DATA.vein_summary.map(v => {{
-      const vTargets = targets.filter(t => t.vein === v.id);
-      const chips = vTargets.map(t => `
-        <button class="chip st-${{esc(t.status)}}" data-query="${{esc(t.id)}}">
-          <div><strong>${{esc(t.name)}}</strong></div>
-          <div class="meta">${{esc(t.status)}} · ${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry · ${{esc(t.paper || "no paper")}}</div>
-        </button>
-      `).join("");
-      return `
-        <div class="vein-card">
-          <h3><span>${{esc(v.id)}}</span><span class="meta">${{v.verified}}/${{v.total}}</span></h3>
-          ${{chips}}
-        </div>
-      `;
-    }}).join("");
-
-    document.getElementById("mine-map").addEventListener("click", e => {{
-      const btn = e.target.closest(".chip");
-      if (!btn) return;
-      const q = btn.getAttribute("data-query") || "";
-      activeVein = "ALL";
-      updateFilterPills();
-      const searchEl = document.getElementById("search");
-      searchEl.value = q;
-      renderTable(q);
-      searchEl.scrollIntoView({{ behavior: "smooth", block: "center" }});
-    }});
-
-    document.getElementById("veins").innerHTML = DATA.vein_summary.map(v => {{
+    document.getElementById("veins").innerHTML = DATA.vein_summary.map(v => {
       const pct = v.total ? Math.round((v.verified / v.total) * 100) : 0;
       return `
         <div class="vein-row">
-          <div><strong>${{esc(v.id)}}</strong><div class="meta">${{esc(v.theme)}}</div></div>
+          <div><strong>${esc(v.id)}</strong><div class="meta">${esc(v.theme)}</div></div>
           <div>
-            <div class="meta">${{v.verified}} / ${{v.total}} verified (${{pct}}%) · ${{v.mining + v.unmerged_done}} active</div>
-            <div class="bar-wrap"><div class="bar-fill" style="width:${{pct}}%"></div></div>
+            <div class="meta">${v.verified} / ${v.total} tunnels (${pct}%) · ${v.mining + v.unmerged_done} active</div>
+            <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
           </div>
-          <div class="meta" style="text-align:right">${{v.theorems}} theorems · ${{v.sorries}} sorry</div>
+          <div class="meta" style="text-align:right">💎 ${v.theorems} ores · ${v.sorries} sorry</div>
         </div>
       `;
-    }}).join("");
+    }).join("");
 
     const featWts = DATA.worktrees.filter(w => !w.is_main);
     document.getElementById("miners").innerHTML = featWts.length === 0
-      ? '<div class="meta">No active local worktrees (GitHub Pages builds reflect the committed <code>main</code> snapshot).</div>'
-      : `<table><thead><tr><th>Branch</th><th>Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
-        featWts.map(w => {{
-          const mstr = w.miners.map(m => `<code>${{esc(m.name)}}</code> (${{esc(m.agent)}})`).join(", ") || "-";
-          const st = w.miners.map(m => esc(m.status)).join(", ") || "-";
+      ? '<div class="meta">No active local worktrees (GitHub Pages builds reflect the committed <code>main</code> snapshot; any <code>MINING</code> targets still show animated robots in the map above).</div>'
+      : `<table><thead><tr><th>Branch</th><th>Robot / Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
+        featWts.map(w => {
+          const mstr = w.miners.map(m => `🤖 <code>${esc(m.name)}</code> (${esc(m.agent)})`).join(", ") || "🤖 Miner";
+          const st = w.miners.map(m => esc(m.status)).join(", ") || "active";
           const files = Object.entries(w.lean_files).map(([k, v]) =>
-            `<code>${{esc(k)}}</code> (${{v.theorem_count}} thm / ${{v.sorry_count}} sorry / ${{v.lines}}L)`
-          ).join("<br/>") || `${{w.changed_files.length}} changed`;
-          return `<tr><td><code>${{esc(w.branch)}}</code></td><td>${{mstr}}</td><td>${{st}}</td><td>${{files}}</td></tr>`;
-        }}).join("") + `</tbody></table>`;
+            `<code>${esc(k)}</code> (${v.theorem_count} thm / ${v.sorry_count} sorry / ${v.lines}L)`
+          ).join("<br/>") || `${w.changed_files.length}} changed`;
+          return `<tr><td><code>${esc(w.branch)}</code></td><td>${mstr}</td><td>${st}</td><td>${files}</td></tr>`;
+        }).join("") + `</tbody></table>`;
 
     const veinIds = ["ALL", ...DATA.vein_summary.map(v => v.id)];
-    function updateFilterPills() {{
+    function updateFilterPills() {
       document.getElementById("vein-filters").innerHTML = veinIds.map(vid =>
-        `<button class="pill ${{activeVein === vid ? "active" : ""}}" data-vein="${{esc(vid)}}">${{esc(vid)}}</button>`
+        `<button class="pill ${activeVein === vid ? "active" : ""}" data-vein="${esc(vid)}">${esc(vid)}</button>`
       ).join("");
-    }}
-    document.getElementById("vein-filters").addEventListener("click", e => {{
+    }
+    document.getElementById("vein-filters").addEventListener("click", e => {
       const btn = e.target.closest("[data-vein]");
       if (!btn) return;
       activeVein = btn.getAttribute("data-vein");
       updateFilterPills();
       renderTable(document.getElementById("search").value);
-    }});
+    });
     updateFilterPills();
 
-    function renderTable(q) {{
+    function renderTable(q) {
       const ql = q.trim().toLowerCase();
-      const filtered = targets.filter(t => {{
+      const filtered = targets.filter(t => {
         if (activeVein !== "ALL" && t.vein !== activeVein) return false;
         if (!ql) return true;
         const hay = [
@@ -1320,58 +1515,750 @@ def render_html(snap: dict[str, Any]) -> str:
           ...(t.stats.theorems || []).map(x => x.name)
         ].join(" ").toLowerCase();
         return hay.includes(ql);
-      }});
+      });
 
       const verdictBox = document.getElementById("check-verdict");
-      if (!ql) {{
+      if (!ql) {
         verdictBox.textContent = "Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.";
-      }} else if (filtered.some(t => t.status === "VERIFIED")) {{
-        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: Matching verified target/theorem already exists on <code>main</code> for "<code>${{esc(ql)}}</code>".`;
-      }} else if (filtered.some(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status))) {{
-        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: "<code>${{esc(ql)}}</code>" is currently being mined in another worktree/branch.`;
-      }} else if (filtered.length > 0) {{
-        verdictBox.innerHTML = `<strong style="color:var(--blue)">UNEXPLORED TARGET</strong>: Registered target exists but has not been started yet.`;
-      }} else {{
-        verdictBox.innerHTML = `<strong style="color:#86efac">CLEAR_TO_MINE</strong>: No duplicate verified theorems or active worktree conflicts found.`;
-      }}
+      } else if (filtered.some(t => t.status === "VERIFIED")) {
+        verdictBox.innerHTML = `<strong style="color:var(--green)">ALREADY_MINED</strong>: Matching verified ore/tunnel already exists on <code>main</code> for "<code>${esc(ql)}</code>".`;
+      } else if (filtered.some(t => ["MINING", "UNMERGED_DONE", "CLAIMED"].includes(t.status))) {
+        verdictBox.innerHTML = `<strong style="color:var(--amber)">IN_PROGRESS</strong>: "<code>${esc(ql)}</code>" is currently being excavated by a mining robot.`;
+      } else if (filtered.length > 0) {
+        verdictBox.innerHTML = `<strong style="color:var(--blue)">UNEXPLORED TARGET</strong>: Registered rock formation exists but has not been excavated yet.`;
+      } else {
+        verdictBox.innerHTML = `<strong style="color:#6ee7b7">CLEAR_TO_MINE</strong>: No duplicate verified theorems or active worktree conflicts found.`;
+      }
 
-      document.getElementById("targets-body").innerHTML = filtered.map(t => {{
+      document.getElementById("targets-body").innerHTML = filtered.map(t => {
         const leanRel = t.lean_path || t.doc_path;
         const modLink = (t.status === "VERIFIED" && leanRel)
-          ? `<a href="${{repoUrl}}/blob/main/${{esc(leanRel)}}" target="_blank" rel="noopener"><code>${{esc(t.module)}}</code></a>`
-          : `<code>${{esc(t.module)}}</code>`;
-        const thms = (t.stats.theorems || []).map(x => {{
-          if (t.status === "VERIFIED" && leanRel) {{
-            return `<a href="${{repoUrl}}/blob/main/${{esc(leanRel)}}#L${{x.line}}" target="_blank" rel="noopener"><code>${{esc(x.name)}}</code></a>`;
-          }}
-          return `<code>${{esc(x.name)}}</code>`;
-        }}).join(", ");
+          ? `<a href="${repoUrl}/blob/main/${esc(leanRel)}" target="_blank" rel="noopener"><code>${esc(t.module)}</code></a>`
+          : `<code>${esc(t.module)}</code>`;
+        const thms = (t.stats.theorems || []).map(x => {
+          if (t.status === "VERIFIED" && leanRel) {
+            return `<a href="${repoUrl}/blob/main/${esc(leanRel)}#L${x.line}" target="_blank" rel="noopener"><code>${esc(x.name)}</code></a>`;
+          }
+          return `<code>${esc(x.name)}</code>`;
+        }).join(", ");
         const rtlLink = (t.stats.rtl_exists && t.rtl_path && t.status === "VERIFIED")
-          ? ` · <a href="${{repoUrl}}/blob/main/${{esc(t.rtl_path)}}" target="_blank" rel="noopener"><code>${{esc(t.rtl_path)}}</code></a>`
-          : (t.stats.rtl_exists && t.rtl_path ? ` · <code>${{esc(t.rtl_path)}}</code>` : "");
+          ? ` · <a href="${repoUrl}/blob/main/${esc(t.rtl_path)}" target="_blank" rel="noopener"><code>${esc(t.rtl_path)}</code></a>`
+          : (t.stats.rtl_exists && t.rtl_path ? ` · <code>${esc(t.rtl_path)}</code>` : "");
         const paperLink = t.paper
-          ? `<a href="${{repoUrl}}/blob/main/papers/${{esc(t.paper)}}/main.tex" target="_blank" rel="noopener"><code>${{esc(t.paper)}}</code></a>`
+          ? `<a href="${repoUrl}/blob/main/papers/${esc(t.paper)}/main.tex" target="_blank" rel="noopener"><code>${esc(t.paper)}</code></a>`
           : `<span class="meta">-</span>`;
         return `
           <tr>
-            <td><span class="badge b-${{esc(t.status)}}">${{esc(t.status)}}</span></td>
-            <td>${{esc(t.vein)}}</td>
-            <td><strong>${{esc(t.name)}}</strong><br/>${{modLink}}</td>
-            <td>${{paperLink}}</td>
-            <td>${{t.stats.theorem_count}} thm / ${{t.stats.sorry_count}} sorry${{rtlLink}}${{thms ? `<div class="thm-list">${{thms}}</div>` : ""}}</td>
-            <td><code>${{esc(t.location)}}</code></td>
+            <td><span class="badge b-${esc(t.status)}">${esc(t.status)}</span></td>
+            <td>${esc(t.vein)}</td>
+            <td><strong>${esc(t.name)}</strong><br/>${modLink}</td>
+            <td>${paperLink}</td>
+            <td>💎 ${t.stats.theorem_count} ores / ${t.stats.sorry_count} sorry${rtlLink}${thms ? `<div class="thm-list">${thms}</div>` : ""}</td>
+            <td><code>${esc(t.location)}</code></td>
           </tr>
         `;
-      }}).join("");
-    }}
+      }).join("");
+    }
 
-    const search = document.getElementById("search");
-    search.addEventListener("input", e => renderTable(e.target.value));
+    const searchEl = document.getElementById("search");
+    searchEl.addEventListener("input", e => renderTable(e.target.value));
     renderTable("");
+
+    // =========================================================================
+    // HADES-STYLE ISOMETRIC UNDERWORLD MINE ENGINE
+    // =========================================================================
+    const VEIN_THEMES = {
+      Core:       { name: "Core (Styx Jade)",       primary: "#10b981", glow: "#6ee7b7", dark: "#064e3b", angle: -2.45 },
+      Arithmetic: { name: "Arithmetic (Oceanus)",   primary: "#38bdf8", glow: "#bae6fd", dark: "#0c4a6e", angle: -0.65 },
+      Protocol:   { name: "Protocol (Tartarus)",    primary: "#a855f7", glow: "#e9d5ff", dark: "#4c1d95", angle: 0.32 },
+      Approx:     { name: "Approx (Asphodel)",      primary: "#f59e0b", glow: "#fde68a", dark: "#78350f", angle: 2.35 },
+      Spec:       { name: "Spec (Cinnabar)",        primary: "#f43f5e", glow: "#fecdd3", dark: "#881337", angle: 1.25 },
+    };
+    const DEFAULT_THEME = { name: "Unknown Vein", primary: "#94a3b8", glow: "#e2e8f0", dark: "#334155", angle: 0 };
+
+    function getVeinTheme(id) {
+      return VEIN_THEMES[id] || DEFAULT_THEME;
+    }
+
+    // Isometric projection constants (2:1 diamond tiles)
+    const TILE_W = 46;
+    const TILE_H = 23;
+    function gridToIso(gx, gy) {
+      return {
+        x: (gx - gy) * TILE_W,
+        y: (gx + gy) * TILE_H,
+      };
+    }
+
+    // Build World Graph: Hub, Vault Chests, Vein Chambers, Tunnel Edges
+    const world = {
+      chambers: [],   // { id, kind:'chamber', target, gx, gy, ix, iy, theme, radius }
+      chests: [],     // { id, kind:'chest', paper, gx, gy, ix, iy, primaryVein }
+      edges: [],      // { x1, y1, x2, y2, color, active, isBridge }
+      hub: { gx: 0, gy: 0, ...gridToIso(0, 0) },
+      vaultCenter: null,
+      regionCenters: {},
+      bounds: { minX: -400, maxX: 400, minY: -400, maxY: 400 },
+    };
+
+    function buildWorld() {
+      // 1. Place Paper Treasury Vault North of Hub (-7.5, -7.5)
+      const vaultGx = -7.5, vaultGy = -7.5;
+      world.vaultCenter = gridToIso(vaultGx, vaultGy);
+      world.regionCenters["VAULT"] = world.vaultCenter;
+      world.edges.push({
+        x1: world.hub.x, y1: world.hub.y,
+        x2: world.vaultCenter.x, y2: world.vaultCenter.y,
+        color: "#d4a853", active: true, isBridge: true
+      });
+
+      // Arrange Paper Chests in a semi-circular gallery around vaultCenter
+      const papers = paperList;
+      papers.forEach((p, idx) => {
+        const frac = papers.length > 1 ? (idx / (papers.length - 1)) - 0.5 : 0;
+        const ang = -Math.PI * 0.75 + frac * Math.PI * 1.15;
+        const dist = 3.6 + (idx % 2) * 1.1;
+        const gx = vaultGx + Math.cos(ang) * dist;
+        const gy = vaultGy + Math.sin(ang) * dist;
+        const iso = gridToIso(gx, gy);
+
+        // Determine primary vein for ley-line
+        const veinCounts = {};
+        targets.filter(t => t.paper === p.id).forEach(t => {
+          veinCounts[t.vein] = (veinCounts[t.vein] || 0) + 1;
+        });
+        const primaryVein = Object.entries(veinCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+
+        world.chests.push({
+          id: "chest_" + p.id,
+          kind: "chest",
+          paper: p,
+          gx, gy,
+          ix: iso.x, iy: iso.y,
+          primaryVein,
+        });
+        world.edges.push({
+          x1: world.vaultCenter.x, y1: world.vaultCenter.y,
+          x2: iso.x, y2: iso.y,
+          color: "#d4a853", active: true, isBridge: false
+        });
+      });
+
+      // 2. Place each Vein's targets in a branching serpentine cavern
+      DATA.vein_summary.forEach((v, vIdx) => {
+        const theme = getVeinTheme(v.id);
+        const vTargets = targets.filter(t => t.vein === v.id);
+        // Sort: VERIFIED first, then UNMERGED_DONE, MINING/CLAIMED, UNEXPLORED
+        const rank = { VERIFIED: 0, UNMERGED_DONE: 1, MINING: 2, CLAIMED: 2, UNEXPLORED: 3 };
+        vTargets.sort((a, b) => (rank[a.status] ?? 4) - (rank[b.status] ?? 4));
+
+        const dirX = Math.cos(theme.angle);
+        const dirY = Math.sin(theme.angle);
+        const perpX = -dirY;
+        const perpY = dirX;
+
+        // Gateway node for this vein
+        const gateDist = 5.2;
+        const gateGx = dirX * gateDist;
+        const gateGy = dirY * gateDist;
+        const gateIso = gridToIso(gateGx, gateGy);
+
+        world.edges.push({
+          x1: world.hub.x, y1: world.hub.y,
+          x2: gateIso.x, y2: gateIso.y,
+          color: theme.primary, active: true, isBridge: true
+        });
+
+        // Serpentine gallery layout: columns along dir, rows along perp
+        const cols = vTargets.length > 24 ? 7 : (vTargets.length > 10 ? 5 : 4);
+        const stepFwd = 2.35;
+        const stepSide = 2.45;
+        let sumX = gateIso.x, sumY = gateIso.y;
+        let prevIso = gateIso;
+
+        vTargets.forEach((t, i) => {
+          const row = Math.floor(i / cols);
+          const colRaw = i % cols;
+          // Serpentine zig-zag
+          const col = (row % 2 === 0) ? colRaw : (cols - 1 - colRaw);
+          const sideOffset = (col - (cols - 1) / 2) * stepSide;
+          const fwdOffset = row * stepFwd;
+
+          const gx = gateGx + dirX * (2.0 + fwdOffset) + perpX * sideOffset;
+          const gy = gateGy + dirY * (2.0 + fwdOffset) + perpY * sideOffset;
+          const iso = gridToIso(gx, gy);
+
+          const isActive = t.status !== "UNEXPLORED";
+          world.edges.push({
+            x1: prevIso.x, y1: prevIso.y,
+            x2: iso.x, y2: iso.y,
+            color: theme.primary, active: isActive, isBridge: false
+          });
+
+          // Occasional cross-tunnel to node in previous row for authentic mine shaft network
+          if (row > 0 && colRaw % 2 === 0 && i - cols >= 0) {
+            const upNeighbor = world.chambers[world.chambers.length - cols];
+            if (upNeighbor && upNeighbor.target.vein === v.id) {
+              world.edges.push({
+                x1: upNeighbor.ix, y1: upNeighbor.iy,
+                x2: iso.x, y2: iso.y,
+                color: theme.primary, active: isActive && upNeighbor.target.status !== "UNEXPLORED", isBridge: false
+              });
+            }
+          }
+
+          world.chambers.push({
+            id: t.id,
+            kind: "chamber",
+            target: t,
+            gx, gy,
+            ix: iso.x, iy: iso.y,
+            theme,
+          });
+          sumX += iso.x;
+          sumY += iso.y;
+          prevIso = iso;
+        });
+
+        const cnt = vTargets.length + 1;
+        world.regionCenters[v.id] = { x: sumX / cnt, y: sumY / cnt };
+      });
+
+      world.regionCenters["HUB"] = { x: world.hub.x, y: world.hub.y };
+
+      // Compute bounds
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      [...world.chambers, ...world.chests, world.hub].forEach(n => {
+        const x = n.ix ?? n.x, y = n.iy ?? n.y;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      });
+      world.bounds = { minX: minX - 180, maxX: maxX + 180, minY: minY - 180, maxY: maxY + 180 };
+    }
+    buildWorld();
+
+    // Build Region Quick-Jump Buttons
+    const jumpContainer = document.getElementById("region-jumps");
+    const jumpItems = [
+      { id: "HUB", label: "Sanctum Hub", color: "#d4a853" },
+      { id: "VAULT", label: "🧰 Treasury Vault", color: "#f6d887" },
+      ...DATA.vein_summary.map(v => ({
+        id: v.id, label: v.id, color: getVeinTheme(v.id).primary
+      }))
+    ];
+    jumpContainer.innerHTML = jumpItems.map(j =>
+      `<button class="hud-btn" data-jump="${esc(j.id)}"><span class="dot" style="background:${j.color}"></span>${esc(j.label)}</button>`
+    ).join("");
+
+    // Camera & Interaction State
+    const canvas = document.getElementById("mine-canvas");
+    const ctx = canvas.getContext("2d");
+    const tooltip = document.getElementById("mine-tooltip");
+    const inspector = document.getElementById("inspector");
+
+    const cam = { x: 0, y: 0, zoom: 0.72, targetX: 0, targetY: 0, targetZoom: 0.72 };
+    let hoveredNode = null;
+    let selectedNode = null;
+    let isDragging = false;
+    let dragMoved = false;
+    let lastMouse = { x: 0, y: 0 };
+
+    function fitAll() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const bw = world.bounds.maxX - world.bounds.minX;
+      const bh = world.bounds.maxY - world.bounds.minY;
+      const zx = rect.width / bw;
+      const zy = rect.height / bh;
+      cam.targetZoom = Math.max(0.28, Math.min(1.15, Math.min(zx, zy) * 0.92));
+      cam.targetX = (world.bounds.minX + world.bounds.maxX) / 2;
+      cam.targetY = (world.bounds.minY + world.bounds.maxY) / 2;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    fitAll();
+    cam.x = cam.targetX; cam.y = cam.targetY; cam.zoom = cam.targetZoom;
+
+    jumpContainer.addEventListener("click", e => {
+      const btn = e.target.closest("[data-jump]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-jump");
+      const pt = world.regionCenters[id];
+      if (pt) {
+        cam.targetX = pt.x;
+        cam.targetY = pt.y;
+        cam.targetZoom = id === "Spec" ? 0.68 : 0.95;
+      }
+    });
+    document.getElementById("btn-zoom-in").onclick = () => { cam.targetZoom = Math.min(2.4, cam.targetZoom * 1.25); };
+    document.getElementById("btn-zoom-out").onclick = () => { cam.targetZoom = Math.max(0.22, cam.targetZoom * 0.8); };
+    document.getElementById("btn-fit").onclick = fitAll;
+    document.getElementById("btn-fullscreen").onclick = () => {
+      document.getElementById("mine-stage").classList.toggle("fullscreen");
+      setTimeout(() => { resizeCanvas(); fitAll(); }, 50);
+    };
+    document.getElementById("insp-close").onclick = () => {
+      inspector.classList.remove("open");
+      selectedNode = null;
+    };
+
+    function screenToWorld(sx, sy) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (sx - rect.width / 2) / cam.zoom + cam.x,
+        y: (sy - rect.height / 2) / cam.zoom + cam.y,
+      };
+    }
+
+    function pickNode(wx, wy) {
+      let best = null, bestD = 38;
+      for (const c of world.chests) {
+        const d = Math.hypot(wx - c.ix, wy - c.iy);
+        if (d < bestD) { best = c; bestD = d; }
+      }
+      for (const ch of world.chambers) {
+        const d = Math.hypot(wx - ch.ix, wy - ch.iy);
+        if (d < bestD) { best = ch; bestD = d; }
+      }
+      return best;
+    }
+
+    canvas.addEventListener("mousedown", e => {
+      isDragging = true; dragMoved = false;
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mouseup", () => { isDragging = false; });
+    window.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      if (isDragging) {
+        const dx = e.clientX - lastMouse.x;
+        const dy = e.clientY - lastMouse.y;
+        if (Math.hypot(dx, dy) > 3) dragMoved = true;
+        cam.x -= dx / cam.zoom; cam.targetX = cam.x;
+        cam.y -= dy / cam.zoom; cam.targetY = cam.y;
+        lastMouse = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      if (e.target !== canvas) { tooltip.style.display = "none"; return; }
+      const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      hoveredNode = pickNode(w.x, w.y);
+      canvas.style.cursor = hoveredNode ? "pointer" : "grab";
+      if (hoveredNode) {
+        tooltip.style.display = "block";
+        const tx = Math.min(rect.width - 320, Math.max(12, e.clientX - rect.left + 16));
+        const ty = Math.min(rect.height - 120, Math.max(12, e.clientY - rect.top + 16));
+        tooltip.style.left = tx + "px";
+        tooltip.style.top = ty + "px";
+        if (hoveredNode.kind === "chest") {
+          const p = hoveredNode.paper;
+          const st = p.targets > 0 ? `${p.verified}/${p.targets} verified · 💎 ${p.theorems} ores` : (p.companion ? "Companion Paper" : "Meta-Paper");
+          tooltip.innerHTML = `<div class="tt-title">🧰 ${esc(p.id)}</div><div>${esc(p.title)}</div><div class="tt-sub">${esc(p.venue)} · ${st}</div>`;
+        } else {
+          const t = hoveredNode.target;
+          const icon = t.status === "MINING" || t.status === "CLAIMED" ? "🤖" : (t.status === "VERIFIED" ? "💎" : "🪨");
+          tooltip.innerHTML = `<div class="tt-title">${icon} ${esc(t.name)}</div><div class="tt-sub">${esc(t.vein)} · <strong>${esc(t.status)}</strong> · ${t.stats.theorem_count} ores</div><div class="tt-sub"><code>${esc(t.module)}</code></div>`;
+        }
+      } else {
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      cam.targetZoom = Math.max(0.22, Math.min(2.4, cam.targetZoom * factor));
+    }, { passive: false });
+
+    canvas.addEventListener("click", e => {
+      if (dragMoved) return;
+      const rect = canvas.getBoundingClientRect();
+      const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      const hit = pickNode(w.x, w.y);
+      if (hit) openInspector(hit);
+    });
+
+    function openInspector(node) {
+      selectedNode = node;
+      inspector.classList.add("open");
+      const kindEl = document.getElementById("insp-kind");
+      const titleEl = document.getElementById("insp-title");
+      const bodyEl = document.getElementById("insp-body");
+
+      if (node.kind === "chest") {
+        const p = node.paper;
+        kindEl.textContent = "TREASURE CHEST · PAPER RELIC";
+        titleEl.textContent = p.id;
+        const relTargets = targets.filter(t => t.paper === p.id);
+        bodyEl.innerHTML = `
+          <div class="kv"><div class="k">Title</div><div>${esc(p.title)}</div></div>
+          <div class="kv"><div class="k">Venue</div><div>${esc(p.venue)}</div></div>
+          <div class="kv"><div class="k">Treasure Progress</div><div>${p.verified} / ${p.targets} chambers verified · 💎 ${p.theorems} ores</div></div>
+          ${p.path ? `<div class="kv"><div class="k">LaTeX Source</div><a href="${repoUrl}/blob/main/${esc(p.path)}/main.tex" target="_blank" rel="noopener"><code>${esc(p.path)}/main.tex</code></a></div>` : ""}
+          <div class="kv"><div class="k">Linked Chambers (${relTargets.length})</div>
+            <div style="margin-top:4px">${relTargets.map(t => `<span class="thm-pill">${esc(t.name)}</span>`).join("") || "<span class='meta'>None</span>"}</div>
+          </div>
+          <button class="pill active" style="margin-top:8px" onclick="filterCodex('${esc(p.id)}')">Filter in Codex Below ↓</button>
+        `;
+      } else {
+        const t = node.target;
+        const leanRel = t.lean_path || t.doc_path;
+        kindEl.textContent = `${t.vein.toUpperCase()} VEIN · ${t.status}`;
+        titleEl.textContent = t.name;
+        const thms = (t.stats.theorems || []).map(x => {
+          const href = (t.status === "VERIFIED" && leanRel) ? `${repoUrl}/blob/main/${esc(leanRel)}#L${x.line}` : null;
+          return href
+            ? `<a class="thm-pill" href="${href}" target="_blank" rel="noopener">💎 ${esc(x.name)}</a>`
+            : `<span class="thm-pill">💎 ${esc(x.name)}</span>`;
+        }).join("");
+        bodyEl.innerHTML = `
+          <div class="kv"><span class="badge b-${esc(t.status)}">${esc(t.status)}</span></div>
+          <div class="kv"><div class="k">Module</div>${(t.status === "VERIFIED" && leanRel) ? `<a href="${repoUrl}/blob/main/${esc(leanRel)}" target="_blank" rel="noopener"><code>${esc(t.module)}</code></a>` : `<code>${esc(t.module)}</code>`}</div>
+          <div class="kv"><div class="k">Paper Chest</div><div>${t.paper ? `🧰 <code>${esc(t.paper)}</code>` : "-"}</div></div>
+          <div class="kv"><div class="k">Extracted Ores (Theorems: ${t.stats.theorem_count})</div><div>${thms || "<span class='meta'>No theorems extracted yet</span>"}</div></div>
+          <button class="pill active" style="margin-top:10px" onclick="filterCodex('${esc(t.id)}')">Locate in Codex Table ↓</button>
+        `;
+      }
+    }
+
+    window.filterCodex = function(q) {
+      activeVein = "ALL";
+      updateFilterPills();
+      searchEl.value = q;
+      renderTable(q);
+      searchEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    // -------------------------------------------------------------------------
+    // Ambient Particles (Embers & Drill Sparks)
+    // -------------------------------------------------------------------------
+    const embers = Array.from({ length: 55 }, () => ({
+      x: (Math.random() - 0.5) * 1800,
+      y: (Math.random() - 0.5) * 1400,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.25 - Math.random() * 0.45,
+      r: 1 + Math.random() * 2,
+      a: 0.2 + Math.random() * 0.5,
+      c: Math.random() > 0.35 ? "#f6d887" : "#fb7185"
+    }));
+    const sparks = [];
+
+    // -------------------------------------------------------------------------
+    // Isometric Drawing Primitives
+    // -------------------------------------------------------------------------
+    function drawIsoDiamond(x, y, rx, ry, fill, stroke, lw = 1.2) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - ry);
+      ctx.lineTo(x + rx, y);
+      ctx.lineTo(x, y + ry);
+      ctx.lineTo(x - rx, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    function drawCrystalOre(x, y, count, color, glow, time) {
+      if (count <= 0) return;
+      const spires = count >= 12 ? 4 : (count >= 5 ? 3 : (count >= 2 ? 2 : 1));
+      const pulse = 0.75 + 0.25 * Math.sin(time * 2.6 + x * 0.05);
+      // Soft aura
+      const grad = ctx.createRadialGradient(x, y - 8, 2, x, y - 8, 24);
+      grad.addColorStop(0, color + "66");
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x, y - 8, 24, 0, Math.PI * 2); ctx.fill();
+
+      const offsets = spires === 1 ? [[0, 0, 14]]
+        : spires === 2 ? [[-5, 2, 11], [5, -1, 15]]
+        : spires === 3 ? [[-7, 2, 11], [0, -2, 17], [7, 2, 12]]
+        : [[-9, 3, 10], [-3, -2, 18], [4, 0, 15], [9, 3, 11]];
+
+      offsets.forEach(([ox, oy, h]) => {
+        const cx = x + ox, cy = y + oy;
+        // Left facet
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h);
+        ctx.lineTo(cx - 4.5, cy - 3);
+        ctx.lineTo(cx, cy + 2);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        // Right highlight facet
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h);
+        ctx.lineTo(cx + 4.5, cy - 3);
+        ctx.lineTo(cx, cy + 2);
+        ctx.closePath();
+        ctx.fillStyle = glow;
+        ctx.globalAlpha = 0.85 * pulse;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    function drawMiningRobot(x, y, time) {
+      const bob = Math.sin(time * 8) * 1.4;
+      const drillExt = Math.sin(time * 18) * 2.5;
+
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.beginPath(); ctx.ellipse(x, y + 6, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Caterpillar Treads
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(x - 13, y - 1, 26, 7, 3); ctx.fill(); ctx.stroke();
+
+      // Chassis
+      ctx.fillStyle = "#f59e0b";
+      ctx.strokeStyle = "#78350f";
+      ctx.beginPath(); ctx.roundRect(x - 10, y - 14 + bob, 20, 14, 3); ctx.fill(); ctx.stroke();
+
+      // Glowing Visor
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(x - 6, y - 11 + bob, 12, 4);
+
+      // Spinning Beacon on Top
+      const beaconGlow = 0.5 + 0.5 * Math.sin(time * 10);
+      ctx.fillStyle = `rgba(251, 113, 133, ${0.5 + beaconGlow * 0.5})`;
+      ctx.beginPath(); ctx.arc(x, y - 17 + bob, 3.2, 0, Math.PI * 2); ctx.fill();
+
+      // Articulated Drill Arm + Laser Beam
+      const tipX = x + 18 + drillExt;
+      const tipY = y - 6 + bob;
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + 8, y - 7 + bob); ctx.lineTo(tipX, tipY); ctx.stroke();
+
+      // Drill bit
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY - 3);
+      ctx.lineTo(tipX + 7, tipY);
+      ctx.lineTo(tipX, tipY + 3);
+      ctx.closePath(); ctx.fill();
+
+      // Laser pulse
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.8)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(tipX + 6, tipY); ctx.lineTo(tipX + 16, tipY + 2); ctx.stroke();
+
+      // Emit sparks occasionally
+      if (Math.random() < 0.38) {
+        sparks.push({
+          x: tipX + 10, y: tipY + 1,
+          vx: (Math.random() - 0.2) * 2.2,
+          vy: -1.5 - Math.random() * 2,
+          life: 1.0
+        });
+      }
+    }
+
+    function drawTreasureChest(c, time, isHovered, isSelected) {
+      const { ix: x, iy: y, paper: p } = c;
+      const isDone = p.verified === p.targets && p.targets > 0;
+      const isMeta = p.targets === 0;
+
+      // Platform dais
+      drawIsoDiamond(x, y + 6, 26, 13, "#241932", isHovered || isSelected ? "#f6d887" : "#735723", isHovered ? 2.2 : 1.3);
+
+      // Radiant beam if unlocked
+      if (isDone) {
+        const beamGrad = ctx.createLinearGradient(x, y, x, y - 55);
+        beamGrad.addColorStop(0, "rgba(246, 216, 135, 0.48)");
+        beamGrad.addColorStop(1, "rgba(246, 216, 135, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y - 4);
+        ctx.lineTo(x + 12, y - 4);
+        ctx.lineTo(x + 22, y - 55);
+        ctx.lineTo(x - 22, y - 55);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Chest 3D Base
+      const w = 15, h = 11;
+      const baseColor = isMeta ? "#4c1d95" : "#5c2d16";
+      const trimColor = isDone ? "#f6d887" : "#d4a853";
+      ctx.fillStyle = baseColor;
+      ctx.strokeStyle = trimColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x - w, y - h, w * 2, h + 5, 3);
+      ctx.fill(); ctx.stroke();
+
+      // Chest Lid (slightly open if done)
+      const lidOffset = isDone ? -4 : 0;
+      ctx.fillStyle = isMeta ? "#6d28d9" : "#7c3f1d";
+      ctx.beginPath();
+      ctx.roundRect(x - w - 1, y - h - 7 + lidOffset, (w + 1) * 2, 8, 3);
+      ctx.fill(); ctx.stroke();
+
+      // Golden Clasp
+      ctx.fillStyle = trimColor;
+      ctx.fillRect(x - 3, y - h - 1, 6, 6);
+
+      // Label
+      ctx.font = "600 10px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f6d887";
+      ctx.fillText(p.id, x, y + 25);
+    }
+
+    function renderLoop(now) {
+      const time = now * 0.001;
+      // Smooth camera lerp
+      cam.x += (cam.targetX - cam.x) * 0.14;
+      cam.y += (cam.targetY - cam.y) * 0.14;
+      cam.zoom += (cam.targetZoom - cam.zoom) * 0.14;
+
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      ctx.save();
+      ctx.translate(rect.width / 2, rect.height / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // 1. Draw Tunnel Corridors & Bridges (坑道)
+      for (const e of world.edges) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        ctx.lineTo(e.x2, e.y2);
+        if (e.isBridge) {
+          ctx.strokeStyle = "rgba(212, 168, 83, 0.25)";
+          ctx.lineWidth = 12;
+          ctx.stroke();
+          ctx.strokeStyle = e.color + "aa";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else if (e.active) {
+          // Carved mine tunnel walls + glowing rail
+          ctx.strokeStyle = "#171122";
+          ctx.lineWidth = 14;
+          ctx.stroke();
+          ctx.strokeStyle = e.color + "77";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.3)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. Draw Central Silica Sanctum Hub
+      drawIsoDiamond(world.hub.x, world.hub.y, 68, 34, "#1d152b", "#d4a853", 2.5);
+      drawIsoDiamond(world.hub.x, world.hub.y, 46, 23, "#2a1d3d", "#f6d887", 1.5);
+      ctx.font = "700 13px Cinzel, Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f6d887";
+      ctx.fillText("SILICA SANCTUM", world.hub.x, world.hub.y + 4);
+
+      // Treasury Vault Dais
+      if (world.vaultCenter) {
+        drawIsoDiamond(world.vaultCenter.x, world.vaultCenter.y, 52, 26, "#221830", "#d4a853", 2);
+        ctx.font = "700 11px Cinzel, Georgia, serif";
+        ctx.fillStyle = "#f6d887";
+        ctx.fillText("TREASURY VAULT", world.vaultCenter.x, world.vaultCenter.y + 4);
+      }
+
+      // 3. Sort Chambers & Chests by Y for Painter's Algorithm (2.5D depth)
+      const renderables = [
+        ...world.chambers.map(c => ({ ...c, sortY: c.iy })),
+        ...world.chests.map(c => ({ ...c, sortY: c.iy })),
+      ].sort((a, b) => a.sortY - b.sortY);
+
+      for (const node of renderables) {
+        const isHov = hoveredNode && hoveredNode.id === node.id;
+        const isSel = selectedNode && selectedNode.id === node.id;
+
+        if (node.kind === "chest") {
+          drawTreasureChest(node, time, isHov, isSel);
+          continue;
+        }
+
+        const { ix: x, iy: y, target: t, theme } = node;
+        const isVerified = t.status === "VERIFIED";
+        const isUnmerged = t.status === "UNMERGED_DONE";
+        const isMining = t.status === "MINING" || t.status === "CLAIMED";
+        const isUnexplored = t.status === "UNEXPLORED";
+
+        const tileFill = isVerified ? "#1b1626"
+          : isUnmerged ? "#132138"
+          : isMining ? "#291c12"
+          : "#0f0d14";
+        const tileStroke = (isHov || isSel) ? "#f6d887"
+          : isVerified ? theme.primary
+          : isUnmerged ? "#60a5fa"
+          : isMining ? "#fbbf24"
+          : "#334155";
+
+        drawIsoDiamond(x, y, 28, 14, tileFill, tileStroke, (isHov || isSel) ? 2.4 : 1.4);
+
+        if (isUnexplored) {
+          // Sealed rock monolith
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.moveTo(x - 10, y + 2); ctx.lineTo(x - 5, y - 14); ctx.lineTo(x + 6, y - 11); ctx.lineTo(x + 11, y + 2);
+          ctx.closePath(); ctx.fill();
+        } else {
+          // Crystal Ores (鉱石) for proved theorems
+          if (t.stats.theorem_count > 0) {
+            drawCrystalOre(x, y - 2, t.stats.theorem_count, theme.primary, theme.glow, time);
+          }
+          // Mining Robot (掘削ロボット)
+          if (isMining) {
+            drawMiningRobot(x - 4, y - 4, time);
+          }
+        }
+      }
+
+      // 4. Draw Drill Sparks & Ambient Embers
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vy += 0.14; s.life -= 0.04;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(253, 224, 71, ${s.life})`;
+        ctx.fillRect(s.x, s.y, 2.2, 2.2);
+      }
+      for (const e of embers) {
+        e.x += e.vx; e.y += e.vy;
+        if (e.y < world.bounds.minY) { e.y = world.bounds.maxY; e.x = (Math.random() - 0.5) * 1800; }
+        ctx.globalAlpha = e.a * (0.6 + 0.4 * Math.sin(time * 2 + e.x));
+        ctx.fillStyle = e.c;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
   </script>
 </body>
 </html>
 """
+
+    return (
+        template
+        .replace("__JSON_BLOB__", json_blob)
+        .replace("__GENERATED__", generated)
+        .replace("__REPO_URL__", GITHUB_REPO_URL)
+    )
 
 
 def cmd_render(args: argparse.Namespace) -> int:
