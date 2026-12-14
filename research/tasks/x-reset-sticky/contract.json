@@ -227,5 +227,14 @@
       "any frozen definition, theorem statement or proof must change",
       "live API re-check finds the exact mechanised FourState reset-release persistent-X theorem"
     ]
+  },
+  "stage3_outcome": {
+    "verdict": "HEADLINE PROVED; F1 NOT TRIGGERED (3/3 standalone contents survive)",
+    "headline": "A register released from xReset holds .x at every cycle >= 1 for EVERY input stream (all-known witness included) and blocks every sub-unity (epsilon < 1) LatencyRefines claim against the X-free ideal; flag/reg separation (underRst clears, reg stays .x) and unbounded persistence (forall B, some cycle > B still .x) are standalone theorems. No resolution-after-window claim is made (frozen xStep never clears .x).",
+    "f1_assessment": "Miner self-assessment (to be re-checked at Stage 4): the final contradiction skeleton (apply at t=1, gap 1, norm_num+linarith) reuses #73's template, but the proof never invokes xSticky_blocks_latencyRefines, xInjectStream, xShadowCircuit, or xSticky_until_clear_width/xRunW. The witness is the all-known stream; the reset init does the work via xResetInit_eval_reg_x_all (induction over the SeqCircuit run with frozen xHold_step_width, seeded by xResetInit_eval_one). Standalone contents surviving: (1) forall-inp persistence theorem, (2) flag/reg separation, (3) unbounded persistence. 3/3 >= 2, so F1 kill does not fire. Classification remains REFORMALIZATION.",
+    "g3": "lake build SilicaMine.Spec.XResetSticky exit 0; zero sorry/admit/custom axiom/decide in new module",
+    "g4": "audit_runner PASS: vacuity OK; mutants 3/3 killed; crosscheck scripts/crosscheck/x-reset-sticky.py PASS (983 checks, exact arithmetic, sabotage variants fail)",
+    "g5": "bash scripts/verify.sh exit 0 after sequential rebuild of two pre-existing heavy modules (FifoDepthLink, YosysPrimArbiterPpcN8BackpressureLink) that OOM'd (exit 137) under the parallel full build; not a proof failure. Axioms for all 7 theorems within [propext, Classical.choice, Quot.sound].",
+    "faithfulness": "Reverse translation: reset-origin .x (init := xReset image) persists input-independently; no claim of reset recovery/resolution, no MTBF/physics, no real RTL, no new pin/API, no publication. Frozen xTopObs/xFreeStreamSpec imported from XStickyLatency verbatim."
   }
 }
