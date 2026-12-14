@@ -214,6 +214,221 @@ def list_hc_workers() -> list[dict[str, Any]]:
         return []
 
 
+def _map_boundary_to_vein(text: str) -> str:
+    low = text.lower()
+    if any(k in low for k in ["approx", "deadline", "anytime", "precision"]):
+        return "Approx"
+    if any(k in low for k in ["arith", "fp8", "mx", "mul", "adder", "booth"]):
+        return "Arithmetic"
+    if any(k in low for k in ["axi", "fifo", "arbiter", "cdc", "handshake", "protocol", "clock", "reset"]):
+        return "Protocol"
+    if any(k in low for k in ["core", "tactic", "bv"]):
+        return "Core"
+    return "Spec"
+
+
+def collect_task_metadata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], list[dict[str, Any]]]:
+    """Return (by_module, by_task_id, recent_audit_events) from research/tasks & proof_log.jsonl."""
+    by_module: dict[str, dict[str, Any]] = {}
+    by_task: dict[str, dict[str, Any]] = {}
+    audit_by_task: dict[str, dict[str, Any]] = {}
+    recent_events: list[dict[str, Any]] = []
+
+    proof_log = ROOT_DIR / "research" / "logs" / "proof_log.jsonl"
+    if proof_log.exists():
+        try:
+            for line in proof_log.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                tid = rec.get("task_id")
+                if not tid:
+                    continue
+                if rec.get("phase") == "G4_adversarial_audit":
+                    audit_by_task[tid] = {
+                        "pass": bool(rec.get("pass")),
+                        "mutants_killed": rec.get("mutants_killed", 0),
+                        "mutants_total": rec.get("mutants_total", 0),
+                        "crosscheck_checks": (rec.get("crosscheck") or {}).get("checks", 0),
+                        "timestamp": rec.get("timestamp", ""),
+                    }
+                    if rec.get("pass"):
+                        recent_events.append(
+                            {
+                                "kind": "G4_PASS",
+                                "task_id": tid,
+                                "detail": f"G4 Audit {rec.get('mutants_killed', 0)}/{rec.get('mutants_total', 0)} mutants killed",
+                                "timestamp": rec.get("timestamp", ""),
+                            }
+                        )
+        except Exception:
+            pass
+
+    tasks_dir = ROOT_DIR / "research" / "tasks"
+    if tasks_dir.exists():
+        for tdir in sorted(tasks_dir.iterdir()):
+            if not tdir.is_dir():
+                continue
+            tid = tdir.name
+            has_g0 = (tdir / "G0_novelty.md").exists()
+            has_contract = (tdir / "contract.json").exists()
+            has_skeleton = (tdir / "sketches" / "Skeleton.lean").exists()
+            has_audit = (tdir / "audit").exists()
+            novelty = None
+            mod = None
+            title = tid
+            if has_contract:
+                try:
+                    c = json.loads((tdir / "contract.json").read_text(encoding="utf-8", errors="replace"))
+                    novelty = c.get("novelty_status")
+                    mod = (c.get("formal") or {}).get("module")
+                    title = c.get("title") or tid
+                except Exception:
+                    pass
+            info = {
+                "task_id": tid,
+                "title": title,
+                "novelty_status": novelty,
+                "has_g0": has_g0,
+                "has_contract": has_contract,
+                "has_skeleton": has_skeleton,
+                "has_audit": has_audit,
+                "audit": audit_by_task.get(tid),
+            }
+            by_task[tid] = info
+            if mod:
+                by_module[mod] = info
+
+    return by_module, by_task, recent_events[-8:][::-1]
+
+
+def collect_prospects() -> list[dict[str, Any]]:
+    """Collect unexplored/upcoming research prospects from seeds.jsonl and open GitHub issues."""
+    prospects: list[dict[str, Any]] = []
+    seeds_path = ROOT_DIR / "research" / "seeds.jsonl"
+    if seeds_path.exists():
+        try:
+            for line in seeds_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                s = json.loads(line)
+                st = s.get("status", "pending")
+                if st in ("rejected", "done", "archived"):
+                    continue
+                score = float(s.get("score", 0.5) or 0.5)
+                rarity = "LEGENDARY" if score >= 0.9 else ("RARE" if score >= 0.7 else "COMMON")
+                vein = _map_boundary_to_vein(
+                    f"{s.get('boundary_id', '')} {s.get('boundary', '')} {s.get('first_lemma', '')}"
+                )
+                prospects.append(
+                    {
+                        "id": f"seed_{s.get('id', len(prospects))}",
+                        "source": "seed",
+                        "title": s.get("first_lemma") or s.get("id"),
+                        "subtitle": s.get("boundary") or "",
+                        "motif": s.get("motif") or "",
+                        "assumption": s.get("assumption") or "",
+                        "state_separation": s.get("state_separation") or [],
+                        "prior_art": s.get("prior_art") or [],
+                        "vein": vein,
+                        "score": score,
+                        "rarity": rarity,
+                        "signal": s.get("source_signal") or "seed",
+                        "blocked": False,
+                        "stage": "stage:0-direction",
+                    }
+                )
+        except Exception:
+            pass
+
+    # Optionally fetch open GitHub issues via workflow.py (graceful offline fallback)
+    try:
+        sys.path.insert(0, str(ROOT_DIR / "scripts"))
+        import workflow  # type: ignore
+
+        issues = workflow.fetch_issues("open")
+        for iss in issues:
+            labels = [lb.get("name", "") for lb in iss.get("labels", [])]
+            stage = next((lb for lb in labels if lb.startswith("stage:")), "stage:0-direction")
+            if stage == "stage:done":
+                continue
+            blocked = "status:blocked" in labels
+            is_high = "priority:high" in labels or "priority:p0" in labels
+            title = iss.get("title", f"Issue #{iss.get('number')}")
+            vein = _map_boundary_to_vein(title + " " + " ".join(labels))
+            prospects.append(
+                {
+                    "id": f"issue_{iss.get('number')}",
+                    "source": "github_issue",
+                    "issue_number": iss.get("number"),
+                    "url": iss.get("html_url"),
+                    "title": title,
+                    "subtitle": f"Issue #{iss.get('number')} ({stage})",
+                    "motif": ", ".join(labels),
+                    "assumption": "",
+                    "state_separation": [],
+                    "prior_art": [],
+                    "vein": vein,
+                    "score": 0.95 if is_high else 0.75,
+                    "rarity": "LEGENDARY" if is_high else "RARE",
+                    "signal": stage,
+                    "blocked": blocked,
+                    "stage": stage,
+                }
+            )
+    except Exception:
+        pass
+
+    return prospects
+
+
+def collect_leylines(targets_out: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Parse `import SilicaMine.*` statements across targets to build dependency leylines."""
+    known_mods = {t["module"] for t in targets_out if t.get("module")}
+    edges: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for t in targets_out:
+        lean_rel = t.get("lean_path")
+        src_mod = t.get("module")
+        if not lean_rel or not src_mod:
+            continue
+        p = ROOT_DIR / lean_rel
+        if not p.exists():
+            continue
+        try:
+            for line in p.read_text(encoding="utf-8", errors="replace").splitlines()[:60]:
+                m = re.match(r"^\s*import\s+(SilicaMine\.[A-Za-z0-9_.]+)", line)
+                if m:
+                    imp = m.group(1)
+                    if imp in known_mods and imp != src_mod and (src_mod, imp) not in seen:
+                        seen.add((src_mod, imp))
+                        edges.append({"from": imp, "to": src_mod})
+        except Exception:
+            pass
+    return edges
+
+
+def collect_recent_files() -> set[str]:
+    """Return set of Lean relative paths modified in the last 7 days via git log."""
+    recent: set[str] = set()
+    try:
+        res = subprocess.run(
+            ["git", "log", "-n", "40", "--since=7 days ago", "--name-only", "--pretty=format:"],
+            cwd=str(ROOT_DIR),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                line = line.strip()
+                if line.startswith("SilicaMine/") and line.endswith(".lean"):
+                    recent.add(line)
+    except Exception:
+        pass
+    return recent
+
+
 def collect_snapshot() -> dict[str, Any]:
     reg = load_registry()
     worktrees = list_worktrees()
@@ -450,6 +665,40 @@ def collect_snapshot() -> dict[str, Any]:
                     }
                 )
 
+    # Enrich targets with task metadata (G0-G5, novelty, G4 audit) and recent git activity
+    by_mod, by_task, recent_events = collect_task_metadata()
+    recent_files = collect_recent_files()
+
+    for t in targets_out:
+        meta = by_mod.get(t.get("module") or "") or by_task.get(t["id"].replace("_", "-"))
+        t["is_recent"] = bool(t.get("lean_path") and t["lean_path"] in recent_files)
+        if meta:
+            t["novelty_status"] = meta.get("novelty_status")
+            t["audit"] = meta.get("audit")
+        else:
+            t["novelty_status"] = None
+            t["audit"] = None
+
+        st = t["status"]
+        if st == "VERIFIED":
+            t["gate_phase"] = "G5"
+        elif st == "UNMERGED_DONE" or (t["audit"] and t["audit"].get("pass")):
+            t["gate_phase"] = "G4"
+        elif st in ("MINING", "CLAIMED"):
+            if t["stats"]["lines"] > 0:
+                t["gate_phase"] = "G3"
+            elif meta and meta.get("has_skeleton"):
+                t["gate_phase"] = "G2"
+            elif meta and meta.get("has_contract"):
+                t["gate_phase"] = "G1"
+            else:
+                t["gate_phase"] = "G0"
+        else:
+            t["gate_phase"] = "G0"
+
+    prospects = collect_prospects()
+    leylines = collect_leylines(targets_out)
+
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "veins": reg.get("veins", []),
@@ -457,6 +706,9 @@ def collect_snapshot() -> dict[str, Any]:
         "targets": targets_out,
         "worktrees": wt_details,
         "active_miners": active_miners,
+        "prospects": prospects,
+        "leylines": leylines,
+        "recent_events": recent_events,
     }
 
 
@@ -1191,7 +1443,21 @@ def render_html(snap: dict[str, Any]) -> str:
       display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s;
     }
     .hud-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+    .hud-btn.active { border-color: var(--gold); background: rgba(212,168,83,0.22); color: var(--gold-bright); }
     .hud-btn .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .hud-ticker {
+      position: absolute; bottom: 56px; left: 12px; max-width: 340px;
+      background: rgba(11, 8, 16, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px; padding: 8px 12px;
+      font-size: 0.74rem; color: var(--text);
+      pointer-events: auto;
+    }
+    .hud-ticker-title { color: var(--gold-bright); font-weight: 700; margin-bottom: 4px; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.7rem; }
+    .ticker-row { padding: 2px 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .ticker-row:hover { color: var(--gold-bright); }
 
     .hud-legend {
       position: absolute; bottom: 12px; left: 12px;
@@ -1327,6 +1593,7 @@ def render_html(snap: dict[str, Any]) -> str:
       <div class="hud-top-left">
         <div class="hud-group" id="region-jumps"></div>
         <div class="hud-group">
+          <button class="hud-btn" id="btn-leylines" title="Toggle Import Dependency Leylines">⚡ Leylines</button>
           <button class="hud-btn" id="btn-zoom-in" title="Zoom In">＋</button>
           <button class="hud-btn" id="btn-zoom-out" title="Zoom Out">－</button>
           <button class="hud-btn" id="btn-fit" title="Fit Entire Mine">⌖ Fit All</button>
@@ -1334,12 +1601,14 @@ def render_html(snap: dict[str, Any]) -> str:
         </div>
       </div>
 
+      <div class="hud-ticker" id="hud-ticker" style="display:none"></div>
+
       <div class="hud-legend">
-        <span class="legend-item"><span class="legend-icon">🕳️</span> <strong>Tunnels (坑道)</strong>: Explored &amp; Verified</span>
-        <span class="legend-item"><span class="legend-icon">🤖</span> <strong>Mining Robot (掘削中)</strong>: Active Exploration</span>
-        <span class="legend-item"><span class="legend-icon">💎</span> <strong>Crystal Ores (鉱石)</strong>: Proved Theorems</span>
-        <span class="legend-item"><span class="legend-icon">🧰</span> <strong>Treasure Chests (宝箱)</strong>: Papers</span>
-        <span class="legend-item"><span class="legend-icon">🪨</span> <strong>Sealed Rock</strong>: Unexplored</span>
+        <span class="legend-item"><span class="legend-icon">🕳️</span> <strong>Tunnels (坑道)</strong>: Verified</span>
+        <span class="legend-item"><span class="legend-icon">🤖</span> <strong>Robot (掘削中)</strong>: Excavating</span>
+        <span class="legend-item"><span class="legend-icon">💎</span> <strong>Ores (鉱石)</strong>: Theorems</span>
+        <span class="legend-item"><span class="legend-icon">🧰</span> <strong>Chests (宝箱)</strong>: Papers</span>
+        <span class="legend-item"><span class="legend-icon">📡</span> <strong>Sonar (埋蔵鉱脈)</strong>: Seeds / Prospects</span>
       </div>
 
       <div class="mine-tooltip" id="mine-tooltip"></div>
@@ -1406,6 +1675,7 @@ def render_html(snap: dict[str, Any]) -> str:
     const thmTotal = targets.reduce((a, t) => a + t.stats.theorem_count, 0);
     const paperList = DATA.paper_summary.filter(p => p.id !== "(unassigned)");
 
+    const prospectsData = DATA.prospects || [];
     document.getElementById("summary-cards").innerHTML = `
       <div class="card">
         <div class="label">Tunnels Carved (坑道)</div>
@@ -1428,9 +1698,9 @@ def render_html(snap: dict[str, Any]) -> str:
         <div class="sub">Research papers in vault</div>
       </div>
       <div class="card">
-        <div class="label">Sealed Rock (未開拓)</div>
-        <div class="value" style="color:var(--gray)">${unexplored}</div>
-        <div class="sub">Unexplored targets</div>
+        <div class="label">Sonar Prospects (埋蔵鉱脈)</div>
+        <div class="value" style="color:var(--purple)">${prospectsData.length + unexplored}</div>
+        <div class="sub">Seeds, issues &amp; sealed rock</div>
       </div>
     `;
 
@@ -1590,11 +1860,14 @@ def render_html(snap: dict[str, Any]) -> str:
       };
     }
 
-    // Build World Graph: Hub, Vault Chests, Vein Chambers, Tunnel Edges
+    // Build World Graph: Hub, Vault Chests, Vein Chambers, Prospects, Leylines
     const world = {
-      chambers: [],   // { id, kind:'chamber', target, gx, gy, ix, iy, theme, radius }
+      chambers: [],   // { id, kind:'chamber', target, gx, gy, ix, iy, theme }
       chests: [],     // { id, kind:'chest', paper, gx, gy, ix, iy, primaryVein }
+      prospects: [],  // { id, kind:'prospect', prospect, gx, gy, ix, iy, theme }
       edges: [],      // { x1, y1, x2, y2, color, active, isBridge }
+      leylines: [],   // { x1, y1, x2, y2, color }
+      moduleMap: {},  // module -> chamber
       hub: { gx: 0, gy: 0, ...gridToIso(0, 0) },
       vaultCenter: null,
       regionCenters: {},
@@ -1707,28 +1980,63 @@ def render_html(snap: dict[str, Any]) -> str:
             }
           }
 
-          world.chambers.push({
+          const chNode = {
             id: t.id,
             kind: "chamber",
             target: t,
             gx, gy,
             ix: iso.x, iy: iso.y,
             theme,
-          });
+          };
+          world.chambers.push(chNode);
+          if (t.module) world.moduleMap[t.module] = chNode;
           sumX += iso.x;
           sumY += iso.y;
           prevIso = iso;
+        });
+
+        // 2b. Place Unexplored Sonar Prospects at the outer frontier of this Vein
+        const vProspects = prospectsData.filter(p => p.vein === v.id);
+        const frontierRow = Math.ceil(vTargets.length / cols) + 0.6;
+        vProspects.forEach((p, pi) => {
+          const sideOffset = (pi - (vProspects.length - 1) / 2) * 2.7;
+          const gx = gateGx + dirX * (2.6 + frontierRow * stepFwd) + perpX * sideOffset;
+          const gy = gateGy + dirY * (2.6 + frontierRow * stepFwd) + perpY * sideOffset;
+          const iso = gridToIso(gx, gy);
+          world.edges.push({
+            x1: prevIso.x, y1: prevIso.y,
+            x2: iso.x, y2: iso.y,
+            color: p.rarity === "LEGENDARY" ? "#f6d887" : theme.primary,
+            active: false, isBridge: false
+          });
+          world.prospects.push({
+            id: p.id,
+            kind: "prospect",
+            prospect: p,
+            gx, gy,
+            ix: iso.x, iy: iso.y,
+            theme,
+          });
         });
 
         const cnt = vTargets.length + 1;
         world.regionCenters[v.id] = { x: sumX / cnt, y: sumY / cnt };
       });
 
+      // Build dependency leylines
+      (DATA.leylines || []).forEach(l => {
+        const a = world.moduleMap[l.from];
+        const b = world.moduleMap[l.to];
+        if (a && b) {
+          world.leylines.push({ x1: a.ix, y1: a.iy, x2: b.ix, y2: b.iy, color: b.theme.glow });
+        }
+      });
+
       world.regionCenters["HUB"] = { x: world.hub.x, y: world.hub.y };
 
       // Compute bounds
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      [...world.chambers, ...world.chests, world.hub].forEach(n => {
+      [...world.chambers, ...world.chests, ...world.prospects, world.hub].forEach(n => {
         const x = n.ix ?? n.x, y = n.iy ?? n.y;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -1820,11 +2128,52 @@ def render_html(snap: dict[str, Any]) -> str:
       };
     }
 
+    let showLeylines = false;
+    document.getElementById("btn-leylines").onclick = (e) => {
+      showLeylines = !showLeylines;
+      e.currentTarget.classList.toggle("active", showLeylines);
+    };
+
+    // Populate Recent Excavations Ticker
+    const recentChambers = targets.filter(t => t.is_recent);
+    const tickerEl = document.getElementById("hud-ticker");
+    const tickerItems = [
+      ...(DATA.recent_events || []).slice(0, 3).map(ev => ({
+        label: `⚡ ${ev.task_id}: ${ev.detail}`,
+        targetId: ev.task_id.replace(/-/g, "_")
+      })),
+      ...recentChambers.slice(0, 3).map(t => ({
+        label: `✨ Recently Mined: ${t.name} (+${t.stats.theorem_count} ores)`,
+        targetId: t.id
+      }))
+    ];
+    if (tickerItems.length > 0) {
+      tickerEl.style.display = "block";
+      tickerEl.innerHTML = `<div class="hud-ticker-title">⛏️ Recent Discoveries (7d)</div>` +
+        tickerItems.slice(0, 4).map(it =>
+          `<div class="ticker-row" data-tid="${esc(it.targetId)}">${esc(it.label)}</div>`
+        ).join("");
+      tickerEl.addEventListener("click", e => {
+        const row = e.target.closest("[data-tid]");
+        if (!row) return;
+        const tid = row.getAttribute("data-tid");
+        const ch = world.chambers.find(c => c.id === tid || c.id.includes(tid));
+        if (ch) {
+          cam.targetX = ch.ix; cam.targetY = ch.iy; cam.targetZoom = 1.15;
+          openInspector(ch);
+        }
+      });
+    }
+
     function pickNode(wx, wy) {
       let best = null, bestD = 38;
       for (const c of world.chests) {
         const d = Math.hypot(wx - c.ix, wy - c.iy);
         if (d < bestD) { best = c; bestD = d; }
+      }
+      for (const p of world.prospects) {
+        const d = Math.hypot(wx - p.ix, wy - p.iy);
+        if (d < bestD) { best = p; bestD = d; }
       }
       for (const ch of world.chambers) {
         const d = Math.hypot(wx - ch.ix, wy - ch.iy);
@@ -1863,10 +2212,16 @@ def render_html(snap: dict[str, Any]) -> str:
           const p = hoveredNode.paper;
           const st = p.targets > 0 ? `${p.verified}/${p.targets} verified · 💎 ${p.theorems} ores` : (p.companion ? "Companion Paper" : "Meta-Paper");
           tooltip.innerHTML = `<div class="tt-title">🧰 ${esc(p.id)}</div><div>${esc(p.title)}</div><div class="tt-sub">${esc(p.venue)} · ${st}</div>`;
+        } else if (hoveredNode.kind === "prospect") {
+          const pr = hoveredNode.prospect;
+          const badge = pr.blocked ? "⚠ BLOCKED" : (pr.rarity === "LEGENDARY" ? "★ RARE VEIN" : "📡 SONAR");
+          tooltip.innerHTML = `<div class="tt-title">${badge} · ${esc(pr.title)}</div><div>${esc(pr.subtitle)}</div><div class="tt-sub">Vein: ${esc(pr.vein)} · Score: ${pr.score.toFixed(2)}</div>`;
         } else {
           const t = hoveredNode.target;
           const icon = t.status === "MINING" || t.status === "CLAIMED" ? "🤖" : (t.status === "VERIFIED" ? "💎" : "🪨");
-          tooltip.innerHTML = `<div class="tt-title">${icon} ${esc(t.name)}</div><div class="tt-sub">${esc(t.vein)} · <strong>${esc(t.status)}</strong> · ${t.stats.theorem_count} ores</div><div class="tt-sub"><code>${esc(t.module)}</code></div>`;
+          const nov = t.novelty_status ? ` · <strong style="color:#f6d887">${esc(t.novelty_status)}</strong>` : "";
+          const gate = t.gate_phase ? ` · ${esc(t.gate_phase)}` : "";
+          tooltip.innerHTML = `<div class="tt-title">${icon} ${esc(t.name)}</div><div class="tt-sub">${esc(t.vein)} · <strong>${esc(t.status)}</strong>${gate}${nov} · ${t.stats.theorem_count} ores</div><div class="tt-sub"><code>${esc(t.module)}</code></div>`;
         }
       } else {
         tooltip.style.display = "none";
@@ -1909,10 +2264,22 @@ def render_html(snap: dict[str, Any]) -> str:
           </div>
           <button class="pill active" style="margin-top:8px" onclick="filterCodex('${esc(p.id)}')">Filter in Codex Below ↓</button>
         `;
+      } else if (node.kind === "prospect") {
+        const pr = node.prospect;
+        kindEl.textContent = `SONAR PROSPECT · ${pr.rarity}`;
+        titleEl.textContent = pr.title;
+        bodyEl.innerHTML = `
+          <div class="kv"><span class="badge b-MINING">${esc(pr.rarity)}</span> <span class="badge b-UNEXPLORED">${esc(pr.stage)}</span></div>
+          <div class="kv"><div class="k">Boundary / Target</div><div>${esc(pr.subtitle)}</div></div>
+          ${pr.motif ? `<div class="kv"><div class="k">Motif</div><div>${esc(pr.motif)}</div></div>` : ""}
+          ${pr.assumption ? `<div class="kv"><div class="k">Key Assumption</div><div><code>${esc(pr.assumption)}</code></div></div>` : ""}
+          ${(pr.state_separation || []).length ? `<div class="kv"><div class="k">State Separation</div><ul style="margin:4px 0 0 16px;padding:0">${pr.state_separation.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
+          ${pr.url ? `<div class="kv"><a class="pill active" href="${esc(pr.url)}" target="_blank" rel="noopener">Open GitHub Issue ↗</a></div>` : ""}
+        `;
       } else {
         const t = node.target;
         const leanRel = t.lean_path || t.doc_path;
-        kindEl.textContent = `${t.vein.toUpperCase()} VEIN · ${t.status}`;
+        kindEl.textContent = `${t.vein.toUpperCase()} VEIN · ${t.status} (${t.gate_phase || "G0"})`;
         titleEl.textContent = t.name;
         const thms = (t.stats.theorems || []).map(x => {
           const href = (t.status === "VERIFIED" && leanRel) ? `${repoUrl}/blob/main/${esc(leanRel)}#L${x.line}` : null;
@@ -1920,10 +2287,14 @@ def render_html(snap: dict[str, Any]) -> str:
             ? `<a class="thm-pill" href="${href}" target="_blank" rel="noopener">💎 ${esc(x.name)}</a>`
             : `<span class="thm-pill">💎 ${esc(x.name)}</span>`;
         }).join("");
+        const auditHtml = t.audit
+          ? `<div class="kv"><div class="k">G4 Adversarial Audit</div><div>${t.audit.pass ? "✅ PASS" : "❌ FAIL"} · Mutants ${t.audit.mutants_killed}/${t.audit.mutants_total} · Crosschecks ${t.audit.crosscheck_checks}</div></div>`
+          : "";
         bodyEl.innerHTML = `
-          <div class="kv"><span class="badge b-${esc(t.status)}">${esc(t.status)}</span></div>
+          <div class="kv"><span class="badge b-${esc(t.status)}">${esc(t.status)}</span> ${t.novelty_status ? `<span class="badge b-VERIFIED">${esc(t.novelty_status)}</span>` : ""} ${t.is_recent ? `<span class="badge b-MINING">✨ RECENT</span>` : ""}</div>
           <div class="kv"><div class="k">Module</div>${(t.status === "VERIFIED" && leanRel) ? `<a href="${repoUrl}/blob/main/${esc(leanRel)}" target="_blank" rel="noopener"><code>${esc(t.module)}</code></a>` : `<code>${esc(t.module)}</code>`}</div>
           <div class="kv"><div class="k">Paper Chest</div><div>${t.paper ? `🧰 <code>${esc(t.paper)}</code>` : "-"}</div></div>
+          ${auditHtml}
           <div class="kv"><div class="k">Extracted Ores (Theorems: ${t.stats.theorem_count})</div><div>${thms || "<span class='meta'>No theorems extracted yet</span>"}</div></div>
           <button class="pill active" style="margin-top:10px" onclick="filterCodex('${esc(t.id)}')">Locate in Codex Table ↓</button>
         `;
@@ -2115,6 +2486,46 @@ def render_html(snap: dict[str, Any]) -> str:
       ctx.fillText(p.id, x, y + 25);
     }
 
+    function drawProspectSonar(pNode, time, isHovered, isSelected) {
+      const { ix: x, iy: y, prospect: pr, theme } = pNode;
+      const isLeg = pr.rarity === "LEGENDARY";
+      const ringColor = pr.blocked ? "#ef4444" : (isLeg ? "#f6d887" : theme.primary);
+
+      // Pulsing sonar rings
+      for (let k = 0; k < 2; k++) {
+        const phase = (time * 0.7 + k * 0.5) % 1;
+        const rx = 14 + phase * 26;
+        const ry = 7 + phase * 13;
+        ctx.save();
+        ctx.globalAlpha = (1 - phase) * (isLeg ? 0.75 : 0.45);
+        drawIsoDiamond(x, y, rx, ry, null, ringColor, isLeg ? 2 : 1.2);
+        ctx.restore();
+      }
+
+      // Base rock silhouette
+      drawIsoDiamond(x, y, 22, 11, "#14101d", (isHovered || isSelected) ? "#fff" : ringColor, isHovered ? 2.2 : 1.3);
+
+      // Floating aura crystal / hazard
+      const bob = Math.sin(time * 3 + x) * 2.5;
+      if (pr.blocked) {
+        ctx.font = "700 13px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ef4444";
+        ctx.fillText("⚠", x, y - 6 + bob);
+      } else {
+        const grad = ctx.createRadialGradient(x, y - 10 + bob, 1, x, y - 10 + bob, isLeg ? 22 : 14);
+        grad.addColorStop(0, ringColor + "aa");
+        grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(x, y - 10 + bob, isLeg ? 22 : 14, 0, Math.PI * 2); ctx.fill();
+
+        ctx.font = "700 9px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = isLeg ? "#fde68a" : theme.glow;
+        ctx.fillText(isLeg ? "★ RARE VEIN" : "📡 SONAR", x, y + 20);
+      }
+    }
+
     function renderLoop(now) {
       const time = now * 0.001;
       // Smooth camera lerp
@@ -2160,6 +2571,22 @@ def render_html(snap: dict[str, Any]) -> str:
         ctx.restore();
       }
 
+      // 1b. Optional Theorem Dependency Leylines
+      if (showLeylines) {
+        ctx.save();
+        for (const l of world.leylines) {
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.strokeStyle = l.color + "55";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.lineDashOffset = -time * 18;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // 2. Draw Central Silica Sanctum Hub
       drawIsoDiamond(world.hub.x, world.hub.y, 68, 34, "#1d152b", "#d4a853", 2.5);
       drawIsoDiamond(world.hub.x, world.hub.y, 46, 23, "#2a1d3d", "#f6d887", 1.5);
@@ -2176,10 +2603,11 @@ def render_html(snap: dict[str, Any]) -> str:
         ctx.fillText("TREASURY VAULT", world.vaultCenter.x, world.vaultCenter.y + 4);
       }
 
-      // 3. Sort Chambers & Chests by Y for Painter's Algorithm (2.5D depth)
+      // 3. Sort Chambers, Chests & Prospects by Y for Painter's Algorithm (2.5D depth)
       const renderables = [
         ...world.chambers.map(c => ({ ...c, sortY: c.iy })),
         ...world.chests.map(c => ({ ...c, sortY: c.iy })),
+        ...world.prospects.map(c => ({ ...c, sortY: c.iy })),
       ].sort((a, b) => a.sortY - b.sortY);
 
       for (const node of renderables) {
@@ -2190,12 +2618,25 @@ def render_html(snap: dict[str, Any]) -> str:
           drawTreasureChest(node, time, isHov, isSel);
           continue;
         }
+        if (node.kind === "prospect") {
+          drawProspectSonar(node, time, isHov, isSel);
+          continue;
+        }
 
         const { ix: x, iy: y, target: t, theme } = node;
         const isVerified = t.status === "VERIFIED";
         const isUnmerged = t.status === "UNMERGED_DONE";
         const isMining = t.status === "MINING" || t.status === "CLAIMED";
         const isUnexplored = t.status === "UNEXPLORED";
+
+        // Recent Discovery Golden Shimmer Halo
+        if (t.is_recent && isVerified) {
+          const pulse = 0.35 + 0.25 * Math.sin(time * 3 + x * 0.1);
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          drawIsoDiamond(x, y, 34, 17, null, "#f6d887", 2.2);
+          ctx.restore();
+        }
 
         const tileFill = isVerified ? "#1b1626"
           : isUnmerged ? "#132138"
@@ -2220,9 +2661,15 @@ def render_html(snap: dict[str, Any]) -> str:
           if (t.stats.theorem_count > 0) {
             drawCrystalOre(x, y - 2, t.stats.theorem_count, theme.primary, theme.glow, time);
           }
-          // Mining Robot (掘削ロボット)
+          // Mining Robot (掘削ロボット) + Rock HP / Gate Phase badge
           if (isMining) {
             drawMiningRobot(x - 4, y - 4, time);
+            const sorry = t.stats.sorry_count || 0;
+            const hpLabel = sorry > 0 ? `${t.gate_phase} · ${sorry} sorry` : `${t.gate_phase || "G3"}`;
+            ctx.font = "700 9px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#fde68a";
+            ctx.fillText(hpLabel, x, y + 22);
           }
         }
       }
