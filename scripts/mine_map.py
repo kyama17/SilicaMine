@@ -429,6 +429,98 @@ def collect_recent_files() -> set[str]:
     return recent
 
 
+def collect_collapsed_tasks(targets_out: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collect killed, duplicate, or aborted tasks/seeds that never reached main."""
+    known_mods = {t.get("module") for t in targets_out if t.get("module")}
+    collapsed: list[dict[str, Any]] = []
+
+    tasks_dir = ROOT_DIR / "research" / "tasks"
+    if tasks_dir.exists():
+        for tdir in sorted(tasks_dir.iterdir()):
+            if not tdir.is_dir():
+                continue
+            tid = tdir.name
+            cpath = tdir / "contract.json"
+            g0path = tdir / "G0_novelty.md"
+            mod = None
+            title = tid
+            novelty = None
+            reason = ""
+            is_dead = False
+
+            if cpath.exists():
+                try:
+                    c = json.loads(cpath.read_text(encoding="utf-8", errors="replace"))
+                    mod = (c.get("formal") or {}).get("module")
+                    title = c.get("title") or tid
+                    novelty = c.get("novelty_status")
+                    reason = c.get("classification_note") or ""
+                    if mod and mod in known_mods:
+                        continue
+                    if mod and (ROOT_DIR / (mod.replace(".", "/") + ".lean")).exists():
+                        continue
+                    if str(novelty or "").upper() in ("KILL", "DUPLICATE", "ABORT", "REJECTED"):
+                        is_dead = True
+                except Exception:
+                    pass
+            elif g0path.exists():
+                try:
+                    txt = g0path.read_text(encoding="utf-8", errors="replace")
+                    up = txt[:1500].upper()
+                    if any(w in up for w in ("DUPLICATE", "ABORT", "KILL", "REJECT")):
+                        is_dead = True
+                        novelty = "DUPLICATE" if "DUPLICATE" in up else "ABORTED"
+                        for line in txt.splitlines():
+                            s = line.strip()
+                            if s and not s.startswith("#"):
+                                reason = s[:180]
+                                break
+                except Exception:
+                    pass
+
+            if is_dead:
+                vein = _map_boundary_to_vein(f"{tid} {title} {mod or ''}")
+                collapsed.append(
+                    {
+                        "id": f"collapsed_{tid}",
+                        "task_id": tid,
+                        "title": title,
+                        "module": mod,
+                        "vein": vein,
+                        "status": str(novelty or "COLLAPSED").upper(),
+                        "reason": reason or "Aborted or killed during G0/G1 gate.",
+                        "path": f"research/tasks/{tid}",
+                    }
+                )
+
+    seeds_path = ROOT_DIR / "research" / "seeds.jsonl"
+    if seeds_path.exists():
+        try:
+            for line in seeds_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                s = json.loads(line)
+                if s.get("status") in ("rejected", "killed"):
+                    title = s.get("first_lemma") or s.get("id")
+                    vein = _map_boundary_to_vein(f"{s.get('boundary_id', '')} {title}")
+                    collapsed.append(
+                        {
+                            "id": f"collapsed_seed_{s.get('id')}",
+                            "task_id": s.get("id"),
+                            "title": title,
+                            "module": None,
+                            "vein": vein,
+                            "status": str(s.get("status")).upper(),
+                            "reason": s.get("boundary") or "Seed rejected/killed.",
+                            "path": "research/seeds.jsonl",
+                        }
+                    )
+        except Exception:
+            pass
+
+    return collapsed
+
+
 def collect_snapshot() -> dict[str, Any]:
     reg = load_registry()
     worktrees = list_worktrees()
@@ -698,6 +790,7 @@ def collect_snapshot() -> dict[str, Any]:
 
     prospects = collect_prospects()
     leylines = collect_leylines(targets_out)
+    collapsed = collect_collapsed_tasks(targets_out)
 
     return {
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -709,6 +802,7 @@ def collect_snapshot() -> dict[str, Any]:
         "prospects": prospects,
         "leylines": leylines,
         "recent_events": recent_events,
+        "collapsed": collapsed,
     }
 
 
@@ -1608,7 +1702,8 @@ def render_html(snap: dict[str, Any]) -> str:
         <span class="legend-item"><span class="legend-icon">🤖</span> <strong>Robot (掘削中)</strong>: Excavating</span>
         <span class="legend-item"><span class="legend-icon">💎</span> <strong>Ores (鉱石)</strong>: Theorems</span>
         <span class="legend-item"><span class="legend-icon">🧰</span> <strong>Chests (宝箱)</strong>: Papers</span>
-        <span class="legend-item"><span class="legend-icon">📡</span> <strong>Sonar (埋蔵鉱脈)</strong>: Seeds / Prospects</span>
+        <span class="legend-item"><span class="legend-icon">📡</span> <strong>Sonar (埋蔵鉱脈)</strong>: Prospects</span>
+        <span class="legend-item"><span class="legend-icon">💀</span> <strong>Collapsed (落盤)</strong>: Killed / Aborted</span>
       </div>
 
       <div class="mine-tooltip" id="mine-tooltip"></div>
@@ -1676,6 +1771,7 @@ def render_html(snap: dict[str, Any]) -> str:
     const paperList = DATA.paper_summary.filter(p => p.id !== "(unassigned)");
 
     const prospectsData = DATA.prospects || [];
+    const collapsedData = DATA.collapsed || [];
     document.getElementById("summary-cards").innerHTML = `
       <div class="card">
         <div class="label">Tunnels Carved (坑道)</div>
@@ -1700,7 +1796,7 @@ def render_html(snap: dict[str, Any]) -> str:
       <div class="card">
         <div class="label">Sonar Prospects (埋蔵鉱脈)</div>
         <div class="value" style="color:var(--purple)">${prospectsData.length + unexplored}</div>
-        <div class="sub">Seeds, issues &amp; sealed rock</div>
+        <div class="sub">Seeds &amp; issues · 💀 ${collapsedData.length} collapsed</div>
       </div>
     `;
 
@@ -1865,6 +1961,7 @@ def render_html(snap: dict[str, Any]) -> str:
       chambers: [],   // { id, kind:'chamber', target, gx, gy, ix, iy, theme }
       chests: [],     // { id, kind:'chest', paper, gx, gy, ix, iy, primaryVein }
       prospects: [],  // { id, kind:'prospect', prospect, gx, gy, ix, iy, theme }
+      collapsed: [],  // { id, kind:'collapsed', item, gx, gy, ix, iy, theme }
       edges: [],      // { x1, y1, x2, y2, color, active, isBridge }
       leylines: [],   // { x1, y1, x2, y2, color }
       moduleMap: {},  // module -> chamber
@@ -2019,6 +2116,30 @@ def render_html(snap: dict[str, Any]) -> str:
           });
         });
 
+        // 2c. Place Collapsed / Killed Shafts (落盤した坑道) on the side flank of this Vein
+        const vCollapsed = collapsedData.filter(c => c.vein === v.id);
+        vCollapsed.forEach((cItem, ci) => {
+          const sideSign = -1;
+          const sideDist = (cols / 2) * stepSide + 2.4 + (ci % 2) * 2.2;
+          const fwdDist = 1.8 + Math.floor(ci / 2) * 2.4;
+          const gx = gateGx + dirX * fwdDist + perpX * (sideSign * sideDist);
+          const gy = gateGy + dirY * fwdDist + perpY * (sideSign * sideDist);
+          const iso = gridToIso(gx, gy);
+          world.edges.push({
+            x1: gateIso.x, y1: gateIso.y,
+            x2: iso.x, y2: iso.y,
+            color: "#991b1b", active: false, isBridge: false
+          });
+          world.collapsed.push({
+            id: cItem.id,
+            kind: "collapsed",
+            item: cItem,
+            gx, gy,
+            ix: iso.x, iy: iso.y,
+            theme,
+          });
+        });
+
         const cnt = vTargets.length + 1;
         world.regionCenters[v.id] = { x: sumX / cnt, y: sumY / cnt };
       });
@@ -2036,7 +2157,7 @@ def render_html(snap: dict[str, Any]) -> str:
 
       // Compute bounds
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      [...world.chambers, ...world.chests, ...world.prospects, world.hub].forEach(n => {
+      [...world.chambers, ...world.chests, ...world.prospects, ...world.collapsed, world.hub].forEach(n => {
         const x = n.ix ?? n.x, y = n.iy ?? n.y;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -2175,6 +2296,10 @@ def render_html(snap: dict[str, Any]) -> str:
         const d = Math.hypot(wx - p.ix, wy - p.iy);
         if (d < bestD) { best = p; bestD = d; }
       }
+      for (const cl of world.collapsed) {
+        const d = Math.hypot(wx - cl.ix, wy - cl.iy);
+        if (d < bestD) { best = cl; bestD = d; }
+      }
       for (const ch of world.chambers) {
         const d = Math.hypot(wx - ch.ix, wy - ch.iy);
         if (d < bestD) { best = ch; bestD = d; }
@@ -2216,6 +2341,9 @@ def render_html(snap: dict[str, Any]) -> str:
           const pr = hoveredNode.prospect;
           const badge = pr.blocked ? "⚠ BLOCKED" : (pr.rarity === "LEGENDARY" ? "★ RARE VEIN" : "📡 SONAR");
           tooltip.innerHTML = `<div class="tt-title">${badge} · ${esc(pr.title)}</div><div>${esc(pr.subtitle)}</div><div class="tt-sub">Vein: ${esc(pr.vein)} · Score: ${pr.score.toFixed(2)}</div>`;
+        } else if (hoveredNode.kind === "collapsed") {
+          const cl = hoveredNode.item;
+          tooltip.innerHTML = `<div class="tt-title" style="color:#fca5a5">💀 COLLAPSED · ${esc(cl.task_id)}</div><div>${esc(cl.title)}</div><div class="tt-sub">${esc(cl.vein)} · <strong>${esc(cl.status)}</strong></div>`;
         } else {
           const t = hoveredNode.target;
           const icon = t.status === "MINING" || t.status === "CLAIMED" ? "🤖" : (t.status === "VERIFIED" ? "💎" : "🪨");
@@ -2275,6 +2403,17 @@ def render_html(snap: dict[str, Any]) -> str:
           ${pr.assumption ? `<div class="kv"><div class="k">Key Assumption</div><div><code>${esc(pr.assumption)}</code></div></div>` : ""}
           ${(pr.state_separation || []).length ? `<div class="kv"><div class="k">State Separation</div><ul style="margin:4px 0 0 16px;padding:0">${pr.state_separation.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
           ${pr.url ? `<div class="kv"><a class="pill active" href="${esc(pr.url)}" target="_blank" rel="noopener">Open GitHub Issue ↗</a></div>` : ""}
+        `;
+      } else if (node.kind === "collapsed") {
+        const cl = node.item;
+        kindEl.textContent = `COLLAPSED SHAFT · ${cl.status}`;
+        titleEl.textContent = cl.task_id;
+        bodyEl.innerHTML = `
+          <div class="kv"><span class="badge" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.5)">💀 ${esc(cl.status)}</span></div>
+          <div class="kv"><div class="k">Title</div><div>${esc(cl.title)}</div></div>
+          ${cl.module ? `<div class="kv"><div class="k">Target Module</div><div><code>${esc(cl.module)}</code></div></div>` : ""}
+          <div class="kv"><div class="k">Collapse Reason</div><div>${esc(cl.reason)}</div></div>
+          <div class="kv"><a class="pill active" href="${repoUrl}/tree/main/${esc(cl.path)}" target="_blank" rel="noopener">Inspect Task Artifacts ↗</a></div>
         `;
       } else {
         const t = node.target;
@@ -2526,6 +2665,33 @@ def render_html(snap: dict[str, Any]) -> str:
       }
     }
 
+    function drawCollapsedShaft(cNode, time, isHovered, isSelected) {
+      const { ix: x, iy: y, item: cl } = cNode;
+      // Cracked dark crimson tile
+      drawIsoDiamond(x, y, 25, 12.5, "#1f0e13", (isHovered || isSelected) ? "#fca5a5" : "#991b1b", isHovered ? 2.4 : 1.5);
+
+      // Rubble boulders
+      ctx.fillStyle = "#451a22";
+      ctx.beginPath(); ctx.arc(x - 6, y - 2, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#5c212b";
+      ctx.beginPath(); ctx.arc(x + 5, y - 3, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2b1016";
+      ctx.beginPath(); ctx.arc(x, y + 1, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Crossed hazard beams (X barricade)
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - 10); ctx.lineTo(x + 9, y - 1);
+      ctx.moveTo(x + 9, y - 10); ctx.lineTo(x - 9, y - 1);
+      ctx.stroke();
+
+      ctx.font = "700 9px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillText(`💀 ${cl.status}`, x, y + 21);
+    }
+
     function renderLoop(now) {
       const time = now * 0.001;
       // Smooth camera lerp
@@ -2608,6 +2774,7 @@ def render_html(snap: dict[str, Any]) -> str:
         ...world.chambers.map(c => ({ ...c, sortY: c.iy })),
         ...world.chests.map(c => ({ ...c, sortY: c.iy })),
         ...world.prospects.map(c => ({ ...c, sortY: c.iy })),
+        ...world.collapsed.map(c => ({ ...c, sortY: c.iy })),
       ].sort((a, b) => a.sortY - b.sortY);
 
       for (const node of renderables) {
@@ -2620,6 +2787,10 @@ def render_html(snap: dict[str, Any]) -> str:
         }
         if (node.kind === "prospect") {
           drawProspectSonar(node, time, isHov, isSel);
+          continue;
+        }
+        if (node.kind === "collapsed") {
+          drawCollapsedShaft(node, time, isHov, isSel);
           continue;
         }
 
