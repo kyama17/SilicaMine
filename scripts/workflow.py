@@ -483,8 +483,12 @@ def cmd_set(args: argparse.Namespace) -> None:
             comments = api("GET", f"/repos/{repo()}/issues/{args.number}/comments?per_page=100")
             blob = " ".join([str(issue.get("body") or "")] +
                             [str(c.get("body") or "") for c in comments])
-            verdict = ("KILL" if re.search(r"KILL|kill|DUPLICATE|prior-art-saturated|saturated",
-                                           blob) else "MERGED")
+            # A task whose PR landed is MERGED even if one sub-candidate was
+            # KILLed in its comments; only an issue closed without a merge is KILL.
+            verdict = ("MERGED" if re.search(r"MERGED|merged PR|merge 済み", blob)
+                       else "KILL" if re.search(
+                           r"KILL|kill|DUPLICATE|prior-art-saturated|saturated", blob)
+                       else "MERGED")
             subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / "seeds.py"), "feedback",
                  "--task-id", f"#{args.number}", "--verdict", verdict],

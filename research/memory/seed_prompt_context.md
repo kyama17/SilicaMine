@@ -2,7 +2,7 @@
 
 ## Avoid patterns (from KILL feedback)
 
-- none
+- `vacuous-premise`
 
 ## Frozen-model expansion triggers
 
