@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kyama17/SilicaMine/research/seeds.schema.json",
+  "title": "SilicaMine structured research seed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "generated_at", "boundary", "boundary_id", "motif", "motif_id",
+    "nontriviality", "state_separation", "prior_art", "assumption",
+    "reject_tags", "source_signal", "first_lemma", "lean_probe",
+    "status", "score", "events"
+  ],
+  "properties": {
+    "id": {"type": "string", "minLength": 6},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "boundary": {"type": "string", "minLength": 4, "description": "対象境界"},
+    "boundary_id": {"type": "string", "minLength": 2},
+    "motif": {"type": "string", "minLength": 4, "description": "勝ち構造テンプレート"},
+    "motif_id": {"type": "string", "minLength": 2},
+    "nontriviality": {"type": "string", "minLength": 10, "description": "なぜ simp / 1-step で潰れないか"},
+    "state_separation": {
+      "type": "array", "minItems": 2,
+      "items": {"type": "string", "minLength": 4},
+      "description": "構造的非自明性チェックリスト（最低2状態変数の分離）"
+    },
+    "prior_art": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "string", "minLength": 4},
+      "description": "参照した先行研究・仮定（DOI / arXiv / repo / 仮定文）"
+    },
+    "assumption": {"type": "string", "minLength": 4, "description": "paper_radar から抽出した仮定を外した境界"},
+    "reject_tags": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["prior-art-saturated", "simp-collapse", "one-step-re-skin", "vacuous-premise"]}
+    },
+    "source_signal": {
+      "type": "string",
+      "enum": ["negative-frontier", "winning-motif", "assumption-mining"]
+    },
+    "first_lemma": {"type": "string", "minLength": 4, "description": "最初の補題名＋スケッチ"},
+    "lean_probe": {
+      "type": ["string", "null"],
+      "description": "最小 G0 simp プローブ用 Lean 命題。null は Stage 0 で first_lemma から埋める（prefilter は SKIPPED と記録）"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "surviving", "emitted", "filtered", "killed", "parked", "timeout"]
+    },
+    "score": {"type": "number", "minimum": -2, "maximum": 2},
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "step", "result"],
+        "properties": {
+          "at": {"type": "string"},
+          "step": {"type": "string"},
+          "result": {"type": "string"},
+          "detail": {"type": "string"}
+        }
+      }
+    }
+  }
+}

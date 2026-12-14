@@ -469,12 +469,29 @@ def cmd_set(args: argparse.Namespace) -> None:
         print(f"would move #{args.number} to {stage}")
         return
     need_write(False)
-    current = labels_of(api("GET", f"/repos/{repo()}/issues/{args.number}"))
+    issue = api("GET", f"/repos/{repo()}/issues/{args.number}")
+    current = labels_of(issue)
     for old in current:
         if old in STAGE_NAMES or old == "status:in-progress":
             api("DELETE", f"/repos/{repo()}/issues/{args.number}/labels/{urllib.parse.quote(old)}")
     api("POST", f"/repos/{repo()}/issues/{args.number}/labels", payload)
     print(f"#{args.number} -> {stage}")
+    # KILL feedback hook: append a structured lesson for the next seed prompt.
+    # Best-effort only — feedback must never break the label transition.
+    if stage == "stage:done" and os.environ.get("SILICAMINE_SEED_FEEDBACK", "1") != "0":
+        try:
+            comments = api("GET", f"/repos/{repo()}/issues/{args.number}/comments?per_page=100")
+            blob = " ".join([str(issue.get("body") or "")] +
+                            [str(c.get("body") or "") for c in comments])
+            verdict = ("KILL" if re.search(r"KILL|kill|DUPLICATE|prior-art-saturated|saturated",
+                                           blob) else "MERGED")
+            subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "seeds.py"), "feedback",
+                 "--task-id", f"#{args.number}", "--verdict", verdict],
+                cwd=ROOT, capture_output=True, text=True, timeout=20,
+            )
+        except (subprocess.SubprocessError, OSError, TypeError, SystemExit):
+            pass
 
 
 def _normalise_stage(raw: str) -> str:

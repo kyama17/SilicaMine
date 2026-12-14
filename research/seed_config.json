@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "note": "Configuration for scripts/seeds.py (4-layer autonomous exploration loop). All fields are thin overlays on novelty_ledger.md / paper_radar.md / GitHub Issues; no new framework.",
+  "thresholds": {
+    "active_stage1_to3_min": 2,
+    "emit_max": 2,
+    "build_count": 8,
+    "prefilter_budget_min_per_seed": 5,
+    "refill_budget_min_total": 30,
+    "cluster_min_theorems_explore": 3,
+    "unprovable_trigger": 2,
+    "cluster_min_reviewed_for_paper": 3
+  },
+  "taxonomy": [
+    {
+      "id": "clock",
+      "label": "クロック境界（ICG / multi-clock / glitch）",
+      "terms": ["clock gating", "ICG", "multi-clock", "glitch", "clock enable"],
+      "nontriviality": "更新境界のずれ／2クロック interleaving は 1-step で畳めない"
+    },
+    {
+      "id": "reset",
+      "label": "リセット境界（非同期解除 / recovery-removal）",
+      "terms": ["reset", "async reset", "recovery", "removal"],
+      "nontriviality": "flag/reg 分離と全入力持続が出る（#85 の勝ち構造）"
+    },
+    {
+      "id": "memory",
+      "label": "メモリ配列境界（SRAM / R-W 衝突 / 未初期化）",
+      "terms": ["sram", "memory", "array", "collision", "uninitialized"],
+      "nontriviality": "疎更新＋clean cell 保存＋任意アクセス持続（#87 の勝ち構造）"
+    },
+    {
+      "id": "power",
+      "label": "電源ドメイン／Retention 境界",
+      "terms": ["power domain", "isolation", "retention", "upf", "restore"],
+      "nontriviality": "1-step isolation は re-skin（#85 G0 kill）。多段 save→off→restore 列でなければ生き残らない"
+    },
+    {
+      "id": "bus",
+      "label": "バス調停境界（ arbitration / backpressure / CDC FIFO）",
+      "terms": ["arbitration", "backpressure", "fifo", "cdc", "bus"],
+      "nontriviality": "flight 中の要求と grant の 2 状態 separation"
+    },
+    {
+      "id": "dft",
+      "label": "DFT / スキャン境界（scan-enable / observation）",
+      "terms": ["scan", "dft", "observable", "test", "boundary scan"],
+      "nontriviality": "通常モードと scan モードの状態分離が必要"
+    },
+    {
+      "id": "timing",
+      "label": "タイミング境界（sticky X / latency refinement）",
+      "terms": ["latency", "timing", "sticky", "wait"],
+      "nontriviality": "観測ギャップ 1 と ε<1 の不能性（#73 の勝ち構造）"
+    }
+  ],
+  "winning_motifs": [
+    {
+      "id": "physical-boundary-x-refinement",
+      "label": "物理境界 × 4値 .x × refinement 破綻",
+      "source_tasks": ["x-timing-latency", "x-reset-sticky", "x-sram-collision"],
+      "state_separation": [
+        "2 つ以上の独立状態変数（例 flag/reg、target/neighbour cell）",
+        "多サイクル持続定理（∀ k または ∀ B ∃ k）",
+        "入力量化（∀ inp 持続 または 明示的な ∃ witness）"
+      ]
+    }
+  ],
+  "negative_frontier": {
+    "excluded_domains": [
+      "crash-recovery", "journal", "ECC", "SEDED", "spec-audit", "mutation",
+      "pipeline-refinement", "constant-time", "non-interference", "microarch"
+    ],
+    "collapse_tags": ["simp-collapse", "one-step-re-skin", "vacuous-premise"],
+    "tag_patterns": [
+      {"tag": "prior-art-saturated", "patterns": ["prior-art-saturated", "DUPLICATE", "saturated"]},
+      {"tag": "simp-collapse", "patterns": ["simp", "算術崩壊", "decide で閉じる"]},
+      {"tag": "one-step-re-skin", "patterns": ["re-skin", "1-step", "1 ステップ"]},
+      {"tag": "vacuous-premise", "patterns": ["充足不能", "vacuous", "∀ inp"]}
+    ]
+  },
+  "assumption_patterns": [
+    "2-state", "two-state", "2-value", "Boolean semantics", "no X/Z",
+    "one clock", "single clock", "synchronous reset", "single domain", "no power domain"
+  ],
+  "assumption_fallback": [
+    "2-state / no X-Z carrier",
+    "one clock / synchronous reset",
+    "single domain / no isolation"
+  ],
+  "clusters": [
+    {
+      "id": "silicon-boundary-x",
+      "label": "実シリコン境界 × X",
+      "task_ids": ["x-timing-latency", "x-reset-sticky", "x-sram-collision", "x-bounded-resolve"]
+    },
+    {
+      "id": "x-free-semantics",
+      "label": "4値 X 意味論",
+      "task_ids": ["stateful-x-detector", "x-stateful-width", "yosys-netlist-xshadow"]
+    }
+  ]
+}

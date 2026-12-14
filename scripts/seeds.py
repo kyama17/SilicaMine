@@ -1,0 +1,713 @@
+#!/usr/bin/env python3
+"""SilicaMine structured seed generation, cheap pre-filter and auto-refill.
+
+Four layers, all thin overlays on existing assets (novelty_ledger.md,
+paper_radar.md, GitHub Issues, scripts/workflow.py):
+
+  1. Structured seeds from three fixed signals:
+       - Negative Frontier: KILL/DUPLICATE rows of docs/novelty_ledger.md
+       - Winning Motif: successful theorem structures x hardware taxonomy
+       - Assumption Mining: assumptions in docs/paper_radar.md, negated
+  2. Cheap pre-filter + WIP auto-refill: ledger match -> authenticated GitHub
+     code search -> bounded minimal G0 simp probe; top survivors become
+     Stage 1 issues; time/token overruns are TIMEOUT/PARKED, never silent.
+  3. Mode switch: exploration / frozen-model-expansion RFC / paper convergence
+     draft, judged per cluster.
+  4. Human gates kept to exactly three: model/axiom expansion approval,
+     cluster paper-ization, weekly digest review (all status:needs-human).
+
+Usage:
+  python3 scripts/seeds.py build [--limit 8] [--write]
+  python3 scripts/seeds.py prefilter [--budget-min 5] [--write]
+  python3 scripts/seeds.py emit [--max 2] [--dry-run]
+  python3 scripts/seeds.py refill [--emit] [--dry-run] [--budget-min 30]
+  python3 scripts/seeds.py feedback --task-id X --verdict KILL|MERGED
+  python3 scripts/seeds.py mode [--emit] [--dry-run]
+  python3 scripts/seeds.py digest
+
+Default is READ-ONLY for every mutating command unless --write/--emit is given.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+CONFIG_PATH = ROOT / "research" / "seed_config.json"
+SCHEMA_PATH = ROOT / "research" / "seeds.schema.json"
+SEEDS_PATH = ROOT / "research" / "seeds.jsonl"
+LEDGER_PATH = ROOT / "docs" / "novelty_ledger.md"
+RADAR_PATH = ROOT / "docs" / "paper_radar.md"
+FEEDBACK_PATH = ROOT / "research" / "logs" / "seed_feedback.jsonl"
+RUNLOG_PATH = ROOT / "research" / "logs" / "auto_refill.jsonl"
+CONTEXT_PATH = ROOT / "research" / "memory" / "seed_prompt_context.md"
+DRAFT_DIR = ROOT / "research" / "paper_drafts"
+DIGEST_PATH = ROOT / "research" / "logs" / "seed_digest.md"
+
+
+def now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            out.append(json.loads(line))
+    return out
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+                    encoding="utf-8")
+
+
+def append_jsonl(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def slug(text: str, limit: int = 24) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return (s[:limit] or "seed").rstrip("-")
+
+
+# ---------------------------------------------------------------------------
+# Signal 1: Negative Frontier (KILL reasons from the ledger)
+# ---------------------------------------------------------------------------
+
+def parse_ledger() -> list[dict]:
+    cfg = load_json(CONFIG_PATH)
+    patterns = cfg["negative_frontier"]["tag_patterns"]
+    rows = []
+    for line in LEDGER_PATH.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|") or "](" not in line:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4:
+            continue
+        theme, verdict, prior, gap = cells[0], cells[1], cells[2], cells[3]
+        blob = f"{verdict} {gap}".lower()
+        tags = []
+        for entry in patterns:
+            if any(p.lower() in blob for p in entry["patterns"]):
+                tags.append(entry["tag"])
+        rows.append({"theme": theme, "verdict": verdict, "prior": prior,
+                     "gap": gap, "reject_tags": tags})
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# Signal 3: Assumption Mining (paper radar)
+# ---------------------------------------------------------------------------
+
+def parse_radar() -> dict:
+    cfg = load_json(CONFIG_PATH)
+    hits: list[str] = []
+    assumptions: set[str] = set()
+    for line in RADAR_PATH.read_text(encoding="utf-8").splitlines():
+        if not line.strip().startswith("-"):
+            continue
+        low = line.lower()
+        for pat in cfg["assumption_patterns"]:
+            if pat.lower() in low:
+                assumptions.add(pat)
+                hits.append(line.strip()[:240])
+                break
+    return {
+        "assumptions": sorted(assumptions) or list(cfg["assumption_fallback"]),
+        "lines": hits or [f"fallback: {a}" for a in cfg["assumption_fallback"]],
+        "source": "paper_radar" if hits else "config-fallback",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Seed schema validation (no jsonschema dependency: structural checks only)
+# ---------------------------------------------------------------------------
+
+REQUIRED = ["id", "generated_at", "boundary", "boundary_id", "motif", "motif_id",
+            "nontriviality", "state_separation", "prior_art", "assumption",
+            "reject_tags", "source_signal", "first_lemma", "lean_probe",
+            "status", "score", "events"]
+STATUSES = {"pending", "surviving", "emitted", "filtered", "killed", "parked", "timeout"}
+SIGNALS = {"negative-frontier", "winning-motif", "assumption-mining"}
+TAGS = {"prior-art-saturated", "simp-collapse", "one-step-re-skin", "vacuous-premise"}
+
+
+def validate_seed(seed: dict) -> list[str]:
+    errors = []
+    for key in REQUIRED:
+        if key not in seed:
+            errors.append(f"missing:{key}")
+    if len(seed.get("state_separation", [])) < 2:
+        errors.append("state_separation<2")
+    if not seed.get("prior_art"):
+        errors.append("prior_art empty")
+    if seed.get("status") not in STATUSES:
+        errors.append(f"bad status:{seed.get('status')}")
+    if seed.get("source_signal") not in SIGNALS:
+        errors.append(f"bad signal:{seed.get('source_signal')}")
+    bad_tags = set(seed.get("reject_tags", [])) - TAGS
+    if bad_tags:
+        errors.append(f"bad tags:{sorted(bad_tags)}")
+    if seed.get("lean_probe") and re.search(r"\b(sorry|admit|axiom)\b", seed["lean_probe"]):
+        errors.append("lean_probe contains sorry/admit/axiom")
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# Signal 2: Winning Motif x hardware-boundary taxonomy
+# ---------------------------------------------------------------------------
+
+def build_seeds(limit: int, write: bool) -> dict:
+    cfg = load_json(CONFIG_PATH)
+    ledger = parse_ledger()
+    radar = parse_radar()
+    excluded = [d.lower() for d in cfg["negative_frontier"]["excluded_domains"]]
+    motif = cfg["winning_motifs"][0]
+    existing = read_jsonl(SEEDS_PATH)
+    known_ids = {s["id"] for s in existing}
+    created = 0
+    reasons: list[str] = []
+
+    seeds = list(existing)
+    # 6 motif x taxonomy seeds, then 2 pure assumption-mining seeds.
+    for tax in cfg["taxonomy"]:
+        if created >= 6:
+            break
+        terms = " ".join(tax["terms"]).lower()
+        if any(x in terms for x in excluded):
+            reasons.append(f"exclude domain {tax['id']}: prior-art-saturated")
+            continue
+        for assumption in radar["assumptions"][:1]:
+            seed_id = f"{dt.date.today().isoformat()}-{tax['id']}-{slug(assumption, 16)}"
+            if seed_id in known_ids:
+                continue
+            seed = {
+                "id": seed_id,
+                "generated_at": now(),
+                "boundary": tax["label"],
+                "boundary_id": tax["id"],
+                "motif": motif["label"],
+                "motif_id": motif["id"],
+                "nontriviality": (
+                    f"{tax['nontriviality']}；最低2状態変数の分離＋多サイクル持続＋"
+                    "入力量化（∀inp または明示 ∃ witness）が無いなら simp-collapse / re-skin として KILL"
+                ),
+                "state_separation": list(motif["state_separation"]),
+                "prior_art": [
+                    f"winning-motif:{t} (source task)" for t in motif["source_tasks"][:2]
+                ] + [f"paper_radar assumption: {assumption}"],
+                "assumption": f"negate: {assumption}",
+                "reject_tags": [
+                    r for r in {tag for row in ledger for tag in row["reject_tags"]}
+                    if r == "prior-art-saturated" and any(x in terms for x in excluded)
+                ],
+                "source_signal": "winning-motif",
+                "first_lemma": f"{tax['id']}_x_sticky_persistence (Stage 0 owns exact statement)",
+                "lean_probe": None,
+                "status": "pending",
+                "score": 1.0,
+                "events": [{"at": now(), "step": "build",
+                            "result": "created",
+                            "detail": f"motif={motif['id']} taxonomy={tax['id']} assumption={assumption}"}],
+            }
+            errs = validate_seed(seed)
+            if errs:
+                reasons.append(f"invalid {seed_id}: {errs}")
+                continue
+            seeds.append(seed)
+            known_ids.add(seed_id)
+            created += 1
+
+    for assumption, line in zip(radar["assumptions"], radar["lines"]):
+        if created >= 8:
+            break
+        seed_id = f"{dt.date.today().isoformat()}-assume-{slug(assumption, 20)}"
+        if seed_id in known_ids:
+            continue
+        seed = {
+            "id": seed_id,
+            "generated_at": now(),
+            "boundary": f"仮定を外した境界: {assumption}",
+            "boundary_id": "assumption",
+            "motif": motif["label"],
+            "motif_id": motif["id"],
+            "nontriviality": (
+                f"paper_radar の仮定「{assumption}」を外すだけでは re-skin。"
+                "状態分離・多サイクル持続・入力量化の3点を独立定理として残す場合のみ生存"
+            ),
+            "state_separation": list(motif["state_separation"]),
+            "prior_art": [f"paper_radar: {line[:160]}"],
+            "assumption": f"negate: {assumption}",
+            "reject_tags": [],
+            "source_signal": "assumption-mining",
+            "first_lemma": f"assume_{slug(assumption, 16)}_x_persistence (Stage 0 owns exact statement)",
+            "lean_probe": None,
+            "status": "pending",
+            "score": 1.0,
+            "events": [{"at": now(), "step": "build", "result": "created",
+                        "detail": f"assumption={assumption} source={radar['source']}"}],
+        }
+        errs = validate_seed(seed)
+        if errs:
+            reasons.append(f"invalid {seed_id}: {errs}")
+            continue
+        seeds.append(seed)
+        known_ids.add(seed_id)
+        created += 1
+
+    if write:
+        write_jsonl(SEEDS_PATH, seeds)
+    return {"created": created, "total": len(seeds), "written": write,
+            "ledger_rows": len(ledger), "radar_assumptions": radar["assumptions"],
+            "radar_source": radar["source"], "exclusions": reasons[:10],
+            "file": str(SEEDS_PATH.relative_to(ROOT))}
+
+
+# ---------------------------------------------------------------------------
+# Cheap pre-filter: ledger -> authenticated GitHub code search -> simp probe
+# ---------------------------------------------------------------------------
+
+def github_search(query: str, timeout_s: int = 60) -> tuple[str, dict]:
+    """Authenticated code search. Returns (status, payload)."""
+    cmd = ["gh", "api", "-X", "GET", "search/code", "-f", f"q={query}"]
+    try:
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                              timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        return "PARKED", {"reason": "GH_SEARCH_TIMEOUT", "query": query}
+    if proc.returncode != 0:
+        low = (proc.stderr or "").lower()
+        reason = "GH_RATE_LIMIT" if "403" in low or "rate limit" in low else "GH_ERROR"
+        return "PARKED", {"reason": reason, "detail": proc.stderr.strip()[:200],
+                          "query": query}
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return "PARKED", {"reason": "GH_BAD_JSON", "query": query}
+    return "OK", {"total_count": data.get("total_count", 0),
+                  "items": [i.get("path", "") for i in data.get("items", [])[:3]],
+                  "query": query}
+
+
+def simp_probe(probe: str | None, seed_id: str, budget_min: int) -> tuple[str, str]:
+    """Minimal G0 probe: does `simp` close the candidate's first lemma?"""
+    if not probe:
+        return "SKIPPED", "no lean_probe (Stage 0 fills it from first_lemma)"
+    target = Path("/tmp/opencode") / f"seed_probe_{slug(seed_id, 32)}.lean"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("import Mathlib\nset_option autoImplicit false\n\n" + probe + "\n",
+                      encoding="utf-8")
+    try:
+        proc = subprocess.run(["lake", "env", "lean", str(target)], cwd=ROOT,
+                              capture_output=True, text=True, timeout=budget_min * 60)
+    except subprocess.TimeoutExpired:
+        return "TIMEOUT", f">{budget_min} min"
+    if proc.returncode == 0:
+        return "COLLAPSE", "simp closed the proposition in <=budget"
+    return "SURVIVE", (proc.stderr or "")[:160]
+
+
+def prefilter(args: argparse.Namespace) -> dict:
+    cfg = load_json(CONFIG_PATH)
+    ledger = parse_ledger()
+    seeds = read_jsonl(SEEDS_PATH)
+    excluded = [d.lower() for d in cfg["negative_frontier"]["excluded_domains"]]
+    collapse_tags = set(cfg["negative_frontier"]["collapse_tags"])
+    processed = []
+    for seed in seeds:
+        if seed["status"] not in ("pending", "parked"):
+            processed.append(seed)
+            continue
+        events = list(seed.get("events", []))
+        score = float(seed.get("score", 1.0))
+        tags = set(seed.get("reject_tags", []))
+        # (a) ledger / negative-frontier text match
+        text = f"{seed['boundary']} {seed['motif']} {seed['first_lemma']}".lower()
+        matched = [r["theme"] for r in ledger
+                   if any(x in text for x in excluded)
+                   and set(r["reject_tags"]) & {"prior-art-saturated", "simp-collapse"}]
+        if matched:
+            tags.add("prior-art-saturated")
+            score -= 0.6
+            events.append({"at": now(), "step": "ledger", "result": "REJECT",
+                           "detail": matched[0][:140]})
+        else:
+            events.append({"at": now(), "step": "ledger", "result": "CLEAR", "detail": ""})
+        # (b) authenticated GitHub code search
+        query = f"{seed['boundary_id']} x language:Lean"
+        gh_status, gh = github_search(query)
+        events.append({"at": now(), "step": "github", "result": gh_status,
+                       "detail": json.dumps(gh, ensure_ascii=False)[:300]})
+        if gh_status == "PARKED":
+            status = "parked"
+        else:
+            if gh.get("total_count", 0) > 0:
+                score -= 0.25
+                events[-1]["detail"] += " ; Stage 1 MUST content-check hits"
+        # (c) bounded minimal G0 simp probe
+        probe_status, detail = simp_probe(seed.get("lean_probe"), seed["id"],
+                                          args.budget_min)
+        events.append({"at": now(), "step": "simp_probe", "result": probe_status,
+                       "detail": detail})
+        if probe_status == "COLLAPSE":
+            tags.add("simp-collapse")
+            score -= 1.0
+        if probe_status == "TIMEOUT" and gh_status != "PARKED":
+            status = "timeout"
+        if tags & collapse_tags or score <= 0:
+            status = "killed"
+            append_jsonl(FEEDBACK_PATH, {
+                "at": now(), "seed_id": seed["id"], "verdict": "KILL",
+                "avoid_patterns": sorted(tags),
+                "model_expansion_trigger": bool(any(
+                    t in " ".join(e.get("detail", "") for e in events).lower()
+                    for t in ("unprovable", "証明不能", "frozen"))),
+                "next_seed_prompt_hint": (
+                    "avoid " + ",".join(sorted(tags)) + " for " + seed["boundary_id"]),
+            })
+        else:
+            status = "surviving"
+        seed.update({"status": status, "score": round(score, 3),
+                     "reject_tags": sorted(tags), "events": events})
+        processed.append(seed)
+
+    if args.write:
+        write_jsonl(SEEDS_PATH, processed)
+        generate_seed_context()
+    counts: dict[str, int] = {}
+    for s in processed:
+        counts[s["status"]] = counts.get(s["status"], 0) + 1
+    return {"total": len(processed), "counts": counts, "written": args.write,
+            "feedback_file": str(FEEDBACK_PATH.relative_to(ROOT))}
+
+
+def generate_seed_context() -> None:
+    """Regenerate the context block injected into the next seed prompt."""
+    feedback = read_jsonl(FEEDBACK_PATH)
+    avoid: set[str] = set()
+    triggers: list[str] = []
+    for row in feedback:
+        avoid.update(row.get("avoid_patterns", []))
+        if row.get("model_expansion_trigger"):
+            triggers.append(row.get("next_seed_prompt_hint", row.get("seed_id", "")))
+    CONTEXT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "# Seed prompt context (auto-generated by scripts/seeds.py)",
+        "",
+        "## Avoid patterns (from KILL feedback)",
+        "",
+    ]
+    lines += [f"- `{p}`" for p in sorted(avoid)] or ["- none"]
+    lines += ["", "## Frozen-model expansion triggers", ""]
+    lines += [f"- {t}" for t in triggers[-10:]] or ["- none"]
+    lines += [
+        "",
+        "## Mandatory structural checklist",
+        "",
+        "- at least 2 separated state variables",
+        "- multi-cycle persistence theorem (∀ k or ∀ B ∃ k)",
+        "- input quantification (∀ inp persistence, or explicit ∃ witness — never ∀ inp X-default)",
+        "",
+    ]
+    CONTEXT_PATH.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# WIP refill orchestrator
+# ---------------------------------------------------------------------------
+
+def board_active_count() -> dict:
+    import workflow
+    issues = workflow.fetch_issues()
+    stages = ["stage:1-survey", "stage:2-novelty", "stage:3-mining", "stage:4-review"]
+    counts = {}
+    for st in stages:
+        counts[st] = sum(1 for i in issues if st in workflow.labels_of(i))
+    return {"counts": counts, "total": sum(counts.values())}
+
+
+def emit_issues(max_emit: int, dry_run: bool) -> dict:
+    import workflow
+    seeds = [s for s in read_jsonl(SEEDS_PATH) if s["status"] == "surviving"]
+    seeds.sort(key=lambda s: -float(s.get("score", 0)))
+    emitted = []
+    for seed in seeds[:max_emit]:
+        title = f"[theme] {seed['boundary']} × X — {seed['motif_id']}"
+        body = "\n".join([
+            f"Auto-generated structured seed (`{seed['id']}`, signal: `{seed['source_signal']}`).",
+            "",
+            "## 背景 / 対象境界", seed["boundary"], "",
+            "## なぜ simp / 1-step で潰れないか", seed["nontriviality"], "",
+            "## 構造的非自明性チェックリスト",
+            *[f"- {x}" for x in seed["state_separation"]], "",
+            "## 参照した先行研究・仮定",
+            *[f"- {x}" for x in seed["prior_art"]], "",
+            f"## 外した仮定\n{seed['assumption']}", "",
+            f"## first lemma\n{seed['first_lemma']}", "",
+            "## kill criterion",
+            "1-step unfolding / pointwise re-application に帰着し、持続・状態分離・"
+            "latency 結論が独立定理として残らなければ Stage 0/1 で KILL。",
+            "",
+            f"Generated by `scripts/seeds.py` at {seed['generated_at']}. "
+            "Stage 0 owns the exact Lean statement; no novelty claim is made here.",
+        ])
+        payload = {"title": title, "body": body,
+                   "labels": ["kind:theme", "stage:1-survey", "area:spec", "priority:normal"]}
+        if dry_run:
+            emitted.append({"seed_id": seed["id"], "dry_run": True, "title": title})
+            continue
+        workflow.need_write(False)
+        item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", payload)
+        seed["status"] = "emitted"
+        seed["events"].append({"at": now(), "step": "emit",
+                               "result": item.get("html_url", ""), "detail": ""})
+        emitted.append({"seed_id": seed["id"], "url": item.get("html_url", "")})
+    if not dry_run:
+        all_seeds = read_jsonl(SEEDS_PATH)
+        by_id = {s["id"]: s for s in all_seeds}
+        for e in emitted:
+            if e["seed_id"] in by_id:
+                by_id[e["seed_id"]]["status"] = "emitted"
+        write_jsonl(SEEDS_PATH, [by_id.get(s["id"], s) for s in all_seeds])
+    return {"emitted": emitted, "dry_run": dry_run}
+
+
+def refill(args: argparse.Namespace) -> dict:
+    started = time.monotonic()
+    board = board_active_count()
+    result = {"at": now(), "board": board, "budget_min": args.budget_min,
+              "dry_run": not args.emit}
+    if board["total"] >= load_json(CONFIG_PATH)["thresholds"]["active_stage1_to3_min"]:
+        result["action"] = "NO_REFILL"
+        if args.emit:
+            append_jsonl(RUNLOG_PATH, result)
+        return result
+    do_write = bool(args.emit)
+    result["build"] = build_seeds(load_json(CONFIG_PATH)["thresholds"]["build_count"],
+                                 do_write)
+    pre = argparse.Namespace(budget_min=min(5, args.budget_min), write=do_write)
+    result["prefilter"] = prefilter(pre)
+    result["emit"] = emit_issues(load_json(CONFIG_PATH)["thresholds"]["emit_max"],
+                                 not args.emit)
+    result["wall_s"] = round(time.monotonic() - started, 1)
+    if result["wall_s"] > args.budget_min * 60:
+        result["timeout"] = True
+        result["action"] = "TIMEOUT_PARKED"
+    else:
+        result["action"] = "REFILL_DONE"
+    if args.emit:
+        append_jsonl(RUNLOG_PATH, result)
+        generate_seed_context()
+    return result
+
+
+# ---------------------------------------------------------------------------
+# KILL feedback automation
+# ---------------------------------------------------------------------------
+
+def feedback(args: argparse.Namespace) -> dict:
+    ledger = parse_ledger()
+    needle = args.task_id.lower()
+    row = next((r for r in ledger if needle in r["theme"].lower()
+                or needle == slug(r["theme"], 40)), None)
+    if row is None:
+        row = {"theme": args.task_id, "verdict": args.verdict,
+               "prior": "", "gap": ""}
+    blob = f"{row['verdict']} {row['gap']}".lower()
+    avoid = sorted({t for t in (
+        "prior-art-saturated" if any(p in blob for p in ("saturated", "duplicate")) else "",
+        "simp-collapse" if "simp" in blob else "",
+        "one-step-re-skin" if "re-skin" in blob or "1-step" in blob else "",
+        "vacuous-premise" if "充足不能" in blob or "vacuous" in blob else "",
+    ) if t})
+    trigger = any(p in blob for p in ("unprovable", "証明不能", "frozen", "凍結モデル"))
+    entry = {
+        "at": now(), "task_id": args.task_id, "verdict": args.verdict,
+        "avoid_patterns": avoid, "model_expansion_trigger": trigger,
+        "next_seed_prompt_hint": (
+            f"avoid {','.join(avoid)} for {args.task_id}" if avoid
+            else f"model expansion trigger from {args.task_id}" if trigger
+            else f"no structured lesson from {args.task_id}"),
+    }
+    append_jsonl(FEEDBACK_PATH, entry)
+    generate_seed_context()
+    return entry
+
+
+# ---------------------------------------------------------------------------
+# Mode switch: exploration / model RFC / paper convergence
+# ---------------------------------------------------------------------------
+
+def mode(args: argparse.Namespace) -> dict:
+    import workflow
+    cfg = load_json(CONFIG_PATH)
+    th = cfg["thresholds"]
+    ledger = parse_ledger()
+    feedback_rows = read_jsonl(FEEDBACK_PATH)
+    decisions = []
+    for cluster in cfg["clusters"]:
+        cid = cluster["id"]
+        merged = 0
+        for task_id in cluster["task_ids"]:
+            contract = ROOT / "research" / "tasks" / task_id / "contract.json"
+            issue_no = None
+            if contract.exists():
+                issue_no = load_json(contract).get("issue")
+            if any((issue_no and f"#{issue_no}" in r["theme"])
+                   or task_id.lower() in r["theme"].lower()
+                   for r in ledger if "merged" in r["verdict"].lower()):
+                merged += 1
+        unprovable = sum(1 for r in feedback_rows
+                         if r.get("model_expansion_trigger")
+                         and cid in str(r.get("next_seed_prompt_hint", "")))
+        if unprovable >= th["unprovable_trigger"]:
+            label = "MODEL_EXPANSION_RFC"
+        elif merged >= th["cluster_min_reviewed_for_paper"]:
+            label = "PAPER_CONVERGENCE"
+        elif merged < th["cluster_min_theorems_explore"]:
+            label = "EXPLORATION"
+        else:
+            label = "EXPLORATION"
+        decision = {"cluster": cid, "merged_theorems": merged,
+                    "unprovable_triggers": unprovable, "mode": label}
+        if label == "MODEL_EXPANSION_RFC":
+            draft = DRAFT_DIR / f"{cid}-model-rfc.md"
+            draft_text = (
+                f"# Frozen-model expansion RFC: {cluster['label']}\n\n"
+                f"Triggers: {unprovable} unprovable-under-frozen-model kills.\n\n"
+                "Human gate: approve the extension of the frozen model before any "
+                "new module may define a replacement step relation.\n")
+            if args.emit:
+                draft.parent.mkdir(parents=True, exist_ok=True)
+                draft.write_text(draft_text, encoding="utf-8")
+            decision["draft"] = str(draft.relative_to(ROOT)) if args.emit else draft_text
+            if args.emit:
+                workflow.need_write(False)
+                item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", {
+                    "title": f"[rfc] Frozen-model expansion: {cluster['label']}",
+                    "body": draft.read_text(encoding="utf-8"),
+                    "labels": ["kind:task", "stage:1-survey", "status:needs-human"],
+                })
+                decision["issue"] = item.get("html_url", "")
+        elif label == "PAPER_CONVERGENCE":
+            draft = DRAFT_DIR / f"{cid}-paper-draft.md"
+            draft_text = (
+                f"# Paper convergence draft: {cluster['label']}\n\n"
+                f"Independent-reviewed theorems: {merged}.\n\n"
+                "## Claim mapping (draft)\n"
+                + "\n".join(f"- {t}: see research/tasks/{t}/contract.json headline"
+                            for t in cluster["task_ids"])
+                + "\n\n## Claims ledger diff\nRun `python3 scripts/claims.py check` "
+                  "and attach the delta here before human review.\n\n"
+                  "Human gate: decide whether to mine one more theorem or start writing.\n")
+            if args.emit:
+                draft.parent.mkdir(parents=True, exist_ok=True)
+                draft.write_text(draft_text, encoding="utf-8")
+            decision["draft"] = str(draft.relative_to(ROOT)) if args.emit else draft_text
+            if args.emit:
+                workflow.need_write(False)
+                item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", {
+                    "title": f"[paper] Convergence decision: {cluster['label']}",
+                    "body": draft.read_text(encoding="utf-8"),
+                    "labels": ["kind:task", "stage:1-survey", "status:needs-human"],
+                })
+                decision["issue"] = item.get("html_url", "")
+        decisions.append(decision)
+    return {"dry_run": not args.emit, "decisions": decisions}
+
+
+def digest() -> dict:
+    ledger = parse_ledger()
+    feedback_rows = read_jsonl(FEEDBACK_PATH)
+    recent = ledger[-10:]
+    lines = ["# Weekly seed digest", "", f"Generated: {now()}", "",
+             "## Recent ledger verdicts", ""]
+    lines += [f"- {r['theme'][:90]} — {r['verdict'][:80]} — tags={r['reject_tags']}"
+              for r in recent]
+    lines += ["", "## KILL trends / next weights", ""]
+    tags: dict[str, int] = {}
+    for row in feedback_rows:
+        for t in row.get("avoid_patterns", []):
+            tags[t] = tags.get(t, 0) + 1
+    lines += [f"- `{t}`: {n} (lower seed weight)" for t, n in sorted(tags.items())] or ["- none"]
+    lines += ["", "Human gate: review these weights once per week; do not change "
+              "the frozen model here.", ""]
+    DIGEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DIGEST_PATH.write_text("\n".join(lines), encoding="utf-8")
+    return {"file": str(DIGEST_PATH.relative_to(ROOT)), "entries": len(recent),
+            "tag_counts": tags}
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("build")
+    p.add_argument("--limit", type=int, default=8)
+    p.add_argument("--write", action="store_true")
+    p.set_defaults(func=lambda a: build_seeds(a.limit, a.write))
+
+    p = sub.add_parser("prefilter")
+    p.add_argument("--budget-min", type=int, default=5)
+    p.add_argument("--write", action="store_true")
+    p.set_defaults(func=prefilter)
+
+    p = sub.add_parser("emit")
+    p.add_argument("--max", type=int, default=2)
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=lambda a: emit_issues(a.max, True if a.dry_run else False))
+
+    p = sub.add_parser("refill")
+    p.add_argument("--emit", action="store_true", help="actually create issues")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--budget-min", type=int, default=30)
+    p.set_defaults(func=lambda a: refill(argparse.Namespace(
+        emit=a.emit and not a.dry_run, budget_min=a.budget_min)))
+
+    p = sub.add_parser("feedback")
+    p.add_argument("--task-id", required=True)
+    p.add_argument("--verdict", choices=["KILL", "MERGED"], default="KILL")
+    p.set_defaults(func=feedback)
+
+    p = sub.add_parser("mode")
+    p.add_argument("--emit", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=lambda a: mode(argparse.Namespace(emit=a.emit and not a.dry_run)))
+
+    p = sub.add_parser("digest")
+    p.set_defaults(func=lambda a: digest())
+
+    args = parser.parse_args(argv)
+    print(json.dumps(args.func(args), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
