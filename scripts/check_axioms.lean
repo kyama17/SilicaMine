@@ -497,3 +497,11 @@ import SilicaMine
 #print axioms SilicaMine.Spec.xResetInit_eval_reg_x_all
 #print axioms SilicaMine.Spec.xResetRelease_unbounded_persistence
 #print axioms SilicaMine.Spec.xResetSticky_nonvacuous
+-- SRAM/array read-write collision X: address-origin taint blocks sub-unity latency (issue #87)
+#print axioms SilicaMine.Spec.memCollision_blocks_latencyRefines
+#print axioms SilicaMine.Spec.memCollision_taints_only_target
+#print axioms SilicaMine.Spec.memStep_preserves_x
+#print axioms SilicaMine.Spec.memCollisionStream_reg_x_at_eval
+#print axioms SilicaMine.Spec.memCollisionStream_spec_zero
+#print axioms SilicaMine.Spec.memFreeStreamSpec_apply
+#print axioms SilicaMine.Spec.memCollision_nonvacuous

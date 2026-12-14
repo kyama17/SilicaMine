@@ -241,5 +241,14 @@
       "any frozen definition, theorem statement or proof must change, or the spec adapter ceases to be definitionally the frozen xFreeStreamSpec",
       "live API re-check finds the exact mechanised FourState SRAM/array-collision sticky theorem"
     ]
+  },
+  "stage3_outcome": {
+    "verdict": "HEADLINE PROVED; F1 NOT TRIGGERED (persistence + neighbour preservation + latency corollary survive standalone)",
+    "headline": "A same-address R/W collision forces the target cell to .x regardless of din; the taint persists under arbitrary later accesses while clean neighbour cells are preserved, and blocks every sub-unity (epsilon < 1) LatencyRefines claim against the transported X-free ideal spec (memFreeStreamSpec, definitionally xFreeStreamSpec along sramToSkidInput; memFreeStreamSpec_apply by rfl).",
+    "f1_assessment": "Miner self-assessment (Stage 4 must re-check): memStep_preserves_x is a standalone theorem for arbitrary s, i, a proved by we/collision/address-equality case split combining sparse Function.update_self/update_of_ne with frozen xHold_step — not a pointwise xStepW collapse. memCollisionStream_reg_x_at_eval inducts over the run using it; the neighbour-preservation conjunct and the epsilon<1 latency headline survive standalone with a cycle-0 collision (known din) witness, not xInjectStream. Honest caveat: proofs are short simp/rw unfolds of memStep, but the theorems carry the frozen content. Classification remains REFORMALIZATION.",
+    "g3": "lake build SilicaMine.Spec.XSramCollision exit 0; zero sorry/admit/custom axiom/decide in new module",
+    "g4": "audit_runner PASS: vacuity OK; mutants 3/3 killed; crosscheck scripts/crosscheck/x-sram-collision.py PASS (75 checks, exhaustive D=2 step checks, sabotage variants fail)",
+    "g5": "bash scripts/verify.sh exit 0 (full build 18513 jobs, no OOM this run; 0 errors / 0 sorry / 0 custom axioms). Axioms for all 7 theorems within [propext, Classical.choice, Quot.sound].",
+    "faithfulness": "Reverse translation: address-origin taint (sparse update, target-only) with clean-cell preservation; spec is the frozen xFreeStreamSpec transported definitionally (memFreeStreamSpec_apply by rfl) — Stage 4 must confirm the adapter does not weaken the spec. No whole-array-taint overclaim, no physics, no real RTL, no new pin/API, no publication."
   }
 }
