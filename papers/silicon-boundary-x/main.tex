@@ -500,9 +500,11 @@ an observation-constructor error, a never-clearing reset flag, a pointwise
 write that breaks a clean neighbour, an initialisation-flag error, and a
 restore that reloads lost cells.  Each is rejected at the theorem, not by a
 type error.  Axiom audits contain only \texttt{propext},
-\texttt{Classical.choice}, and \texttt{Quot.sound}; there is no
-\texttt{sorry}, \texttt{admit}, \texttt{decide}, or external solver in the
-trusted core.
+\texttt{Classical.choice}, and \texttt{Quot.sound}; the trusted proofs contain
+no \texttt{sorry}, \texttt{admit}, \texttt{decide}/\texttt{native\_decide}/
+\texttt{bv\_decide} tactic, or external solver.  The only \texttt{decide}
+occurrence is the Boolean retention-mask comparison in the definition of
+\lean{powerLostStream}, not a proof oracle.
 
 The modules are additive over the existing artifact.  The total corpus
 snapshot at the time of writing contains 972 theorems among 1,629
@@ -590,7 +592,12 @@ negative evidence, not completeness proofs.
 \item \textbf{No new novelty claim.} The contribution is a kernel-checked
   artifact library and benchmark of boundary-specific blind spots.  Prior
   art is cited, zero-hit queries are bounded, and no mathematical novelty is
-  asserted for the gap-one template.
+  asserted for the gap-one template.  The results are relative to the frozen
+  \lean{LatencyRefines}, \lean{xTopObs}, and ideal stream specifications; we
+  do not claim impossibility for arbitrary refinement relations or a
+  benchmark comparison against other verification systems.  The related-work
+  screening is a bounded set of live API queries, not an exhaustive systematic
+  review.
 \item \textbf{No external action.} No arXiv, Zenodo, or new manuscript
   version is published by this artifact; the manuscript is a local paper
   candidate and CI artifact only.
