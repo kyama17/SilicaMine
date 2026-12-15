@@ -515,3 +515,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.memUninitStream_uninit_at_eval
 #print axioms SilicaMine.Spec.memUninitStream_spec_zero
 #print axioms SilicaMine.Spec.memUninit_nonvacuous
+-- Power-domain / retention boundary X: multi-phase save->off->restore taint blocks sub-unity latency (issue #90)
+#print axioms SilicaMine.Spec.powerRetention_blocks_latencyRefines
+#print axioms SilicaMine.Spec.powerOff_taints_known_to_x
+#print axioms SilicaMine.Spec.powerOff_preserves_retained_neighbour
+#print axioms SilicaMine.Spec.powerSave_sets_retention_and_shadow
+#print axioms SilicaMine.Spec.powerRestore_retained_only
+#print axioms SilicaMine.Spec.power_x_sticky_persistence
+#print axioms SilicaMine.Spec.power_x_unbounded_persistence
+#print axioms SilicaMine.Spec.powerLostStream_x_at_eval
+#print axioms SilicaMine.Spec.powerLostStream_spec_zero
+#print axioms SilicaMine.Spec.powerRetention_nonvacuous
