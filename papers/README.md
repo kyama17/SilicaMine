@@ -1,4 +1,4 @@
-# SilicaMine papers (eight manuscripts, a meta paper, two shorts)
+# SilicaMine papers (nine manuscripts, a meta paper, two shorts)
 
 The unified manuscript under [`../paper/`](../paper/) is kept as an archive of
 the pre-split draft.  The submission candidates live here, one directory per
@@ -15,13 +15,14 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array, and an external OpenTitan `prim_fifo_sync` through a pinned commit, a documented shim and a Yosys 0.71 image) plus the exact AXI4-Lite write cost and WCET | 269 |
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, and a width-generalised stateful detector | 52 |
+| 9 | [`silicon-boundary-x/`](silicon-boundary-x/) | FMCAD / ICCAD / DATE | Four-state X at five silicon boundaries (timing, async reset, SRAM collision, uninitialised SRAM, power retention): kernel-checked state separation, multi-cycle persistence, and sub-unity `LatencyRefines` blind spots | 47 |
 
 **alphaXiv preprints.**
 [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), RTL links;
 [Four-State RTL Scoped Refinement and X-Optimism](https://www.alphaxiv.org/abs/2612.four-state-rtl-scoped-refinement-x-optimism) — Paper 8 (`xfree-semantics/`), four-state/X semantics;
 [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), methodology and audit.
 
-**Where the PDFs are.** Every push that touches `papers/` builds all eight
+**Where the PDFs are.** Every push that touches `papers/` builds all nine
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
 is published only on a manual `workflow_dispatch`, because Zenodo archives every
 published release with a new DOI; the artifact DOI is
@@ -33,19 +34,21 @@ assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
 The theorem counts partition the whole corpus by paper ownership:
-`174 + 173 + 180 + 269 + 52 = 848`, the sum of the `EXPECTED` per-module figures
-in [`check_papers.py`](check_papers.py).  The index
+`174 + 173 + 180 + 269 + 52 + 47 = 895`, the sum of the `EXPECTED` per-module
+figures in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 915 theorems because it also counts `lemma` declarations (including the
-55 helper lemmas in the new generic arbiter module); it holds 1535 declarations
-over 84 Lean modules.
+reports 972 theorems because it also counts 62 `lemma` declarations and 15
+theorems in unassigned modules (`YosysNetlistXShadow` 5 and `ClosureSoundness`
+10); it holds 1629 declarations over 90 Lean modules.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 
-Papers 7 (`rtl-link/`) and 8 (`xfree-semantics/`) were split out of paper 3;
-each moved its modules, registry targets, `EXPECTED` entry, manuscript, and
-dashboard entry in one commit.  Venues: paper 7 is a tool/artifact paper (FMCAD
-tool track, DATE/ICCAD artifact); paper 8 is a semantics paper (CPP/CAV).
+Papers 7 (`rtl-link/`), 8 (`xfree-semantics/`), and 9 (`silicon-boundary-x/`)
+were split out of paper 3; each moved its modules, registry targets, `EXPECTED`
+entry, manuscript, and dashboard entry in one commit.  Venues: paper 7 is a
+tool/artifact paper (FMCAD tool track, DATE/ICCAD artifact); paper 8 is a
+semantics paper (CPP/CAV); paper 9 is a boundary-analysis paper (FMCAD / ICCAD /
+DATE) recording the human convergence decision in issue #93.
 Keeping them apart avoids asking one reviewer to accept a TCB story and a
 metatheory result at once.
 
@@ -113,20 +116,21 @@ labels that are not referenced locally do not fail the check.
 ## CI
 
 [`.github/workflows/paper.yml`](../.github/workflows/paper.yml) builds all
-eight PDFs in a matrix on every push that touches `papers/`, runs the
-consistency checker first, and uploads eight independent artifacts:
+nine PDFs in a matrix on every push that touches `papers/`, runs the
+consistency checker first, and uploads nine independent artifacts:
 `paper-mxfp8-accelerator`, `paper-approx-refinement`,
 `paper-protocol-library`, `paper-agent-audit`, `paper-mx-scale-gap`,
-`paper-sat-tree`, `paper-rtl-link`, `paper-xfree-semantics`.  The archived
+`paper-sat-tree`, `paper-rtl-link`, `paper-xfree-semantics`,
+`paper-silicon-boundary-x`.  The archived
 unified draft is built in a separate, non-blocking job.
 
-On pushes to `main` (and manual runs), a final job collects the eight PDFs and
+On pushes to `main` (and manual runs), a final job collects the nine PDFs and
 publishes them as assets of a **rolling GitHub Release**:
 
 > **Latest PDFs:** <https://github.com/kyama17/SilicaMine/releases/tag/papers-latest>
 
 The tag `papers-latest` is a stable pointer; each build recreates the
-release (and moves the tag) with the eight PDFs from the current commit, so old
+release (and moves the tag) with the nine PDFs from the current commit, so old
 or renamed assets do not linger.  Pull-request runs still build
 and upload artifacts, but skip the release step because fork tokens cannot
 write releases.

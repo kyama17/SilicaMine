@@ -1,6 +1,6 @@
 # papers/agent-audit
 
-Paper 4 of 8 (meta-paper): the SilicaMine v2 agentic proof protocol, its
+Paper 4 of 9 (meta-paper): the SilicaMine v2 agentic proof protocol, its
 adversarial audit, and its lemma memory.
 
 **alphaXiv preprints:**
@@ -22,13 +22,13 @@ plus the separate axiom purity gate).
 Reported results, all from `research/logs/proof_log.jsonl` and
 `research/memory/lemma_index.json`:
 
-- corpus: 1535 declarations = 915 theorems (848 `theorem` + 57 `lemma`)
-  + 509 defs + 59 structures + 33 abbrevs + 7 inductive types, in 84 Lean modules;
-- 72 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+- corpus: 1629 declarations = 972 theorems (910 `theorem` + 62 `lemma`)
+  + 544 defs + 65 structures + 38 abbrevs + 10 inductive types, in 90 Lean modules;
+- 77 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
-- G4: 39/39 vacuity witnesses compiled, 163/163 mutants killed across 39 tasks
-  (42 reviewer-authored from the contract alone), vacuity wall 1.19-423.13 s
-  (2063.9 s total), with 20 exact-arithmetic cross-checks adding 652,082 assertions.
+- G4: 48/48 vacuity witnesses compiled, 198/198 mutants killed across 48 tasks
+  (50 reviewer-authored from the contract alone), vacuity wall 1.19-423.13 s
+  (2249.4 s total), with 29 exact-arithmetic cross-checks adding 724,393 assertions.
 
 ## Section-to-evidence map
 
@@ -77,7 +77,7 @@ the PDF was not built there; the source passes the consistency checker above.
 
 ## Scope and non-claims
 
-- The audit was run on thirty-nine tasks with 163 mutants.  This is a smoke test,
+- The audit was run on forty-eight tasks with 198 mutants.  This is a smoke test,
   not a statistically meaningful mutation score.
 - A killed mutant shows that the specification distinguishes that particular
   bug.  It does not show that the specification matches the natural-language

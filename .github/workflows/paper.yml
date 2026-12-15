@@ -42,6 +42,8 @@ jobs:
             artifact: paper-rtl-link
           - paper: xfree-semantics
             artifact: paper-xfree-semantics
+          - paper: silicon-boundary-x
+            artifact: paper-silicon-boundary-x
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -124,6 +126,7 @@ jobs:
             | Saturate-once reduction trees (DAC/ICCAD short) | `paper-sat-tree.pdf` |
             | RTL links and cycle costs (FMCAD tool) | `paper-rtl-link.pdf` |
             | Four-state to two-state refinement (CPP/CAV) | `paper-xfree-semantics.pdf` |
+            | Silicon-boundary X blind spots (FMCAD/ICCAD/DATE) | `paper-silicon-boundary-x.pdf` |
 
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 

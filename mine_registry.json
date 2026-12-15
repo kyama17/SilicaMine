@@ -83,6 +83,12 @@
       "title": "Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness",
       "venue": "CPP / CAV",
       "path": "papers/xfree-semantics"
+    },
+    {
+      "id": "silicon-boundary-x",
+      "title": "Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement",
+      "venue": "FMCAD / ICCAD / DATE",
+      "path": "papers/silicon-boundary-x"
     }
   ],
   "targets": [
@@ -1982,6 +1988,132 @@
         "primFifoAsync_full_conservative",
         "primFifoAsync_empty_conservative",
         "primFifoAsync_kth_pop"
+      ]
+    },
+    {
+      "id": "spec_x_sticky_latency",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Stateful X vs timing: sticky-X latency blind spot and unsatisfiable default-repair premise",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "lean_path": "SilicaMine/Spec/XStickyLatency.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "sticky",
+        "latency refinement",
+        "timing",
+        "blind spot"
+      ],
+      "expected_theorems": [
+        "xShadow_eval_eq_xRunW",
+        "xInjectStream_reg_x_at_eval",
+        "xInjectStream_spec_zero",
+        "xSticky_blocks_latencyRefines",
+        "xDefault_recovers_latency_premise_unsat_l0",
+        "xDefault_recovers_latency_premise_unsat_l2"
+      ]
+    },
+    {
+      "id": "spec_x_reset_sticky",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Async-reset release X: flag/reg separation and forall-input persistence",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "lean_path": "SilicaMine/Spec/XResetSticky.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "reset",
+        "asynchronous",
+        "sticky",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "xResetRelease_sticky_after_step",
+        "xResetRelease_flag_clears_reg_stays_x",
+        "xResetInit_eval_one",
+        "xResetInit_eval_reg_x_all",
+        "xResetRelease_unbounded_persistence",
+        "xResetRelease_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_sram_collision",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "SRAM/array R-W collision X: sparse target-only taint and persistence",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "lean_path": "SilicaMine/Spec/XSramCollision.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "sram",
+        "memory array",
+        "collision",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "memCollision_taints_only_target",
+        "memStep_preserves_x",
+        "memCollisionStream_reg_x_at_eval",
+        "memCollisionStream_spec_zero",
+        "memFreeStreamSpec_apply",
+        "memCollision_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_sram_uninit",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Uninitialised SRAM/array X: per-cell flag, sparse write init, monotone persistence",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "lean_path": "SilicaMine/Spec/XSramUninit.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "sram",
+        "uninitialized",
+        "memory array",
+        "persistence"
+      ],
+      "expected_theorems": [
+        "memUninit_write_initializes_only_target",
+        "memUninit_unwritten_persists",
+        "memUninit_initialized_monotone",
+        "memUninitStream_uninit_at_eval",
+        "memUninit_nonvacuous",
+        "memUninit_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_power_retention",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Power-domain retention X: multi-phase save-off-restore FSM and persistence",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "lean_path": "SilicaMine/Spec/XPowerRetention.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "power domain",
+        "retention",
+        "save",
+        "restore",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "powerOff_taints_known_to_x",
+        "powerOff_preserves_retained_neighbour",
+        "powerSave_sets_retention_and_shadow",
+        "powerRestore_retained_only",
+        "power_x_sticky_persistence",
+        "powerRetention_blocks_latencyRefines"
       ]
     }
   ],

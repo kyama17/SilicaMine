@@ -1,0 +1,624 @@
+% =====================================================================
+% SilicaMine paper 9 --- four-state X at silicon boundaries
+% Kernel-checked blind spots for two-state latency refinement.
+%
+% Build:  make            (latexmk: pdflatex + bibtex + reruns)
+%         make quick      (one pdflatex pass)
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\interdisplaylinepenalty=2500
+
+% ---------------------------------------------------------------------
+% Theorem environments (shared counter)
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+% Macros
+% ---------------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Bool}{\mathbb{B}}
+\newcommand{\Real}{\mathbb{R}}
+
+\lstdefinelanguage{Lean}{
+  morekeywords={theorem,lemma,def,structure,inductive,abbrev,namespace,end,open,import,
+    section,noncomputable,by,intro,exact,apply,rw,simp,linarith,ring,omega,
+    have,calc,fun,if,then,else,let,in,at,from,show,using,cases,induction},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]"
+}
+\lstset{
+  language=Lean,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!55},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  frame=tb,
+  framerule=0.3pt,
+  aboveskip=4pt,
+  belowskip=3pt,
+  xleftmargin=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{Four-State Uncertainty at Silicon Boundaries:\\
+Kernel-Checked Blind Spots for Two-State Latency Refinement}
+\author{%
+\IEEEauthorblockN{Kensuke Yamamoto}
+\IEEEauthorblockA{SilicaMine Project\\
+Artifact: \url{https://github.com/kyama17/SilicaMine}}
+}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Hardware verification typically reasons in two-state Boolean logic, yet
+silicon boundaries generate four-state $X$ values: uninitialised state,
+asynchronous reset release, SRAM read-write collisions and unwritten memory
+cells, and power-domain retention loss.  We machine-check a reusable
+four-state obstruction to two-state latency refinement for five such boundary
+models in Lean~4.  Each boundary is a separate state machine with distinct
+state separation and persistence mechanisms, and each is proved---without
+\texttt{sorry}, \texttt{admit}, or custom axioms---to break
+\texttt{LatencyRefines} for every error budget $\varepsilon < 1$ with an
+explicit observation gap of exactly one cycle.  The five modules contribute
+47 theorems among 75 declarations; every task is audited with a compiling
+vacuity witness, killed semantic mutants including an independent
+reviewer-authored mutant, an exact-arithmetic cross-check, and a purity
+check.  The contribution is a kernel-checked artifact library and benchmark
+of boundary-specific blind spots (REFORMALIZATION), not a new Verilog
+semantics or a mathematical novelty claim.
+\end{abstract}
+
+\begin{IEEEkeywords}
+four-state simulation, X propagation, latency refinement, real-time
+refinement, hardware verification, Lean~4
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A two-state proof about synchronous hardware assumes that every register and
+memory cell holds $0$ or $1$.  Four-state RTL simulation, however, carries
+$X$ for unknown values at the boundaries where a concrete bit has not yet
+been established: after reset release, when an array is only partially
+initialised, during a same-address read-write collision, when a power domain
+has lost its retained state, or when a timing hazard leaves a stateful
+taint in the pipeline.  When a two-state specification ignores such a
+boundary, it can prove a latency or refinement property that the four-state
+execution does not satisfy.
+
+This paper isolates that failure mechanism in a machine-checked setting.  We
+work over the existing SilicaMine semantics library: a four-state value type,
+a width-indexed stateful X detector, a sequential-circuit interface, a
+stream specification, and the latency-indexed refinement relation
+\lean{LatencyRefines}.  For every \emph{boundary} below we define a new
+transition system in its own module, state a kernel-checked persistence
+property for $X$ at that boundary, and combine it with a concrete witness
+stream to refute every sub-unity latency bound.  The resulting artifact is a
+collection of self-contained, independently audited proofs rather than a
+paper-and-pencil analogy.
+
+\subsection{Contributions}
+\label{sec:contrib}
+
+\begin{enumerate}
+\item \textbf{A common gap-one obstruction} (\S\ref{sec:substrate}): if a
+  circuit observes $1$ at some cycle $t+l$ while the X-free ideal observes
+  $0$ at the initial cycle $t$, then
+  \lean{LatencyRefines} fails for every $\varepsilon < 1$.  The template is
+  instantiated with concrete witness streams in every module, never with an
+  unsatisfiable universally quantified premise.
+\item \textbf{Timing boundary} (\S\ref{sec:timing}): a stateful sticky-X
+  circuit over the frozen absorbing \lean{xStepW} shows that an injected $X$
+  persists to the evaluation cycle, blocking \lean{xSticky\_blocks\_latencyRefines}.
+  The failed repair premise is itself shown unsatisfiable by two kernel
+  lemmas rather than silently declared.
+\item \textbf{Reset-release boundary} (\S\ref{sec:reset}): a reset-seeded
+  register stays $X$ for every input stream after the reset flag clears
+  (\lean{xResetInit\_eval\_reg\_x\_all}), giving
+  \lean{xResetRelease\_blocks\_latencyRefines} with an all-known witness.
+\item \textbf{SRAM read-write collision} (\S\ref{sec:collision}): a sparse
+  array step whose same-address collision taints only the target cell and
+  preserves clean neighbours (\lean{memCollision\_taints\_only\_target}) blocks
+  latency refinement through \lean{memCollision\_blocks\_latencyRefines}.
+\item \textbf{Uninitialised SRAM} (\S\ref{sec:uninit}): a per-cell
+  uninitialised flag separated from the data register is cleared only by a
+  sparse target write; unwritten cells persist for every stream and duration
+  (\lean{memUninit\_unwritten\_persists}), and the cell blocks
+  \lean{memUninit\_blocks\_latencyRefines}.
+\item \textbf{Power-domain retention} (\S\ref{sec:power}): a multi-phase
+  save--off--restore FSM separates mode, retention-valid flag, per-cell mask,
+  live cells, and shadow; off taints a known non-retained cell to $X$ while
+  preserving retained neighbours, and
+  \lean{powerRetention\_blocks\_latencyRefines} follows from a mode-indexed
+  invariant (\lean{powerStickyInv}).
+\item \textbf{Adversarial audit} (\S\ref{sec:audit}): all five tasks pass
+  vacuity, kill every implementer and reviewer mutant, pass exact-arithmetic
+  cross-checks, and print only axioms from the allowed whitelist.
+\end{enumerate}
+
+\subsection{Scope and classification}
+\label{sec:scope-intro}
+
+The artifact is a kernel-checked library extension classified as
+REFORMALIZATION (engineering/benchmark contribution; no mathematical novelty
+is claimed).  The models are finite-state abstractions of specific boundary
+mechanisms, not an IEEE-conformant Verilog semantics.  In particular there is
+no $Z$-strength resolution, multiple-driver resolution, gate or transport
+delay, electrical SRAM timing, UPF parser, power-grid physics, new pin, or
+new cost API.  The witness streams are explicit existential counterexamples,
+and all persistence theorems quantify over the inputs actually modelled.
+
+% =====================================================================
+\section{Semantic Substrate and the Obstruction Template}
+\label{sec:substrate}
+
+\subsection{Four-state values, detector state, and circuits}
+
+A four-state value \lean{FourState} has constructors \texttt{.zero},
+\texttt{.one}, \texttt{.x}, and \texttt{.z}.  The stateful detector of
+\cite{silicamine2026artifact} stores, for each component, a register value
+together with a reset-uninitialised flag and a mux-optimism marker:
+\begin{lstlisting}
+structure XState where
+  reg : FourState
+  underRst : Bool
+  muxX : Bool
+\end{lstlisting}
+The frozen one-step transition \lean{xStep} makes an $X$ register absorbing
+and clears the two Boolean markers; \lean{xStepW} lifts it pointwise to a
+width-\texttt{W} state \texttt{XStateW W}.  The detector \lean{xDet} maps any
+uncertainty marker or $X/Z$ register to the top element of the four-point
+domain, and \lean{xTopObs} maps a top verdict at component \texttt{j} to the
+real observation $1$ and a known verdict to $0$.
+
+A sequential circuit has type \lean{SeqCircuit} with \lean{init},
+\texttt{next}, and \lean{out}; \lean{eval} runs it on an input stream and
+returns the output at a cycle.  A stream specification maps an input stream
+and cycle to an output.  The latency refinement relation is
+\begin{lstlisting}
+def LatencyRefines {S I O : Type} (obs : O -> Real)
+    (eps : Real) (l : Nat) (C : SeqCircuit S I O)
+    (F : StreamSpec I O) : Prop :=
+  forall (inp : Nat -> I) (t : Nat),
+    |obs (C.eval inp (t + l)) - obs (F inp t)| <= eps
+\end{lstlisting}
+(or the corresponding Lean definition in \file{Core/LatencyRefinement.lean},
+with real-valued absolute value).  The frozen X-free ideal
+\lean{xFreeStreamSpec} interprets the sampled input bit as a known value at
+component \texttt{j} and returns known zero elsewhere.  The SRAM and power
+modules import and transport this specification rather than redefining it.
+
+\subsection{The gap-one obstruction}
+
+All five boundaries share the following elementary proof pattern.  Suppose a
+concrete stream \texttt{inp} and component \texttt{j} satisfy
+\[
+  \texttt{xTopObs}\ j\ (\texttt{C.eval inp (t+l)}) = 1,
+  \qquad
+  \texttt{xTopObs}\ j\ (\texttt{F inp t}) = 0.
+\]
+If \lean{LatencyRefines} held for the observation, error budget, latency,
+and stream specification under consideration, applying it to \texttt{inp} and
+\texttt{t} would give $|1 - 0| \le \varepsilon$, hence $1 \le \varepsilon$,
+contradicting $\varepsilon < 1$.  The formal proofs use \texttt{norm\_num} and
+\texttt{linarith} on this inequality.  The template itself is not a new
+theorem; the content of each module is the state machine, its persistence
+lemma, and a witness that makes the hypotheses non-vacuous.
+
+% =====================================================================
+\section{Boundary Models and Machine-Checked Results}
+\label{sec:results}
+
+\subsection{Timing boundary: injected sticky X}
+\label{sec:timing}
+
+The timing module \file{Spec/XStickyLatency.lean} uses a circuit whose state
+is \texttt{XStateW W}, whose transition is the frozen \lean{xStepW}, and whose
+output is the state.  The adversarial stream \lean{xInjectStream} samples
+\texttt{.x} at component \texttt{j} at cycle $0$ and known \texttt{.one} elsewhere.
+The evaluation trajectory equals the frozen \lean{xRunW} trajectory
+(\lean{xShadow\_eval\_eq\_xRunW}), so the frozen width hold theorem transfers to
+the circuit.  Consequently \lean{xInjectStream\_reg\_x\_at\_eval} proves that
+component \texttt{j} is still \texttt{.x} at cycle $1+l$ for every \texttt{l},
+while the X-free ideal observes $0$ at component \texttt{j} at cycle $1$
+(\lean{xInjectStream\_spec\_zero}).  The observation helper
+\lean{xTopObs\_reg\_x\_eq\_one} turns the register fact into observation $1$, and
+\lean{xSticky\_latency\_nonvacuous} exhibits the concrete witness for every
+positive width and component.
+
+\begin{theorem}[Timing blind spot]
+For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
+real $\varepsilon < 1$,
+\[
+  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
+  (\texttt{xShadowCircuit}\ W)\ (\texttt{xFreeStreamSpec}\ j\ \texttt{false}).
+\]
+This is \lean{xSticky\_blocks\_latencyRefines}.
+\end{theorem}
+
+The module also records a negative lesson.  A candidate repair theorem
+\texttt{xDefault\_recovers\_latency} was frozen with a premise quantifying
+over every input stream; that premise is unsatisfiable.  Instead of claiming a
+vacuous recovery, the module proves
+\lean{xDefault\_recovers\_latency\_premise\_unsat\_l0} and
+\lean{xDefault\_recovers\_latency\_premise\_unsat\_l2}, exhibiting two instances
+where an all-zero or all-one stream refutes the premise.  This keeps the
+artifact honest about what was not achieved.
+
+\subsection{Async-reset release boundary}
+\label{sec:reset}
+
+The reset module \file{Spec/XResetSticky.lean} defines
+\lean{xResetInitCircuit}: its initial component is the width image of the
+frozen reset state \lean{xReset} (register \texttt{.x}, reset flag asserted),
+and its transition is frozen \lean{xStepW}.  The one-step lemmas
+\lean{xResetRelease\_sticky\_after\_step} and
+\lean{xResetRelease\_flag\_clears\_reg\_stays\_x} separate the two state
+variables: the reset flag clears after one step (\lean{xStep\_clear}), while
+the register remains \texttt{.x}.  Unlike the timing module, no injection is
+needed at run time: \lean{xResetInit\_eval\_reg\_x\_all} proves by induction over
+the run that the register is \texttt{.x} at cycle $1+k$ for \emph{every} input
+stream, component, and duration.  The corollary
+\lean{xResetRelease\_unbounded\_persistence} states that for every bound $B$
+some cycle beyond $B$ still holds \texttt{.x}.  The all-known stream supplies
+the non-vacuity witness \lean{xResetSticky\_nonvacuous}, and the headline is:
+
+\begin{theorem}[Reset-release blind spot]
+For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
+  (\texttt{xResetInitCircuit}\ W)\ (\texttt{xFreeStreamSpec}\ j\ \texttt{false}),
+\]
+proved as \lean{xResetRelease\_blocks\_latencyRefines}.
+\end{theorem}
+
+\subsection{SRAM read-write collision boundary}
+\label{sec:collision}
+
+The collision module \file{Spec/XSramCollision.lean} adds a sparse array over
+\texttt{Fin D -> XState}.  An input \lean{SRAMInput} carries write and read
+addresses, write-enable and read-enable four-state controls, and write data.
+The transition \lean{memStep} updates only the write target when write is
+asserted.  If read and write are both asserted at the same address, the
+target cell is forced to \texttt{.x} regardless of \texttt{din}; otherwise the
+frozen \lean{xStep} acts only at the target cell; no asserted write leaves
+every cell unchanged.  The circuit starts from all-known zero cells and
+outputs the cell state.
+
+The leaf \lean{memCollision\_taints\_only\_target} proves target-only taint and
+preservation of every clean neighbour $b \ne waddr$ by the sparse update
+lemmas; \lean{memStep\_preserves\_x} proves persistence of a tainted cell under
+an arbitrary later access by an address-equality case split that combines the
+sparse update with frozen \lean{xHold\_step}.  The dedicated collision stream
+uses known \texttt{din = .one}, so the taint is address-origin rather than
+data-origin.  On that stream \lean{memCollisionStream\_reg\_x\_at\_eval} carries
+the taint to cycle $1+l$, while the transported ideal observes a known bit at
+cycle $1$ (\lean{memCollisionStream\_spec\_zero}).  The adapter lemma
+\lean{memFreeStreamSpec\_apply} is \texttt{rfl}, recording that the transport
+along \lean{sramToSkidInput} is definitional and does not weaken the ideal.
+The $D=2$ witness \lean{memCollision\_nonvacuous} shows target \texttt{.x},
+clean-neighbour preservation, and the ideal zero.
+
+\begin{theorem}[Collision blind spot]
+For every positive depth \texttt{D}, address \texttt{a}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\
+  (\texttt{memCircuit}\ D)\ (\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\]
+proved as \lean{memCollision\_blocks\_latencyRefines}.
+\end{theorem}
+
+\subsection{Uninitialised SRAM boundary}
+\label{sec:uninit}
+
+The uninitialised-memory module \file{Spec/XSramUninit.lean} separates the
+per-cell uninitialised flag \texttt{underRst} from the data register
+\texttt{reg}.  Every cell starts \texttt{reg = .x} with \texttt{underRst = true}.
+An asserted write in \lean{memUninitStep} initialises only the target cell to
+$\{\mathit{reg} := \mathit{din},\ \mathit{underRst} := \mathit{false},\
+\mathit{muxX} := \mathit{false}\}$ by a sparse
+\texttt{Function.update}; a no-write cycle is the identity.  The first lemma
+\lean{memUninit\_write\_initializes\_only\_target} records target initialisation
+and clean-neighbour preservation, and
+\lean{memUninit\_step\_preserves\_other\_cell} handles a step that does not write
+to a given cell.
+
+The multi-cycle theorems are deliberately stronger than a one-step
+unfolding.  \lean{memUninit\_unwritten\_persists} proves that if no cycle
+before \texttt{k} writes to cell \texttt{a}, then cell \texttt{a} is still the
+exact initial cell at cycle \texttt{k}, for every input stream.  Separately,
+\lean{memUninit\_initialized\_monotone} proves that once
+\texttt{underRst = false} holds at cycle \texttt{t}, it remains false at
+\texttt{t+k} for every stream \texttt{inp}, cell, start cycle, and duration (with
+\lean{memUninit\_step\_preserves\_initialized} as the one-step core).  The
+uninitialised witness stream never writes to cell \texttt{a}; on it,
+\lean{memUninitStream\_uninit\_at\_eval} shows register \texttt{.x} and flag
+\texttt{true}, while \lean{memUninitStream\_spec\_zero} gives ideal observation
+$0$ at cycle $1$.  The $D=2$ witness \lean{memUninit\_nonvacuous} exhibits a
+cycle-0 write to cell $0$, a clean cell $1$ that stays uninitialised, ideal
+observation $0$ at cell $0$, and top observation $1$ at cell $1$.
+
+\begin{theorem}[Uninitialised-memory blind spot]
+For every positive depth \texttt{D}, cell \texttt{a}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\
+  (\texttt{memUninitCircuit}\ D)\ (\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\]
+proved as \lean{memUninit\_blocks\_latencyRefines}.
+\end{theorem}
+
+The read-write collision branch of the memory boundary is owned by the
+collision module and is intentionally excluded here.
+
+\subsection{Power-domain retention boundary}
+\label{sec:power}
+
+The power module \file{Spec/XPowerRetention.lean} defines a multi-phase
+state machine with state \texttt{PowerState W} consisting of the mode
+(\lean{PowerMode}: active, save, off, restore), a retention-valid flag
+\texttt{shadowValid}, a per-cell retention mask \texttt{retMask}, the live cell
+array, and a retention \texttt{shadow}.  The input \texttt{PowerInput W} carries
+a mode-gated command, a retention mask sampled at save, and known data
+samples.
+
+The transition \lean{powerStep} is a 16-branch mode/command relation.
+In active/run it applies frozen \lean{xStepW} to the live array through
+\lean{powerToSkidInput}; in save it snapshots \texttt{live} into
+\texttt{shadow}, records the mask, and sets \texttt{shadowValid}; in save/off it
+taints every non-retained live cell to \texttt{.x} while preserving retained
+cells; in off/restore it reloads only retained cells from \texttt{shadow} and
+leaves lost cells unchanged; in restore/run it returns to active through
+\lean{xStepW}.  Unexpected commands are identity.  The new transition that
+the frozen absorbing \lean{xStepW} cannot generate is the known-to-$X$
+power-off taint: \lean{powerOff\_taints\_known\_to\_x} turns a known
+\texttt{.one} non-retained cell into \texttt{.x}, while
+\lean{powerOff\_preserves\_retained\_neighbour} preserves a retained cell.
+\lean{powerSave\_sets\_retention\_and\_shadow} and
+\lean{powerRestore\_retained\_only} record save and restore separation.
+
+Multi-cycle persistence is proved through the mode-indexed invariant
+\lean{powerStickyInv}, with \lean{powerStickyInv\_init},
+\lean{powerStickyInv\_step} (all 16 mode/command branches),
+\lean{powerStickyInv\_run}, and \lean{powerStep\_preserves\_live\_x}.  The
+resulting theorem \lean{power\_x\_sticky\_persistence} quantifies over every
+input stream, start cycle, duration, and component: a live \texttt{.x} cell
+stays \texttt{.x}.  The explicit all-known stream \lean{powerLostStream}
+runs active/run, save, off, restore, and then active/run with the target
+cell not retained; \lean{powerLostStream\_x\_at\_eval} carries its \texttt{.x}
+to cycle $4+l$, \lean{powerLostStream\_spec\_zero} gives the ideal $0$ at
+cycle $4$, and \lean{powerRetention\_nonvacuous} witnesses the $W=2$ case
+with target \texttt{.x} and retained neighbour \texttt{.one}.  A second
+corollary \lean{power\_x\_unbounded\_persistence} states unbounded existence
+for every bound.
+
+\begin{theorem}[Retention blind spot]
+For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
+  (\texttt{powerCircuit}\ W)\ (\texttt{powerFreeStreamSpec}\ j\ \texttt{false}),
+\]
+proved as \lean{powerRetention\_blocks\_latencyRefines}.
+\end{theorem}
+
+The power-free ideal \lean{powerFreeStreamSpec} is a definitional transport
+along \lean{powerToSkidInput}, and is not a redefinition of the frozen
+\lean{xFreeStreamSpec}.
+
+% =====================================================================
+\section{Comparison Across Boundaries}
+\label{sec:comparison}
+
+Table~\ref{tab:summary} contrasts the five models.  They are not one
+unfolded template with renamed variables: the timing and reset modules use a
+frozen absorbing pointwise step and differ in whether $X$ is injected or
+reset-seeded; the two memory modules add a sparse array with address-indexed
+updates and differ in collision taint versus flag-clearing initialisation;
+the power module adds a multi-phase mode machine, shadow snapshot, retention
+mask, and a 16-branch invariant.  Their persistence proofs and state
+separations are therefore independent results inside the shared latency
+framework.
+
+\begin{table*}[t]
+\centering
+\caption{Boundary models, theorem counts, and audit evidence.  Mutants are
+listed as killed/total; ``indep.'' is the reviewer-authored subset.  Every
+module is ASCII-checked, has no \texttt{sorry}/\texttt{admit}/custom axiom,
+and keeps its axioms inside the allowed whitelist.}
+\label{tab:summary}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrlr@{}}
+\toprule
+\textbf{Boundary} & \textbf{Theorems} & \textbf{Decls.} & \textbf{Mutants} &
+\textbf{Indep.} & \textbf{Cross-check} & \textbf{Vacuity witness} \\
+\midrule
+Timing (sticky injection) & 9 & 15 & 4/4 & 1/1 & 74 & $W \ge 1$, gap 1 \\
+Reset release & 7 & 8 & 4/4 & 1/1 & 983 & all-known stream \\
+SRAM collision & 7 & 13 & 4/4 & 1/1 & 75 & $D=2$, clean neighbour \\
+SRAM uninitialised & 9 & 12 & 4/4 & 1/1 & 103 & $D=2$, clean neighbour \\
+Power retention & 15 & 27 & 4/4 & 1/1 & 192 & $W=2$, retained neighbour \\
+\midrule
+\textbf{Total} & \textbf{47} & \textbf{75} & \textbf{20/20} & \textbf{5/5} &
+\textbf{1,427} & \textbf{5 tasks} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================
+\section{Adversarial Audit and Artifact}
+\label{sec:audit}
+
+Each of the five tasks follows the same machine-checked pipeline.  The frozen
+contract records the theorem statement and definition hashes; a skeleton
+type-checks the signatures; the production module builds under
+\file{scripts/verify.sh}; a vacuity witness compiles; every mutant in the
+task's audit directory must fail to elaborate; an exact-arithmetic
+independent cross-check reimplements the state transition and sabotage
+variants; and a purity check prints the axioms of the headline and supporting
+theorems.
+
+The five tasks contribute 47 theorems among 75 declarations in five modules.
+Across the artifact, all five vacuity witnesses compile, all 20 semantic
+mutants are killed (four per task, five of them authored at Stage~4 by an
+independent reviewer from the contract alone), and the five cross-check
+scripts pass checks at 74, 983, 75, 103, and 192 assertions respectively.
+The independent mutants target different bugs from the implementer set:
+an observation-constructor error, a never-clearing reset flag, a pointwise
+write that breaks a clean neighbour, an initialisation-flag error, and a
+restore that reloads lost cells.  Each is rejected at the theorem, not by a
+type error.  Axiom audits contain only \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}; there is no
+\texttt{sorry}, \texttt{admit}, \texttt{decide}, or external solver in the
+trusted core.
+
+The modules are additive over the existing artifact.  The total corpus
+snapshot at the time of writing contains 972 theorems among 1,629
+declarations over 90 Lean modules; this paper owns 5 modules and 47
+theorems.  The frozen \lean{xTopObs}, \lean{xFreeStreamSpec},
+\lean{xTopObs\_reg\_x\_eq\_one}, \lean{SeqCircuit}, and \lean{LatencyRefines}
+declarations are imported verbatim; the SRAM and power modules transport
+the ideal specification definitionally along explicit input-conversion
+functions.  No existing theorem or frozen definition is weakened.
+
+\subsection{Reproduction}
+
+The audit is replayed from the repository root with
+\begin{lstlisting}
+python3 scripts/audit_runner.py research/tasks/<id> \
+  --require-independent-mutants 1
+\end{lstlisting}
+for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
+\texttt{x-sram-collision}, \texttt{x-sram-uninit}, and
+\texttt{x-power-retention}.  The consistency checks
+\texttt{python3 papers/check\_papers.py},
+\texttt{python3 scripts/check\_counts.py --strict}, and
+\texttt{python3 scripts/claims.py check} validate the paper, corpus, and
+claim records.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Four-state semantics and RTL verification.}
+Lambda-V gives a tractable operational semantics for Verilog and treats
+four-state simulation \cite{chen2023lambdav}; L\"ow gives a simulation
+semantics for synthesisable Verilog \cite{loow2025simulation} and Lutsig
+verifies a compiler for circuit development \cite{loow2021lutsig}.  Rocq's
+revamped Verilog semantics is a two-state foundation \cite{choi2025rocq}.
+Sparkle provides a Lean~4 hardware description language
+\cite{sparkle2026}; LeanHardware and Rtl2lean bring Lean~4 to hardware
+development and RTL-to-Lean translation \cite{leanhardware2026,
+lyu2026rtl2lean}.  These works establish semantics and proof infrastructure,
+but do not prove boundary-specific persistence of four-state $X$ against a
+latency refinement relation.
+
+\paragraph{X-optimism and methodology.}
+Sutherland \cite{sutherland2013x} and Salz et al.~\cite{salz2012x} document
+X-optimism and X-pessimism in RTL verification; Bening discusses two-state
+methodology \cite{bening1999twostate}.  Our contribution is not a new
+classification of X-optimism; it is a set of kernel-checked witnesses that
+specific physical boundaries violate a two-state latency contract.
+
+\paragraph{Memory, reset, timing, and power boundaries.}
+Asynchronous SRAM controller verification \cite{khomenko2017sram},
+metastability-containing circuits \cite{friedrichs2018metastability}, and
+uninitialised-register identification \cite{saha2002uninit} analyse related
+hardware phenomena in two-state or non-Lean settings.  For power domains,
+UPF-extracted assertions \cite{hazra2010upf}, architectural power-intent
+verification \cite{hazra2013power}, formal state-retention selection
+\cite{greenberg2015retention}, partial-retention register identification
+\cite{shih2024retention}, and power-aware equivalence with four-state
+simulation \cite{kubavat2026poweraware} address low-power verification.
+None of these proves a kernel-checked multi-cycle four-state persistence or
+sub-unity latency obstruction for a mode-gated retention FSM.  The
+comparison challenges in each boundary are documented with live API queries
+and content checks in the task G0 reports; zero-hit searches are bounded
+negative evidence, not completeness proofs.
+
+% =====================================================================
+\section{Limitations and Non-Claims}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Abstraction.} The circuit models are small sequential
+  abstractions, not complete Verilog semantics.  There is no $Z$-strength or
+  multiple-driver resolution, no gate or transport delay, no event
+  scheduling, no synthesis mapping, and no parser.
+\item \textbf{Boundary physics.} The power model has no leakage, IR drop,
+  level shifter, retention-time or supply-ramp physics; the SRAM models have
+  no electrical timing, sense amplifier, bitline, multi-port arbitration or
+  clock domain; the reset model has no metastability window.  These are
+  discrete four-state state-machine models.
+\item \textbf{Negative results only.} The five headline theorems are
+  impossibility statements.  The timing module records the unsatisfiable
+  repair premise instead of claiming a recovery theorem; no general
+  repair or scoped-recovery theorem is claimed here.  A future frozen-model
+  extension would require a new Stage~0/1 contract and separate review.
+\item \textbf{No new novelty claim.} The contribution is a kernel-checked
+  artifact library and benchmark of boundary-specific blind spots.  Prior
+  art is cited, zero-hit queries are bounded, and no mathematical novelty is
+  asserted for the gap-one template.
+\item \textbf{No external action.} No arXiv, Zenodo, or new manuscript
+  version is published by this artifact; the manuscript is a local paper
+  candidate and CI artifact only.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Two-state latency proofs cannot be sound at boundaries where four-state $X$
+is generated.  We made that statement concrete in Lean~4 for five boundary
+families: timing, asynchronous reset release, SRAM read-write collision,
+uninitialised SRAM, and power-domain retention.  Each family has its own
+state separation, persistence proof, witness stream, independent mutant,
+exact cross-check, and kernel-checked sub-unity latency obstruction.  The
+artifact is a reproducible benchmark for future refinement and repair work:
+the next step is to use its boundary-specific invariants to state and audit
+positive recovery theorems rather than extending the same negative pattern.
+
+\section*{Artifact Availability}
+The Lean development, contracts, blueprints, vacuity witnesses, mutants,
+cross-checks, and audit log are available at
+\url{https://github.com/kyama17/SilicaMine} under the MIT license for code
+and CC BY 4.0 for the manuscripts~\cite{silicamine2026artifact}.  The
+counts in this paper are read from \file{research/memory/lemma\_index.json}
+and \file{research/logs/proof\_log.jsonl}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

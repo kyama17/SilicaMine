@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-11T13:37:30+09:00",
-  "total_entries": 1535,
-  "theorem_count": 915,
-  "def_count": 620,
+  "generated_at": "2026-12-15T22:52:13+09:00",
+  "total_entries": 1629,
+  "theorem_count": 972,
+  "def_count": 657,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -46,6 +46,7 @@
     "SilicaMine/Spec/ArbiterLivenessLarge.lean": "d1745029531f2bbe",
     "SilicaMine/Spec/BVDecideBridge.lean": "f42307882941c07a",
     "SilicaMine/Spec/CdcFifoAsync.lean": "a59c908d9d44afe4",
+    "SilicaMine/Spec/ClosureSoundness.lean": "c63aafa64314498d",
     "SilicaMine/Spec/FifoDepthLink.lean": "7afc99aed1b8d2d5",
     "SilicaMine/Spec/FifoDepthSchema.lean": "ffa6f9d08a7ea28a",
     "SilicaMine/Spec/Gen/ArbiterN4.lean": "09e1e7c630ee36b4",
@@ -71,6 +72,11 @@
     "SilicaMine/Spec/StatefulXDetectorWidth.lean": "ceb81a30bab85d3e",
     "SilicaMine/Spec/XFreeRefinement.lean": "a1667ac4e87ce921",
     "SilicaMine/Spec/XOptimismCheck.lean": "d6456b5f12ea6ad4",
+    "SilicaMine/Spec/XPowerRetention.lean": "c4ab915bdf33936c",
+    "SilicaMine/Spec/XResetSticky.lean": "75d3a53f1df009a0",
+    "SilicaMine/Spec/XSramCollision.lean": "c463da53967072c2",
+    "SilicaMine/Spec/XSramUninit.lean": "2895a3b759dfabd3",
+    "SilicaMine/Spec/XStickyLatency.lean": "bc098be6a3243cfe",
     "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
@@ -6852,6 +6858,158 @@
     },
     {
       "kind": "def",
+      "name": "DeadlineWitnessUnique",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 51,
+      "signature": "def DeadlineWitnessUnique {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "HasGapWitness",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 59,
+      "signature": "def HasGapWitness {I : Type} (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) : Prop :="
+    },
+    {
+      "kind": "inductive",
+      "name": "BugClass",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 68,
+      "signature": "inductive BugClass {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) : Prop"
+    },
+    {
+      "kind": "theorem",
+      "name": "costRefines_reveals_mutant",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 85,
+      "signature": "theorem costRefines_reveals_mutant {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) (hδ : 0 ≤ δ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "bugClass_revealed_not_refines",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 105,
+      "signature": "theorem bugClass_revealed_not_refines {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) (hδ : 0 ≤ δ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "survivor_iff_no_witness",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 118,
+      "signature": "theorem survivor_iff_no_witness {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ)"
+    },
+    {
+      "kind": "theorem",
+      "name": "closureClass",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 148,
+      "signature": "theorem closureClass {S I O : Type} (obs : O → ℝ) (D : Nat) (C : SeqCircuit S I O) (evt : (Nat → I) → Nat → Prop) (goal goal' : (Nat → I) → Nat → ℝ) (δ : ℝ) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_reveals_mutant",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 164,
+      "signature": "theorem latencyRefines_reveals_mutant {S I O : Type} (obs : O → ℝ) (ε δ : ℝ) (l : Nat) (C : SeqCircuit S I O) (F G : StreamSpec I O) (h : LatencyRefines obs ε l C F)"
+    },
+    {
+      "kind": "def",
+      "name": "constOneCircuit",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 190,
+      "signature": "def constOneCircuit : SeqCircuit ℝ Bool ℝ where init := 0"
+    },
+    {
+      "kind": "theorem",
+      "name": "constOneCircuit_run",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 195,
+      "signature": "@[simp] theorem constOneCircuit_run (inp : Nat → Bool) (t : Nat) : constOneCircuit.run inp t = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "constOneCircuit_eval",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 204,
+      "signature": "@[simp] theorem constOneCircuit_eval (inp : Nat → Bool) (t : Nat) : constOneCircuit.eval inp t = 1 := by"
+    },
+    {
+      "kind": "def",
+      "name": "stepToOneCircuit",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 210,
+      "signature": "def stepToOneCircuit : SeqCircuit ℝ Bool ℝ where init := 0"
+    },
+    {
+      "kind": "theorem",
+      "name": "stepToOneCircuit_eval",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 215,
+      "signature": "@[simp] theorem stepToOneCircuit_eval (inp : Nat → Bool) (t : Nat) : stepToOneCircuit.eval inp t = if t = 0 then 0 else 1 := by"
+    },
+    {
+      "kind": "abbrev",
+      "name": "EvtB",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 227,
+      "signature": "abbrev EvtB : (Nat → Bool) → Nat → Prop := fun _ _ => True"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Evt0",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 228,
+      "signature": "abbrev Evt0 : (Nat → Bool) → Nat → Prop := fun _ t => t = 0"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Goal0",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 229,
+      "signature": "abbrev Goal0 : (Nat → Bool) → Nat → ℝ := fun _ _ => 0"
+    },
+    {
+      "kind": "abbrev",
+      "name": "Goal1",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 230,
+      "signature": "abbrev Goal1 : (Nat → Bool) → Nat → ℝ := fun _ _ => 1"
+    },
+    {
+      "kind": "theorem",
+      "name": "closureSound_revealed_nonvacuous",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 235,
+      "signature": "theorem closureSound_revealed_nonvacuous : DeadlineWitnessUnique id 3 constOneCircuit EvtB ∧ CostRefines id 3 constOneCircuit EvtB Goal1 ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "closureSound_window_ambiguous_counterexample",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "file": "SilicaMine/Spec/ClosureSoundness.lean",
+      "line": 258,
+      "signature": "theorem closureSound_window_ambiguous_counterexample : CostRefines id 1 stepToOneCircuit Evt0 Goal0 ∧ CostRefines id 1 stepToOneCircuit Evt0 Goal1 ∧"
+    },
+    {
+      "kind": "def",
       "name": "anyInput",
       "module": "SilicaMine.Spec.FifoDepthLink",
       "file": "SilicaMine/Spec/FifoDepthLink.lean",
@@ -10953,6 +11111,606 @@
       "file": "SilicaMine/Spec/XOptimismCheck.lean",
       "line": 570,
       "signature": "theorem classification_counts : allExprs.length = 3558 ∧ acceptedExprs.length = 1716 ∧"
+    },
+    {
+      "kind": "inductive",
+      "name": "PowerMode",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 41,
+      "signature": "inductive PowerMode where | active | save"
+    },
+    {
+      "kind": "inductive",
+      "name": "PowerCmd",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 49,
+      "signature": "inductive PowerCmd where | run | save"
+    },
+    {
+      "kind": "structure",
+      "name": "PowerInput",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 59,
+      "signature": "structure PowerInput (W : Nat) where cmd : PowerCmd keep : Fin W → Bool"
+    },
+    {
+      "kind": "structure",
+      "name": "PowerState",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 67,
+      "signature": "structure PowerState (W : Nat) where mode : PowerMode shadowValid : Bool"
+    },
+    {
+      "kind": "def",
+      "name": "powerRetained",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 76,
+      "signature": "def powerRetained {W : Nat} (s : PowerState W) (j : Fin W) : Prop := s.shadowValid = true ∧ s.retMask j = true"
+    },
+    {
+      "kind": "def",
+      "name": "powerInit",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 86,
+      "signature": "def powerInit (W : Nat) : PowerState W where mode := .active"
+    },
+    {
+      "kind": "def",
+      "name": "powerToSkidInput",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 95,
+      "signature": "def powerToSkidInput {W : Nat} (i : PowerInput W) : SkidInput4W W := fun j => { inValid := .one, inData := i.din j, outReady := .one }"
+    },
+    {
+      "kind": "def",
+      "name": "powerFreeStreamSpec",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 100,
+      "signature": "def powerFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (PowerInput W) (XStateW W) :="
+    },
+    {
+      "kind": "def",
+      "name": "powerStep",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 111,
+      "signature": "def powerStep (W : Nat) (s : PowerState W) (i : PowerInput W) : PowerState W := match s.mode, i.cmd with | .active, .run =>"
+    },
+    {
+      "kind": "def",
+      "name": "powerCircuit",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 142,
+      "signature": "def powerCircuit (W : Nat) : SeqCircuit (PowerState W) (PowerInput W) (XStateW W) where init := powerInit W"
+    },
+    {
+      "kind": "def",
+      "name": "powerLostStream",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 154,
+      "signature": "def powerLostStream {W : Nat} (j : Fin W) : Nat → PowerInput W | 0 => { cmd := .run, keep := fun _ => false, din := fun _ => .one }"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerOff_taints_known_to_x",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 161,
+      "signature": "theorem powerOff_taints_known_to_x (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .save) (hcmd : i.cmd = .off) (hknown : (s.live j).reg = .one)"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerOff_preserves_retained_neighbour",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 168,
+      "signature": "theorem powerOff_preserves_retained_neighbour (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .save) (hcmd : i.cmd = .off) (hret : powerRetained s j) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerSave_sets_retention_and_shadow",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 174,
+      "signature": "theorem powerSave_sets_retention_and_shadow (W : Nat) (s : PowerState W) (i : PowerInput W) (hmode : s.mode = .active) (hcmd : i.cmd = .save) : (powerStep W s i).mode = .save ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRestore_retained_only",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 183,
+      "signature": "theorem powerRestore_retained_only (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .off) (hcmd : i.cmd = .restore) :"
+    },
+    {
+      "kind": "def",
+      "name": "powerStickyInv",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 196,
+      "signature": "def powerStickyInv (W : Nat) (s : PowerState W) : Prop := match s.mode with | .active => True"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerStickyInv_init",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 205,
+      "signature": "theorem powerStickyInv_init (W : Nat) : powerStickyInv W (powerInit W) := by simp [powerStickyInv, powerInit]"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerStickyInv_step",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 208,
+      "signature": "theorem powerStickyInv_step (W : Nat) (s : PowerState W) (i : PowerInput W) (hinv : powerStickyInv W s) : powerStickyInv W (powerStep W s i) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerStickyInv_run",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 269,
+      "signature": "theorem powerStickyInv_run (W : Nat) (inp : Nat → PowerInput W) : ∀ t, powerStickyInv W ((powerCircuit W).run inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerStep_preserves_live_x",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 278,
+      "signature": "theorem powerStep_preserves_live_x (W : Nat) (s : PowerState W) (i : PowerInput W) (hinv : powerStickyInv W s) (j : Fin W) (hx : (s.live j).reg = .x) : ((powerStep W s i).live j).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_x_sticky_persistence",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 313,
+      "signature": "theorem power_x_sticky_persistence (W : Nat) [NeZero W] (inp : Nat → PowerInput W) (t k : Nat) (j : Fin W) (h : (((powerCircuit W).eval inp t) j).reg = .x) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerLostStream_base",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 328,
+      "signature": "theorem powerLostStream_base (W : Nat) (j : Fin W) : (((powerCircuit W).eval (powerLostStream j) 4) j).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerLostStream_x_at_eval",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 333,
+      "signature": "theorem powerLostStream_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((powerCircuit W).eval (powerLostStream j) (4 + l)) j).reg = .x :="
+    },
+    {
+      "kind": "theorem",
+      "name": "power_x_unbounded_persistence",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 338,
+      "signature": "theorem power_x_unbounded_persistence (W : Nat) [NeZero W] (j : Fin W) (B : Nat) : ∃ (inp : Nat → PowerInput W) (k : Nat), B < k ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerLostStream_spec_zero",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 344,
+      "signature": "theorem powerLostStream_spec_zero (W : Nat) (j : Fin W) : xTopObs j (powerFreeStreamSpec j false (powerLostStream j) 4) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRetention_nonvacuous",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 349,
+      "signature": "theorem powerRetention_nonvacuous : ∃ inp : Nat → PowerInput 2, ((powerCircuit 2).run inp 4).mode = .restore ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRetention_blocks_latencyRefines",
+      "module": "SilicaMine.Spec.XPowerRetention",
+      "file": "SilicaMine/Spec/XPowerRetention.lean",
+      "line": 369,
+      "signature": "theorem powerRetention_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (powerCircuit W)"
+    },
+    {
+      "kind": "def",
+      "name": "xResetInitCircuit",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 40,
+      "signature": "def xResetInitCircuit (W : Nat) : SeqCircuit (XStateW W) (SkidInput4W W) (XStateW W) where init := fun _ => { reg := .x, underRst := true, muxX := false }"
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetRelease_sticky_after_step",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 49,
+      "signature": "theorem xResetRelease_sticky_after_step (s : XState) (i : SkidInput4) : (xStep (xReset s) i).reg = .x :="
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetRelease_flag_clears_reg_stays_x",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 55,
+      "signature": "theorem xResetRelease_flag_clears_reg_stays_x (s : XState) (i : SkidInput4) : (xStep (xReset s) i).underRst = false ∧ (xStep (xReset s) i).reg = .x :="
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetInit_eval_one",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 64,
+      "signature": "theorem xResetInit_eval_one (W : Nat) [NeZero W] (inp : Nat → SkidInput4W W) (j : Fin W) : (((xResetInitCircuit W).eval inp 1) j).reg = .x ∧ (((xResetInitCircuit W).eval inp 1) j).underRst = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetInit_eval_reg_x_all",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 81,
+      "signature": "theorem xResetInit_eval_reg_x_all (W : Nat) [NeZero W] (inp : Nat → SkidInput4W W) (k : Nat) (j : Fin W) : (((xResetInitCircuit W).eval inp (1 + k)) j).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetRelease_unbounded_persistence",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 100,
+      "signature": "theorem xResetRelease_unbounded_persistence (W : Nat) [NeZero W] (j : Fin W) (B : Nat) : ∃ (inp : Nat → SkidInput4W W) (k : Nat), B < k ∧ (((xResetInitCircuit W).eval inp (1 + k)) j).reg = .x :="
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetSticky_nonvacuous",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 112,
+      "signature": "theorem xResetSticky_nonvacuous (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : ∃ inp : Nat → SkidInput4W W, (((xResetInitCircuit W).eval inp (1 + l)) j).reg = .x ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "xResetRelease_blocks_latencyRefines",
+      "module": "SilicaMine.Spec.XResetSticky",
+      "file": "SilicaMine/Spec/XResetSticky.lean",
+      "line": 128,
+      "signature": "theorem xResetRelease_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (xResetInitCircuit W) (xFreeStreamSpec j false) := by"
+    },
+    {
+      "kind": "structure",
+      "name": "SRAMInput",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 48,
+      "signature": "structure SRAMInput (D : Nat) where waddr : Fin D raddr : Fin D"
+    },
+    {
+      "kind": "def",
+      "name": "memStep",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 61,
+      "signature": "def memStep {D : Nat} (s : XStateW D) (i : SRAMInput D) : XStateW D := if i.we = .one then if i.re = .one ∧ i.raddr = i.waddr then"
+    },
+    {
+      "kind": "def",
+      "name": "memCircuit",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 72,
+      "signature": "def memCircuit (D : Nat) : SeqCircuit (XStateW D) (SRAMInput D) (XStateW D) where init := fun _ => { reg := .zero, underRst := false, muxX := false }"
+    },
+    {
+      "kind": "def",
+      "name": "sramToSkidInput",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 79,
+      "signature": "def sramToSkidInput {D : Nat} (i : SRAMInput D) : SkidInput4W D := fun k => { inValid := .one, inData := (if k = i.waddr then i.din else .one), outReady := .one }"
+    },
+    {
+      "kind": "def",
+      "name": "memFreeStreamSpec",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 84,
+      "signature": "def memFreeStreamSpec {D : Nat} (a : Fin D) (d : Bool) : StreamSpec (SRAMInput D) (XStateW D) :="
+    },
+    {
+      "kind": "def",
+      "name": "memCollisionStream",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 91,
+      "signature": "def memCollisionStream {D : Nat} (a : Fin D) : Nat → SRAMInput D := fun n => if n = 0 then { waddr := a, raddr := a, we := .one, re := .one, din := .one }"
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollision_taints_only_target",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 103,
+      "signature": "theorem memCollision_taints_only_target (D : Nat) (s : XStateW D) (i : SRAMInput D) (b : Fin D) (hwe : i.we = .one) (hre : i.re = .one) (hcol : i.raddr = i.waddr) (hb : b ≠ i.waddr) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "memStep_preserves_x",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 123,
+      "signature": "theorem memStep_preserves_x (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : (s a).reg = .x) : ((memStep s i) a).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollisionStream_reg_x_at_eval",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 163,
+      "signature": "theorem memCollisionStream_reg_x_at_eval (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (((memCircuit D).eval (memCollisionStream a) (1 + l)) a).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollisionStream_spec_zero",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 183,
+      "signature": "theorem memCollisionStream_spec_zero {D : Nat} (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memCollisionStream a) 1) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memFreeStreamSpec_apply",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 191,
+      "signature": "theorem memFreeStreamSpec_apply {D : Nat} (a : Fin D) (d : Bool) (inp : Nat → SRAMInput D) (t : Nat) : memFreeStreamSpec a d inp t ="
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollision_nonvacuous",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 203,
+      "signature": "theorem memCollision_nonvacuous : ∃ inp : Nat → SRAMInput 2, (((memCircuit 2).eval inp 1) 0).reg = .x ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollision_blocks_latencyRefines",
+      "module": "SilicaMine.Spec.XSramCollision",
+      "file": "SilicaMine/Spec/XSramCollision.lean",
+      "line": 225,
+      "signature": "theorem memCollision_blocks_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false) := by"
+    },
+    {
+      "kind": "def",
+      "name": "memUninitStep",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 49,
+      "signature": "def memUninitStep {D : Nat} (s : XStateW D) (i : SRAMInput D) : XStateW D := if i.we = .one then Function.update s i.waddr"
+    },
+    {
+      "kind": "def",
+      "name": "memUninitCircuit",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 58,
+      "signature": "def memUninitCircuit (D : Nat) : SeqCircuit (XStateW D) (SRAMInput D) (XStateW D) where init := fun _ => { reg := .x, underRst := true, muxX := false }"
+    },
+    {
+      "kind": "def",
+      "name": "memUninitStream",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 67,
+      "signature": "def memUninitStream {D : Nat} (a : Fin D) : Nat → SRAMInput D := fun _ => { waddr := a, raddr := a, we := .zero, re := .one, din := .one }"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_write_initializes_only_target",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 75,
+      "signature": "theorem memUninit_write_initializes_only_target (D : Nat) (s : XStateW D) (i : SRAMInput D) (hwe : i.we = .one) : memUninitStep s i i.waddr ="
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_step_preserves_other_cell",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 90,
+      "signature": "theorem memUninit_step_preserves_other_cell (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : i.we = .one → a ≠ i.waddr) : memUninitStep s i a = s a := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_unwritten_persists",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 105,
+      "signature": "theorem memUninit_unwritten_persists (D : Nat) (inp : Nat → SRAMInput D) (a : Fin D) (k : Nat) (hno : ∀ t, t < k → (inp t).we ≠ .one ∨ a ≠ (inp t).waddr) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_step_preserves_initialized",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 136,
+      "signature": "theorem memUninit_step_preserves_initialized (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : (s a).underRst = false) : (memUninitStep s i a).underRst = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_initialized_monotone",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 150,
+      "signature": "theorem memUninit_initialized_monotone (D : Nat) (inp : Nat → SRAMInput D) (a : Fin D) (t k : Nat) (h : ((memUninitCircuit D).eval inp t a).underRst = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninitStream_uninit_at_eval",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 171,
+      "signature": "theorem memUninitStream_uninit_at_eval (D : Nat) (a : Fin D) (l : Nat) : (((memUninitCircuit D).eval (memUninitStream a) (1 + l)) a).reg = .x ∧ (((memUninitCircuit D).eval (memUninitStream a) (1 + l)) a).underRst = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninitStream_spec_zero",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 187,
+      "signature": "theorem memUninitStream_spec_zero (D : Nat) (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memUninitStream a) 1) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_nonvacuous",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 199,
+      "signature": "theorem memUninit_nonvacuous : ∃ inp : Nat → SRAMInput 2, ((memUninitCircuit 2).eval inp 1) 0 ="
+    },
+    {
+      "kind": "theorem",
+      "name": "memUninit_blocks_latencyRefines",
+      "module": "SilicaMine.Spec.XSramUninit",
+      "file": "SilicaMine/Spec/XSramUninit.lean",
+      "line": 227,
+      "signature": "theorem memUninit_blocks_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs a) ε l (memUninitCircuit D) (memFreeStreamSpec a false) := by"
+    },
+    {
+      "kind": "def",
+      "name": "xShadowCircuit",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 48,
+      "signature": "def xShadowCircuit (W : Nat) : SeqCircuit (XStateW W) (SkidInput4W W) (XStateW W) where init := fun _ => { reg := .zero, underRst := false, muxX := false }"
+    },
+    {
+      "kind": "def",
+      "name": "xTopObs",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 54,
+      "signature": "def xTopObs {W : Nat} (j : Fin W) (s : XStateW W) : ℝ := if xDet (s j) = .top then 1 else 0"
+    },
+    {
+      "kind": "def",
+      "name": "xFreeStreamSpec",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 60,
+      "signature": "def xFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (SkidInput4W W) (XStateW W) :="
+    },
+    {
+      "kind": "def",
+      "name": "xDefObs",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 70,
+      "signature": "def xDefObs {W : Nat} (j : Fin W) (d : Bool) (s : XStateW W) : ℝ := match xDet (s j) with | .cst b => if b then 1 else 0"
+    },
+    {
+      "kind": "def",
+      "name": "XDefaultAt",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 77,
+      "signature": "def XDefaultAt {W : Nat} (inp : Nat → SkidInput4W W) (j : Fin W) (τ : Nat) (d : Bool) : Prop := (inp τ j).inData = if d then .one else .zero"
+    },
+    {
+      "kind": "theorem",
+      "name": "xShadow_eval_eq_xRunW",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 84,
+      "signature": "theorem xShadow_eval_eq_xRunW (W : Nat) [NeZero W] (inp : Nat → SkidInput4W W) (t : Nat) (j : Fin W) : (xShadowCircuit W).eval inp t j = xRunW inp t j := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xTopObs_top_eq_one",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 96,
+      "signature": "theorem xTopObs_top_eq_one {W : Nat} (j : Fin W) (s : XStateW W) (h : xDet (s j) = .top) : xTopObs j s = 1 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xTopObs_reg_x_eq_one",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 102,
+      "signature": "theorem xTopObs_reg_x_eq_one {W : Nat} (j : Fin W) (s : XStateW W) (h : (s j).reg = .x) : xTopObs j s = 1 := by"
+    },
+    {
+      "kind": "def",
+      "name": "xInjectStream",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 110,
+      "signature": "def xInjectStream {W : Nat} (j : Fin W) : Nat → SkidInput4W W := fun n k => if k = j ∧ n = 0 then { inValid := .one, inData := .x, outReady := .one }"
+    },
+    {
+      "kind": "theorem",
+      "name": "xInjectStream_reg_x_at_eval",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 116,
+      "signature": "theorem xInjectStream_reg_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((xShadowCircuit W).eval (xInjectStream j) (1 + l)) j).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xInjectStream_spec_zero",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 127,
+      "signature": "theorem xInjectStream_spec_zero {W : Nat} (j : Fin W) : xTopObs j (xFreeStreamSpec j false (xInjectStream j) 1) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xSticky_latency_nonvacuous",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 133,
+      "signature": "theorem xSticky_latency_nonvacuous (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : ∃ inp : Nat → SkidInput4W W, (((xShadowCircuit W).eval inp (1 + l)) j).reg = .x ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "xSticky_blocks_latencyRefines",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 147,
+      "signature": "theorem xSticky_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (xShadowCircuit W) (xFreeStreamSpec j false) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xDefault_recovers_latency_premise_unsat_l0",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 167,
+      "signature": "theorem xDefault_recovers_latency_premise_unsat_l0 (W : Nat) [NeZero W] (j : Fin W) : ¬ (∀ (inp : Nat → SkidInput4W W) (t : Nat), XDefaultAt inp j (t + 0) true) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xDefault_recovers_latency_premise_unsat_l2",
+      "module": "SilicaMine.Spec.XStickyLatency",
+      "file": "SilicaMine/Spec/XStickyLatency.lean",
+      "line": 175,
+      "signature": "theorem xDefault_recovers_latency_premise_unsat_l2 (W : Nat) [NeZero W] (j : Fin W) : ¬ (∀ (inp : Nat → SkidInput4W W) (t : Nat), XDefaultAt inp j (t + 2) false) := by"
     },
     {
       "kind": "def",

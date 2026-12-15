@@ -139,7 +139,7 @@ SilicaMine/
 The artifact is released as [`artifact-v1.5`](https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.5)
 and archived with DOI [`10.5281/zenodo.25090112`](https://doi.org/10.5281/zenodo.25090112) (concept [`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)) (metadata in [`.zenodo.json`](.zenodo.json),
 citation stub in [`CITATION.cff`](CITATION.cff)).  When you use the artifact,
-cite the release and the paper(s) it accompanies; the eight manuscripts are
+cite the release and the paper(s) it accompanies; the nine manuscripts are
 listed in [`papers/README.md`](papers/README.md).
 
 ## License

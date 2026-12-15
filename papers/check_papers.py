@@ -115,6 +115,13 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.StatefulXDetector": 10,
         "SilicaMine.Spec.StatefulXDetectorWidth": 10,
     },
+    "silicon-boundary-x": {
+        "SilicaMine.Spec.XStickyLatency": 9,
+        "SilicaMine.Spec.XResetSticky": 7,
+        "SilicaMine.Spec.XSramCollision": 7,
+        "SilicaMine.Spec.XSramUninit": 9,
+        "SilicaMine.Spec.XPowerRetention": 15,
+    },
 }
 
 
