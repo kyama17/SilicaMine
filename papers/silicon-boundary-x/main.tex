@@ -275,6 +275,7 @@ The module also records a negative lesson.  A candidate repair theorem
 over every input stream; that premise is unsatisfiable.  Instead of claiming a
 vacuous recovery, the module proves
 \lean{xDefault\_recovers\_latency\_premise\_unsat\_l0} and
+\newline
 \lean{xDefault\_recovers\_latency\_premise\_unsat\_l2}, exhibiting two instances
 where an all-zero or all-one stream refutes the premise.  This keeps the
 artifact honest about what was not achieved.
@@ -307,7 +308,7 @@ $\varepsilon < 1$,
   &\qquad(\texttt{xFreeStreamSpec}\ j\ \texttt{false}),
 \end{aligned}
 \]
-proved as \lean{xResetRelease\_blocks\_latencyRefines}.
+This is \lean{xResetRelease\_blocks\_latencyRefines}.
 \end{theorem}
 
 \subsection{SRAM read-write collision boundary}
@@ -419,6 +420,7 @@ the frozen absorbing \lean{xStepW} cannot generate is the known-to-$X$
 power-off taint: \lean{powerOff\_taints\_known\_to\_x} turns a known
 \texttt{.one} non-retained cell into \texttt{.x}, while
 \lean{powerOff\_preserves\_retained\_neighbour} preserves a retained cell.
+\newline
 \lean{powerSave\_sets\_retention\_and\_shadow} and
 \lean{powerRestore\_retained\_only} record save and restore separation.
 
@@ -447,7 +449,7 @@ $\varepsilon < 1$,
   &\qquad(\texttt{powerFreeStreamSpec}\ j\ \texttt{false}),
 \end{aligned}
 \]
-proved as \lean{powerRetention\_blocks\_latencyRefines}.
+This is \lean{powerRetention\_blocks\_latencyRefines}.
 \end{theorem}
 
 The power-free ideal \lean{powerFreeStreamSpec} is a definitional transport
