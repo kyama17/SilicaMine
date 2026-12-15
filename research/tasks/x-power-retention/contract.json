@@ -164,7 +164,11 @@
     "no_sorry": true,
     "no_admit": true,
     "no_custom_axiom": true,
-    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
     "axiom_check": "#print axioms for powerRetention_blocks_latencyRefines, powerOff_taints_known_to_x, powerOff_preserves_retained_neighbour, powerSave_sets_retention_and_shadow, powerRestore_retained_only, power_x_sticky_persistence, power_x_unbounded_persistence, powerLostStream_x_at_eval, powerLostStream_spec_zero, powerRetention_nonvacuous in scripts/check_axioms.lean at G5",
     "vacuity_witness": "research/tasks/x-power-retention/audit/vacuity.lean must instantiate W = 2 via powerRetention_nonvacuous / powerLostStream 0: mode at cycle 4 is restore, cell 0 lost target was known .one and is .x at cycle 4, retained neighbour cell 1 is restored to known .one, xTopObs 0 (powerFreeStreamSpec 0 false inp 4) = 0, xTopObs 0 at cycle 4 = 1, xTopObs 1 at cycle 4 = 0; also exhibit multi-cycle persistence at cycles 4 + l and the new off taint leaf on a known .one state. Hypotheses non-vacuous; mode/retention flag/shadow/live and target/neighbour separated.",
     "mutants": 3,
@@ -252,8 +256,18 @@
     "classification": "REFORMALIZATION / artifact extension",
     "verdict": "PASS to G0",
     "mine_map": "Stage 2 re-run 2026-12-15: 'power_x_sticky_persistence' CLEAR_TO_MINE (0); 'power domain retention X refinement' CLEAR_TO_MINE (0); 'power gating known to X taint save off restore' CLEAR_TO_MINE (0); 'retention register four-state X' SIMILAR_EXISTS (12, only spec_xfree_refinement/spec_xoptimism_check reusable)",
-    "first_lemma": ["powerOff_taints_known_to_x (leaf)", "power_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)", "powerRetention_blocks_latencyRefines (headline)"],
-    "prior_art_kinds": ["UPF formal low-power verification (DAC 2010, TVLSI 2013, VTS 2015, VLSID 2017)", "retention-set / power-gating formal verification (ISQED 2014, TCSI 2015, TVLSI 2019, ICCAD 2024, PNAS India 2026)", "four-state power-aware SystemC formal equivalence (arXiv 2611.36723)", "BMC acceleration with partial-retention application (arXiv 2512.06643)", "own #53/#67/#73/#85/#87/#89 X-detector, latency blind-spot and array-boundary substrates"],
+    "first_lemma": [
+      "powerOff_taints_known_to_x (leaf)",
+      "power_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)",
+      "powerRetention_blocks_latencyRefines (headline)"
+    ],
+    "prior_art_kinds": [
+      "UPF formal low-power verification (DAC 2010, TVLSI 2013, VTS 2015, VLSID 2017)",
+      "retention-set / power-gating formal verification (ISQED 2014, TCSI 2015, TVLSI 2019, ICCAD 2024, PNAS India 2026)",
+      "four-state power-aware SystemC formal equivalence (arXiv 2611.36723)",
+      "BMC acceleration with partial-retention application (arXiv 2512.06643)",
+      "own #53/#67/#73/#85/#87/#89 X-detector, latency blind-spot and array-boundary substrates"
+    ],
     "query_scope_note": "Stage 1 authenticated gh api search/code recorded on issue #90 (FourState retention in Lean = 0; power gating in Lean = 0; retention flop in Lean = 0; level shifter in Lean = 0; FourState isolation = 1 unrelated TorusGraphs) plus live arXiv/OpenAlex/Crossref queries. Stage 2 live re-spot-check 2026-12-15: arXiv API 4 queries all 0; OpenAlex broad noisy 89490/7930 with no exact match; Crossref 5 DOIs HTTP 200 resolved; arXiv 2611.36723 abs HTTP 200 title confirmed; GitHub unauthenticated search HTTP 401 UNVERIFIED. Zero-hit is bounded negative evidence, not completeness. Full log in G0_novelty.md."
   },
   "falsifier": {
@@ -269,5 +283,15 @@
       "frozen definition, theorem statement or proof must change, or frozen spec adapter ceases to be definitional/imported verbatim",
       "UPF/analog power physics/electrical timing or a new pin/cost API becomes required, or a live API re-check finds the exact mechanised FourState power-domain retention persistence theorem"
     ]
+  },
+  "stage3_outcome": {
+    "verdict": "HEADLINE PROVED; F1 NOT TRIGGERED (forall-input multi-cycle persistence, mode/retention/shadow/live state separation, and latency obstruction survive standalone)",
+    "headline": "A multi-phase save->off->restore power-domain FSM over frozen XStateW/SeqCircuit taints a known live .one cell without retention backup to .x at power-off (a known->.x transition absent from frozen absorbing xStep), preserves retained neighbours cell-for-cell, reloads only retained cells from shadow on restore, keeps lost .x cells .x for every input stream and later cycle (forall inp t k), and blocks every sub-unity (epsilon < 1) LatencyRefines claim against the frozen transported X-free ideal on the explicit all-known powerLostStream (gap exactly 1).",
+    "f1_assessment": "Miner self-assessment (Stage 4 must re-check): power_x_sticky_persistence is proved via the internal mode-indexed invariant powerStickyInv (active: True; save: shadow = live reg; off/restore: any live .x cell is non-retained or shadow = .x), preserved across all 16 mode x command branches and lifted by induction on k over SeqCircuit.run. The power-off known->.x generation is in powerStep save+off, not frozen absorbing xStepW; powerOff_taints_known_to_x, powerOff_preserves_retained_neighbour, powerSave_sets_retention_and_shadow, powerRestore_retained_only, powerLostStream_x_at_eval and powerRetention_nonvacuous are standalone. The L1-L4 leaf proofs are short simp unfolds of powerStep, but the persistence theorem and mode/shadow/retention invariant carry genuine multi-phase content. Classification remains REFORMALIZATION.",
+    "g2": "lake env lean research/tasks/x-power-retention/sketches/Skeleton.lean exit 0 (sorry warnings only)",
+    "g3": "lake build SilicaMine.Spec.XPowerRetention exit 0; zero sorry/admit/custom axiom in new module",
+    "g4": "audit_runner PASS: vacuity OK; mutants 3/3 killed; crosscheck scripts/crosscheck/x-power-retention.py PASS (192 checks, exact arithmetic, sabotage variants off-no-taint / off-taints-retained / save-no-shadow detected); axioms for all 10 theorems within [propext, Classical.choice, Quot.sound]",
+    "g5": "bash scripts/verify.sh exit 0 (0 errors / 0 sorry / 0 custom axioms); only allowed new files + fixed anchors touched; corpus counts 915/1535/84 left intact (no index/dashboard regeneration, no off-limits file edited)",
+    "faithfulness": "powerStep is a genuine multi-phase mode-gated save->off->restore FSM with separate PowerState mode/shadowValid/retMask/shadow/live fields; off taints known .one to .x per non-retained cell while retaining neighbours (not a one-step isolation clamp, not frozen absorbing xStep only, not #85 single reset register, not #87 collision, not #89 uninit array). powerFreeStreamSpec is a definitional transport of frozen xFreeStreamSpec along powerToSkidInput; xTopObs/xFreeStreamSpec/xTopObs_reg_x_eq_one/XStateW/xStepW/SeqCircuit/LatencyRefines imported verbatim. Witness is the all-known powerLostStream (no input .x) with gap exactly 1. No UPF/IEEE-1801 parser, electrical/analog physics, Z strength, multiple drivers, delay, new pin or cost API, and no publication."
   }
 }
