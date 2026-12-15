@@ -273,7 +273,8 @@ This is \lean{xSticky\_blocks\_latencyRefines}.
 The module also records a negative lesson.  A candidate repair theorem
 \texttt{xDefault\_recovers\_latency} was frozen with a premise quantifying
 over every input stream; that premise is unsatisfiable.  Instead of claiming a
-vacuous recovery, the module proves
+vacuous recovery, the module proves two kernel lemmas:
+\newline
 \lean{xDefault\_recovers\_latency\_premise\_unsat\_l0} and
 \newline
 \lean{xDefault\_recovers\_latency\_premise\_unsat\_l2}, exhibiting two instances
