@@ -346,7 +346,12 @@ def collect_prospects() -> list[dict[str, Any]]:
         sys.path.insert(0, str(ROOT_DIR / "scripts"))
         import workflow  # type: ignore
 
-        issues = workflow.fetch_issues("open")
+        try:
+            issues = workflow.fetch_issues("open")
+        except (Exception, SystemExit) as exc:
+            print(f"warning: GitHub issues unavailable ({exc}); rendering without them",
+                  file=sys.stderr)
+            issues = []
         for iss in issues:
             labels = [lb.get("name", "") for lb in iss.get("labels", [])]
             stage = next((lb for lb in labels if lb.startswith("stage:")), "stage:0-direction")
