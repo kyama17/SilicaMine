@@ -58,6 +58,9 @@ jobs:
           root_file: main.tex
           args: -pdf -interaction=nonstopmode -file-line-error
 
+      - name: Check for overfull column boxes
+        run: python3 scripts/check_latex_overflow.py papers/${{ matrix.paper }}/main.log
+
       # Give the PDF a descriptive file name before it is uploaded.  Without
       # this every artifact would contain a file called `main.pdf`, and a
       # merged download would keep only one of them.

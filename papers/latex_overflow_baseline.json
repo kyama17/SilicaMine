@@ -1,0 +1,11 @@
+{
+  "mxfp8-accelerator": 6,
+  "approx-refinement": 8,
+  "protocol-library": 14,
+  "agent-audit": 0,
+  "mx-scale-gap": 3,
+  "sat-tree": 3,
+  "rtl-link": 0,
+  "xfree-semantics": 0,
+  "silicon-boundary-x": 0
+}
