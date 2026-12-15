@@ -74,3 +74,4 @@ import SilicaMine.Spec.XStickyLatency
 import SilicaMine.Spec.ClosureSoundness
 import SilicaMine.Spec.XResetSticky
 import SilicaMine.Spec.XSramCollision
+import SilicaMine.Spec.XSramUninit
