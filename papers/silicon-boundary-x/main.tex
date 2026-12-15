@@ -18,6 +18,7 @@
 \usepackage{listings}
 
 \interdisplaylinepenalty=2500
+\setlength{\emergencystretch}{3em}
 
 % ---------------------------------------------------------------------
 % Theorem environments (shared counter)
@@ -222,9 +223,10 @@ modules import and transport this specification rather than redefining it.
 All five boundaries share the following elementary proof pattern.  Suppose a
 concrete stream \texttt{inp} and component \texttt{j} satisfy
 \[
-  \texttt{xTopObs}\ j\ (\texttt{C.eval inp (t+l)}) = 1,
-  \qquad
-  \texttt{xTopObs}\ j\ (\texttt{F inp t}) = 0.
+\begin{aligned}
+  &\texttt{xTopObs}\ j\ (\texttt{C.eval inp (t+l)}) = 1,\\
+  &\texttt{xTopObs}\ j\ (\texttt{F inp t}) = 0.
+\end{aligned}
 \]
 If \lean{LatencyRefines} held for the observation, error budget, latency,
 and stream specification under consideration, applying it to \texttt{inp} and
@@ -259,8 +261,11 @@ positive width and component.
 For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
 real $\varepsilon < 1$,
 \[
-  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
-  (\texttt{xShadowCircuit}\ W)\ (\texttt{xFreeStreamSpec}\ j\ \texttt{false}).
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{xShadowCircuit}\ W)\\
+  &\qquad(\texttt{xFreeStreamSpec}\ j\ \texttt{false}).
+\end{aligned}
 \]
 This is \lean{xSticky\_blocks\_latencyRefines}.
 \end{theorem}
@@ -296,8 +301,11 @@ the non-vacuity witness \lean{xResetSticky\_nonvacuous}, and the headline is:
 For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
 $\varepsilon < 1$,
 \[
-  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
-  (\texttt{xResetInitCircuit}\ W)\ (\texttt{xFreeStreamSpec}\ j\ \texttt{false}),
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{xResetInitCircuit}\ W)\\
+  &\qquad(\texttt{xFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
 \]
 proved as \lean{xResetRelease\_blocks\_latencyRefines}.
 \end{theorem}
@@ -333,8 +341,11 @@ clean-neighbour preservation, and the ideal zero.
 For every positive depth \texttt{D}, address \texttt{a}, latency \texttt{l}, and
 $\varepsilon < 1$,
 \[
-  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\
-  (\texttt{memCircuit}\ D)\ (\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\\
+  &\qquad(\texttt{memCircuit}\ D)\\
+  &\qquad(\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\end{aligned}
 \]
 proved as \lean{memCollision\_blocks\_latencyRefines}.
 \end{theorem}
@@ -373,8 +384,11 @@ observation $0$ at cell $0$, and top observation $1$ at cell $1$.
 For every positive depth \texttt{D}, cell \texttt{a}, latency \texttt{l}, and
 $\varepsilon < 1$,
 \[
-  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\
-  (\texttt{memUninitCircuit}\ D)\ (\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ a)\ \varepsilon\ l\\
+  &\qquad(\texttt{memUninitCircuit}\ D)\\
+  &\qquad(\texttt{memFreeStreamSpec}\ a\ \texttt{false}),
+\end{aligned}
 \]
 proved as \lean{memUninit\_blocks\_latencyRefines}.
 \end{theorem}
@@ -427,8 +441,11 @@ for every bound.
 For every positive width \texttt{W}, component \texttt{j}, latency \texttt{l}, and
 $\varepsilon < 1$,
 \[
-  \neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\
-  (\texttt{powerCircuit}\ W)\ (\texttt{powerFreeStreamSpec}\ j\ \texttt{false}),
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{powerCircuit}\ W)\\
+  &\qquad(\texttt{powerFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
 \]
 proved as \lean{powerRetention\_blocks\_latencyRefines}.
 \end{theorem}
