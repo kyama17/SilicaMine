@@ -3,6 +3,8 @@
 Paper 9 of 9: four-state X at silicon boundaries, with kernel-checked blind
 spots for two-state latency refinement.
 
+**alphaXiv preprint:** [Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement)
+
 ## Summary
 
 Two-state latency proofs fail at hardware boundaries that generate four-state
