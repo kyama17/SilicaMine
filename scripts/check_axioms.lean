@@ -505,3 +505,13 @@ import SilicaMine
 #print axioms SilicaMine.Spec.memCollisionStream_spec_zero
 #print axioms SilicaMine.Spec.memFreeStreamSpec_apply
 #print axioms SilicaMine.Spec.memCollision_nonvacuous
+-- Uninitialized SRAM/array X: sparse target write, persistence and latency (issue #89)
+#print axioms SilicaMine.Spec.memUninit_blocks_latencyRefines
+#print axioms SilicaMine.Spec.memUninit_write_initializes_only_target
+#print axioms SilicaMine.Spec.memUninit_step_preserves_other_cell
+#print axioms SilicaMine.Spec.memUninit_unwritten_persists
+#print axioms SilicaMine.Spec.memUninit_step_preserves_initialized
+#print axioms SilicaMine.Spec.memUninit_initialized_monotone
+#print axioms SilicaMine.Spec.memUninitStream_uninit_at_eval
+#print axioms SilicaMine.Spec.memUninitStream_spec_zero
+#print axioms SilicaMine.Spec.memUninit_nonvacuous
