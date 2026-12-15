@@ -499,9 +499,21 @@ def refill(args: argparse.Namespace) -> dict:
     board = board_active_count()
     result = {"at": now(), "board": board, "budget_min": args.budget_min,
               "dry_run": not args.emit}
+
+    def attach_mode() -> None:
+        # Layer 3 must run on every refill cycle; otherwise the paper/RFC
+        # human gates are never opened even when their thresholds are met.
+        if not args.emit:
+            return
+        try:
+            result["mode"] = mode(argparse.Namespace(emit=True))
+        except (Exception, SystemExit) as exc:
+            result["mode_error"] = str(exc)
+
     if board["total"] >= load_json(CONFIG_PATH)["thresholds"]["active_stage1_to3_min"]:
         result["action"] = "NO_REFILL"
         if args.emit:
+            attach_mode()
             append_jsonl(RUNLOG_PATH, result)
         return result
     do_write = bool(args.emit)
@@ -518,6 +530,7 @@ def refill(args: argparse.Namespace) -> dict:
     else:
         result["action"] = "REFILL_DONE"
     if args.emit:
+        attach_mode()
         append_jsonl(RUNLOG_PATH, result)
         generate_seed_context()
     return result
@@ -560,8 +573,53 @@ def feedback(args: argparse.Namespace) -> dict:
 # Mode switch: exploration / model RFC / paper convergence
 # ---------------------------------------------------------------------------
 
-def mode(args: argparse.Namespace) -> dict:
+def _find_gate_issue(title: str) -> dict | None:
+    """Return an existing gate issue (prefer open) with this exact title."""
     import workflow
+    page = 1
+    matches: list[dict] = []
+    while True:
+        batch = workflow.api(
+            "GET",
+            f"/repos/{workflow.repo()}/issues?state=all&per_page=100&page={page}",
+        )
+        if not batch:
+            break
+        for item in batch:
+            if "pull_request" in item:
+                continue
+            if item.get("title") == title:
+                matches.append(item)
+        if len(batch) < 100:
+            break
+        page += 1
+    for item in matches:
+        if item.get("state") == "open":
+            return item
+    return matches[0] if matches else None
+
+
+def _emit_gate(draft: Path, draft_text: str, title: str) -> dict:
+    """Write a draft and open its human-gate issue once (idempotent)."""
+    import workflow
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    draft.write_text(draft_text, encoding="utf-8")
+    workflow.need_write(False)
+    existing = _find_gate_issue(title)
+    if existing:
+        return {"draft": str(draft.relative_to(ROOT)),
+                "issue": existing.get("html_url", ""),
+                "existing_gate": True}
+    item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", {
+        "title": title,
+        "body": draft.read_text(encoding="utf-8"),
+        "labels": ["kind:task", "stage:1-survey", "status:needs-human"],
+    })
+    return {"draft": str(draft.relative_to(ROOT)),
+            "issue": item.get("html_url", "")}
+
+
+def mode(args: argparse.Namespace) -> dict:
     cfg = load_json(CONFIG_PATH)
     th = cfg["thresholds"]
     ledger = parse_ledger()
@@ -600,17 +658,11 @@ def mode(args: argparse.Namespace) -> dict:
                 "Human gate: approve the extension of the frozen model before any "
                 "new module may define a replacement step relation.\n")
             if args.emit:
-                draft.parent.mkdir(parents=True, exist_ok=True)
-                draft.write_text(draft_text, encoding="utf-8")
-            decision["draft"] = str(draft.relative_to(ROOT)) if args.emit else draft_text
-            if args.emit:
-                workflow.need_write(False)
-                item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", {
-                    "title": f"[rfc] Frozen-model expansion: {cluster['label']}",
-                    "body": draft.read_text(encoding="utf-8"),
-                    "labels": ["kind:task", "stage:1-survey", "status:needs-human"],
-                })
-                decision["issue"] = item.get("html_url", "")
+                decision.update(_emit_gate(
+                    draft, draft_text,
+                    f"[rfc] Frozen-model expansion: {cluster['label']}"))
+            else:
+                decision["draft"] = draft_text
         elif label == "PAPER_CONVERGENCE":
             draft = DRAFT_DIR / f"{cid}-paper-draft.md"
             draft_text = (
@@ -623,17 +675,11 @@ def mode(args: argparse.Namespace) -> dict:
                   "and attach the delta here before human review.\n\n"
                   "Human gate: decide whether to mine one more theorem or start writing.\n")
             if args.emit:
-                draft.parent.mkdir(parents=True, exist_ok=True)
-                draft.write_text(draft_text, encoding="utf-8")
-            decision["draft"] = str(draft.relative_to(ROOT)) if args.emit else draft_text
-            if args.emit:
-                workflow.need_write(False)
-                item = workflow.api("POST", f"/repos/{workflow.repo()}/issues", {
-                    "title": f"[paper] Convergence decision: {cluster['label']}",
-                    "body": draft.read_text(encoding="utf-8"),
-                    "labels": ["kind:task", "stage:1-survey", "status:needs-human"],
-                })
-                decision["issue"] = item.get("html_url", "")
+                decision.update(_emit_gate(
+                    draft, draft_text,
+                    f"[paper] Convergence decision: {cluster['label']}"))
+            else:
+                decision["draft"] = draft_text
         decisions.append(decision)
     return {"dry_run": not args.emit, "decisions": decisions}
 

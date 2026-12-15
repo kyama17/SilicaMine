@@ -65,6 +65,10 @@ class SeedTests(unittest.TestCase):
         for d in out["decisions"]:
             self.assertIn(d["mode"],
                           {"EXPLORATION", "MODEL_EXPANSION_RFC", "PAPER_CONVERGENCE"})
+        by_cluster = {d["cluster"]: d for d in out["decisions"]}
+        cluster = by_cluster["silicon-boundary-x"]
+        self.assertGreaterEqual(cluster["merged_theorems"], 5)
+        self.assertEqual(cluster["mode"], "PAPER_CONVERGENCE")
 
     def test_refill_dry_does_not_write(self):
         import argparse

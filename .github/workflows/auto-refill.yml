@@ -8,8 +8,13 @@ name: SilicaMine Seed Auto-Refill
 
 on:
   schedule:
-    - cron: "0 1 * * 1-5" # 10:00 JST = 01:00 UTC, Mon-Fri
+    - cron: "7 1 * * 1-5" # 10:07 JST = 01:07 UTC, Mon-Fri (off top-of-hour)
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without creating issues or writing files"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SILICAMINE_SEED_FEEDBACK: "1"
-        run: python3 scripts/seeds.py refill --emit --budget-min 25
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 scripts/seeds.py refill --budget-min 25
+          else
+            python3 scripts/seeds.py refill --emit --budget-min 25
+          fi
 
       - name: Keep generated signals as artifacts (no push)
         if: always()
@@ -44,4 +54,5 @@ jobs:
             research/logs/auto_refill.jsonl
             research/logs/seed_feedback.jsonl
             research/memory/seed_prompt_context.md
+            research/paper_drafts/
           if-no-files-found: ignore

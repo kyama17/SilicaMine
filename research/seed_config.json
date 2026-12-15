@@ -93,7 +93,7 @@
     {
       "id": "silicon-boundary-x",
       "label": "実シリコン境界 × X",
-      "task_ids": ["x-timing-latency", "x-reset-sticky", "x-sram-collision", "x-bounded-resolve"]
+      "task_ids": ["x-timing-latency", "x-reset-sticky", "x-sram-collision", "x-sram-uninit", "x-power-retention"]
     },
     {
       "id": "x-free-semantics",

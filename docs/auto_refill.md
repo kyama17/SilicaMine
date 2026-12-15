@@ -25,7 +25,9 @@ prefilter が `SKIPPED` と記録し、黙って通過させない）。
 
 ## レイヤー 2: 低コスト Pre-Filter ＋ WIP 自動補充
 
-`python3 scripts/seeds.py refill --emit --budget-min 30`（`--emit` を外せば dry-run）
+`python3 scripts/seeds.py refill --emit --budget-min 30`（`--emit` を外せば dry-run）。
+`--emit` 実行時は同じサイクルの最後にレイヤー 3 の `mode` 判定も自動実行し、
+閾値に達したクラスタの人間ゲート（RFC / Paper 収束）を冪等に起票する。
 
 1. `board_active_count()` が Stage 1–3 の件数を数え、閾値（既定 2）未満なら補充。
 2. `build` が 5–10 件を `seeds.jsonl` に追記（ID 重複排除）。
@@ -41,7 +43,9 @@ prefilter が `SKIPPED` と記録し、黙って通過させない）。
 5. 時間超過は `TIMEOUT` / `PARKED` として `research/logs/auto_refill.jsonl` に逃がす。
 
 定時実行: 平日 10:00 JST の OpenCode automation（`SilicaMine seed auto-refill`）と
-`.github/workflows/auto-refill.yml`（01:00 UTC）。论文レーダー 09:00 の後に置いてある。
+`.github/workflows/auto-refill.yml`（10:07 JST = 01:07 UTC、top-of-hour 混雑を回避）。
+论文レーダー 09:00 の後に置いてある。GitHub Actions 側は `workflow_dispatch` の
+`dry_run=true` で issue を作らず手動検証できる。
 
 ## レイヤー 3: モード切替（`python3 scripts/seeds.py mode`）
 
@@ -51,7 +55,7 @@ prefilter が `SKIPPED` と記録し、黙って通過させない）。
 | --- | --- | --- |
 | 探索 | 同一クラスタの独立定理 < 3 | シード生成と Stage 1–4 を継続 |
 | モデル拡張トリガー | `unprovable-under-frozen-model` の KILL が 2 件以上 | 凍結モデル拡張 RFC を `status:needs-human` で起票（**人間ゲート 1**） |
-| 論文収束 | 独立レビュー済み定理が 3 件以上 | `research/paper_drafts/` に構成案＋`claims` 差分ドラフトを置き、`status:needs-human` で起票（**人間ゲート 2**） |
+| 論文収束 | 独立レビュー済み定理が 3 件以上 | `research/paper_drafts/` に構成案＋`claims` 差分ドラフトを置き、`status:needs-human` で起票（**人間ゲート 2**。同じタイトルの issue が既にあれば再起票しない） |
 
 ## レイヤー 4: 人間の介入は 3 箇所だけ
 
