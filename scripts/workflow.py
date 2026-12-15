@@ -485,7 +485,8 @@ def cmd_set(args: argparse.Namespace) -> None:
                             [str(c.get("body") or "") for c in comments])
             # A task whose PR landed is MERGED even if one sub-candidate was
             # KILLed in its comments; only an issue closed without a merge is KILL.
-            verdict = ("MERGED" if re.search(r"MERGED|merged PR|merge 済み", blob)
+            verdict = ("MERGED" if re.search(
+                           r"MERGED|merged PR|PR #\d+ merged|merged（PR|merge 済み", blob)
                        else "KILL" if re.search(
                            r"KILL|kill|DUPLICATE|prior-art-saturated|saturated", blob)
                        else "MERGED")
