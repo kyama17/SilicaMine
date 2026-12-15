@@ -1,0 +1,261 @@
+{
+  "task_id": "x-sram-uninit",
+  "title": "Uninitialized SRAM/Array X: per-cell uninitialized flag cleared only on sparse target writes, unwritten-cell and initialized-flag persistence, and sub-unity LatencyRefines obstruction (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 89,
+  "source": "https://github.com/kyama17/SilicaMine/issues/89",
+  "date": "2026-12-15",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only (SilicaMine.Spec.XSramUninit), add an uninitialized sparse FourState memory array over the frozen cells Fin D -> XState (frozen XStateW D) using frozen SRAMInput D, sramToSkidInput, memFreeStreamSpec, xTopObs, xFreeStreamSpec and xTopObs_reg_x_eq_one verbatim by import. A cell separates a per-cell uninitialized flag underRst from its data register reg. Define memUninitStep: if i.we = .one then Function.update at i.waddr with { reg := i.din, underRst := false, muxX := false }, else identity on every cell. Define memUninitCircuit D with all cells initially { reg := .x, underRst := true, muxX := false } (the width image of frozen xReset), transition memUninitStep and output the cell array. Prove the first lemma memUninit_write_initializes_only_target: an asserted write sets the target to { reg := din, underRst := false, muxX := false } and preserves every clean neighbour b != waddr cell-for-cell. Prove memUninit_step_preserves_other_cell (a cell is unchanged when there is no asserted write or the write targets another address), the multi-cycle unwritten-cell persistence memUninit_unwritten_persists (if no cycle before k writes cell a then at cycle k cell a is still { reg := .x, underRst := true, muxX := false }), the one-step initialized monotonicity memUninit_step_preserves_initialized, and the multi-cycle initialized persistence memUninit_initialized_monotone (for every input stream, cell, start cycle t and duration k, underRst = false at t remains underRst = false at t + k). Define the explicit no-write witness stream memUninitStream a (we = .zero, re = .one, waddr = raddr = a, din = .one every cycle), prove memUninitStream_uninit_at_eval (cell a is .x with underRst true at cycle 1 + l), memUninitStream_spec_zero (the frozen transported ideal observes 0 at cycle 1), the D = 2 vacuity witness memUninit_nonvacuous (cycle-0 write to cell 0 initializes only cell 0 to reg .one / underRst false, neighbour cell 1 stays uninitialized .x / underRst true, ideal observes 0 at cell 0, circuit observes top 1 at cell 1), and the headline memUninit_blocks_latencyRefines: for every D >= 1, cell a, shift l and epsilon < 1, LatencyRefines is false against memFreeStreamSpec a false. Reuse frozen xTopObs, xFreeStreamSpec, memFreeStreamSpec, sramToSkidInput, SRAMInput, SeqCircuit, LatencyRefines verbatim; do not edit, weaken or restate any frozen declaration. The R-W-collision branch of the seed boundary is owned by merged #87 and is not claimed here; there is no electrical SRAM behaviour, no read-data path beyond cell state, no full Verilog X semantics, no Z strength, no multiple drivers, no delay, no new pin, no new cost API, no external tool, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XSramUninit",
+    "path": "SilicaMine/Spec/XSramUninit.lean",
+    "theorem": "memUninit_blocks_latencyRefines",
+    "statement": "theorem memUninit_blocks_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs a) ε l (memUninitCircuit D) (memFreeStreamSpec a false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. Stage 3 must close it from memUninitStream_uninit_at_eval (uninitialized cell a persists on the no-write stream to cycle 1 + l), frozen xTopObs_reg_x_eq_one (circuit observes 1), and memUninitStream_spec_zero (ideal observes 0 at cycle 1), so the gap is exactly 1 and 1 <= ε contradicts hε by norm_num + linarith. No new adapter is introduced: memFreeStreamSpec and its rfl leaf memFreeStreamSpec_apply are frozen in merged SilicaMine/Spec/XSramCollision.lean (#87). Frozen xTopObs / xFreeStreamSpec are imported transitively from XStickyLatency (#73) and never redefined. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool default of the X-free ideal spec, not the Prop.",
+    "supporting_theorems": [
+      {
+        "name": "memUninit_write_initializes_only_target",
+        "statement": "theorem memUninit_write_initializes_only_target (D : Nat) (s : XStateW D) (i : SRAMInput D) (hwe : i.we = .one) : memUninitStep s i i.waddr = { reg := i.din, underRst := false, muxX := false } ∧ ∀ b : Fin D, b ≠ i.waddr → memUninitStep s i b = s b",
+        "role": "First lemma (Stage 0/1 form): sparse write initializes only the target cell, clearing the per-cell underRst flag and installing din in reg, while every clean neighbour b != waddr is preserved cell-for-cell. Uses frozen Function.update_self/update_of_ne semantics on the new step; not frozen xStep (which cannot clear .x) and not a collision claim (#87)."
+      },
+      {
+        "name": "memUninit_step_preserves_other_cell",
+        "statement": "theorem memUninit_step_preserves_other_cell (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : i.we = .one → a ≠ i.waddr) : memUninitStep s i a = s a",
+        "role": "One-step no-write / other-address preservation: a cell is untouched whenever no asserted write targets it, enabling arbitrary other-address accesses without disturbing the cell."
+      },
+      {
+        "name": "memUninit_unwritten_persists",
+        "statement": "theorem memUninit_unwritten_persists (D : Nat) (inp : Nat → SRAMInput D) (a : Fin D) (k : Nat) (hno : ∀ t, t < k → (inp t).we ≠ .one ∨ a ≠ (inp t).waddr) : ((memUninitCircuit D).eval inp k) a = { reg := .x, underRst := true, muxX := false }",
+        "role": "Multi-cycle unwritten-cell persistence (seed checklist ∀ k): if no cycle before k writes to cell a, cell a is still the exact initial uninitialized cell at cycle k, for every stream and every k, while other cells may be written arbitrarily."
+      },
+      {
+        "name": "memUninit_step_preserves_initialized",
+        "statement": "theorem memUninit_step_preserves_initialized (D : Nat) (s : XStateW D) (i : SRAMInput D) (a : Fin D) (h : (s a).underRst = false) : (memUninitStep s i a).underRst = false",
+        "role": "One-step separation/monotonicity of the initialized flag: arbitrary writes (including overwriting reg with any din) never reassert underRst."
+      },
+      {
+        "name": "memUninit_initialized_monotone",
+        "statement": "theorem memUninit_initialized_monotone (D : Nat) (inp : Nat → SRAMInput D) (a : Fin D) (t k : Nat) (h : ((memUninitCircuit D).eval inp t a).underRst = false) : ((memUninitCircuit D).eval inp (t + k) a).underRst = false",
+        "role": "Multi-cycle initialized-cell persistence with ∀ inp t k: once a cell is initialized at cycle t its underRst flag stays false at t + k, while reg data may change. This is the flag/reg separation content distinct from #85/#87."
+      },
+      {
+        "name": "memUninitStream_uninit_at_eval",
+        "statement": "theorem memUninitStream_uninit_at_eval (D : Nat) (a : Fin D) (l : Nat) : (((memUninitCircuit D).eval (memUninitStream a) (1 + l)) a).reg = .x ∧ (((memUninitCircuit D).eval (memUninitStream a) (1 + l)) a).underRst = true",
+        "role": "Witness-stream persistence to the evaluation cycle: the no-write stream leaves cell a at reg .x and underRst true through cycle 1 + l, derived from multi-cycle unwritten persistence (not pointwise xStepW re-application)."
+      },
+      {
+        "name": "memUninitStream_spec_zero",
+        "statement": "theorem memUninitStream_spec_zero (D : Nat) (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memUninitStream a) 1) = 0",
+        "role": "Spec companion: the frozen transported ideal observes a known bit at cell a at cycle 1 on the no-write witness stream, so the observation gap is exactly 1."
+      },
+      {
+        "name": "memUninit_nonvacuous",
+        "statement": "theorem memUninit_nonvacuous : ∃ inp : Nat → SRAMInput 2, ((memUninitCircuit 2).eval inp 1) 0 = { reg := .one, underRst := false, muxX := false } ∧ ((memUninitCircuit 2).eval inp 1) 1 = { reg := .x, underRst := true, muxX := false } ∧ xTopObs 0 (memFreeStreamSpec 0 false inp 1) = 0 ∧ xTopObs 1 ((memUninitCircuit 2).eval inp 1) = 1",
+        "role": "G4/F2 vacuity witness at D = 2: cycle-0 write to cell 0 initializes only target cell 0 (reg .one, flag false), clean neighbour cell 1 remains uninitialized (reg .x, flag true), ideal observes 0 at cell 0, and the uninitialized cell 1 contributes top observation 1."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure SRAMInput (D : Nat) { waddr raddr : Fin D, we re din : FourState } (existing, frozen in SilicaMine.Spec.XSramCollision #87; imported verbatim, never edited or restated)",
+    "def sramToSkidInput {D : Nat} (i : SRAMInput D) : SkidInput4W D (existing, frozen in XSramCollision; component k carries din at waddr else known .one; imported verbatim)",
+    "def memFreeStreamSpec {D : Nat} (a : Fin D) (d : Bool) : StreamSpec (SRAMInput D) (XStateW D) (existing, frozen in XSramCollision; transport of frozen xFreeStreamSpec along sramToSkidInput; imported verbatim)",
+    "theorem memFreeStreamSpec_apply (existing, frozen in XSramCollision; by rfl; imported verbatim)",
+    "def memUninitStep {D : Nat} (s : XStateW D) (i : SRAMInput D) : XStateW D (new module only; sparse Function.update: asserted write we=.one initializes target with {reg := din, underRst := false, muxX := false}; no asserted write is identity)",
+    "def memUninitCircuit (D : Nat) : SeqCircuit (XStateW D) (SRAMInput D) (XStateW D) (new module only; init all cells {reg := .x, underRst := true, muxX := false}, next := memUninitStep, out := id)",
+    "def memUninitStream {D : Nat} (a : Fin D) : Nat → SRAMInput D (new module only; every cycle no-write read-style access waddr=raddr=a, we=.zero, re=.one, din=.one)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (existing, frozen in SilicaMine.Spec.XStickyLatency #73; imported verbatim through XSramCollision, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean)",
+    "Dom / Dom.gamma / Dom.join / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xRun_hold / xSticky_until_clear / xStep_clear / xReset_reg_is_x / xRst_x_optimism / xDet_sound / xMux_sound (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean; xReset vocabulary is reused only for init shape, xStep is NOT used by the new step)",
+    "XStateW / SkidInput4W / xStepW / xRunW / xHold_step_width / xRun_hold_width / xSticky_until_clear_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean)",
+    "memStep / memCircuit / memCollisionStream / memCollision_taints_only_target / memStep_preserves_x / memCollision_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XSramCollision.lean #87; R-W collision claims are NOT re-claimed and these are not edited)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "XState / xStep (absorbing .x) / xReset / xHold_step; imported only, never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim through XSramCollision, never redefined or edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "SRAMInput / sramToSkidInput / memFreeStreamSpec / memFreeStreamSpec_apply (#87); imported verbatim, never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / SkidInput4; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma; transitive import via XSramCollision. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval substrate; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and weakening API; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines; transitive import via XSramCollision; never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency template; transitive import via XSramCollision; never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "Prior #85 single-register reset-sticky module; off-limits, not edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "d78c9f6b956157694e13994c768e8e2e67211e097fdc1a62511c751d48f80a02",
+      "note": "fixed anchor: one import line at EOF in Stage 3. Live-computed 2026-12-15."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "36749366b989ed2f1b2043dd901b7dfdea673b8b2ce61d6cafcec11e8f725e60",
+      "note": "fixed anchor: one #print axioms block in Stage 3. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for memUninit_blocks_latencyRefines, memUninit_write_initializes_only_target, memUninit_step_preserves_other_cell, memUninit_unwritten_persists, memUninit_step_preserves_initialized, memUninit_initialized_monotone, memUninitStream_uninit_at_eval, memUninitStream_spec_zero, memUninit_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-sram-uninit/audit/vacuity.lean must instantiate at D = 2: cycle-0 illustrated write to cell 0 sets cell 0 to { reg := .one, underRst := false, muxX := false }, cell 1 remains { reg := .x, underRst := true, muxX := false }, ideal observation 0 at cell 0, top observation 1 at cell 1 (gap 1); and show multi-cycle unwritten persistence at cell 1 to cycle 1 + l and initialized monotonicity from cycle 1. Also show headline witness memUninitStream 0 at D = 2. Hypotheses non-vacuous and flag/reg distinct. A D = 0 refusal witness is out of scope: [NeZero D] is frozen.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_memuninit_write_keeps_uninit_flag",
+        "mutation": "memUninitStep asserted-write branch sets reg := din but leaves underRst := true (or copies the old flag) instead of clearing to false, so initialization flag/data separation and write-initializes-cell fail",
+        "killed_by": "memUninit_write_initializes_only_target (target underRst = false), memUninit_nonvacuous (target flag false), memUninit_initialized_monotone"
+      },
+      {
+        "name": "mutant_memuninit_whole_array_init",
+        "mutation": "memUninitStep asserted-write branch initializes every cell (e.g. fun _ => { reg := din, underRst := false, muxX := false }) instead of sparse Function.update at waddr, violating clean-neighbour preservation",
+        "killed_by": "the second conjunct of memUninit_write_initializes_only_target and memUninit_unwritten_persists"
+      },
+      {
+        "name": "mutant_memuninit_read_clears_uninit_flag",
+        "mutation": "memUninitStep no-write branch clears underRst on cells (or on waddr) while leaving reg .x, so an unwritten cell is falsely marked initialized and multi-cycle uninitialized state fails",
+        "killed_by": "memUninit_unwritten_persists (cell equals {reg:=.x, underRst:=true, muxX:=false}) and memUninitStream_uninit_at_eval (underRst = true)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-sram-uninit.py; Python standard library only, no Lean import: re-implement FourState / sparse Function.update memUninitStep (new flag-clearing cell step, not frozen xStep) in exact arithmetic (fractions), verify at D = 2 that a cycle-0 write to cell 0 initializes only cell 0 (reg .one, underRst false) while cell 1 stays uninitialized (reg .x, underRst true), that unwritten cell 1 persists under arbitrary other-address writes/reads/no-writes and initialized cell 0 remains underRst false under arbitrary later writes, that the transported ideal observes 0 at cycle 1 so gap is exactly 1 (1 > epsilon for epsilon = 1/2, 9/10), run sabotage variants (write keeps flag, whole-array init, no-write clears flag) that must fail, and end with Checker.finish() emitting {\"task_id\": \"x-sram-uninit\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.XSramUninit exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm: (1) memUninitStep is a genuine sparse Function.update write on a per-cell state where underRst (uninitialized flag) and reg (data) are separated and initialized flag monotone, and is NOT frozen absorbing xStep, pointwise xStepW, or a #87 collision re-skin; (2) multi-cycle persistence memUninit_unwritten_persists and memUninit_initialized_monotone survive standalone, with the ∀ inp t k quantifier in initialized monotonicity and clean-neighbour preservation in the first lemma; (3) the headline witness is the explicit no-write stream memUninitStream with gap 1, not an unsatisfiable ∀inp premise and not frozen xInjectStream or #87 memCollisionStream; (4) frozen SRAMInput / sramToSkidInput / memFreeStreamSpec / xTopObs / xFreeStreamSpec are imported verbatim and never redefined, with no collision claim and no electrical SRAM timing, Z strength, multiple drivers, delay, new pin or cost API."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "R-W collision is NOT claimed here: it is owned by merged #87 (x-sram-collision, PR #88). memUninitStep has no collision branch and does not restate memCollision theorems.",
+    "No whole-array initialization and no whole-array uninitialization claim: a write initializes exactly the target cell; clean neighbours are preserved cell-for-cell (memUninit_write_initializes_only_target second conjunct).",
+    "No electrical SRAM behaviour: no access-time, sense-amplifier, bitline, multi-port arbitration, clock-domain, retention-time or metastability-window physics; uninitialized-cell model is discrete four-state, not a datasheet claim.",
+    "No read-data path semantics beyond cell state: output is the cell array itself (out := id); reads affect nothing in memUninitStep (we=.one is the only modifying condition).",
+    "Encoding scope: we = .one is the asserted write in this procedural reading; any other we value is no-write. No claim is made about .x/.z-valued enable pins in real SRAM macros.",
+    "No full Verilog X semantics: no Z strength resolution beyond the frozen value layer, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin, no Yosys re-run, no new cost API, and no modification of CostRefines / LatencyRefines; xTopObs, xFreeStreamSpec, memFreeStreamSpec and sramToSkidInput are frozen declarations imported verbatim.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics.",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension); bounded negative prior-art evidence is recorded in G0_novelty.md and an unauthenticated Stage 2 GitHub re-check is UNVERIFIED (HTTP 401), relying on Stage 1 authenticated queries.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XSramUninit.lean (new module only, Stage 3)",
+      "research/tasks/x-sram-uninit/",
+      "scripts/crosscheck/x-sram-uninit.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; this Stage 2 agent wrote no ledger row and must not touch it. docs/paper_radar.md and research/seeds.jsonl carry another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no label changes, no issue/PR writes, no commit, no push, no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re #73/#85/#87; names verified by source grep)"
+  },
+  "stage1_record": {
+    "issue": 89,
+    "candidate": "A1 x-sram-uninit (provisional Stage 1 name)",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "Stage 2 re-run 2026-12-15: 'uninitialized memory array FourState X sparse write persistence' SIMILAR_EXISTS (12, only spec_yosys_fifo_param reusable); 'memory_x_sticky_persistence' CLEAR_TO_MINE (0)",
+    "first_lemma": ["memUninit_write_initializes_only_target (leaf)", "memUninit_unwritten_persists (multi-cycle persistence core)", "memUninit_initialized_monotone (flag monotonicity)", "memUninit_blocks_latencyRefines (headline)"],
+    "prior_art_kinds": ["2-state Lean MemBlock unconstrained init (hkust-zhiyao/LeanHardware, content-checked)", "4-value Lean tool-divergence model (zhanghongce/verilog-diff, content-checked)", "4-value Lean expression semantics (thomasnormal/proglib, content-checked)", "uninitialized-register SoC identification, non-Lean (ASIC 2002)", "async SRAM controller formal verification (ACSD 2017)", "metastability-containing circuits (TC 2018)", "gate-level X propagation analysis (arXiv:2012.02791)", "software/GPU uninitialized memory security (arXiv:2407.08663, 2401.08881)", "own #87 collision array, #85 single-register reset, #73/#67/#53 detector substrate, RtlSyncFifo 2-state memory"],
+    "query_scope_note": "Stage 1 authenticated gh api search/code results recorded on issue #89 (FourState uninitialized in Lean = 1 verilog-diff, content-checked; memory array FourState = 0; FourState language:Lean 403 UNVERIFIED). Stage 2 live re-check 2026-12-15: arXiv API 0/0/1-irrelevant; OpenAlex 2-irrelevant/0/0; Crossref 3 DOIs HTTP 200 resolved; GitHub unauthenticated search HTTP 401 UNVERIFIED. Zero-hit is bounded negative evidence, not a completeness proof. Full log in G0_novelty.md."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline collapses to a one-step Function.update / pointwise xStepW / xRst_x_optimism_width re-application, or reduces to a #85/#87 re-skin because the new uninitialized flag cannot be cleared and persisted independently, so that multi-cycle persistence (memUninit_unwritten_persists, memUninit_initialized_monotone), flag/data separation and latency conclusion do not survive standalone, KILL and demote to a note.",
+    "F2": "The D = 2 non-vacuity witness memUninit_nonvacuous must exist: cycle-0 write initializes only cell 0, cell 1 remains uninitialized, flag/reg distinct, observation gap 1; absence kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, redefine xTopObs/xFreeStreamSpec/memFreeStreamSpec/SRAMInput, claim R-W collision (#87 owned), whole-array initialization, complete Verilog X semantics (Z strength/multiple drivers/delay), electrical SRAM timing, or a new pin/cost API, stop and escalate.",
+    "duplicate_abort": "Abort as DUPLICATE if a live re-check finds a mechanised (Lean or comparable kernel-checked) FourState uninitialized-memory-array sparse-initialization persistence / refinement theorem. Stage 1 authenticated checks and Stage 2 live bibliographic checks found none (Stage 2 unauthenticated GitHub search HTTP 401 UNVERIFIED).",
+    "kill_criteria": [
+      "headline or persistence reduces to pointwise xStepW / frozen absorbing xStep / xRst_x_optimism_width re-application or #85/#87 re-skin",
+      "clean-neighbour preservation or flag/data separation is dropped (whole-array initialization overclaim)",
+      "no concrete D = 2 witness (cell 0 initialized, cell 1 uninitialized, gap 1)",
+      "witness needs an unsatisfiable forall-input premise or collapses to frozen xInjectStream / #87 collision stream",
+      "frozen definition, theorem statement or proof must change, or frozen spec adapter ceases to be imported verbatim",
+      "R-W collision is re-claimed as new (duplicate of #87) or a live API re-check finds the exact mechanised FourState uninitialized-memory-array persistence theorem"
+    ]
+  }
+}
