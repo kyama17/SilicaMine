@@ -1,0 +1,273 @@
+{
+  "task_id": "x-power-retention",
+  "title": "Power-domain / retention boundary × X: multi-phase save→off→restore FSM with known→.x power-off taint, retained-neighbour preservation, forall-input multi-cycle X persistence, and sub-unity LatencyRefines obstruction (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 90,
+  "source": "https://github.com/kyama17/SilicaMine/issues/90",
+  "date": "2026-12-15",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only (SilicaMine.Spec.XPowerRetention), add a multi-phase power-domain / retention state machine over the frozen width-indexed state XStateW W and frozen latency blind-spot layer xTopObs / xFreeStreamSpec / LatencyRefines, using frozen XState, xStep, xStepW, SkidInput4W and SeqCircuit verbatim by import and never redefining them. Freeze new definitions: PowerMode (active | save | off | restore); PowerCmd (run | save | off | restore); PowerInput W with cmd, per-cell retention mask keep : Fin W -> Bool, and per-cell known data sample din : Fin W -> FourState; PowerState W separating at least two independent state variables (mode, shadowValid, retMask, live : XStateW W, shadow : Fin W -> FourState); powerRetained s j := (s.shadowValid = true ∧ s.retMask j = true); powerInit W (active, shadowValid false, no retained cells, all live/shadow known .zero); powerToSkidInput and the definitional transport powerFreeStreamSpec j d of frozen xFreeStreamSpec along powerToSkidInput. Define powerStep mode-gated by (s.mode, i.cmd): active+run samples frozen xStepW; active+save snapshots each live register into shadow, sets shadowValid := true, retMask := i.keep and mode := .save; save+off sets mode := .off and taints every cell without a retention backup from its known live value to .x (a new known→.x transition genuinely absent from frozen absorbing xStep) while retaining every retained cell cell-for-cell; off+restore sets mode := .restore, reloads retained cells from shadow (reg := shadow j) and leaves lost non-retained cells .x; restore+run returns to active with frozen xStepW; unexpected commands are identity. Define powerCircuit W with state PowerState W, input PowerInput W, output XStateW W (out s := s.live), init powerInit W, next powerStep, and the explicit all-known multi-phase witness stream powerLostStream j (cycle 0 active run .one; cycle 1 save retaining every cell except j; cycle 2 off; cycle 3 restore; cycles >= 4 active run .one; din is .one everywhere, no input .x). Prove the new-transition leaf powerOff_taints_known_to_x (at save+off, a known live .one cell without powerRetained becomes .x), powerOff_preserves_retained_neighbour (retained cell preserved cell-for-cell during off), powerSave_sets_retention_and_shadow (mode/flag/shadow/live separation on save), powerRestore_retained_only (restore reloads retained cells from shadow and leaves non-retained cells unchanged), the seed first lemma power_x_sticky_persistence (for all input streams, start cycles t, durations k and cells j: live reg .x at t implies live reg .x at t + k; proved via a mode/shadow/live invariant over all mode×command branches, not pointwise xStepW re-application), power_x_unbounded_persistence (for every bound B some stream and cycle 4 + k beyond B keeps .x), powerLostStream_x_at_eval (on the all-known witness stream cell j is .x at every cycle 4 + l, including after restore), powerLostStream_spec_zero (frozen transported X-free ideal observes 0 at cell j at cycle 4), the W = 2 vacuity witness powerRetention_nonvacuous (powerLostStream 0 reaches mode restore, lost cell 0 known .one -> .x stays .x, retained neighbour cell 1 restored to .one, ideal observation 0, top observations 1 at cell 0 and 0 at cell 1), and the headline powerRetention_blocks_latencyRefines: for every positive width W, cell j, shift l and epsilon < 1, LatencyRefines is false against powerFreeStreamSpec j false (witness stream t = 4, circuit observes 1 at 4 + l, ideal observes 0 at 4, gap exactly 1). Reuse frozen xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, xStepW, SeqCircuit, LatencyRefines and StreamSpec verbatim by import; do not edit, weaken or restate any frozen declaration. This is a REFORMALIZATION / artifact extension; there is no one-step isolation clamp re-skin, no UPF/IEEE-1801 parser semantics, no electrical/analog power physics, no Z strength, no multiple drivers, no gate/transport delay, no recovery of lost non-retained cells, no new pin, no new cost API, no external tool, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XPowerRetention",
+    "path": "SilicaMine/Spec/XPowerRetention.lean",
+    "theorem": "powerRetention_blocks_latencyRefines",
+    "statement": "theorem powerRetention_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. Feasibility probe /tmp/opencode/PowerProbe.lean (not committed) closed all statements with exit 0. Stage 3 must close the headline from powerLostStream_x_at_eval (lost cell j is .x at cycle 4 + l), frozen xTopObs_reg_x_eq_one (circuit observes 1), and powerLostStream_spec_zero (ideal observes 0 at cycle 4), so the gap is exactly 1 and 1 <= ε contradicts hε by norm_num + linarith. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool default of the X-free ideal spec, not the Prop. The specimen uses no new adapter beyond definitional transport powerFreeStreamSpec of frozen xFreeStreamSpec along powerToSkidInput; xTopObs / xFreeStreamSpec are imported transitively from XStickyLatency (#73) and never redefined.",
+    "supporting_theorems": [
+      {
+        "name": "powerOff_taints_known_to_x",
+        "statement": "theorem powerOff_taints_known_to_x (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .save) (hcmd : i.cmd = .off) (hknown : (s.live j).reg = .one) (hno : ¬ powerRetained s j) : ((powerStep W s i).live j).reg = .x",
+        "role": "New-transition leaf (F1): a known live .one cell without a valid retention backup is tainted to .x at save+off. This known→.x generation is absent from frozen absorbing xStep and from xReset init-only .x; the target cell is tainted while retained cells are not."
+      },
+      {
+        "name": "powerOff_preserves_retained_neighbour",
+        "statement": "theorem powerOff_preserves_retained_neighbour (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .save) (hcmd : i.cmd = .off) (hret : powerRetained s j) : (powerStep W s i).live j = s.live j",
+        "role": "Target/neighbour separation at off: a retained cell is preserved cell-for-cell while the non-retained target is tainted, demonstrating per-cell retention mask state separation rather than whole-array taint."
+      },
+      {
+        "name": "powerSave_sets_retention_and_shadow",
+        "statement": "theorem powerSave_sets_retention_and_shadow (W : Nat) (s : PowerState W) (i : PowerInput W) (hmode : s.mode = .active) (hcmd : i.cmd = .save) : (powerStep W s i).mode = .save ∧ (powerStep W s i).shadowValid = true ∧ (powerStep W s i).retMask = i.keep ∧ (powerStep W s i).shadow = (fun j => (s.live j).reg) ∧ (powerStep W s i).live = s.live",
+        "role": "Save phase and state separation: mode/retention-valid flag/retention mask/shadow data are set independently while live is untouched, so later off/restore have a shadow snapshot distinct from live."
+      },
+      {
+        "name": "powerRestore_retained_only",
+        "statement": "theorem powerRestore_retained_only (W : Nat) (s : PowerState W) (i : PowerInput W) (j : Fin W) (hmode : s.mode = .off) (hcmd : i.cmd = .restore) : (powerStep W s i).mode = .restore ∧ (powerRetained s j → (powerStep W s i).live j = { reg := s.shadow j, underRst := false, muxX := false }) ∧ (¬ powerRetained s j → (powerStep W s i).live j = s.live j)",
+        "role": "Restore phase separation: only a retention-valid cell reloads shadow into live; a non-retained lost cell is left unchanged (.x stays .x)."
+      },
+      {
+        "name": "power_x_sticky_persistence",
+        "statement": "theorem power_x_sticky_persistence (W : Nat) [NeZero W] (inp : Nat → PowerInput W) (t k : Nat) (j : Fin W) (h : (((powerCircuit W).eval inp t) j).reg = .x) : (((powerCircuit W).eval inp (t + k)) j).reg = .x",
+        "role": "Seed first lemma and multi-cycle persistence core (F1): for every input stream, start cycle t and duration k, a live .x cell stays .x. Proof uses a mode/shadow/live invariant across all 16 mode×command branches (in a save phase shadow = live reg; in off/restore phase any live .x cell has no known retention backup or shadow .x), then induction on k; not pointwise frozen xStepW re-application."
+      },
+      {
+        "name": "power_x_unbounded_persistence",
+        "statement": "theorem power_x_unbounded_persistence (W : Nat) [NeZero W] (j : Fin W) (B : Nat) : ∃ (inp : Nat → PowerInput W) (k : Nat), B < k ∧ (((powerCircuit W).eval inp (4 + k)) j).reg = .x",
+        "role": "Unbounded persistence contrast: for every bound B there exists a stream and a cycle 4 + k beyond B still holding .x in the lost cell (corollary of the all-known witness stream persistence)."
+      },
+      {
+        "name": "powerLostStream_x_at_eval",
+        "statement": "theorem powerLostStream_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((powerCircuit W).eval (powerLostStream j) (4 + l)) j).reg = .x",
+        "role": "Multi-phase witness persistence to the evaluation cycle: on the explicit all-known save→off→restore→run stream powerLostStream j, cell j is .x at every cycle 4 + l (including after restore), derived from power_x_sticky_persistence at t = 4."
+      },
+      {
+        "name": "powerLostStream_spec_zero",
+        "statement": "theorem powerLostStream_spec_zero (W : Nat) (j : Fin W) : xTopObs j (powerFreeStreamSpec j false (powerLostStream j) 4) = 0",
+        "role": "Spec companion: the frozen transported X-free ideal observes a known bit (top observation 0) at cell j at cycle 4 on the all-known witness stream, so the observation gap is exactly 1."
+      },
+      {
+        "name": "powerRetention_nonvacuous",
+        "statement": "theorem powerRetention_nonvacuous : ∃ inp : Nat → PowerInput 2, ((powerCircuit 2).run inp 4).mode = .restore ∧ (((powerCircuit 2).eval inp 4) 0).reg = .x ∧ (((powerCircuit 2).eval inp 4) 1).reg = .one ∧ xTopObs 0 (powerFreeStreamSpec 0 false inp 4) = 0 ∧ xTopObs 0 ((powerCircuit 2).eval inp 4) = 1 ∧ xTopObs 1 ((powerCircuit 2).eval inp 4) = 0",
+        "role": "G4/F2 vacuity witness at W = 2: powerLostStream 0 reaches mode restore, lost target cell 0 was known .one and is tainted to .x and stays .x after restore, retained neighbour cell 1 is restored to known .one from shadow, ideal observes 0 at cell 0, and circuit top observations are 1 at lost cell 0 and 0 at retained cell 1."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "inductive PowerMode | active | save | off | restore (new module only; multi-phase mode FSM)",
+    "inductive PowerCmd | run | save | off | restore (new module only; mode-gated command input)",
+    "structure PowerInput (W : Nat) { cmd : PowerCmd, keep : Fin W → Bool, din : Fin W → FourState } (new module only)",
+    "structure PowerState (W : Nat) { mode : PowerMode, shadowValid : Bool, retMask : Fin W → Bool, live : XStateW W, shadow : Fin W → FourState } (new module only; two independent state-variable groups: mode/flag/mask vs live/shadow data)",
+    "def powerRetained {W : Nat} (s : PowerState W) (j : Fin W) : Prop := s.shadowValid = true ∧ s.retMask j = true (new module only; with Decidable instance)",
+    "def powerInit (W : Nat) : PowerState W (new module only; active, shadowValid false, no retained cells, all live/shadow known .zero)",
+    "def powerToSkidInput {W : Nat} (i : PowerInput W) : SkidInput4W W (new module only; definitional transport for spec)",
+    "def powerFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (PowerInput W) (XStateW W) (new module only; definitional transport of frozen xFreeStreamSpec along powerToSkidInput; never a redefinition)",
+    "def powerStep (W : Nat) (s : PowerState W) (i : PowerInput W) : PowerState W (new module only; mode-gated active/save/off/restore with known→.x off taint for non-retained cells, retained preservation, save shadow snapshot, restore retained-only reload; frozen xStepW only in active/restore run branches)",
+    "def powerCircuit (W : Nat) : SeqCircuit (PowerState W) (PowerInput W) (XStateW W) (new module only; init := powerInit W, next := powerStep W, out s := s.live)",
+    "def powerLostStream {W : Nat} (j : Fin W) : Nat → PowerInput W (new module only; all-known multi-phase witness stream: run .one, save retaining all except j, off, restore, then run .one)",
+    "XState / xStep / xDet / xReset / xHold_step / xStep_clear / xReset_reg_is_x (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean #53; imported verbatim; xStep is absorbing and is NOT the power-off taint transition)",
+    "XStateW / SkidInput4W / xStepW / xHold_step_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean #67; imported verbatim)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / xSticky_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XStickyLatency.lean #73; imported verbatim, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean)",
+    "Dom / Dom.gamma / Dom.join / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "CostRefines / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; transitive via XStickyLatency)",
+    "axi_write_no_const_latency and RtlCost declarations (existing, frozen in SilicaMine/Spec/RtlCost.lean; transitive via XStickyLatency, used as impossibility-template precursor only)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "XState / xStep (absorbing .x, never generates .x from known input) / xReset / xDet; imported only, never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim, never redefined or edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / SkidInput4; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma; transitive import via XStickyLatency. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval substrate; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and StreamSpec; imported only. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines; transitive import via XStickyLatency; never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency template; transitive import via XStickyLatency; never edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "Prior #85 single-register reset-sticky module; off-limits, not edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "Prior #87 collision array module; off-limits, not edited. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "d78c9f6b956157694e13994c768e8e2e67211e097fdc1a62511c751d48f80a02",
+      "note": "fixed anchor: one import line at EOF in Stage 3. Live-computed 2026-12-15."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "36749366b989ed2f1b2043dd901b7dfdea673b8b2ce61d6cafcec11e8f725e60",
+      "note": "fixed anchor: one #print axioms block in Stage 3. Live-computed 2026-12-15."
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": ["propext", "Classical.choice", "Quot.sound"],
+    "axiom_check": "#print axioms for powerRetention_blocks_latencyRefines, powerOff_taints_known_to_x, powerOff_preserves_retained_neighbour, powerSave_sets_retention_and_shadow, powerRestore_retained_only, power_x_sticky_persistence, power_x_unbounded_persistence, powerLostStream_x_at_eval, powerLostStream_spec_zero, powerRetention_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-power-retention/audit/vacuity.lean must instantiate W = 2 via powerRetention_nonvacuous / powerLostStream 0: mode at cycle 4 is restore, cell 0 lost target was known .one and is .x at cycle 4, retained neighbour cell 1 is restored to known .one, xTopObs 0 (powerFreeStreamSpec 0 false inp 4) = 0, xTopObs 0 at cycle 4 = 1, xTopObs 1 at cycle 4 = 0; also exhibit multi-cycle persistence at cycles 4 + l and the new off taint leaf on a known .one state. Hypotheses non-vacuous; mode/retention flag/shadow/live and target/neighbour separated.",
+    "mutants": 3,
+    "mutant_targets": [
+      {
+        "name": "mutant_power_off_no_taint",
+        "mutation": "powerStep save+off branch leaves live unchanged instead of tainting non-retained cells to .x (removes the known→.x transition)",
+        "killed_by": "powerOff_taints_known_to_x, powerLostStream_x_at_eval, powerRetention_nonvacuous, powerRetention_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_power_off_taints_retained",
+        "mutation": "powerStep save+off branch ignores powerRetained and taints every live cell to .x (drops retained-neighbour separation; subsequent restore can then clear a retained .x from shadow)",
+        "killed_by": "powerOff_preserves_retained_neighbour, power_x_sticky_persistence, powerRetention_nonvacuous"
+      },
+      {
+        "name": "mutant_power_save_no_shadow_snapshot",
+        "mutation": "powerStep active+save branch leaves shadow unchanged (stale init .zero or old shadow) instead of snapshotting live registers, so restore reloads wrong data",
+        "killed_by": "powerSave_sets_retention_and_shadow, powerRestore_retained_only, powerRetention_nonvacuous (retained neighbour cell 1 would restore .zero instead of .one)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-power-retention.py; Python standard library only, no Lean import: re-implement FourState / XState / power mode FSM save→off→restore in exact arithmetic (fractions), verify at W = 2 on powerLostStream 0 that cycle 0 run yields .one, cycle 1 save snapshots shadow and mask, cycle 2 off taints lost cell 0 known .one -> .x while retaining cell 1 .one, cycle 3 restore reloads cell 1 .one from shadow while lost cell 0 stays .x, cycles 4..100 keep cell 0 .x for arbitrary command/data streams (∀inp-style deterministic checks plus adversarial streams), verify x/known observation gap exactly 1 against X-free ideal for epsilon = 1/2, 9/10 fractions, and verify unbounded persistence checkpoints; run sabotage variants (off no taint, off taints retained, save no shadow snapshot) that must fail, and end with Checker.finish() emitting {\"task_id\": \"x-power-retention\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.XPowerRetention exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm: (1) powerStep is a genuine multi-phase mode-gated save→off→restore FSM with separate PowerState mode/shadowValid/retMask/shadow/live fields, and off taints a known live register to .x while preserving retained neighbours (NOT a one-step isolation clamp re-skin, NOT frozen absorbing xStep only, NOT #85 single reset register, NOT #87 collision, NOT #89 write-clears-uninit array); (2) power_x_sticky_persistence survives standalone as a ∀inp ∀t ∀k theorem via a mode/shadow/live invariant, with powerSave / powerRestore / off separation theorems independent; (3) the headline witness is the explicit all-known multi-phase stream powerLostStream (no input .x), gap exactly 1 between circuit at 4 + l and ideal at 4, not an unsatisfiable ∀inp premise; (4) frozen xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / XStateW / xStepW / SeqCircuit / LatencyRefines are imported verbatim with powerFreeStreamSpec a definitional transport along powerToSkidInput, and no UPF/analog physics/Z strength/delay/new pin/cost API is claimed."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "Not a one-step isolation clamp re-skin: the seed's #85 G0-killed clamp is NOT adopted; the model has a mode-gated save→off→restore FSM, separate retention-valid flag, per-cell retention mask, shadow latch and live array.",
+    "No recovery of a lost non-retained cell: restore reloads only retention-valid cells from shadow; lost cells remain .x forever. No claim that any resolution-after-window clears .x.",
+    "No UPF / IEEE-1801 parser or full power-intent standard semantics: power-intent works are cited prior art, not imported or re-proved.",
+    "No electrical/analog power physics: no retention time, leakage, IR drop, level shifter, isolation-cell analog behavior, MTBF, recovery/removal slack or metastability window.",
+    "No full Verilog X semantics: no Z strength resolution, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No read-data-path semantics beyond live cell state: powerCircuit output is the live cell array (out s := s.live); save/off/restore modify state only on the documented commands.",
+    "Encoding scope: PowerMode/PowerCmd are discrete four-way enums; unexpected mode×command pairs are identity; no claim about real power-controller protocols or asynchronous power switches.",
+    "No new pin, no Yosys re-run, no new cost API, and no modification of CostRefines / LatencyRefines; xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, xStepW, SeqCircuit and LatencyRefines are frozen declarations imported verbatim.",
+    "No #87 collision claim and no #89 uninitialized-array write-init claim: those are neighbouring tasks; no edit to XSramCollision or any other task branch.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics.",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension); bounded negative prior-art evidence is recorded in G0_novelty.md and an unauthenticated Stage 2 GitHub re-check is UNVERIFIED (HTTP 401), relying on Stage 1 authenticated queries.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XPowerRetention.lean (new module only, Stage 3)",
+      "research/tasks/x-power-retention/",
+      "scripts/crosscheck/x-power-retention.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; this Stage 2 agent wrote no ledger row and must not touch it. docs/paper_radar.md, research/seeds.jsonl and research/logs/auto_refill.jsonl carry another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re #73/#85/#87; names verified by source grep), no other task branch/worktree touched"
+  },
+  "stage1_record": {
+    "issue": 90,
+    "candidate": "power-domain / retention boundary × X multi-phase save→off→restore candidate",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "Stage 2 re-run 2026-12-15: 'power_x_sticky_persistence' CLEAR_TO_MINE (0); 'power domain retention X refinement' CLEAR_TO_MINE (0); 'power gating known to X taint save off restore' CLEAR_TO_MINE (0); 'retention register four-state X' SIMILAR_EXISTS (12, only spec_xfree_refinement/spec_xoptimism_check reusable)",
+    "first_lemma": ["powerOff_taints_known_to_x (leaf)", "power_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)", "powerRetention_blocks_latencyRefines (headline)"],
+    "prior_art_kinds": ["UPF formal low-power verification (DAC 2010, TVLSI 2013, VTS 2015, VLSID 2017)", "retention-set / power-gating formal verification (ISQED 2014, TCSI 2015, TVLSI 2019, ICCAD 2024, PNAS India 2026)", "four-state power-aware SystemC formal equivalence (arXiv 2611.36723)", "BMC acceleration with partial-retention application (arXiv 2512.06643)", "own #53/#67/#73/#85/#87/#89 X-detector, latency blind-spot and array-boundary substrates"],
+    "query_scope_note": "Stage 1 authenticated gh api search/code recorded on issue #90 (FourState retention in Lean = 0; power gating in Lean = 0; retention flop in Lean = 0; level shifter in Lean = 0; FourState isolation = 1 unrelated TorusGraphs) plus live arXiv/OpenAlex/Crossref queries. Stage 2 live re-spot-check 2026-12-15: arXiv API 4 queries all 0; OpenAlex broad noisy 89490/7930 with no exact match; Crossref 5 DOIs HTTP 200 resolved; arXiv 2611.36723 abs HTTP 200 title confirmed; GitHub unauthenticated search HTTP 401 UNVERIFIED. Zero-hit is bounded negative evidence, not completeness. Full log in G0_novelty.md."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline collapses to one-step unfolding / pointwise frozen xStepW re-application / xRst_x_optimism_width, or a #85 reset-sticky / #87 collision / #89 uninit-array rename because the mode FSM, retention mask/shadow and known→.x off transition do not contribute, or fewer than two of {∀inp multi-cycle persistence, state separation, latency obstruction} survive as standalone theorems, KILL and demote to a note.",
+    "F2": "The W = 2 non-vacuity witness powerRetention_nonvacuous must exist: mode restore, lost cell 0 known .one -> .x stays .x, retained neighbour cell 1 restored .one, ideal observation 0, circuit top observations 1 at cell 0 and 0 at cell 1; absence kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, redefine xTopObs/xFreeStreamSpec/powerFreeStreamSpec as a non-definitional weakening, add UPF/electrical/analog power physics or full Verilog X semantics (Z strength, multiple drivers, delay), add a new pin/cost API, or claim #87 collision or #89 uninit-write-initializes as new, stop and escalate.",
+    "duplicate_abort": "Abort as DUPLICATE if a live re-check finds a mechanised (Lean or comparable kernel-checked) FourState power-domain retention multi-phase save→off→restore persistence / refinement theorem. Stage 1 authenticated checks and Stage 2 live bibliographic checks found none (Stage 2 unauthenticated GitHub search HTTP 401 UNVERIFIED).",
+    "kill_criteria": [
+      "headline or persistence reduces to pointwise xStepW / frozen absorbing xStep / xRst_x_optimism_width re-application or #85/#87/#89 re-skin",
+      "retained-neighbour preservation, save/restore separation or mode/flag/data separation is dropped",
+      "no concrete W = 2 witness (lost cell x, retained neighbour .one from shadow, gap 1)",
+      "witness needs an unsatisfiable forall-input premise or input .x injection instead of the all-known save→off→restore power-off taint origin",
+      "frozen definition, theorem statement or proof must change, or frozen spec adapter ceases to be definitional/imported verbatim",
+      "UPF/analog power physics/electrical timing or a new pin/cost API becomes required, or a live API re-check finds the exact mechanised FourState power-domain retention persistence theorem"
+    ]
+  }
+}
