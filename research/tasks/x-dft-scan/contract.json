@@ -1,0 +1,313 @@
+{
+  "task_id": "x-dft-scan",
+  "title": "DFT / scan boundary (scan-enable / observation) × X: registered scan-enable mode separated from scan-chain data, unknown-select known→.x taint, shift-chain X-bleed, forall-input multi-cycle persistence, and sub-unity LatencyRefines obstruction (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 96,
+  "source": "https://github.com/kyama17/SilicaMine/issues/96",
+  "date": "2026-12-16",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only (SilicaMine.Spec.XDftScan), add a DFT scan-boundary finite-state machine over the frozen width-indexed state XStateW W and frozen latency blind-spot layer xTopObs / xFreeStreamSpec / LatencyRefines, using frozen FourState, mux4, SkidInput4, SkidInput4W, XState, XStateW, xStep, xStepW, xDet, xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, SeqCircuit/run/eval, LatencyRefines and StreamSpec verbatim by import and never redefining them. Freeze new definitions: DftInput W with scanEn : FourState (scan-enable control), sin : FourState (serial scan-in), din : Fin W -> FourState (functional data per scan cell); DftState W separating at least two independent state-variable groups: registered scan-enable mode state seQ : FourState and scan-chain data registers chain : XStateW W. Define shift source dftShiftSource W s i j: cell 0 takes i.sin and cell j>0 takes (s.chain (j-1)).reg. Define dftStep W s i: seQ := i.scanEn (registered mode); for each cell j, if (s.chain j).reg = .x then hold .x with flags underRst=false, muxX=false; otherwise reg := mux4 s.seQ (dftShiftSource W s i j) (i.din j) with flags false. Thus known seQ=.zero samples functional din, known seQ=.one shifts the chain predecessor (so an .x predecessor bleeds into a known cell without needing an input .x), and unknown s.seQ=.x/.z merges the two known branches (equal branches stay known, unequal known branches generate a known->.x taint absent from frozen absorbing xStep). Define dftInit W (seQ=.zero, every chain cell known .zero) and dftCircuit W : SeqCircuit (DftState W) (DftInput W) (XStateW W) with init := dftInit W, next := dftStep W, out s := s.chain. Define definitional transport dftToSkidInput (inValid .one, inData := i.din j, outReady .one) and dftFreeStreamSpec j d : StreamSpec (DftInput W) (XStateW W) := fun inp t => xFreeStreamSpec j d (fun n => dftToSkidInput (inp n)) t; prove dftFreeStreamSpec_apply by rfl. Define the explicit witness stream dftXSelectStream j: cycle 0 scanEn=.x, sin=.zero, all din=.zero (registered seQ becomes unknown while cycle-0 chain samples known zero); cycle 1 scanEn=.zero, sin=.zero, din j=.one and other din=.zero (unknown registered mode merges shift source .zero with functional .one at target j, tainting target j to .x while every other cell sees equal .zero branches and stays known .zero); cycles >=2 scanEn=.zero, sin=.zero, all din=.zero (only the cycle-0 scan-enable boundary sample may be .x; all functional data and sin are known). Prove dft_x_scan_enable_taint: if s.seQ=.x, (s.chain j).reg !=.x, dftShiftSource W s i j=.zero and i.din j=.one, then next chain j reg=.x (new known->.x mux4 taint leaf). Prove dft_x_shift_bleeds_next_cell: in scan mode s.seQ=.one, if chain j reg=.x and k is the next cell (k.val=j.val+1) with k reg !=.x, then next chain k reg=.x (directional X-bleed along the shift chain, a transition absent from frozen absorbing xStep). Prove dft_x_mode_separation: sampling a known scanEn updates seQ to that known value while an already-.x chain cell j remains .x. Prove dft_functional_mode_samples_din: under seQ=.zero and non-.x cell j, next chain j reg = i.din j. Prove the seed first lemma dft_x_sticky_persistence: for every input stream, start cycle t, duration k and cell j, if the circuit chain at j is .x at t then it is .x at t + k (forall-input multi-cycle persistence via the new DFT state invariant/one-step hold, not pointwise frozen xStepW re-application). Prove dft_x_unbounded_persistence: for every bound B there exist a stream and k with B < k and chain j .x at 2 + k. Prove dftXSelectStream_x_at_eval: on dftXSelectStream j, chain j reg=.x at every cycle 2 + l. Prove dftXSelectStream_spec_zero: the frozen transported X-free ideal observes 0 (known bit) at j at cycle 2 on the witness stream. Prove the W=2 vacuity witness dft_x_nonvacuous: there is an input stream with eval at cycle 2 chain 0=.x, chain 1=.zero, run seQ=.zero, ideal observation 0 at cycle 2, circuit top observation 1 at cell 0 and 0 at cell 1. Prove the headline dftScan_blocks_latencyRefines: for every positive W, j, shift l and epsilon < 1, LatencyRefines (xTopObs j) epsilon l (dftCircuit W) (dftFreeStreamSpec j false) is false, witnessed by dftXSelectStream j at t=2 (circuit observes 1 at 2 + l, ideal observes 0 at cycle 2, gap exactly 1). Reuse frozen xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, XState, FourState, mux4, SeqCircuit, LatencyRefines and StreamSpec verbatim by import; do not edit, weaken or restate any frozen declaration. This is a REFORMALIZATION / artifact extension; there is no pointwise frozen xStepW wrapper, no #85/#87/#89/#90/#95 re-skin, no full Verilog X semantics (no Z strength, multiple drivers, gate/transport delay, event scheduling), no scan-chain fault-model/ATPG/pattern-generation or compactor/compaction claim, no resolution-after-window, no fairness/liveness claim, no new pin, no new cost API, no external tool, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XDftScan",
+    "path": "SilicaMine/Spec/XDftScan.lean",
+    "theorem": "dftScan_blocks_latencyRefines",
+    "statement": "theorem dftScan_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (dftCircuit W) (dftFreeStreamSpec j false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. A Stage 2 feasibility probe /tmp/opencode/DftProbe.lean (not committed) closed all eleven frozen statements including the headline with exit 0, using only frozen imports and new-module definitions. Stage 3 closes the headline from dftXSelectStream_x_at_eval (chain j is .x at 2 + l), frozen xTopObs_reg_x_eq_one (circuit observes 1), and dftXSelectStream_spec_zero (ideal observes 0 at cycle 2), so the gap is exactly 1 and 1 <= ε contradicts hε by norm_num + linarith. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool default of the X-free ideal spec, not the Prop. xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one are imported transitively from XStickyLatency (#73) and never redefined; dftFreeStreamSpec is a definitional transport along dftToSkidInput.",
+    "supporting_theorems": [
+      {
+        "name": "dft_x_sticky_persistence",
+        "statement": "theorem dft_x_sticky_persistence (W : Nat) [NeZero W] (inp : Nat → DftInput W) (t k : Nat) (j : Fin W) (h : (((dftCircuit W).eval inp t) j).reg = .x) : (((dftCircuit W).eval inp (t + k)) j).reg = .x",
+        "role": "Seed first lemma and forall-input multi-cycle persistence core (F1): for every input stream, start cycle t, duration k and cell j, a chain cell .x stays .x. Proof uses the DFT one-step hold across the mode/chain branches and induction on k; not pointwise frozen xStepW re-application."
+      },
+      {
+        "name": "dft_x_scan_enable_taint",
+        "statement": "theorem dft_x_scan_enable_taint (W : Nat) [NeZero W] (s : DftState W) (i : DftInput W) (j : Fin W) (hse : s.seQ = .x) (hcur : (s.chain j).reg ≠ .x) (hsrc : dftShiftSource W s i j = .zero) (hdin : i.din j = .one) : ((dftStep W s i).chain j).reg = .x",
+        "role": "New-transition leaf (F1): unknown registered scan-enable selection seQ=.x merges a known .zero shift source with known .one functional data via frozen mux4 and taints the chain cell known->.x. This transition is absent from frozen absorbing xStep."
+      },
+      {
+        "name": "dft_x_shift_bleeds_next_cell",
+        "statement": "theorem dft_x_shift_bleeds_next_cell (W : Nat) (s : DftState W) (i : DftInput W) (j k : Fin W) (hnext : k.val = j.val + 1) (hse : s.seQ = .one) (hx : (s.chain j).reg = .x) (hcur : (s.chain k).reg ≠ .x) : ((dftStep W s i).chain k).reg = .x",
+        "role": "DFT-specific X-bleed leaf (F1): in scan shift mode seQ=.one, an .x cell j propagates along the chain into the next known cell k, via dftShiftSource coupling, not a pointwise per-cell wrapper."
+      },
+      {
+        "name": "dft_x_mode_separation",
+        "statement": "theorem dft_x_mode_separation (W : Nat) (s : DftState W) (i : DftInput W) (j : Fin W) (hmode : i.scanEn = .zero ∨ i.scanEn = .one) (hx : (s.chain j).reg = .x) : (dftStep W s i).seQ = i.scanEn ∧ ((dftStep W s i).seQ = .zero ∨ (dftStep W s i).seQ = .one) ∧ ((dftStep W s i).chain j).reg = .x",
+        "role": "State-separation theorem (F1): the registered mode seQ updates independently to a known sampled scan-enable value while the already-.x chain register remains .x (normal/scan mode state separated from chain data)."
+      },
+      {
+        "name": "dft_functional_mode_samples_din",
+        "statement": "theorem dft_functional_mode_samples_din (W : Nat) (s : DftState W) (i : DftInput W) (j : Fin W) (hse : s.seQ = .zero) (hcur : (s.chain j).reg ≠ .x) : ((dftStep W s i).chain j).reg = i.din j",
+        "role": "Functional-mode separation leaf (F1): under known functional mode seQ=.zero a non-.x cell samples its functional din directly, distinguishing normal mode from scan shift and unknown select."
+      },
+      {
+        "name": "dft_x_unbounded_persistence",
+        "statement": "theorem dft_x_unbounded_persistence (W : Nat) [NeZero W] (j : Fin W) (B : Nat) : ∃ (inp : Nat → DftInput W) (k : Nat), B < k ∧ (((dftCircuit W).eval inp (2 + k)) j).reg = .x",
+        "role": "Unbounded persistence contrast: for every bound B a stream and a cycle 2 + k beyond B still has chain cell j .x (corollary of the explicit witness stream persistence)."
+      },
+      {
+        "name": "dftXSelectStream_x_at_eval",
+        "statement": "theorem dftXSelectStream_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((dftCircuit W).eval (dftXSelectStream j) (2 + l)) j).reg = .x",
+        "role": "Witness-stream persistence to the evaluation cycle: on explicit dftXSelectStream j, cycle 0 registers unknown scan-enable while chain samples known zero, cycle 1 unknown registered mode with known din j=.one and known shift source .zero taints target j to .x at cycle 2, and persistence keeps it .x at every 2 + l."
+      },
+      {
+        "name": "dftXSelectStream_spec_zero",
+        "statement": "theorem dftXSelectStream_spec_zero (W : Nat) (j : Fin W) : xTopObs j (dftFreeStreamSpec j false (dftXSelectStream j) 2) = 0",
+        "role": "Spec companion: the frozen transported X-free ideal observes a known bit (top observation 0) at j at cycle 2 on the witness stream (all functional data known), so the observation gap is exactly 1."
+      },
+      {
+        "name": "dftFreeStreamSpec_apply",
+        "statement": "theorem dftFreeStreamSpec_apply (W : Nat) (j : Fin W) (d : Bool) (inp : Nat → DftInput W) (t : Nat) : dftFreeStreamSpec j d inp t = xFreeStreamSpec j d (fun n => dftToSkidInput (inp n)) t",
+        "role": "Definitional-transport certificate: dftFreeStreamSpec is exactly frozen xFreeStreamSpec applied to the transported stream via dftToSkidInput (rfl), not a weakening or redefinition."
+      },
+      {
+        "name": "dft_x_nonvacuous",
+        "statement": "theorem dft_x_nonvacuous : ∃ inp : Nat → DftInput 2, (((dftCircuit 2).eval inp 2) 0).reg = .x ∧ (((dftCircuit 2).eval inp 2) 1).reg = .zero ∧ ((dftCircuit 2).run inp 2).seQ = .zero ∧ xTopObs 0 (dftFreeStreamSpec 0 false inp 2) = 0 ∧ xTopObs 0 ((dftCircuit 2).eval inp 2) = 1 ∧ xTopObs 1 ((dftCircuit 2).eval inp 2) = 0",
+        "role": "G4/F2 vacuity witness at W = 2: witness stream dftXSelectStream 0 gives target chain cell 0 .x at cycle 2, clean neighbour cell 1 known .zero, registered seQ known .zero, ideal observation 0, circuit top observations 1 at target 0 and 0 at clean neighbour 1; only the cycle-0 scan-enable boundary sample is .x, all din/sin are known."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure DftInput (W : Nat) { scanEn : FourState, sin : FourState, din : Fin W → FourState } (new module only)",
+    "structure DftState (W : Nat) { seQ : FourState, chain : XStateW W } (new module only; independent state variables registered scan-enable mode vs scan-chain data)",
+    "def dftShiftSource (W : Nat) (s : DftState W) (i : DftInput W) (j : Fin W) : FourState := if j.val = 0 then i.sin else (s.chain ⟨j.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩).reg (new module only)",
+    "def dftStep (W : Nat) (s : DftState W) (i : DftInput W) : DftState W (new module only; seQ := i.scanEn; each cell holds .x if current reg .x else mux4 s.seQ (dftShiftSource W s i j) (i.din j), flags false)",
+    "def dftInit (W : Nat) : DftState W (new module only; seQ .zero, all chain cells known .zero)",
+    "def dftCircuit (W : Nat) : SeqCircuit (DftState W) (DftInput W) (XStateW W) (new module only; out s := s.chain)",
+    "def dftToSkidInput {W : Nat} (i : DftInput W) : SkidInput4W W (new module only; definitional transport for spec: inValid .one, inData := i.din j, outReady .one)",
+    "def dftFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (DftInput W) (XStateW W) (new module only; definitional transport of frozen xFreeStreamSpec along dftToSkidInput)",
+    "def dftXSelectStream {W : Nat} (j : Fin W) : Nat → DftInput W (new module only; witness stream: cycle 0 scanEn .x, sin .zero, all din .zero; cycle 1 scanEn .zero, sin .zero, din j .one others .zero; cycles >=2 scanEn .zero, sin .zero, all din .zero)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported verbatim)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xStep_clear / xReset_reg_is_x (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean; imported verbatim; xStep is absorbing and never generates .x from known input, so it is NOT the DFT unknown-select or shift-bleed transition)",
+    "XStateW / SkidInput4W / xStepW / xHold_step_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean; imported verbatim)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / xSticky_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XStickyLatency.lean; imported verbatim, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "Dom / Dom.gamma / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "CostRefines / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; transitive via XStickyLatency)",
+    "axi_write_no_const_latency and RtlCost declarations (existing, frozen in SilicaMine/Spec/RtlCost.lean; transitive via XStickyLatency)",
+    "skidStep / skidCircuit / skid_output_stable (existing, frozen in SilicaMine/Protocol/SkidBuffer.lean; 2-state reference only, never edited)",
+    "rr_arbiter / round-robin arbiter declarations (existing, frozen 2-state substrate; not mixed into this DFT X task)",
+    "cdcStep / resolve / CdcFifo and PrimFifoAsyncModel declarations (existing, frozen 2-state/CDC substrate; not mixed into this DFT scan X task)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "XState / xStep (absorbing .x, never generates .x from known input) / xReset / xDet; imported only, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim, never redefined or edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / mux4 / SkidInput4; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma / muxA_sound; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval / invariant_holds substrate; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and weakening API; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines / costRefines_of_latencyRefines; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency impossibility template; transitive import via XStickyLatency, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "Neighbouring #85 reset-sticky module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "Neighbouring #87 SRAM collision module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "Neighbouring #89 SRAM uninit module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "Neighbouring #90 power-retention module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "802dad109244d1511349d462cb18da912356393418b54ddea553820ddbae0a9a",
+      "note": "fixed anchor: one import line at EOF in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "c03b547c9202385ba037ca59589b758ff770f20aadd2695720367d80bb9e0cb3",
+      "note": "fixed anchor: one #print axioms block in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XDftScan.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms for dftScan_blocks_latencyRefines, dft_x_scan_enable_taint, dft_x_shift_bleeds_next_cell, dft_x_mode_separation, dft_functional_mode_samples_din, dft_x_sticky_persistence, dft_x_unbounded_persistence, dftXSelectStream_x_at_eval, dftXSelectStream_spec_zero, dftFreeStreamSpec_apply, dft_x_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-dft-scan/audit/vacuity.lean must instantiate W = 2 via dft_x_nonvacuous / dftXSelectStream 0: cycle 2 chain cell 0 .x, clean neighbour cell 1 known .zero, registered seQ known .zero, ideal observation 0, circuit top observation 1 at target 0 and 0 at clean neighbour 1; all functional din and sin inputs are known, only the cycle-0 scan-enable boundary sample is .x. Also exhibit dft_x_scan_enable_taint, dft_x_shift_bleeds_next_cell on a non-vacuous W=2 state, dft_x_mode_separation, dft_functional_mode_samples_din, and multi-cycle persistence at 2 + l (including beyond a bound) for the witness stream. Hypotheses are satisfiable; no input din/sin .x is used.",
+    "mutants": 4,
+    "mutant_targets": [
+      {
+        "name": "mutant_dft_se_unknown_no_taint",
+        "mutation": "replace mux4 s.seQ (shift) (din) with procedural two-state branch semantics such as if s.seQ = .one then shift else din (or force functional branch on unknown), so unknown seQ=.x no longer generates known->.x taint",
+        "killed_by": "dft_x_scan_enable_taint, dftXSelectStream_x_at_eval, dft_x_nonvacuous, dftScan_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_dft_sticky_clears",
+        "mutation": "remove the current-.x hold branch in dftStep (always update from mux4, or clear .x when seQ is known), so a chain .x cell can be overwritten by known mode/din and does not persist",
+        "killed_by": "dft_x_sticky_persistence, dft_x_mode_separation, dft_x_shift_bleeds_next_cell, dftXSelectStream_x_at_eval (at l >= 1), dft_x_unbounded_persistence, dft_x_nonvacuous, dftScan_blocks_latencyRefines (at l >= 1)"
+      },
+      {
+        "name": "mutant_dft_shift_no_bleed",
+        "mutation": "in scan mode seQ=.one use functional din (or zero) instead of dftShiftSource (or make dftShiftSource ignore the predecessor chain cell), so an .x cell does not bleed to the next chain cell",
+        "killed_by": "dft_x_shift_bleeds_next_cell"
+      },
+      {
+        "name": "mutant_dft_seQ_not_registered",
+        "mutation": "do not register scanEn into seQ (seQ := s.seQ or seQ := .zero), or select the mux with the combinational i.scanEn rather than the registered s.seQ, removing scan-enable mode/data state separation",
+        "killed_by": "dft_x_mode_separation, dftXSelectStream_x_at_eval, dft_x_nonvacuous, dftScan_blocks_latencyRefines"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-dft-scan.py; Python standard library only, no Lean import: re-implement FourState / XState / SkidInput4 / DftInput / DftState / dftStep DFT FSM in exact arithmetic for W = 2 and W = 3; verify on witness streams dftXSelectStream j that cycle 0 registers unknown scanEn while chain samples known .zero, cycle 1/2 unknown-mode merge taints only target j to .x with clean neighbour .zero and seQ .zero, and x persists at cycles 2..100 under all-known and adversarial streams (including seQ returning known); verify unknown-select taint leaf on known non-x states; verify scan-mode shift X-bleed from cell j to next cell k with other cells clean; verify functional mode samples din; verify mode separation (seQ known update while x chain persists); verify unbounded persistence checkpoints; verify observation gap exactly 1 against frozen-transported ideal xFreeStreamSpec for epsilon fractions 1/2 and 9/10; run sabotage variants corresponding to the four mutant targets (unknown-select no taint, sticky clears, shift no bleed, seQ not registered/combinational) that must fail; end with Checker.finish() emitting {\"task_id\": \"x-dft-scan\", \"checks\": ..., \"failures\": [], \"pass\": true}"
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "Not a pointwise frozen xStepW wrapper and not a #73/#85/#87/#89/#90/#95 rename: the new module freezes a DFT scan-boundary FSM with independent registered scan-enable mode seQ and scan-chain data chain, unknown-select known->.x taint via mux4, scan-shift X-bleed, mode/chain state separation, and all-known-witness persistence.",
+    "No scan chain fault-model, ATPG, pattern generation, response compaction/X-masking compactor architecture or real DFT controller claim: the witness stream is a formal model input, not an IEEE 1149.1/1687 compliance claim.",
+    "No full Verilog X semantics: no Z strength resolution, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No resolution-after-window claim: frozen xStep never clears .x and the DFT chain holds .x; any recovery of a known value after .x is out of scope and unprovable in this model.",
+    "No real RTL, no Yosys re-run, no new pin, no new cost API, and no modification of CostRefines / LatencyRefines; xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, SeqCircuit and LatencyRefines are frozen declarations imported verbatim.",
+    "No electrical/analog DFT timing, setup/hold or scan-shift clocking timing, MTBF, metastability-window or physical wiring claim.",
+    "No encoded multi-bit scan data-path semantics beyond per-cell four-state chain and scan-enable control: DftInput din is per-cell FourState, chain output is XStateW W, and the spec transport uses dftToSkidInput definitionally.",
+    "No #85 reset-sticky, #87 SRAM-collision, #89 SRAM-uninit, #90 power-retention, #95 bus-arbiter re-skin: those are neighbouring artifact extensions; no edit to their modules or branches.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics (ordinary kernel decide for finite Fin witness inequalities is allowed).",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension); bounded negative prior-art evidence is recorded in G0_novelty.md.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html",
+      "research/tasks/x-bus-arbiter/ (concurrent issue #95 worktree/branch)"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XDftScan.lean (new module only, Stage 3)",
+      "research/tasks/x-dft-scan/",
+      "scripts/crosscheck/x-dft-scan.py (new file only, Stage 3/4)",
+      "docs/novelty_ledger.md (Stage 2 row for #96 only; no other ledger edits)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md updated with a single Stage 2 row for #96. docs/paper_radar.md, research/seeds.jsonl and research/logs/auto_refill.jsonl carry another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re recent tasks; names verified by source grep), no other task branch/worktree touched"
+  },
+  "stage1_record": {
+    "issue": 96,
+    "candidate": "A1 x-dft-scan (DFT / scan-enable / observation boundary × X); no backup candidate adopted",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "Stage 2 re-run 2026-12-16: 'dft_x_sticky_persistence' SIMILAR_EXISTS (12, own spec_x_reset_sticky and spec_x_power_retention only); 'DFT scan-enable observation X refinement' CLEAR_TO_MINE (0); 'scan chain X propagation persistence' CLEAR_TO_MINE (0). No ALREADY_MINED / IN_PROGRESS.",
+    "first_lemma": [
+      "dft_x_scan_enable_taint / dft_x_shift_bleeds_next_cell (leaf transitions)",
+      "dft_x_mode_separation / dft_functional_mode_samples_din (state separation)",
+      "dft_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)",
+      "dftScan_blocks_latencyRefines (headline)"
+    ],
+    "prior_art_kinds": [
+      "reconfigurable scan network formal verification (IEEE 1687/IJTAG, Baranowski/Kochte/Wunderlich ITC 2012, TODAES 2015, ETS 2016)",
+      "BIST controller formal verification (VLSID 2007)",
+      "X-optimism/X-pessimism EDA elimination methods (ISQED 2014; unknown-value Boolean reasoning Kochte 2014)",
+      "scan X-masking / response compactor observability (TVLSI 2009, TCAD 2012, JETTA 2018, TVLSI 2021, DFT 2012)",
+      "four-state Verilog semantics (OOPSLA 2023), gate-level X/IFT propagation (arXiv:2012.02791), four-state SystemC/SV equivalence (arXiv:2611.36723)",
+      "Lean 4 hardware verification frameworks (Axilicon arXiv:2612.18767; LeanHardware; Rtl2lean; CircuitProver; InFormal; svgolf/proglib/verilog-diff)",
+      "own #53/#67/#73/#85/#87/#89/#90/#95 X-detector, latency blind-spot and boundary substrates"
+    ],
+    "query_scope_note": "Stage 1 authenticated gh api searches, arXiv/OpenAlex/Crossref and mine_map recorded on issue #96. Stage 2 live re-spot-check 2026-12-16: authenticated gh api search/code FourState scan language:Lean = 5 (top hits FiniteStateNormality/Magma DDT/powerlib/CFSG noise), FourState dft language:Lean = 0, \"scan-enable\" language:Lean = 0, \"scan chain\" X language:Lean = 11 (L4YAML/project-euler noise), X-optimism scan language:Lean = 1 (thomasnormal/svgolf tests/seq_counter/negative/Refute.lean), FourState \"scan boundary\" language:Lean = 0. arXiv HTTP 200 six queries: 0 relevant (four-state DFT = 5 first-principles magnetism noise; scan-enable formal = 1 VLBI noise). OpenAlex HTTP 200 broad noisy counts; X-optimism X-pessimism scan DFT = 16 top hits include Kochte 2014 but no Lean FourState DFT X theorem. Crossref HTTP 200 re-confirmed 3 DOIs (ets.2016.7519290, isqed.2014.6783381, 10.1145/3622805); others hit HTTP 429 on this run and rely on Stage 1 verified resolution (recorded bounded evidence)."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline collapses to one-step unfolding / pointwise frozen xStepW re-application / re-instantiation of #73 xSticky_blocks_latencyRefines or a #85/#87/#89/#90/#95 rename because the DFT FSM, state separation and known->.x transitions do not contribute, or fewer than two of {mode/chain state separation (dft_x_mode_separation), unknown-select known->.x taint (dft_x_scan_enable_taint), shift X-bleed (dft_x_shift_bleeds_next_cell), forall-input multi-cycle persistence (dft_x_sticky_persistence)} survive as standalone theorems, KILL and demote to a note.",
+    "F2": "The W = 2 non-vacuity witness dft_x_nonvacuous must exist: cycle 2 chain 0 .x via unknown registered scan-enable select with known din .one and known shift source .zero, clean neighbour cell 1 .zero, registered seQ .zero, ideal observation 0, circuit top observations 1 at 0 and 0 at 1; absence kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, redefine xTopObs/xFreeStreamSpec/dftFreeStreamSpec as a non-definitional weakening, add a new pin/cost API, or claim full Verilog X semantics / scan ATPG/compaction / resolution-after-window / fairness-liveness / physical DFT timing, stop and escalate to Geologist/Foreman.",
+    "duplicate_abort": "Abort as DUPLICATE if any live re-check finds a mechanised (Lean or comparable kernel-checked) FourState DFT scan-chain / scan-enable X persistence theorem; Stage 2 re-check 2026-12-16 found none in the queried scope.",
+    "kill_criteria": [
+      "headline reduces to pointwise frozen xStepW re-application with no independent mode/chain state separation, unknown-select taint, shift bleed and forall-input persistence theorems",
+      "fewer than two of the F1 standalone contents survive as theorems",
+      "no concrete W >= 1 (W = 2) non-vacuous witness exists with target .x, clean neighbour known and known seQ",
+      "scan-enable mode vs chain data cannot be distinguished or known->.x DFT transitions are absent and only frozen xStep/init .x is carried around (#73/#85 re-skin)",
+      "multi-cycle persistence (forall k or forall B exists k) or input quantification (forall inp or explicit exists witness) is missing",
+      "any frozen definition, theorem statement or proof must change, or a new pin/cost API/external tool must enter the trusted core",
+      "live API re-check finds the exact mechanised FourState DFT/scan-chain X persistence theorem",
+      "model degenerates into one-step mux unfolding without state-separation, shift-bleed and persistence content"
+    ]
+  }
+}
