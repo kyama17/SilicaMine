@@ -548,3 +548,18 @@ import SilicaMine
 #print axioms SilicaMine.Spec.dftXSelectStream_spec_zero
 #print axioms SilicaMine.Spec.dftFreeStreamSpec_apply
 #print axioms SilicaMine.Spec.dft_x_nonvacuous
+-- Async-assert / sync-deassert reset-synchronizer recovery/removal boundary X (issue #100)
+#print axioms SilicaMine.Spec.resetSync_blocks_latencyRefines
+#print axioms SilicaMine.Spec.resetSync_window_taints_sync0
+#print axioms SilicaMine.Spec.resetSync_window_requires_pending
+#print axioms SilicaMine.Spec.resetSync_unknown_release_taints_live
+#print axioms SilicaMine.Spec.resetSync_unknown_release_clean_neighbour
+#print axioms SilicaMine.Spec.resetSync_pending_separation
+#print axioms SilicaMine.Spec.resetSync_clean_release_known
+#print axioms SilicaMine.Spec.resetSync_release_pipeline_latency
+#print axioms SilicaMine.Spec.reset_x_sticky_persistence
+#print axioms SilicaMine.Spec.resetSync_x_unbounded_persistence
+#print axioms SilicaMine.Spec.resetSyncWindowStream_x_at_eval
+#print axioms SilicaMine.Spec.resetSyncWindowStream_spec_zero
+#print axioms SilicaMine.Spec.resetSyncFreeStreamSpec_apply
+#print axioms SilicaMine.Spec.resetSync_nonvacuous
