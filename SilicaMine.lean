@@ -77,3 +77,4 @@ import SilicaMine.Spec.XSramCollision
 import SilicaMine.Spec.XSramUninit
 import SilicaMine.Spec.XPowerRetention
 import SilicaMine.Spec.XBusArbiter
+import SilicaMine.Spec.XDftScan
