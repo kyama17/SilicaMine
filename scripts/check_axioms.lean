@@ -548,3 +548,20 @@ import SilicaMine
 #print axioms SilicaMine.Spec.dftXSelectStream_spec_zero
 #print axioms SilicaMine.Spec.dftFreeStreamSpec_apply
 #print axioms SilicaMine.Spec.dft_x_nonvacuous
+
+-- ICG / gated-clock / glitch boundary X: latch phase taint, unknown-gclk/glitch merge and persistence block sub-unity latency (issue #99)
+#print axioms SilicaMine.Spec.clockGate_blocks_latencyRefines
+#print axioms SilicaMine.Spec.clock_x_icg_unknown_enable_taint
+#print axioms SilicaMine.Spec.clock_x_icg_unknown_phase_taint
+#print axioms SilicaMine.Spec.clock_x_unknown_gclk_taints_data
+#print axioms SilicaMine.Spec.clock_x_glitch_taints_known_data
+#print axioms SilicaMine.Spec.clock_x_merge_taints_only_differing_lane
+#print axioms SilicaMine.Spec.clock_x_low_phase_masks_unknown_enable
+#print axioms SilicaMine.Spec.clock_x_latch_holds_high_phase
+#print axioms SilicaMine.Spec.clock_x_latch_clears_data_stays_x
+#print axioms SilicaMine.Spec.clock_x_sticky_persistence
+#print axioms SilicaMine.Spec.clock_x_unbounded_persistence
+#print axioms SilicaMine.Spec.clockXStream_x_at_eval
+#print axioms SilicaMine.Spec.clockXStream_spec_zero
+#print axioms SilicaMine.Spec.clockFreeStreamSpec_apply
+#print axioms SilicaMine.Spec.clock_x_nonvacuous
