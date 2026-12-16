@@ -1,0 +1,347 @@
+{
+  "task_id": "x-clock-gate",
+  "title": "ICG / gated-clock / glitch boundary × X: level-sensitive enable latch phases separated from clock history and gated-domain data, unknown-phase/glitch old/new mux4 merge known→.x taint, low-phase and4 masking, forall-input multi-cycle persistence, and sub-unity LatencyRefines obstruction (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 99,
+  "source": "https://github.com/kyama17/SilicaMine/issues/99",
+  "date": "2026-12-16",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only (SilicaMine.Spec.XClockGate), add an ICG / gated-clock boundary finite-state machine over the frozen width-indexed state XStateW W and frozen latency blind-spot layer xTopObs / xFreeStreamSpec / LatencyRefines, using frozen FourState, and4, mux4, SkidInput4, SkidInput4W, XState, XStateW, xStep, xStepW, xDet, xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, SeqCircuit/run/eval, LatencyRefines and StreamSpec verbatim by import and never redefining them. Freeze new definitions: ClockInput W with clk : FourState (clock pin level), en : FourState (functional enable request), glitch : Bool (discrete gated-clock glitch event, no pulse-width/delay physics), din : Fin W -> FourState (functional data per gated-domain lane); ClockEdgeKind := none | rise | unknown; ClockState W separating at least three independent state-variable groups: level-sensitive enable latch output enQ : FourState, previous sampled gated-clock level clkQ : FourState for edge/glitch history, and gated-domain data registers data : XStateW W. Define clockLatchNext clk en enQ: clk=.zero transparently takes en, clk=.one holds enQ, unknown clk (.x/.z) merges transparent/hold via if en = enQ then en else .x. Define clockGatedClk clk enQ := and4 clk enQ (known low masks unknown enable). Define clockEdgeKind oldGated newGated glitch: glitch true => unknown; known-low new gated clock => none; known-high new with known-low old => rise; known-high new with known-high old => none; otherwise (unknown new gated clock or unknown old level with high new) => unknown. Define clockToSkidInput (inValid .one, inData := i.din j, outReady .one) and definitional transport clockFreeStreamSpec j d (d : Bool) := fun inp t => xFreeStreamSpec j d (fun n => clockToSkidInput (inp n)) t; prove clockFreeStreamSpec_apply by rfl. Define clockDataNext s i kind: kind none holds s.data; kind rise captures via frozen xStep (s.data j) (clockToSkidInput i j); kind unknown sets each lane reg := mux4 .x (i.din j) (s.data j).reg with underRst=false, muxX=false (equal branches stay known, differing known branches produce known->.x taint). Define clockStep W s i: let gclk := clockGatedClk i.clk s.enQ; enQ := clockLatchNext i.clk i.en s.enQ; clkQ := gclk; data := clockDataNext s i (clockEdgeKind s.clkQ gclk i.glitch). Define clockInit W (enQ=.zero, clkQ=.zero, every data lane known .zero) and clockCircuit W : SeqCircuit (ClockState W) (ClockInput W) (XStateW W) with init := clockInit W, next := clockStep, out s := s.data. Define the explicit witness stream clockXStream j: cycle 0 clk=.zero, en=.x, glitch=false, all din=.zero (low-phase transparent unknown enable while gated clock stays known low); cycle 1 clk=.one, en=.zero, glitch=false, din j=.one and other din=.zero (unknown latch makes gated clock .x, ambiguous capture taints only target j known->.x while clean neighbour lanes with equal .zero branches stay known .zero); cycles >=2 clk=.zero, en=.zero, glitch=false, all din=.zero (known low phase clears enQ to .zero, no edge, target .x persists). Prove the ICG latch leaves clock_x_icg_unknown_enable_taint (low phase unknown en makes enQ=.x from known old latch), clock_x_icg_unknown_phase_taint (unknown clk with en=.zero, old enQ=.one yields enQ=.x), clock_x_unknown_gclk_taints_data (gclk=.x with old .one and new .zero taints lane to .x), clock_x_glitch_taints_known_data (glitch=true with old .one and new .zero taints lane to .x), and clock_x_merge_taints_only_differing_lane (on an ambiguous capture with distinct lanes j!=k, differing old .one/new .zero at j taints j to .x while equal old .one/new .one at k stays .one). Prove the masking/phase/state separation leaves clock_x_low_phase_masks_unknown_enable (clk=.zero, enQ=.x, glitch=false: gclk=.zero, edgeKind=.none, a known non-.x data lane is held unchanged and remains non-.x), clock_x_latch_holds_high_phase (clk=.one, known enQ and known previous clkQ, glitch=false: enQ holds known and edgeKind is not unknown), and clock_x_latch_clears_data_stays_x (known low-phase en clears enQ to known while an already-.x data lane remains .x). Prove the seed first lemma clock_x_sticky_persistence: for every input stream, start cycle t, duration k and lane j, if the circuit data at j is .x at t then it is .x at t + k (forall-input multi-cycle persistence via the ICG one-step invariant across latch/edge/glitch/merge branches, not pointwise frozen xStepW re-application). Prove clock_x_unbounded_persistence: for every bound B there exist a stream and k with B < k and data lane j .x at 3 + k. Prove clockXStream_x_at_eval: on clockXStream j, data lane j reg=.x at every cycle 3 + l. Prove clockXStream_spec_zero: the frozen transported X-free ideal observes 0 (known bit) at j at cycle 3 on the witness stream. Prove clockFreeStreamSpec_apply by rfl (definitional transport). Prove the W=2 vacuity witness clock_x_nonvacuous: there is an input stream with eval at cycle 3 lane 0=.x, lane 1=.zero, run enQ=.zero, ideal observation 0 at cycle 3, circuit top observation 1 at lane 0 and 0 at lane 1. Prove the headline clockGate_blocks_latencyRefines: for every positive W, j, shift l and epsilon < 1, LatencyRefines (xTopObs j) epsilon l (clockCircuit W) (clockFreeStreamSpec j false) is false, witnessed by clockXStream j at t=3 (circuit observes 1 at 3 + l, ideal observes 0 at cycle 3, gap exactly 1). Reuse frozen xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, XState, FourState, and4, mux4, xStep, SeqCircuit, LatencyRefines and StreamSpec verbatim by import; do not edit, weaken or restate any frozen declaration. This is a REFORMALIZATION / artifact extension; there is no pointwise frozen xStepW wrapper, no #87 unadopted 1-step ICG re-skin, no #85/#90/#95/#96 re-skin, no full Verilog X or clock semantics (no Z strength, multiple drivers, pulse-width, propagation delay, setup/hold, event scheduling, MTBF/metastability physics), no real ICG cell/RTL, no new pin, no new cost API, no external tool, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XClockGate",
+    "path": "SilicaMine/Spec/XClockGate.lean",
+    "theorem": "clockGate_blocks_latencyRefines",
+    "statement": "theorem clockGate_blocks_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (clockCircuit W) (clockFreeStreamSpec j false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. A Stage 2 feasibility probe /tmp/opencode/clock-probe/ClockProbe.lean (not committed) closed all fifteen frozen statements including the headline with exit 0, using only frozen imports and new-module definitions. Stage 3 closes the headline from clockXStream_x_at_eval (data lane j is .x at 3 + l), frozen xTopObs_reg_x_eq_one (circuit observes 1), and clockXStream_spec_zero (ideal observes 0 at cycle 3), so the gap is exactly 1 and 1 <= ε contradicts hε by norm_num + linarith. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool default of the X-free ideal spec, not the Prop. xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one are imported transitively from XStickyLatency (#73) and never redefined; clockFreeStreamSpec is a definitional transport along clockToSkidInput.",
+    "supporting_theorems": [
+      {
+        "name": "clock_x_icg_unknown_enable_taint",
+        "statement": "theorem clock_x_icg_unknown_enable_taint (W : Nat) (s : ClockState W) (i : ClockInput W) (hclk : i.clk = .zero) (hen : i.en = .x) (henQ : s.enQ = .zero ∨ s.enQ = .one) : (clockStep s i).enQ = .x",
+        "role": "ICG latch transparency leaf (F1): in the transparent low phase a known old latch output samples unknown en and becomes .x (known→.x transition in clockLatchNext, absent from frozen absorbing xStep)."
+      },
+      {
+        "name": "clock_x_icg_unknown_phase_taint",
+        "statement": "theorem clock_x_icg_unknown_phase_taint (W : Nat) (s : ClockState W) (i : ClockInput W) (hclk : i.clk = .x ∨ i.clk = .z) (hen : i.en = .zero) (henQ : s.enQ = .one) : (clockStep s i).enQ = .x",
+        "role": "ICG unknown-phase leaf (F1): under an unknown clock phase with conflicting known en and previous known latch output, transparency/hold union merges to .x."
+      },
+      {
+        "name": "clock_x_unknown_gclk_taints_data",
+        "statement": "theorem clock_x_unknown_gclk_taints_data (W : Nat) [NeZero W] (s : ClockState W) (i : ClockInput W) (j : Fin W) (hgclk : clockGatedClk i.clk s.enQ = .x) (hold : (s.data j).reg = .one) (hdin : i.din j = .zero) : ((clockStep s i).data j).reg = .x",
+        "role": "New gated-clock transition leaf (F1): unknown gated clock and4 clk enQ = .x produces an ambiguous capture; old .one and new .zero known values merge to .x via frozen mux4 (a known→.x transition absent from frozen absorbing xStep)."
+      },
+      {
+        "name": "clock_x_glitch_taints_known_data",
+        "statement": "theorem clock_x_glitch_taints_known_data (W : Nat) [NeZero W] (s : ClockState W) (i : ClockInput W) (j : Fin W) (hglitch : i.glitch = true) (hold : (s.data j).reg = .one) (hdin : i.din j = .zero) : ((clockStep s i).data j).reg = .x",
+        "role": "Explicit glitch leaf (F1): glitch = true forces an ambiguous capture that taints a differing known lane to .x via frozen mux4, distinguishing glitch events from a normal clock edge."
+      },
+      {
+        "name": "clock_x_merge_taints_only_differing_lane",
+        "statement": "theorem clock_x_merge_taints_only_differing_lane (W : Nat) (s : ClockState W) (i : ClockInput W) (j k : Fin W) (hedge : clockEdgeKind s.clkQ (clockGatedClk i.clk s.enQ) i.glitch = .unknown) (hjk : j ≠ k) (hjold : (s.data j).reg = .one) (hjnew : i.din j = .zero) (hkold : (s.data k).reg = .one) (hknew : i.din k = .one) : ((clockStep s i).data j).reg = .x ∧ ((clockStep s i).data k).reg = .one",
+        "role": "Target/clean-neighbour separation leaf (F1): on an ambiguous capture a differing lane j is tainted to .x while a distinct clean neighbour k with equal old/new known .one stays known .one (mux4 equal-branch preservation, no blanket taint)."
+      },
+      {
+        "name": "clock_x_low_phase_masks_unknown_enable",
+        "statement": "theorem clock_x_low_phase_masks_unknown_enable (W : Nat) [NeZero W] (s : ClockState W) (i : ClockInput W) (j : Fin W) (hclk : i.clk = .zero) (henQ : s.enQ = .x) (hglitch : i.glitch = false) (hcur : (s.data j).reg ≠ .x) : clockGatedClk i.clk s.enQ = .zero ∧ clockEdgeKind s.clkQ (clockGatedClk i.clk s.enQ) i.glitch = .none ∧ ((clockStep s i).data j).reg = (s.data j).reg ∧ ((clockStep s i).data j).reg ≠ .x",
+        "role": "Low-phase masking leaf (F2 non-overtain): known-low clk masks unknown latch enQ via frozen and4 .zero .x = .zero, the edge kind is none without glitch, and a known non-.x data lane is held unchanged."
+      },
+      {
+        "name": "clock_x_latch_holds_high_phase",
+        "statement": "theorem clock_x_latch_holds_high_phase (W : Nat) (s : ClockState W) (i : ClockInput W) (hclk : i.clk = .one) (henQ : s.enQ = .zero ∨ s.enQ = .one) (hclkQ : s.clkQ = .zero ∨ s.clkQ = .one) (hglitch : i.glitch = false) : (clockStep s i).enQ = s.enQ ∧ ((clockStep s i).enQ = .zero ∨ (clockStep s i).enQ = .one) ∧ clockEdgeKind s.clkQ (clockGatedClk i.clk s.enQ) i.glitch ≠ .unknown",
+        "role": "High-phase latch hold leaf (F1): with clk = .one the latch output holds existing known enQ independent of en changes, and with glitch = false and known previous clkQ the edge kind is not ambiguous."
+      },
+      {
+        "name": "clock_x_latch_clears_data_stays_x",
+        "statement": "theorem clock_x_latch_clears_data_stays_x (W : Nat) (s : ClockState W) (i : ClockInput W) (j : Fin W) (hclk : i.clk = .zero) (hen : i.en = .zero ∨ i.en = .one) (hx : (s.data j).reg = .x) : ((clockStep s i).enQ = .zero ∨ (clockStep s i).enQ = .one) ∧ ((clockStep s i).data j).reg = .x",
+        "role": "Mode/data state separation leaf (F1): a known low-phase en clears the latch enQ to a known value while an already-.x data lane remains .x across the step (latch state independent of data-lane persistence)."
+      },
+      {
+        "name": "clock_x_sticky_persistence",
+        "statement": "theorem clock_x_sticky_persistence (W : Nat) [NeZero W] (inp : Nat → ClockInput W) (t k : Nat) (j : Fin W) (h : (((clockCircuit W).eval inp t) j).reg = .x) : (((clockCircuit W).eval inp (t + k)) j).reg = .x",
+        "role": "Seed first lemma and forall-input multi-cycle persistence core (F1): for every input stream, start cycle t, duration k and lane j, a data lane .x stays .x. Proof uses the ICG one-step preservation across latch/edge/glitch/merge branches and induction on k; not pointwise frozen xStepW re-application."
+      },
+      {
+        "name": "clock_x_unbounded_persistence",
+        "statement": "theorem clock_x_unbounded_persistence (W : Nat) [NeZero W] (j : Fin W) (B : Nat) : ∃ (inp : Nat → ClockInput W) (k : Nat), B < k ∧ (((clockCircuit W).eval inp (3 + k)) j).reg = .x",
+        "role": "Unbounded persistence contrast: for every bound B a stream and a cycle 3 + k beyond B still has data lane j .x (corollary of the explicit witness stream persistence)."
+      },
+      {
+        "name": "clockXStream_x_at_eval",
+        "statement": "theorem clockXStream_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((clockCircuit W).eval (clockXStream j) (3 + l)) j).reg = .x",
+        "role": "Witness-stream persistence to the evaluation cycle: on explicit clockXStream j, cycle 0 transparently latches unknown enable while gated clock stays known low, cycle 1 unknown gated clock merges old .zero/new .one at target j to .x while clean neighbours stay .zero, cycle 2 known low clears enQ while data holds, and persistence keeps target j .x at every 3 + l."
+      },
+      {
+        "name": "clockXStream_spec_zero",
+        "statement": "theorem clockXStream_spec_zero (W : Nat) (j : Fin W) : xTopObs j (clockFreeStreamSpec j false (clockXStream j) 3) = 0",
+        "role": "Spec companion: the frozen transported X-free ideal observes a known bit (top observation 0) at j at cycle 3 on the witness stream (all functional data known), so the observation gap is exactly 1."
+      },
+      {
+        "name": "clockFreeStreamSpec_apply",
+        "statement": "theorem clockFreeStreamSpec_apply (W : Nat) (j : Fin W) (d : Bool) (inp : Nat → ClockInput W) (t : Nat) : clockFreeStreamSpec j d inp t = xFreeStreamSpec j d (fun n => clockToSkidInput (inp n)) t",
+        "role": "Definitional-transport certificate: clockFreeStreamSpec is exactly frozen xFreeStreamSpec applied to the transported stream via clockToSkidInput (rfl), not a weakening or redefinition."
+      },
+      {
+        "name": "clock_x_nonvacuous",
+        "statement": "theorem clock_x_nonvacuous : ∃ inp : Nat → ClockInput 2, (((clockCircuit 2).eval inp 3) 0).reg = .x ∧ (((clockCircuit 2).eval inp 3) 1).reg = .zero ∧ ((clockCircuit 2).run inp 3).enQ = .zero ∧ xTopObs 0 (clockFreeStreamSpec 0 false inp 3) = 0 ∧ xTopObs 0 ((clockCircuit 2).eval inp 3) = 1 ∧ xTopObs 1 ((clockCircuit 2).eval inp 3) = 0",
+        "role": "G4/F2 vacuity witness at W = 2: witness stream clockXStream 0 gives target data lane 0 .x at cycle 3, clean neighbour lane 1 known .zero, registered latch enQ known .zero, ideal observation 0, circuit top observations 1 at target 0 and 0 at clean neighbour 1; only the cycle-0 low-phase enable boundary sample is .x, all din are known."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure ClockInput (W : Nat) { clk : FourState, en : FourState, glitch : Bool, din : Fin W → FourState } (new module only)",
+    "structure ClockState (W : Nat) { enQ : FourState, clkQ : FourState, data : XStateW W } (new module only; independent state variables latch enQ vs previous gated-clock level clkQ vs gated-domain data registers)",
+    "inductive ClockEdgeKind { none, rise, unknown } (new module only; edge/glitch classification)",
+    "def clockLatchNext (clk en enQ : FourState) : FourState := if clk = .zero then en else if clk = .one then enQ else if en = enQ then en else .x (new module only; low transparent, high hold, unknown-phase merge)",
+    "def clockGatedClk (clk enQ : FourState) : FourState := and4 clk enQ (new module only; frozen and4 masking)",
+    "def clockEdgeKind (oldGated newGated : FourState) (glitch : Bool) : ClockEdgeKind (new module only; glitch=true→unknown, known-low new→none, known-high new/known-low old→rise, known-high/known-high→none, else unknown)",
+    "def clockToSkidInput {W : Nat} (i : ClockInput W) : SkidInput4W W := fun j => { inValid := .one, inData := i.din j, outReady := .one } (new module only; definitional transport for spec)",
+    "def clockDataNext {W : Nat} (s : ClockState W) (i : ClockInput W) (kind : ClockEdgeKind) : XStateW W (new module only; none holds s.data, rise applies frozen xStep on clockToSkidInput, unknown uses mux4 .x (i.din j) (s.data j).reg with flags false)",
+    "def clockStep {W : Nat} (s : ClockState W) (i : ClockInput W) : ClockState W (new module only; let gclk := clockGatedClk i.clk s.enQ; enQ := clockLatchNext i.clk i.en s.enQ; clkQ := gclk; data := clockDataNext s i (clockEdgeKind s.clkQ gclk i.glitch))",
+    "def clockInit (W : Nat) : ClockState W (new module only; enQ .zero, clkQ .zero, every data lane known .zero, flags false)",
+    "def clockCircuit (W : Nat) : SeqCircuit (ClockState W) (ClockInput W) (XStateW W) (new module only; out s := s.data)",
+    "def clockFreeStreamSpec {W : Nat} (j : Fin W) (d : Bool) : StreamSpec (ClockInput W) (XStateW W) (new module only; definitional transport of frozen xFreeStreamSpec along clockToSkidInput)",
+    "def clockXStream {W : Nat} (j : Fin W) : Nat → ClockInput W (new module only; cycle 0 clk .zero en .x glitch false all din .zero; cycle 1 clk .one en .zero glitch false din j .one others .zero; cycles >=2 clk .zero en .zero glitch false all din .zero)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported verbatim)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xStep_clear / xReset_reg_is_x (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean; imported verbatim; xStep is absorbing and never generates .x from known input, so it is NOT the unknown gated-clock/glitch merge transition; it is used only for ordinary rising-edge capture)",
+    "XStateW / SkidInput4W / xStepW / xHold_step_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean; imported verbatim)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / xSticky_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XStickyLatency.lean; imported verbatim, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "Dom / Dom.gamma / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "CostRefines / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; transitive via XStickyLatency)",
+    "axi_write_no_const_latency and RtlCost declarations (existing, frozen in SilicaMine/Spec/RtlCost.lean; transitive via XStickyLatency)",
+    "skidStep / skidCircuit / skid_output_stable (existing, frozen in SilicaMine/Protocol/SkidBuffer.lean; 2-state reference only, never edited)",
+    "rr_arbiter / round-robin arbiter declarations (existing, frozen 2-state substrate; not mixed into this ICG clock-gate X task)",
+    "cdcStep / resolve / CdcFifo and PrimFifoAsyncModel declarations (existing, frozen 2-state/CDC substrate; not mixed into this ICG clock-gate X task; Clock.writer/reader arbitrary interleaving is contrast only)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "XState / xStep (absorbing .x, never generates .x from known input) / xReset / xDet; imported only, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim, never redefined or edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / and4 / mux4 / SkidInput4; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma / muxA_sound; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval / invariant_holds substrate; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and weakening API; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines / costRefines_of_latencyRefines; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency impossibility template; transitive import via XStickyLatency, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "Neighbouring #85 reset-sticky module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "Neighbouring #87 SRAM collision module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "Neighbouring #89 SRAM uninit module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "Neighbouring #90 power-retention module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XDftScan.lean",
+      "sha256": "808efb191aec50a0d49dbffe4ae9f9e4a7691c3bdc624683fb395c84c0aad083",
+      "note": "Neighbouring #96 DFT scan-boundary module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "1776446d02d2c19b0dbefed988d5ca0e5a63f6614d4a9059f869a0e87b37b33f",
+      "note": "fixed anchor pre-append at Stage 2: one import line at EOF in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "05d97289af1919df5b74084a11cf2a2b40f99eb77f5083d5a7d72f2bfdfce7e1",
+      "note": "fixed anchor pre-append at Stage 2: one #print axioms block at EOF in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XClockGate.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms for clockGate_blocks_latencyRefines, clock_x_icg_unknown_enable_taint, clock_x_icg_unknown_phase_taint, clock_x_unknown_gclk_taints_data, clock_x_glitch_taints_known_data, clock_x_merge_taints_only_differing_lane, clock_x_low_phase_masks_unknown_enable, clock_x_latch_holds_high_phase, clock_x_latch_clears_data_stays_x, clock_x_sticky_persistence, clock_x_unbounded_persistence, clockXStream_x_at_eval, clockXStream_spec_zero, clockFreeStreamSpec_apply, clock_x_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-clock-gate/audit/vacuity.lean must instantiate W = 2 via clock_x_nonvacuous / clockXStream 0: cycle 3 data lane 0 .x, clean neighbour lane 1 known .zero, registered latch enQ known .zero, ideal observation 0, circuit top observation 1 at target 0 and 0 at clean neighbour 1; all functional din inputs are known, only the cycle-0 low-phase enable boundary sample is .x. Also exhibit clock_x_icg_unknown_enable_taint / clock_x_icg_unknown_phase_taint, clock_x_unknown_gclk_taints_data / clock_x_glitch_taints_known_data, clock_x_merge_taints_only_differing_lane, clock_x_low_phase_masks_unknown_enable, clock_x_latch_holds_high_phase, clock_x_latch_clears_data_stays_x, and multi-cycle persistence at 3 + l (including beyond a bound) for the witness stream. Hypotheses are satisfiable; no input din .x is used.",
+    "mutants": 4,
+    "mutant_targets": [
+      {
+        "name": "mutant_icg_enable_no_taint",
+        "mutation": "in clockLatchNext's transparent low phase ignore unknown en (e.g. return old enQ or .zero instead of en) so an unknown enable does not taint the latch from known to .x",
+        "killed_by": "clock_x_icg_unknown_enable_taint, clockXStream_x_at_eval, clock_x_nonvacuous, clockGate_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_icg_unknown_edge_no_merge",
+        "mutation": "for ambiguous/glitch captures overwrite the old data register with new din (or hold the old register) instead of the mux4 .x new old merge, so a differing known lane is not tainted known->.x",
+        "killed_by": "clock_x_unknown_gclk_taints_data, clock_x_glitch_taints_known_data, clock_x_merge_taints_only_differing_lane, clockXStream_x_at_eval, clock_x_nonvacuous, clockGate_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_icg_sticky_clears",
+        "mutation": "remove the .x preservation in the data update (e.g. let a known low-phase/rising edge/ambiguous branch overwrite .x with known din), so a data lane .x does not persist",
+        "killed_by": "clock_x_latch_clears_data_stays_x, clock_x_sticky_persistence, clockXStream_x_at_eval (at l >= 1), clock_x_unbounded_persistence, clock_x_nonvacuous, clockGate_blocks_latencyRefines (at l >= 1)"
+      },
+      {
+        "name": "mutant_icg_low_phase_no_mask",
+        "mutation": "replace frozen and4 gating in clockGatedClk with e.g. or4 or ignore the known-low clock mask so clk=.zero and enQ=.x yields unknown gclk/ambiguous edge and over-taints or changes known data instead of masking to .zero",
+        "killed_by": "clock_x_low_phase_masks_unknown_enable"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-clock-gate.py; Python standard library only, no Lean import: re-implement FourState / XState / SkidInput4 / ClockInput / ClockEdgeKind / ClockState / clockLatchNext / clockGatedClk / clockEdgeKind / clockDataNext / clockStep ICG FSM in exact arithmetic for W = 2 and W = 3; verify on witness streams clockXStream j that cycle 0 transparently latches unknown enable while gclk stays known low and data stays known .zero, cycle 1 unknown gclk ambiguous merge taints only target j to .x with clean neighbour .zero, cycle 2 clears enQ to known .zero while data holds, and target .x persists at cycles 3..100 under all-known and adversarial streams (including glitch events, unknown clocks and enQ returning known); verify ICG leaf properties (unknown enable low-phase taint, unknown-phase merge, high-phase hold, low-phase and4 masking no overtaint, glitch taint, merge differing lane only); verify unbounded persistence checkpoints; verify observation gap exactly 1 against frozen-transported ideal xFreeStreamSpec for epsilon fractions 1/2 and 9/10; run sabotage variants corresponding to the four mutant targets (enable no taint, unknown edge no merge, sticky clears, low phase no mask) that must fail; end with Checker.finish() emitting {\"task_id\": \"x-clock-gate\", \"checks\": ..., \"failures\": [], \"pass\": true}"
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "Not a pointwise frozen xStepW wrapper, not the #87 Stage 0 unadopted 1-step ICG early proposal, and not a #73/#85/#87/#89/#90/#95/#96 rename: the new module freezes an ICG / gated-clock boundary FSM with independent state variables enQ (level-sensitive enable latch), clkQ (previous gated-clock edge/glitch history), and data (XStateW W gated-domain registers), latch transparency/hold/unknown-phase branches, unknown-gclk/glitch old/new mux4 merge known->.x taint, low-phase and4 masking, and all-known-witness persistence.",
+    "No full Verilog X or clock semantics: no Z strength resolution, no tri-state resolution, no multiple drivers, no pulse-width or propagation-delay physics, no setup/hold timing, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter, no metastability/MTBF physics.",
+    "No real ICG cell, no transistor/45nm/clock-tree hardware claim, no low-power synthesis or clock-gating insertion PPA claim: clockXStream is a formal model input, not a physical clocking specification.",
+    "No resolution-after-window claim: frozen xStep never clears .x and the data update holds .x across every edge/glitch branch; any recovery of a known value after .x is out of scope and unprovable in this model.",
+    "No new pin, no new cost API, no modification of CostRefines / LatencyRefines / xTopObs / xFreeStreamSpec; xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, SeqCircuit and LatencyRefines are frozen declarations imported verbatim.",
+    "No fairness/liveness claim and no 2-state CDC scheduler / CDC FIFO claim: Protocol.CdcFifo/CdcLatency are 2-state contrast only and not imported into the new module.",
+    "No encoded multi-bit data-path semantics beyond per-lane four-state data and control: ClockInput din is per-lane FourState, data is XStateW W, and the spec transport uses clockToSkidInput definitionally.",
+    "No #85 reset-sticky, #87 SRAM-collision, #89 SRAM-uninit, #90 power-retention, #95 bus-arbiter or #96 DFT-scan re-skin: those are neighbouring artifact extensions; no edit to their modules or branches.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics (ordinary kernel proofs only).",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension); bounded negative prior-art evidence is recorded in G0_novelty.md.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/XDftScan.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html",
+      "research/seeds.jsonl",
+      "research/logs/auto_refill.jsonl"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XClockGate.lean (new module only, Stage 3)",
+      "research/tasks/x-clock-gate/",
+      "scripts/crosscheck/x-clock-gate.py (new file only, Stage 3/4)",
+      "docs/novelty_ledger.md (Stage 2 row for #99 only; no other ledger edits)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md updated with a single Stage 2 row for #99. docs/paper_radar.md, research/seeds.jsonl and research/logs/auto_refill.jsonl carry another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re recent tasks; names verified by source grep), no other task branch/worktree touched"
+  },
+  "stage1_record": {
+    "issue": 99,
+    "candidate": "A1 x-clock-gate (ICG / gated-clock / glitch boundary × X); no backup candidate adopted; #87 Stage 0 unadopted 1-step ICG proposal explicitly not adopted",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "Stage 2 re-run 2026-12-16: clock_x_sticky_persistence SIMILAR_EXISTS (12, own spec_x_reset_sticky and spec_x_power_retention only); ICG integrated clock gating glitch X four-state formal verification SIMILAR_EXISTS (12, own X substrate only); gated clock unknown X latch taint latency SIMILAR_EXISTS (12, own proto_cdc_latency and spec_x_sram_collision only). No ALREADY_MINED / IN_PROGRESS.",
+    "first_lemma": [
+      "clock_x_icg_unknown_enable_taint / clock_x_icg_unknown_phase_taint (ICG latch leaves)",
+      "clock_x_unknown_gclk_taints_data / clock_x_glitch_taints_known_data / clock_x_merge_taints_only_differing_lane (gated-clock merge leaves)",
+      "clock_x_low_phase_masks_unknown_enable / clock_x_latch_holds_high_phase / clock_x_latch_clears_data_stays_x (masking/phase/state separation)",
+      "clock_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)",
+      "clockGate_blocks_latencyRefines (headline)"
+    ],
+    "prior_art_kinds": [
+      "2-state clock-gating formal verification and synthesis (IEEE TCAD 2018 Verification and Synthesis of Clock-Gated Circuits; HLVDT 2009 MCBCG; 2011 sequential clock-gating model checking)",
+      "glitch-free ICG circuit cells (ISCAS 2019)",
+      "RTL/gate-level clock-gating simulation caveat (arXiv:2608.30954)",
+      "CDC glitch/formal verification (MTV 2011; DATE 2016; ASP-DAC 2009 / HLVDT 2016 / 2017 chapter / 2018 thesis)",
+      "clock glitch fault injection (LNCS 2024) and glitch propagation model theory (IEEE TC 2015)",
+      "four-state Verilog semantics (OOPSLA 2023; PACMPL 2025), gate-level X/IFT propagation (arXiv:2012.02791), four-state SystemC/SV power-aware equivalence (arXiv:2611.36723)",
+      "Lean 4 hardware verification frameworks (Axilicon arXiv:2612.18767; LeanHardware; Rtl2lean; CircuitProver; InFormal; svgolf/proglib/verilog-diff/CDCForge/GlitchCone/obend)",
+      "own #14/#53/#67/#73/#85/#87/#89/#90/#95/#96 X-detector, latency blind-spot and boundary substrates; own 2-state protocol/RTL #7/#50/#56/#58/#66/#71"
+    ],
+    "query_scope_note": "Stage 1 authenticated gh api searches, arXiv/OpenAlex/Crossref and mine_map recorded on issue #99 (22+ arXiv queries, authenticated code search, DOI metadata/abstract verification, Crossref batch 429 mitigated by individual lookup/OpenAlex). Stage 2 live re-spot-check 2026-12-16: authenticated gh api search/code FourState \"clock gating\" language:Lean = 0, FourState glitch language:Lean = 0, \"integrated clock gating\" language:Lean = 0, \"clock gating\" X language:Lean = 6 (LeanHardware Syntax.lean + unrelated noise), glitch clock language:Lean = 32 (cslib-frontier GlitchCone, obend GlitchAndTempestSafe, atlas-lean ContaminationDelay noise), \"multi-clock\" language:Lean = 6 (anneal/lambda-hdl/LeanHardware Syntax noise), FourState clock language:Lean = 2 (svgolf add/seq_counter fixtures), \"gated clock\" language:Lean = 7 (metronome/csd-lean4 noise + LeanHardware Syntax). arXiv HTTP 200 five queries: integrated clock gating formal = 0; four-valued clock = 0; clock gating unknown = 0; X propagation gated clock = 0; clock gating Lean = 1 unrelated (S2TA). OpenAlex HTTP 200 broad noisy counts (clock gating formal verification X propagation = 12839 top includes TCAD 2018 Verification and Synthesis of Clock-Gated Circuits + CDC thesis; integrated clock gating latch glitch four-state simulation = 1091 top counter/secret glitch works; Lean 4 hardware clock gating verification = 2636 top Axilicon arXiv:2612.18767 + Zenodo Q27). Crossref HTTP 200 re-confirmed 3 DOIs (10.1109/tcad.2018.2808231, 10.1109/iscas.2019.8702507, 10.1145/3622805); other Stage 1 batch/DOIs hit HTTP 429 on Stage 1 and rely on Stage 1 individual/OpenAlex resolution (bounded evidence)."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline collapses to one-step unfolding / pointwise frozen xStepW re-application / the #87 Stage 0 unadopted 1-step ICG backup / re-instantiation of #73 xSticky_blocks_latencyRefines or a #85/#90/#95/#96 rename because the ICG FSM, state separation and known->.x transitions do not contribute, or fewer than two of {mode/data state separation (clock_x_latch_clears_data_stays_x), ICG latch known->.x transitions (clock_x_icg_unknown_enable_taint / clock_x_icg_unknown_phase_taint), unknown gclk/glitch merge differing-lane taint with clean-neighbour save (clock_x_unknown_gclk_taints_data / clock_x_glitch_taints_known_data / clock_x_merge_taints_only_differing_lane), forall-input multi-cycle persistence (clock_x_sticky_persistence)} survive as standalone theorems, KILL and demote to a note.",
+    "F2": "The W = 2 non-vacuity witness clock_x_nonvacuous must exist: cycle 3 lane 0 .x via unknown cycle-0 low-phase enable -> unknown gated clock cycle-1 old .zero/new .one merge, clean neighbour lane 1 .zero, latch enQ .zero, ideal observation 0, circuit top observations 1 at 0 and 0 at 1; low-phase masking clock_x_low_phase_masks_unknown_enable must hold (no blanket over-taint); absence kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, redefine xTopObs/xFreeStreamSpec/clockFreeStreamSpec as a non-definitional weakening, add a new pin/cost API, or claim full Verilog X/clock semantics (pulse width, propagation delay, setup/hold, multiple drivers, event scheduling, MTBF/metastability), real ICG cell/RTL, resolution-after-window, fairness/liveness, or 2-state CDC scheduler, stop and escalate to Geologist/Foreman.",
+    "duplicate_abort": "Abort as DUPLICATE if any live re-check finds a mechanised (Lean or comparable kernel-checked) FourState ICG / gated-clock / glitch X persistence + LatencyRefines theorem; Stage 2 re-check 2026-12-16 found none in the queried scope.",
+    "kill_criteria": [
+      "headline reduces to pointwise frozen xStepW re-application with no independent mode/data state separation, ICG latch phase taint, glitch/unknown-gclk merge taint and forall-input persistence theorems",
+      "fewer than two of the F1 standalone contents survive as theorems",
+      "no concrete W >= 1 (W = 2) non-vacuous witness exists with target .x, clean neighbour known and known enQ",
+      "latch enQ vs clkQ vs data states cannot be distinguished or known->.x clock-boundary transitions are absent and only frozen xStep/init .x is carried around (#73/#85/#90 re-skin), or model degenerates to #87 Stage 0 1-step ICG proposal",
+      "multi-cycle persistence (forall k or forall B exists k) or input quantification (forall inp or explicit exists witness) is missing",
+      "low-phase and4 masking / high-phase hold / clean-neighbour preservation fails (blanket taint)",
+      "any frozen definition, theorem statement or proof must change, or a new pin/cost API/external tool must enter the trusted core",
+      "live API re-check finds the exact mechanised FourState ICG/gated-clock/glitch X persistence theorem",
+      "model degenerates into one-step mux unfolding without state-separation, latch-phase and persistence content"
+    ]
+  }
+}
