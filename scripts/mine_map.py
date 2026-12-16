@@ -1423,6 +1423,7 @@ def render_html(snap: dict[str, Any]) -> str:
       --gray: #64748b;
     }
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       padding: 0;
@@ -1440,7 +1441,7 @@ def render_html(snap: dict[str, Any]) -> str:
       letter-spacing: 0.04em;
     }
 
-    .container { max-width: 1400px; margin: 0 auto; padding: 18px 22px 48px; }
+    .container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 18px 22px 48px; }
 
     /* Header */
     header {
@@ -1454,7 +1455,8 @@ def render_html(snap: dict[str, Any]) -> str:
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
       opacity: 0.45;
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand > div { min-width: 0; }
     .brand-sigil {
       width: 42px; height: 42px; border-radius: 8px;
       background: linear-gradient(135deg, #2a183b, #140c1e);
@@ -1466,8 +1468,9 @@ def render_html(snap: dict[str, Any]) -> str:
     h1 {
       margin: 0; font-size: 1.55rem; color: var(--gold-bright);
       text-shadow: 0 2px 12px rgba(212, 168, 83, 0.35);
+      overflow-wrap: anywhere;
     }
-    .meta { color: var(--muted); font-size: 0.85rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
     .nav-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .pill {
@@ -1520,6 +1523,7 @@ def render_html(snap: dict[str, Any]) -> str:
     }
     #mine-canvas {
       display: block; width: 100%; height: 100%; cursor: grab;
+      touch-action: none;
     }
     #mine-canvas:active { cursor: grabbing; }
 
@@ -1632,6 +1636,11 @@ def render_html(snap: dict[str, Any]) -> str:
     .vein-row { display: grid; grid-template-columns: 160px 1fr 180px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #201830; }
     .vein-row:last-child { border-bottom: none; }
 
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .table-wrap table { width: 100%; }
+
     .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     input[type="search"] {
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -1658,10 +1667,58 @@ def render_html(snap: dict[str, Any]) -> str:
       background: #140f1e; border: 1px solid var(--gold-dim);
     }
 
-    @media (max-width: 768px) {
-      .mine-stage { height: 520px; }
-      .vein-row { grid-template-columns: 1fr; }
-      .inspector { width: calc(100% - 24px); }
+    @media (max-width: 820px) {
+      .container { padding: 12px 12px 32px; }
+      header { gap: 8px; padding-bottom: 10px; margin-bottom: 14px; }
+      .brand { width: 100%; gap: 10px; }
+      .brand-sigil { width: 36px; height: 36px; font-size: 1.1rem; flex: 0 0 auto; }
+      h1 { font-size: 1.28rem; line-height: 1.15; }
+      .meta { font-size: 0.76rem; line-height: 1.35; }
+      .nav-links { width: 100%; gap: 6px; }
+      .nav-links .pill { padding: 5px 9px; font-size: 0.74rem; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+      .card { padding: 10px 12px; }
+      .card .value { font-size: 1.35rem; }
+      .card .label { font-size: 0.68rem; letter-spacing: 0.04em; }
+      .card .sub { font-size: 0.7rem; }
+      .mine-stage { height: min(64vh, 540px); min-height: 420px; border-radius: 8px; margin-bottom: 16px; }
+      .hud-top-left { top: 8px; left: 8px; right: 8px; gap: 6px; flex-direction: column; align-items: stretch; }
+      .hud-group {
+        max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+        padding: 4px 5px; gap: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .hud-group::-webkit-scrollbar { display: none; }
+      .hud-btn { padding: 5px 8px; font-size: 0.72rem; white-space: nowrap; flex: 0 0 auto; }
+      .hud-ticker {
+        left: 8px; right: 8px; bottom: 58px; max-width: none;
+        padding: 6px 9px; font-size: 0.7rem; max-height: 84px; overflow: hidden;
+      }
+      .hud-legend {
+        left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; gap: 8px;
+        flex-wrap: nowrap; overflow-x: auto; font-size: 0.7rem;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .hud-legend::-webkit-scrollbar { display: none; }
+      .legend-item { white-space: nowrap; flex: 0 0 auto; }
+      .legend-icon { font-size: 0.85rem; }
+      .mine-tooltip { max-width: calc(100% - 24px); font-size: 0.78rem; }
+      .mine-stage.fullscreen { inset: 0; border-radius: 0; }
+      .inspector { top: 8px; right: 8px; bottom: 8px; left: 8px; width: auto; max-width: none; }
+      .section { padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+      .section h2 { font-size: 1rem; margin-bottom: 10px; }
+      .vein-row { grid-template-columns: 1fr; gap: 6px; padding: 10px 0; }
+      .vein-row > div:last-child { text-align: left !important; }
+      .table-wrap { margin: 0 -4px; padding: 0 4px 4px; }
+      .table-wrap table { min-width: 620px; }
+      table { font-size: 0.80rem; }
+      th, td { padding: 7px 8px; }
+      input[type="search"] { font-size: 16px; padding: 9px 11px; }
+      .filter-bar { gap: 6px; }
+      .filter-bar .pill { padding: 4px 9px; font-size: 0.74rem; }
+    }
+    @media (max-width: 420px) {
+      .grid { grid-template-columns: 1fr; }
+      .mine-stage { height: 60vh; min-height: 380px; }
     }
   </style>
 </head>
@@ -1745,12 +1802,14 @@ def render_html(snap: dict[str, Any]) -> str:
       <div class="filter-bar" id="vein-filters"></div>
       <input type="search" id="search" placeholder="Search targets, modules, papers, or theorems (e.g. ripple carry, Axi4Lite, rca_toNat, FP8, Booth...)" />
       <div class="verdict-box" id="check-verdict">Enter a keyword to instantly check whether a target or theorem is ALREADY_MINED, IN_PROGRESS, or CLEAR_TO_MINE.</div>
-      <table>
-        <thead>
-          <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Paper</th><th>Ores (Theorems) &amp; RTL</th><th>Location</th></tr>
-        </thead>
-        <tbody id="targets-body"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Status</th><th>Vein</th><th>Target / Module</th><th>Paper</th><th>Ores (Theorems) &amp; RTL</th><th>Location</th></tr>
+          </thead>
+          <tbody id="targets-body"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -1806,7 +1865,7 @@ def render_html(snap: dict[str, Any]) -> str:
     `;
 
     document.getElementById("papers").innerHTML =
-      `<table><thead><tr><th>Treasure Chest (Paper)</th><th>Venue</th><th>Targets</th><th>Ores &amp; Modules</th><th>Source</th></tr></thead><tbody>` +
+      `<div class="table-wrap"><table><thead><tr><th>Treasure Chest (Paper)</th><th>Venue</th><th>Targets</th><th>Ores &amp; Modules</th><th>Source</th></tr></thead><tbody>` +
       DATA.paper_summary.map(p => {
         const isDone = p.verified === p.targets && p.targets > 0;
         const targetsCell = p.companion
@@ -1830,7 +1889,7 @@ def render_html(snap: dict[str, Any]) -> str:
           <td>${coverage}</td>
           <td>${src}</td>
         </tr>`;
-      }).join("") + `</tbody></table>`;
+      }).join("") + `</tbody></table></div>`;
 
     document.getElementById("veins").innerHTML = DATA.vein_summary.map(v => {
       const pct = v.total ? Math.round((v.verified / v.total) * 100) : 0;
@@ -1849,7 +1908,7 @@ def render_html(snap: dict[str, Any]) -> str:
     const featWts = DATA.worktrees.filter(w => !w.is_main);
     document.getElementById("miners").innerHTML = featWts.length === 0
       ? '<div class="meta">No active local worktrees (GitHub Pages builds reflect the committed <code>main</code> snapshot; any <code>MINING</code> targets still show animated robots in the map above).</div>'
-      : `<table><thead><tr><th>Branch</th><th>Robot / Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
+      : `<div class="table-wrap"><table><thead><tr><th>Branch</th><th>Robot / Worker</th><th>Status</th><th>Lean Files</th></tr></thead><tbody>` +
         featWts.map(w => {
           const mstr = w.miners.map(m => `🤖 <code>${esc(m.name)}</code> (${esc(m.agent)})`).join(", ") || "🤖 Miner";
           const st = w.miners.map(m => esc(m.status)).join(", ") || "active";
@@ -1857,7 +1916,7 @@ def render_html(snap: dict[str, Any]) -> str:
             `<code>${esc(k)}</code> (${v.theorem_count} thm / ${v.sorry_count} sorry / ${v.lines}L)`
           ).join("<br/>") || `${w.changed_files.length}} changed`;
           return `<tr><td><code>${esc(w.branch)}</code></td><td>${mstr}</td><td>${st}</td><td>${files}</td></tr>`;
-        }).join("") + `</tbody></table>`;
+        }).join("") + `</tbody></table></div>`;
 
     const veinIds = ["ALL", ...DATA.vein_summary.map(v => v.id)];
     function updateFilterPills() {
@@ -2312,14 +2371,70 @@ def render_html(snap: dict[str, Any]) -> str:
       return best;
     }
 
-    canvas.addEventListener("mousedown", e => {
-      isDragging = true; dragMoved = false;
-      lastMouse = { x: e.clientX, y: e.clientY };
-    });
-    window.addEventListener("mouseup", () => { isDragging = false; });
-    window.addEventListener("mousemove", e => {
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = 0;
+
+    function showTooltipAt(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      if (isDragging) {
+      const w = screenToWorld(clientX - rect.left, clientY - rect.top);
+      hoveredNode = pickNode(w.x, w.y);
+      canvas.style.cursor = hoveredNode ? "pointer" : "grab";
+      if (!hoveredNode) { tooltip.style.display = "none"; return; }
+      tooltip.style.display = "block";
+      const maxTooltip = Math.min(310, rect.width - 24);
+      const tx = Math.min(rect.width - maxTooltip - 8, Math.max(8, clientX - rect.left + 16));
+      const ty = Math.min(rect.height - 120, Math.max(12, clientY - rect.top + 16));
+      tooltip.style.left = tx + "px";
+      tooltip.style.top = ty + "px";
+      if (hoveredNode.kind === "chest") {
+        const p = hoveredNode.paper;
+        const st = p.targets > 0 ? `${p.verified}/${p.targets} verified · 💎 ${p.theorems} ores` : (p.companion ? "Companion Paper" : "Meta-Paper");
+        tooltip.innerHTML = `<div class="tt-title">🧰 ${esc(p.id)}</div><div>${esc(p.title)}</div><div class="tt-sub">${esc(p.venue)} · ${st}</div>`;
+      } else if (hoveredNode.kind === "prospect") {
+        const pr = hoveredNode.prospect;
+        const badge = pr.blocked ? "⚠ BLOCKED" : (pr.rarity === "LEGENDARY" ? "★ RARE VEIN" : "📡 SONAR");
+        tooltip.innerHTML = `<div class="tt-title">${badge} · ${esc(pr.title)}</div><div>${esc(pr.subtitle)}</div><div class="tt-sub">Vein: ${esc(pr.vein)} · Score: ${pr.score.toFixed(2)}</div>`;
+      } else if (hoveredNode.kind === "collapsed") {
+        const cl = hoveredNode.item;
+        tooltip.innerHTML = `<div class="tt-title" style="color:#fca5a5">💀 COLLAPSED · ${esc(cl.task_id)}</div><div>${esc(cl.title)}</div><div class="tt-sub">${esc(cl.vein)} · <strong>${esc(cl.status)}</strong></div>`;
+      } else {
+        const t = hoveredNode.target;
+        const icon = t.status === "MINING" || t.status === "CLAIMED" ? "🤖" : (t.status === "VERIFIED" ? "💎" : "🪨");
+        const nov = t.novelty_status ? ` · <strong style="color:#f6d887">${esc(t.novelty_status)}</strong>` : "";
+        const gate = t.gate_phase ? ` · ${esc(t.gate_phase)}` : "";
+        tooltip.innerHTML = `<div class="tt-title">${icon} ${esc(t.name)}</div><div class="tt-sub">${esc(t.vein)} · <strong>${esc(t.status)}</strong>${gate}${nov} · ${t.stats.theorem_count} ores</div><div class="tt-sub"><code>${esc(t.module)}</code></div>`;
+      }
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      if (activePointers.size === 1) {
+        isDragging = true;
+        dragMoved = false;
+        lastMouse = { x: e.clientX, y: e.clientY };
+        tooltip.style.display = "none";
+      } else if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        isDragging = false;
+        dragMoved = true;
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+        pinchStartZoom = cam.targetZoom;
+      }
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      const pos = activePointers.get(e.pointerId);
+      if (pos) { pos.x = e.clientX; pos.y = e.clientY; }
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+        cam.targetZoom = Math.max(0.22, Math.min(2.4, pinchStartZoom * dist / pinchStartDist));
+        return;
+      }
+      if (isDragging && activePointers.has(e.pointerId)) {
         const dx = e.clientX - lastMouse.x;
         const dy = e.clientY - lastMouse.y;
         if (Math.hypot(dx, dy) > 3) dragMoved = true;
@@ -2328,37 +2443,27 @@ def render_html(snap: dict[str, Any]) -> str:
         lastMouse = { x: e.clientX, y: e.clientY };
         return;
       }
-      if (e.target !== canvas) { tooltip.style.display = "none"; return; }
-      const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-      hoveredNode = pickNode(w.x, w.y);
-      canvas.style.cursor = hoveredNode ? "pointer" : "grab";
-      if (hoveredNode) {
-        tooltip.style.display = "block";
-        const tx = Math.min(rect.width - 320, Math.max(12, e.clientX - rect.left + 16));
-        const ty = Math.min(rect.height - 120, Math.max(12, e.clientY - rect.top + 16));
-        tooltip.style.left = tx + "px";
-        tooltip.style.top = ty + "px";
-        if (hoveredNode.kind === "chest") {
-          const p = hoveredNode.paper;
-          const st = p.targets > 0 ? `${p.verified}/${p.targets} verified · 💎 ${p.theorems} ores` : (p.companion ? "Companion Paper" : "Meta-Paper");
-          tooltip.innerHTML = `<div class="tt-title">🧰 ${esc(p.id)}</div><div>${esc(p.title)}</div><div class="tt-sub">${esc(p.venue)} · ${st}</div>`;
-        } else if (hoveredNode.kind === "prospect") {
-          const pr = hoveredNode.prospect;
-          const badge = pr.blocked ? "⚠ BLOCKED" : (pr.rarity === "LEGENDARY" ? "★ RARE VEIN" : "📡 SONAR");
-          tooltip.innerHTML = `<div class="tt-title">${badge} · ${esc(pr.title)}</div><div>${esc(pr.subtitle)}</div><div class="tt-sub">Vein: ${esc(pr.vein)} · Score: ${pr.score.toFixed(2)}</div>`;
-        } else if (hoveredNode.kind === "collapsed") {
-          const cl = hoveredNode.item;
-          tooltip.innerHTML = `<div class="tt-title" style="color:#fca5a5">💀 COLLAPSED · ${esc(cl.task_id)}</div><div>${esc(cl.title)}</div><div class="tt-sub">${esc(cl.vein)} · <strong>${esc(cl.status)}</strong></div>`;
-        } else {
-          const t = hoveredNode.target;
-          const icon = t.status === "MINING" || t.status === "CLAIMED" ? "🤖" : (t.status === "VERIFIED" ? "💎" : "🪨");
-          const nov = t.novelty_status ? ` · <strong style="color:#f6d887">${esc(t.novelty_status)}</strong>` : "";
-          const gate = t.gate_phase ? ` · ${esc(t.gate_phase)}` : "";
-          tooltip.innerHTML = `<div class="tt-title">${icon} ${esc(t.name)}</div><div class="tt-sub">${esc(t.vein)} · <strong>${esc(t.status)}</strong>${gate}${nov} · ${t.stats.theorem_count} ores</div><div class="tt-sub"><code>${esc(t.module)}</code></div>`;
-        }
-      } else {
-        tooltip.style.display = "none";
+      if (e.pointerType === "mouse") showTooltipAt(e.clientX, e.clientY);
+    });
+
+    function endPointer(e) {
+      activePointers.delete(e.pointerId);
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (activePointers.size === 0) {
+        isDragging = false;
+      } else if (activePointers.size === 1) {
+        const p = [...activePointers.values()][0];
+        lastMouse = { x: p.x, y: p.y };
+        isDragging = false;
       }
+    }
+    canvas.addEventListener("pointerup", endPointer);
+    canvas.addEventListener("pointercancel", endPointer);
+    canvas.addEventListener("pointerleave", () => {
+      if (!isDragging) { hoveredNode = null; tooltip.style.display = "none"; }
+    });
+    window.addEventListener("pointermove", e => {
+      if (e.target !== canvas && !isDragging) tooltip.style.display = "none";
     });
 
     canvas.addEventListener("wheel", e => {

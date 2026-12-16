@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-15T22:57:01+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-16T22:43:10+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `90 / 91` 坑道
+- **Main 検証済み**: `93 / 95` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
-- **現在採掘中**: `1` 坑道
+- **現在採掘中**: `2` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `971` 件
+- **観測された定理総数**: `1047` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -25,7 +25,7 @@
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 30 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 4 / 4 | 52 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 5 / 5 | 47 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 14 / 14 | 20 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 17 / 18 | 96 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -36,7 +36,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (8/8)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (53/54)"]
+    Root --> V_Spec["Spec (56/58)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -214,12 +214,20 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_XBusArbiter_lean["XBusArbiter<br/>[VERIFIED] 30 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_XBusArbiter_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_XClockGate_lean["XClockGate<br/>[VERIFIED] 15 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_XClockGate_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_XDftScan_lean["XDftScan<br/>[VERIFIED] 12 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_XDftScan_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean["YosysNetlistXShadow<br/>[VERIFIED] 10 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysSkidParam_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_XResetSync_lean["XResetSync<br/>[MINING] 19 thm / 7 sorry"]
+    class T_unregistered_SilicaMine_Spec_XResetSync_lean mining
 
     classDef verified fill:#14532d,stroke:#22c55e,color:#f0fdf4
     classDef ready fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
@@ -235,12 +243,13 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 8 / 8 | 0 | 158 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 53 / 54 | 1 | 484 | 0 |
+| **Spec** | Theme 2 | 56 / 58 | 2 | 560 | 7 |
 
 ## 5. 稼働中マイナー & Worktree
 
 | Branch | Worktree | Worker | Status | Lean Files |
 | --- | --- | --- | --- | --- |
+| `task/x-reset-sync` | `SilicaMine-wt-reset-sync` | - | - | `XResetSync.lean` (19 thm, 7 sorry) |
 | `(detached)` | `SilicaMine-wt-review51` | - | - | 0 changed |
 | `(detached)` | `SilicaMine-wt-review54` | - | - | 2 changed |
 | `review55-xdet` | `SilicaMine-wt-review55` | - | - | 0 changed |
@@ -339,9 +348,13 @@ flowchart LR
 | `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
+| `VERIFIED` | Spec | XBusArbiter | [`SilicaMine/Spec/XBusArbiter.lean`](../SilicaMine/Spec/XBusArbiter.lean) | - | 30 | 0 | `main (SilicaMine/Spec/XBusArbiter.lean)` |
+| `VERIFIED` | Spec | XClockGate | [`SilicaMine/Spec/XClockGate.lean`](../SilicaMine/Spec/XClockGate.lean) | - | 15 | 0 | `main (SilicaMine/Spec/XClockGate.lean)` |
+| `VERIFIED` | Spec | XDftScan | [`SilicaMine/Spec/XDftScan.lean`](../SilicaMine/Spec/XDftScan.lean) | - | 12 | 0 | `main (SilicaMine/Spec/XDftScan.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysNetlistXShadow | [`SilicaMine/Spec/YosysNetlistXShadow.lean`](../SilicaMine/Spec/YosysNetlistXShadow.lean) | - | 10 | 0 | `main (SilicaMine/Spec/YosysNetlistXShadow.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
+| `MINING` | Spec | XResetSync | `SilicaMine/Spec/XResetSync.lean` | - | 19 | 7 | `task/x-reset-sync (SilicaMine-wt-reset-sync)` |
 
 ### 確認済み定理一覧
 
@@ -1381,6 +1394,66 @@ flowchart LR
   - `stepToOneCircuit_eval` (L215)
   - `closureSound_revealed_nonvacuous` (L235)
   - `closureSound_window_ambiguous_counterexample` (L258)
+- **SilicaMine.Spec.XBusArbiter** (`VERIFIED` @ `main (SilicaMine/Spec/XBusArbiter.lean)`)
+  - `bus_backpressure_holds_grant` (L181)
+  - `bus_request_withdrawal_taints_inflight` (L211)
+  - `stickyInv_init` (L227)
+  - `stickyInv_step` (L231)
+  - `stickyInv_step_x` (L249)
+  - `busCircuit_inv` (L261)
+  - `busCircuit_step_x` (L267)
+  - `bus_x_sticky_persistence` (L282)
+  - `busStep_inflight` (L294)
+  - `scanReq_eq_none` (L302)
+  - `scanReq_some_spec` (L337)
+  - `busFindGrant_abort` (L364)
+  - `busAbortStream_step0_inFlight` (L395)
+  - `busAbortStream_step0_grant` (L400)
+  - `busAbortStream_step0_grant_other` (L405)
+  - `busAbortStream_eval_one` (L411)
+  - `busAbortStream_eval_one_other` (L416)
+  - `busAbortStream_step1_retire_false` (L424)
+  - `busAbortStream_step1_eq` (L431)
+  - `busAbortStream_eval_two_eq` (L442)
+  - `busAbortStream_eval_two` (L448)
+  - `busAbortStream_eval_two_other` (L455)
+  - `busAbortStream_run_two_inFlight` (L463)
+  - `busAbortStream_run_two_reqLatch` (L469)
+  - `busAbortStream_x_at_eval` (L478)
+  - `bus_x_unbounded_persistence` (L486)
+  - `busAbortStream_spec_zero` (L494)
+  - `busFreeStreamSpec_apply` (L500)
+  - `bus_x_nonvacuous` (L508)
+  - `busArbiter_blocks_latencyRefines` (L530)
+- **SilicaMine.Spec.XClockGate** (`VERIFIED` @ `main (SilicaMine/Spec/XClockGate.lean)`)
+  - `clock_x_icg_unknown_enable_taint` (L202)
+  - `clock_x_icg_unknown_phase_taint` (L211)
+  - `clock_x_unknown_gclk_taints_data` (L223)
+  - `clock_x_glitch_taints_known_data` (L234)
+  - `clock_x_merge_taints_only_differing_lane` (L246)
+  - `clock_x_low_phase_masks_unknown_enable` (L262)
+  - `clock_x_latch_holds_high_phase` (L283)
+  - `clock_x_latch_clears_data_stays_x` (L298)
+  - `clock_x_sticky_persistence` (L323)
+  - `clock_x_unbounded_persistence` (L350)
+  - `clockXStream_x_at_eval` (L366)
+  - `clockXStream_spec_zero` (L376)
+  - `clockFreeStreamSpec_apply` (L383)
+  - `clock_x_nonvacuous` (L395)
+  - `clockGate_blocks_latencyRefines` (L423)
+- **SilicaMine.Spec.XDftScan** (`VERIFIED` @ `main (SilicaMine/Spec/XDftScan.lean)`)
+  - `dft_x_scan_enable_taint` (L148)
+  - `dft_x_shift_bleeds_next_cell` (L159)
+  - `dft_x_mode_separation` (L176)
+  - `dft_functional_mode_samples_din` (L187)
+  - `dftCircuit_hold_step` (L197)
+  - `dft_x_sticky_persistence` (L209)
+  - `dftXSelectStream_x_at_eval` (L225)
+  - `dft_x_unbounded_persistence` (L234)
+  - `dftXSelectStream_spec_zero` (L242)
+  - `dftFreeStreamSpec_apply` (L249)
+  - `dft_x_nonvacuous` (L261)
+  - `dftScan_blocks_latencyRefines` (L289)
 - **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
   - `cellShadowedX_dw1_mainValid` (L141)
   - `netlistPinW2_control_select` (L148)
@@ -1392,3 +1465,23 @@ flowchart LR
   - `xControlFanoutW_w2_data_single` (L216)
   - `netlistXShadow_det_sound_w2` (L233)
   - `netlistXShadow_w2_nonvacuous` (L241)
+- **SilicaMine.Spec.XResetSync** (`MINING` @ `task/x-reset-sync (SilicaMine-wt-reset-sync)`)
+  - `resetSync_liveFromRel_known` (L218)
+  - `resetSync_liveFromRel_x_hold` (L233)
+  - `resetSync_step_live_x_hold` (L239)
+  - `resetSync_clean_step_known` (L251)
+  - `resetSync_clean_release_run_sync` (L299)
+  - `resetSync_window_taints_sync0` (L370)
+  - `resetSync_window_requires_pending` (L381)
+  - `resetSync_unknown_release_taints_live` (L395)
+  - `resetSync_unknown_release_clean_neighbour` (L406)
+  - `resetSync_pending_separation` (L424)
+  - `resetSync_clean_release_known` (L437)
+  - `resetSync_release_pipeline_latency` (L464)
+  - `reset_x_sticky_persistence` (L480)
+  - `resetSync_x_unbounded_persistence` (L503)
+  - `resetSyncWindowStream_x_at_eval` (L516)
+  - `resetSyncWindowStream_spec_zero` (L524)
+  - `resetSyncFreeStreamSpec_apply` (L531)
+  - `resetSync_nonvacuous` (L544)
+  - `resetSync_blocks_latencyRefines` (L563)
