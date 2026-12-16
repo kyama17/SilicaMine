@@ -335,18 +335,49 @@ def collect_task_metadata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[s
 
 
 def collect_prospects() -> list[dict[str, Any]]:
-    """Collect unexplored/upcoming research prospects from seeds.jsonl and open GitHub issues."""
+    """Collect genuinely pending seed prospects and open GitHub issues.
+
+    Seeds whose boundary already has an issue (open or closed) and repeated
+    daily copies of the same boundary are suppressed so the map's sonar does
+    not show already-mined or duplicate candidates as fresh veins.
+    """
     prospects: list[dict[str, Any]] = []
+    all_issues: list[dict[str, Any]] = []
+    try:
+        sys.path.insert(0, str(ROOT_DIR / "scripts"))
+        import workflow  # type: ignore
+
+        try:
+            all_issues = workflow.fetch_issues("all")
+        except (Exception, SystemExit) as exc:
+            print(f"warning: GitHub issues unavailable ({exc}); rendering without them",
+                  file=sys.stderr)
+            all_issues = []
+    except Exception:
+        all_issues = []
+    issue_titles = [str(i.get("title", "")) for i in all_issues]
+    open_issues = [i for i in all_issues if i.get("state", "open") == "open"]
+
     seeds_path = ROOT_DIR / "research" / "seeds.jsonl"
     if seeds_path.exists():
         try:
+            best: dict[tuple[str, str], dict[str, Any]] = {}
             for line in seeds_path.read_text(encoding="utf-8", errors="replace").splitlines():
                 if not line.strip():
                     continue
                 s = json.loads(line)
-                st = s.get("status", "pending")
-                if st in ("rejected", "done", "archived"):
+                if s.get("status", "pending") not in ("pending", "surviving"):
                     continue
+                boundary = str(s.get("boundary") or "")
+                if boundary and any(boundary in t for t in issue_titles):
+                    continue
+                key = (str(s.get("boundary_id") or ""), str(s.get("assumption") or ""))
+                cur = best.get(key)
+                rank = (float(s.get("score", 0.5) or 0.5), str(s.get("generated_at", "")))
+                if cur is None or rank > (float(cur.get("score", 0.5) or 0.5),
+                                          str(cur.get("generated_at", ""))):
+                    best[key] = s
+            for s in best.values():
                 score = float(s.get("score", 0.5) or 0.5)
                 rarity = "LEGENDARY" if score >= 0.9 else ("RARE" if score >= 0.7 else "COMMON")
                 vein = _map_boundary_to_vein(
@@ -375,16 +406,7 @@ def collect_prospects() -> list[dict[str, Any]]:
 
     # Optionally fetch open GitHub issues via workflow.py (graceful offline fallback)
     try:
-        sys.path.insert(0, str(ROOT_DIR / "scripts"))
-        import workflow  # type: ignore
-
-        try:
-            issues = workflow.fetch_issues("open")
-        except (Exception, SystemExit) as exc:
-            print(f"warning: GitHub issues unavailable ({exc}); rendering without them",
-                  file=sys.stderr)
-            issues = []
-        for iss in issues:
+        for iss in open_issues:
             labels = [lb.get("name", "") for lb in iss.get("labels", [])]
             stage = next((lb for lb in labels if lb.startswith("stage:")), "stage:0-direction")
             if stage == "stage:done":

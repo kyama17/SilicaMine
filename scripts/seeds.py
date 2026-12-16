@@ -187,6 +187,11 @@ def build_seeds(limit: int, write: bool) -> dict:
     motif = cfg["winning_motifs"][0]
     existing = read_jsonl(SEEDS_PATH)
     known_ids = {s["id"] for s in existing}
+    existing_keys = {
+        (s.get("boundary_id"), s.get("assumption"))
+        for s in existing
+        if s.get("status") not in ("killed", "filtered", "archived")
+    }
     created = 0
     reasons: list[str] = []
 
@@ -201,7 +206,8 @@ def build_seeds(limit: int, write: bool) -> dict:
             continue
         for assumption in radar["assumptions"][:1]:
             seed_id = f"{dt.date.today().isoformat()}-{tax['id']}-{slug(assumption, 16)}"
-            if seed_id in known_ids:
+            seed_key = (tax["id"], f"negate: {assumption}")
+            if seed_id in known_ids or seed_key in existing_keys:
                 continue
             seed = {
                 "id": seed_id,
@@ -238,13 +244,15 @@ def build_seeds(limit: int, write: bool) -> dict:
                 continue
             seeds.append(seed)
             known_ids.add(seed_id)
+            existing_keys.add(seed_key)
             created += 1
 
     for assumption, line in zip(radar["assumptions"], radar["lines"]):
         if created >= 8:
             break
         seed_id = f"{dt.date.today().isoformat()}-assume-{slug(assumption, 20)}"
-        if seed_id in known_ids:
+        seed_key = ("assumption", f"negate: {assumption}")
+        if seed_id in known_ids or seed_key in existing_keys:
             continue
         seed = {
             "id": seed_id,
@@ -275,6 +283,7 @@ def build_seeds(limit: int, write: bool) -> dict:
             continue
         seeds.append(seed)
         known_ids.add(seed_id)
+        existing_keys.add(seed_key)
         created += 1
 
     if write:
@@ -452,8 +461,20 @@ def emit_issues(max_emit: int, dry_run: bool) -> dict:
     import workflow
     seeds = [s for s in read_jsonl(SEEDS_PATH) if s["status"] == "surviving"]
     seeds.sort(key=lambda s: -float(s.get("score", 0)))
+    existing_titles: list[str] = []
+    if not dry_run:
+        try:
+            existing_titles = [str(i.get("title", "")) for i in workflow.fetch_issues("all")]
+        except (Exception, SystemExit):
+            existing_titles = []
     emitted = []
-    for seed in seeds[:max_emit]:
+    skipped: list[dict] = []
+    for seed in seeds:
+        if len(emitted) >= max_emit:
+            break
+        if any(seed.get("boundary") and seed["boundary"] in t for t in existing_titles):
+            skipped.append({"seed_id": seed["id"], "reason": "boundary already has an issue"})
+            continue
         title = f"[theme] {seed['boundary']} × X — {seed['motif_id']}"
         body = "\n".join([
             f"Auto-generated structured seed (`{seed['id']}`, signal: `{seed['source_signal']}`).",
@@ -491,7 +512,7 @@ def emit_issues(max_emit: int, dry_run: bool) -> dict:
             if e["seed_id"] in by_id:
                 by_id[e["seed_id"]]["status"] = "emitted"
         write_jsonl(SEEDS_PATH, [by_id.get(s["id"], s) for s in all_seeds])
-    return {"emitted": emitted, "dry_run": dry_run}
+    return {"emitted": emitted, "skipped_existing": skipped, "dry_run": dry_run}
 
 
 def refill(args: argparse.Namespace) -> dict:
