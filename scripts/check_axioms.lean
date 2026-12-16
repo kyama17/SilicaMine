@@ -526,3 +526,13 @@ import SilicaMine
 #print axioms SilicaMine.Spec.powerLostStream_x_at_eval
 #print axioms SilicaMine.Spec.powerLostStream_spec_zero
 #print axioms SilicaMine.Spec.powerRetention_nonvacuous
+-- Bus-arbitration / backpressure boundary X: stalled-withdrawal taint blocks sub-unity latency (issue #95)
+#print axioms SilicaMine.Spec.busArbiter_blocks_latencyRefines
+#print axioms SilicaMine.Spec.bus_backpressure_holds_grant
+#print axioms SilicaMine.Spec.bus_request_withdrawal_taints_inflight
+#print axioms SilicaMine.Spec.bus_x_sticky_persistence
+#print axioms SilicaMine.Spec.bus_x_unbounded_persistence
+#print axioms SilicaMine.Spec.busAbortStream_x_at_eval
+#print axioms SilicaMine.Spec.busAbortStream_spec_zero
+#print axioms SilicaMine.Spec.busFreeStreamSpec_apply
+#print axioms SilicaMine.Spec.bus_x_nonvacuous
