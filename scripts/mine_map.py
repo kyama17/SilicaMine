@@ -235,6 +235,8 @@ def collect_task_metadata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[s
     recent_events: list[dict[str, Any]] = []
 
     proof_log = ROOT_DIR / "research" / "logs" / "proof_log.jsonl"
+    latest_g4: dict[str, dict[str, Any]] = {}
+    latest_g5: dict[str, dict[str, Any]] = {}
     if proof_log.exists():
         try:
             for line in proof_log.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -244,25 +246,55 @@ def collect_task_metadata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[s
                 tid = rec.get("task_id")
                 if not tid:
                     continue
-                if rec.get("phase") == "G4_adversarial_audit":
-                    audit_by_task[tid] = {
+                phase = rec.get("phase")
+                if phase == "G4_adversarial_audit":
+                    audit = {
                         "pass": bool(rec.get("pass")),
                         "mutants_killed": rec.get("mutants_killed", 0),
                         "mutants_total": rec.get("mutants_total", 0),
                         "crosscheck_checks": (rec.get("crosscheck") or {}).get("checks", 0),
                         "timestamp": rec.get("timestamp", ""),
                     }
+                    prev = audit_by_task.get(tid)
+                    if not prev or str(audit.get("timestamp", "")) >= str(prev.get("timestamp", "")):
+                        audit_by_task[tid] = audit
                     if rec.get("pass"):
-                        recent_events.append(
-                            {
-                                "kind": "G4_PASS",
-                                "task_id": tid,
-                                "detail": f"G4 Audit {rec.get('mutants_killed', 0)}/{rec.get('mutants_total', 0)} mutants killed",
-                                "timestamp": rec.get("timestamp", ""),
-                            }
-                        )
+                        prev4 = latest_g4.get(tid)
+                        if not prev4 or str(rec.get("timestamp", "")) >= str(prev4.get("timestamp", "")):
+                            latest_g4[tid] = rec
+                elif phase == "G5_integration" and rec.get("pass"):
+                    prev5 = latest_g5.get(tid)
+                    if not prev5 or str(rec.get("timestamp", "")) >= str(prev5.get("timestamp", "")):
+                        latest_g5[tid] = rec
         except Exception:
             pass
+
+    # One concise activity item per task: prefer G5 integration over earlier G4.
+    for tid in sorted(set(latest_g4) | set(latest_g5)):
+        g5 = latest_g5.get(tid)
+        g4 = latest_g4.get(tid)
+        if g5:
+            thm_list = g5.get("theorems") or []
+            thm_count = len(thm_list) or int(g5.get("theorem_count") or 0)
+            detail = "G5 integrated"
+            if thm_count:
+                detail += f" · {thm_count} theorems"
+            if g4:
+                detail += f" · G4 {g4.get('mutants_killed', 0)}/{g4.get('mutants_total', 0)} mutants killed"
+            recent_events.append({
+                "kind": "G5_MERGED",
+                "task_id": tid,
+                "detail": detail,
+                "timestamp": g5.get("timestamp", ""),
+            })
+        elif g4:
+            recent_events.append({
+                "kind": "G4_PASS",
+                "task_id": tid,
+                "detail": f"G4 Audit {g4.get('mutants_killed', 0)}/{g4.get('mutants_total', 0)} mutants killed",
+                "timestamp": g4.get("timestamp", ""),
+            })
+    recent_events.sort(key=lambda e: str(e.get("timestamp", "")), reverse=True)
 
     tasks_dir = ROOT_DIR / "research" / "tasks"
     if tasks_dir.exists():
@@ -299,7 +331,7 @@ def collect_task_metadata() -> tuple[dict[str, dict[str, Any]], dict[str, dict[s
             if mod:
                 by_module[mod] = info
 
-    return by_module, by_task, recent_events[-8:][::-1]
+    return by_module, by_task, recent_events[:8]
 
 
 def collect_prospects() -> list[dict[str, Any]]:
@@ -526,9 +558,11 @@ def collect_collapsed_tasks(targets_out: list[dict[str, Any]]) -> list[dict[str,
     return collapsed
 
 
-def collect_snapshot() -> dict[str, Any]:
+def collect_snapshot(include_worktrees: bool = True) -> dict[str, Any]:
     reg = load_registry()
     worktrees = list_worktrees()
+    if not include_worktrees:
+        worktrees = [w for w in worktrees if w.get("is_main")]
     hc_terminals = list_hc_workers()
 
     # Match hc terminals to worktrees
@@ -645,7 +679,8 @@ def collect_snapshot() -> dict[str, Any]:
             if (
                 main_info["sorry_count"] == 0
                 and main_info["axiom_count"] == 0
-                and (main_info["theorem_count"] > 0 or main_info["def_count"] > 0)
+                and (main_info["theorem_count"] > 0 or main_info["def_count"] > 0
+                     or tgt.get("facade"))
             ):
                 status = "VERIFIED"
             else:
@@ -1636,6 +1671,18 @@ def render_html(snap: dict[str, Any]) -> str:
     .vein-row { display: grid; grid-template-columns: 160px 1fr 180px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #201830; }
     .vein-row:last-child { border-bottom: none; }
 
+    .recent-panel { margin-bottom: 18px; }
+    .recent-list {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;
+    }
+    .recent-item {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 8px 10px; background: #120e1a; border: 1px solid var(--border);
+      border-left: 3px solid var(--gold); border-radius: 6px; font-size: 0.78rem;
+    }
+    .recent-item strong { color: var(--gold-bright); overflow-wrap: anywhere; }
+    .recent-item .when { color: var(--muted); font-size: 0.68rem; }
+
     .table-wrap {
       width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
     }
@@ -1741,6 +1788,7 @@ def render_html(snap: dict[str, Any]) -> str:
     </header>
 
     <div class="grid" id="summary-cards"></div>
+    <div class="recent-panel" id="recent-panel"></div>
 
     <!-- Interactive Hades-style Isometric Mine -->
     <div class="mine-stage" id="mine-stage">
@@ -1863,6 +1911,17 @@ def render_html(snap: dict[str, Any]) -> str:
         <div class="sub">Seeds &amp; issues · 💀 ${collapsedData.length} collapsed</div>
       </div>
     `;
+
+    const recentEvents = DATA.recent_events || [];
+    const recentPanel = document.getElementById("recent-panel");
+    if (recentEvents.length) {
+      recentPanel.innerHTML = `<div class="section" style="padding:12px 14px;margin-bottom:0">
+        <h2 class="hades-font" style="font-size:0.95rem;margin:0 0 8px 0;border-bottom:none;padding-bottom:0">Recent Progress (最新の進捗)</h2>
+        <div class="recent-list">` + recentEvents.slice(0, 6).map(ev => {
+          const ts = ev.timestamp ? String(ev.timestamp).slice(0, 16).replace("T", " ") : "";
+          return `<div class="recent-item"><strong>⚡ ${esc(ev.task_id)}</strong><span>${esc(ev.detail)}</span><span class="when">${esc(ts)}</span></div>`;
+        }).join("") + `</div></div>`;
+    }
 
     document.getElementById("papers").innerHTML =
       `<div class="table-wrap"><table><thead><tr><th>Treasure Chest (Paper)</th><th>Venue</th><th>Targets</th><th>Ores &amp; Modules</th><th>Source</th></tr></thead><tbody>` +
@@ -2323,11 +2382,11 @@ def render_html(snap: dict[str, Any]) -> str:
     const recentChambers = targets.filter(t => t.is_recent);
     const tickerEl = document.getElementById("hud-ticker");
     const tickerItems = [
-      ...(DATA.recent_events || []).slice(0, 3).map(ev => ({
+      ...recentEvents.slice(0, 4).map(ev => ({
         label: `⚡ ${ev.task_id}: ${ev.detail}`,
         targetId: ev.task_id.replace(/-/g, "_")
       })),
-      ...recentChambers.slice(0, 3).map(t => ({
+      ...recentChambers.slice(0, 2).map(t => ({
         label: `✨ Recently Mined: ${t.name} (+${t.stats.theorem_count} ores)`,
         targetId: t.id
       }))
@@ -2990,7 +3049,7 @@ def render_html(snap: dict[str, Any]) -> str:
 
 
 def cmd_render(args: argparse.Namespace) -> int:
-    snap = collect_snapshot()
+    snap = collect_snapshot(include_worktrees=not getattr(args, "no_worktrees", False))
     md_path = Path(args.md)
     html_path = Path(args.html)
     md_path.parent.mkdir(parents=True, exist_ok=True)
@@ -3039,6 +3098,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_render.add_argument("--md", default=str(DEFAULT_MD_PATH))
     p_render.add_argument("--html", default=str(DEFAULT_HTML_PATH))
     p_render.add_argument("--json-out", default="", help="Optional path to also write snapshot JSON")
+    p_render.add_argument("--no-worktrees", action="store_true",
+                          help="Render the committed main-tree snapshot only (ignore local worktrees)")
     p_render.set_defaults(func=cmd_render)
 
     return p
