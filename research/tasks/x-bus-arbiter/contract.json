@@ -1,0 +1,328 @@
+{
+  "task_id": "x-bus-arbiter",
+  "title": "Bus-arbitration / backpressure boundary × X: independent request-latch and in-flight grant registers, stalled withdrawal known→.x taint, forall-input multi-cycle X persistence, and sub-unity LatencyRefines obstruction (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 95,
+  "source": "https://github.com/kyama17/SilicaMine/issues/95",
+  "date": "2026-12-16",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "In a new module only (SilicaMine.Spec.XBusArbiter), add a bus-arbitration / backpressure finite-state machine over the frozen width-indexed state XStateW W and frozen latency blind-spot layer xTopObs / xFreeStreamSpec / LatencyRefines, using frozen FourState, SkidInput4W, XStateW, xStep, xDet, xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, SeqCircuit/run/eval, LatencyRefines and StreamSpec verbatim by import and never redefining them. Freeze new definitions: BusInput N with req : Fin N -> FourState and ready : FourState (downstream backpressure); BusState N separating at least two independent state-variable groups: sampled/pending request register reqLatch : Fin N -> FourState, registered in-flight grant vector grant : XStateW N, inFlight : Bool, and round-robin pointer ptr : Nat. Define known-zero grant zeroGrantX N; cyclic request scan scanReq N req p k / busFindGrant N p req returning the first index whose request is not .zero starting at ptr; pointer update busNextPtr N p sel; grant latch latchGrant N sel req mapping a selected known .one request to a known .one grant and any selected unknown .x/.z request to an unknown-owner .x grant (other entries and none to known .zero); grantUnknownB g := decide (exists k, (g k).reg = .x or .z); taintGrant g req preserving existing .x entries and holding known .one grants when req j = .one, but tainting a known .one grant to .x when the granted requester withdraws or changes (req j != .one), leaving .zero/.z unchanged; busInit N (all reqLatch .zero, known-zero grant, inFlight false, ptr 0); busStep N s i: when inFlight is false, sample reqLatch := i.req, scan from ptr, latch a grant if any non-zero request exists and set inFlight := sel.isSome and advance ptr via busNextPtr, otherwise stay idle with known-zero grant; when inFlight is true, update reqLatch := i.req, and if i.ready = .one and grantUnknownB s.grant = false then retire to idle with known-zero grant and inFlight false (pointer unchanged), else stay inFlight true while updating grant via taintGrant s.grant i.req (so backpressure holds grant when the granted request is stable, while a stalled withdrawal taints known .one -> .x and a grant containing .x can never retire). Define busCircuit N : SeqCircuit (BusState N) (BusInput N) (XStateW N) with init := busInit N, next := busStep N, out s := s.grant. Define busToSkidInput and the definitional transport busFreeStreamSpec j d : StreamSpec (BusInput N) (XStateW N) := fun inp t => xFreeStreamSpec j d (fun n => busToSkidInput (inp n)) t; prove busFreeStreamSpec_apply by rfl. Define the explicit all-known witness stream busAbortStream j (cycle 0 only requester j drives .one and ready .one; cycle 1 ready .zero and all requests .zero, withdrawing j while in flight; cycles >= 2 requester j drives .one and ready .one; no input .x/.z is used). Prove bus_backpressure_holds_grant: if inFlight is true, ready = .zero and the currently granted known .one requests are stable (forall j, grant j reg = .one -> req j = .one), then next inFlight = true, next grant = s.grant, and next reqLatch = i.req (request/grant state separation under backpressure). Prove bus_request_withdrawal_taints_inflight: if inFlight is true, ready != .one, grant j reg = .one and req j != .one, then next grant j reg = .x (new stalled-withdrawal known -> .x transition absent from frozen absorbing xStep). Prove the seed first lemma bus_x_sticky_persistence: for every input stream, start cycle t, duration k and requester j, if the circuit grant at j is .x at t then it is .x at t + k (proved via the bus invariant that an x-grant is in flight, cannot retire, and is preserved by non-retiring taint; not pointwise frozen xStepW re-application). Prove bus_x_unbounded_persistence: for every bound B there exist a stream and k with B < k and grant j .x at 2 + k. Prove busAbortStream_x_at_eval: on busAbortStream j, grant j reg = .x at every cycle 2 + l. Prove busAbortStream_spec_zero: the frozen transported X-free ideal observes 0 (known bit) at j at cycle 2 on the all-known witness stream. Prove the N = 2 vacuity witness bus_x_nonvacuous: there is an input stream with eval at cycle 1 grant 0 = .one, eval at cycle 2 grant 0 = .x, eval at cycle 2 grant 1 = .zero, inFlight true at cycle 2, reqLatch 0 = .zero at cycle 2, ideal observation 0 at cycle 2, top observation 1 at grant 0 and 0 at grant 1. Prove the headline busArbiter_blocks_latencyRefines: for every positive N, j, shift l and epsilon < 1, LatencyRefines (xTopObs j) epsilon l (busCircuit N) (busFreeStreamSpec j false) is false, witnessed by busAbortStream j at t = 2 (circuit observes 1 at 2 + l, ideal observes 0 at 2, gap exactly 1). Reuse frozen xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, FourState, SeqCircuit, LatencyRefines and StreamSpec verbatim by import; do not edit, weaken or restate any frozen declaration. This is a REFORMALIZATION / artifact extension; there is no one-step request-sampling re-skin, no pointwise frozen xStepW wrapper, no CDC FIFO resolve rename, no full Verilog X semantics (no Z strength, multiple drivers, gate/transport delay, event scheduling), no fairness/starvation/liveness or resolution-after-window claim, no new pin, no new cost API, no external tool, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.XBusArbiter",
+    "path": "SilicaMine/Spec/XBusArbiter.lean",
+    "theorem": "busArbiter_blocks_latencyRefines",
+    "statement": "theorem busArbiter_blocks_latencyRefines (N : Nat) [NeZero N] (j : Fin N) (l : Nat) {ε : ℝ} (hε : ε < 1) : ¬ LatencyRefines (xTopObs j) ε l (busCircuit N) (busFreeStreamSpec j false)",
+    "statement_note": "Frozen signature only; no proof term is frozen at stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. A Stage 2 feasibility probe /tmp/opencode/BusProbe.lean (not committed) closed all nine frozen statements including the headline with exit 0, using only frozen imports and new-module definitions. Stage 3 must close the headline from busAbortStream_x_at_eval (grant j is .x at 2 + l), frozen xTopObs_reg_x_eq_one (circuit observes 1), and busAbortStream_spec_zero (ideal observes 0 at cycle 2), so the gap is exactly 1 and 1 <= ε contradicts hε by norm_num + linarith. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool default of the X-free ideal spec, not the Prop. xTopObs / xFreeStreamSpec are imported transitively from XStickyLatency (#73) and never redefined; busFreeStreamSpec is a definitional transport along busToSkidInput.",
+    "supporting_theorems": [
+      {
+        "name": "bus_backpressure_holds_grant",
+        "statement": "theorem bus_backpressure_holds_grant (N : Nat) (s : BusState N) (i : BusInput N) (hmode : s.inFlight = true) (hready : i.ready = .zero) (hstable : ∀ j, (s.grant j).reg = .one → i.req j = .one) : (busStep N s i).inFlight = true ∧ (busStep N s i).grant = s.grant ∧ (busStep N s i).reqLatch = i.req",
+        "role": "State-separation theorem (F1): under backpressure with stable granted request, the in-flight grant vector is held exactly while reqLatch independently updates to i.req (non-granted requests may change arbitrarily). One of the standalone contents distinguishing the bus FSM from a one-step wrapper."
+      },
+      {
+        "name": "bus_request_withdrawal_taints_inflight",
+        "statement": "theorem bus_request_withdrawal_taints_inflight (N : Nat) (s : BusState N) (i : BusInput N) (j : Fin N) (hmode : s.inFlight = true) (hready : i.ready ≠ .one) (hgrant : (s.grant j).reg = .one) (hwithdraw : i.req j ≠ .one) : ((busStep N s i).grant j).reg = .x",
+        "role": "New-transition leaf (F1): a stalled in-flight known .one grant whose requester withdraws/changes is tainted to .x. This known->.x generation is absent from frozen absorbing xStep and from #85 reset-init or #90 power-off mode semantics."
+      },
+      {
+        "name": "bus_x_sticky_persistence",
+        "statement": "theorem bus_x_sticky_persistence (N : Nat) [NeZero N] (inp : Nat → BusInput N) (t k : Nat) (j : Fin N) (h : (((busCircuit N).eval inp t) j).reg = .x) : (((busCircuit N).eval inp (t + k)) j).reg = .x",
+        "role": "Seed first lemma and multi-cycle persistence core (F1): for every input stream, start cycle t, duration k and requester j, a grant cell .x stays .x. Proof uses an internal bus invariant (x-grant implies inFlight true) preserved across idle/in-flight/retire/taint branches, plus induction on k; not pointwise frozen xStepW re-application."
+      },
+      {
+        "name": "bus_x_unbounded_persistence",
+        "statement": "theorem bus_x_unbounded_persistence (N : Nat) [NeZero N] (j : Fin N) (B : Nat) : ∃ (inp : Nat → BusInput N) (k : Nat), B < k ∧ (((busCircuit N).eval inp (2 + k)) j).reg = .x",
+        "role": "Unbounded persistence contrast: for every bound B a stream and a cycle 2 + k beyond B still has grant j .x (corollary of the all-known witness stream persistence)."
+      },
+      {
+        "name": "busAbortStream_x_at_eval",
+        "statement": "theorem busAbortStream_x_at_eval (N : Nat) [NeZero N] (j : Fin N) (l : Nat) : (((busCircuit N).eval (busAbortStream j) (2 + l)) j).reg = .x",
+        "role": "Witness-stream persistence to the evaluation cycle: on the explicit all-known busAbortStream j, cycle 0 latches known .one grant j, cycle 1 backpressures with withdrawal and taints grant j to .x at cycle 2, and persistence keeps it .x at every 2 + l."
+      },
+      {
+        "name": "busAbortStream_spec_zero",
+        "statement": "theorem busAbortStream_spec_zero (N : Nat) (j : Fin N) : xTopObs j (busFreeStreamSpec j false (busAbortStream j) 2) = 0",
+        "role": "Spec companion: the frozen transported X-free ideal observes a known bit (top observation 0) at j at cycle 2 on the all-known witness stream, so the observation gap is exactly 1."
+      },
+      {
+        "name": "busFreeStreamSpec_apply",
+        "statement": "theorem busFreeStreamSpec_apply (N : Nat) (j : Fin N) (d : Bool) (inp : Nat → BusInput N) (t : Nat) : busFreeStreamSpec j d inp t = xFreeStreamSpec j d (fun n => busToSkidInput (inp n)) t",
+        "role": "Definitional-transport certificate: busFreeStreamSpec is exactly frozen xFreeStreamSpec applied to the transported stream via busToSkidInput (rfl), not a weakening or redefinition."
+      },
+      {
+        "name": "bus_x_nonvacuous",
+        "statement": "theorem bus_x_nonvacuous : ∃ inp : Nat → BusInput 2, (((busCircuit 2).eval inp 1) 0).reg = .one ∧ (((busCircuit 2).eval inp 2) 0).reg = .x ∧ (((busCircuit 2).eval inp 2) 1).reg = .zero ∧ ((busCircuit 2).run inp 2).inFlight = true ∧ ((busCircuit 2).run inp 2).reqLatch 0 = .zero ∧ xTopObs 0 (busFreeStreamSpec 0 false inp 2) = 0 ∧ xTopObs 0 ((busCircuit 2).eval inp 2) = 1 ∧ xTopObs 1 ((busCircuit 2).eval inp 2) = 0",
+        "role": "G4/F2 vacuity witness at N = 2: witness stream busAbortStream 0 gives known .one grant at cycle 1, known .one -> .x at cycle 2, clean neighbour requester 1 remains known .zero, inFlight true, reqLatch 0 = .zero (request/grant separation), ideal observation 0, circuit top observations 1 at target 0 and 0 at clean neighbour 1."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure BusInput (N : Nat) { req : Fin N → FourState, ready : FourState } (new module only)",
+    "structure BusState (N : Nat) { reqLatch : Fin N → FourState, grant : XStateW N, inFlight : Bool, ptr : Nat } (new module only; independent state variables request latch vs grant/inFlight/ptr)",
+    "def zeroGrantX (N : Nat) : XStateW N := fun _ => { reg := .zero, underRst := false, muxX := false } (new module only)",
+    "def scanReq (N : Nat) (req : Fin N → FourState) (p : Nat) : Nat → Option (Fin N) (new module only)",
+    "def busFindGrant (N : Nat) (p : Nat) (req : Fin N → FourState) : Option (Fin N) := scanReq N req p N (new module only)",
+    "def busNextPtr (N : Nat) (p : Nat) (sel : Option (Fin N)) : Nat (new module only)",
+    "def latchGrant (N : Nat) (sel : Option (Fin N)) (req : Fin N → FourState) : XStateW N (new module only)",
+    "def grantUnknownB {N : Nat} (g : XStateW N) : Bool := decide (∃ k : Fin N, (g k).reg = .x ∨ (g k).reg = .z) (new module only)",
+    "def taintGrant {N : Nat} (g : XStateW N) (req : Fin N → FourState) : XStateW N (new module only; preserves x, holds stable known .one, taints known .one when req j ≠ .one)",
+    "def busInit (N : Nat) : BusState N (new module only; all reqLatch .zero, known-zero grant, inFlight false, ptr 0)",
+    "def busStep (N : Nat) (s : BusState N) (i : BusInput N) : BusState N (new module only; idle scan/latch vs in-flight retire-only-when-ready-one-and-grant-known vs taint/hold)",
+    "def busCircuit (N : Nat) : SeqCircuit (BusState N) (BusInput N) (XStateW N) (new module only; out s := s.grant)",
+    "def busToSkidInput {N : Nat} (i : BusInput N) : SkidInput4W N (new module only; definitional transport for spec)",
+    "def busFreeStreamSpec {N : Nat} (j : Fin N) (d : Bool) : StreamSpec (BusInput N) (XStateW N) (new module only; definitional transport of frozen xFreeStreamSpec along busToSkidInput)",
+    "def busAbortStream {N : Nat} (j : Fin N) : Nat → BusInput N (new module only; all-known witness stream: cycle 0 j .one ready .one; cycle 1 ready .zero all req zero; cycles >= 2 j .one ready .one)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported verbatim)",
+    "XState / xStep / xRun / xReset / xDet / xMux / xHold_step / xStep_clear / xReset_reg_is_x (existing, frozen in SilicaMine/Spec/StatefulXDetector.lean; imported verbatim; xStep is absorbing and is NOT the bus withdrawal taint transition)",
+    "XStateW / SkidInput4W / xStepW / xHold_step_width (existing, frozen in SilicaMine/Spec/StatefulXDetectorWidth.lean; imported verbatim)",
+    "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / xSticky_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XStickyLatency.lean; imported verbatim, never redefined)",
+    "StreamSpec / LatencyRefines / latencyRefines_mono / latencyRefines_weaken / latencyRefines_register / latencyRefines_seq (existing, frozen in SilicaMine/Core/LatencyRefinement.lean)",
+    "SeqCircuit / SeqCircuit.run / SeqCircuit.eval / SeqCircuit.invariant_holds (existing, frozen in SilicaMine/Core/Circuit.lean)",
+    "Dom / Dom.gamma / mux4_same / muxA_sound (existing, frozen in SilicaMine/Spec/XOptimismCheck.lean)",
+    "CostRefines / costRefines_of_latencyRefines (existing, frozen in SilicaMine/Core/CostRefinement.lean; transitive via XStickyLatency)",
+    "axi_write_no_const_latency and RtlCost declarations (existing, frozen in SilicaMine/Spec/RtlCost.lean; transitive via XStickyLatency)",
+    "findGrant / arbNextPtr / scanFrom / arbStep / arbiterCircuit (existing, frozen in SilicaMine/Protocol/RoundRobinArbiter.lean; reference semantics only, never edited or imported as X semantics)",
+    "skidStep / skidCircuit / skid_output_stable (existing, frozen in SilicaMine/Protocol/SkidBuffer.lean; reference only, never edited)",
+    "cdcStep / resolve / CdcFifo and PrimFifoAsyncModel declarations (existing, frozen 2-state/CDC substrate; not mixed into this X task; backup CDC FIFO X candidate B1 is not claimed here)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "XState / xStep (absorbing .x, never generates .x from known input) / xReset / xDet; imported only, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "XStateW / SkidInput4W / xStepW; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (#73); imported verbatim, never redefined or edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "FourState / SkidInput4; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "Dom / Dom.gamma; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "SeqCircuit / run / eval / invariant_holds substrate; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "LatencyRefines and weakening API; imported only. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "CostRefines / costRefines_of_latencyRefines; transitive import via XStickyLatency. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "axi_write_no_const_latency impossibility template; transitive import via XStickyLatency, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Protocol/RoundRobinArbiter.lean",
+      "sha256": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+      "note": "2-state round-robin arbiter reference (findGrant / arbNextPtr / scanFrom); never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Protocol/SkidBuffer.lean",
+      "sha256": "2c1017abe268fd9f8d2065b647069e102df7d618d0d1ee77286d797ef6e3c653",
+      "note": "2-state valid/ready skid/backpressure reference; never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Protocol/CdcFifo.lean",
+      "sha256": "65237beafd6219e55e0a9ad3b14352234e3a13a3ee08a565acf7e974f402be30",
+      "note": "2-state CDC FIFO substrate; backup CDC FIFO X candidate B1 is not mixed into this task, never edited. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "sha256": "ba956252a36278303fd0412625fb28f41dc568da7eff9c1c5caadfb3958d0b8f",
+      "note": "2-state CDC resolve model; reference only, never edited or renamed. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "Neighbouring #85 reset-sticky module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "Neighbouring #87 SRAM collision module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "Neighbouring #89 SRAM uninit module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "Neighbouring #90 power-retention module; not edited or re-skinned. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "802dad109244d1511349d462cb18da912356393418b54ddea553820ddbae0a9a",
+      "note": "fixed anchor: one import line at EOF in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "c03b547c9202385ba037ca59589b758ff770f20aadd2695720367d80bb9e0cb3",
+      "note": "fixed anchor: one #print axioms block in Stage 3. Live-computed 2026-12-16."
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": null,
+      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms for busArbiter_blocks_latencyRefines, bus_backpressure_holds_grant, bus_request_withdrawal_taints_inflight, bus_x_sticky_persistence, bus_x_unbounded_persistence, busAbortStream_x_at_eval, busAbortStream_spec_zero, busFreeStreamSpec_apply, bus_x_nonvacuous in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/x-bus-arbiter/audit/vacuity.lean must instantiate N = 2 via bus_x_nonvacuous / busAbortStream 0: cycle 1 grant 0 known .one (latched from known request); cycle 2 backpressure withdrawal taints grant 0 known .one -> .x, clean requester 1 grant is known .zero, inFlight true, reqLatch 0 = .zero, ideal observation 0, circuit top observation 1 at cell 0 and 0 at cell 1; also exhibit bus_request_withdrawal_taints_inflight, bus_backpressure_holds_grant on a non-vacuous state, and multi-cycle persistence at 2 + l (including beyond a bound) for the all-known witness stream. Hypotheses are satisfiable and all-known; no input .x is used in the witness.",
+    "mutants": 4,
+    "mutant_targets": [
+      {
+        "name": "mutant_bus_withdrawal_no_taint",
+        "mutation": "taintGrant returns g unchanged for the .one branch even when req j != .one (removes the stalled-withdrawal known -> .x transition)",
+        "killed_by": "bus_request_withdrawal_taints_inflight, busAbortStream_x_at_eval, bus_x_nonvacuous, busArbiter_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_bus_backpressure_overwrites_grant",
+        "mutation": "in-flight non-retiring branch replaces grant from input requests / zeros instead of using taintGrant hold semantics (or clears grant under backpressure), so backpressure does not preserve the grant vector",
+        "killed_by": "bus_backpressure_holds_grant, bus_x_sticky_persistence, bus_x_nonvacuous, busArbiter_blocks_latencyRefines"
+      },
+      {
+        "name": "mutant_bus_retire_unknown_grant",
+        "mutation": "retire condition checks only i.ready = .one and ignores grantUnknownB s.grant, so a grant containing .x can retire to known-zero grant and clear .x",
+        "killed_by": "bus_x_sticky_persistence, busAbortStream_x_at_eval (at l >= 1 where ready = .one), bus_x_unbounded_persistence, busArbiter_blocks_latencyRefines (at l >= 1)"
+      },
+      {
+        "name": "mutant_bus_reqLatch_frozen",
+        "mutation": "in-flight branch leaves reqLatch unchanged instead of updating reqLatch := i.req (removes independent request-register update and separation)",
+        "killed_by": "bus_backpressure_holds_grant (reqLatch = i.req conjunct), bus_x_nonvacuous (reqLatch 0 = .zero at cycle 2)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1)",
+    "crosscheck": "scripts/crosscheck/x-bus-arbiter.py; Python standard library only, no Lean import: re-implement FourState / XState / BusInput / BusState / busStep FSM in exact arithmetic for N = 2 and N = 3; verify on all-known witness streams busAbortStream 0/1 that cycle 0 latches known .one grant j, cycle 1 backpressure withdrawal taints known .one -> .x at cycle 2 with inFlight true and reqLatch zero, clean neighbour stays .zero, and x persists at cycles 2..100 under all-known and adversarial (request change / ready one) streams; verify backpressure hold with stable granted request and independent reqLatch update; verify stalled withdrawal taint on arbitrary known-.one states; verify unbounded persistence checkpoints; verify observation gap exactly 1 against frozen-transported ideal xFreeStreamSpec for epsilon fractions 1/2 and 9/10; run sabotage variants corresponding to the four mutant targets (no withdrawal taint, backpressure overwrite, retire ignores unknown grant, frozen reqLatch) that must fail; end with Checker.finish() emitting {\"task_id\": \"x-bus-arbiter\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.XBusArbiter exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm: (1) the new FSM has independent state variables reqLatch vs grant/inFlight/ptr and genuine bus arbitration / backpressure behaviour, not a one-step request-sampling re-skin, not pointwise frozen xStepW re-application, not a #73/#85/#87/#89/#90 rename, and not a CDC FIFO resolve rename; (2) stalled withdrawal taints known .one -> .x (absent from frozen absorbing xStep) and x-grants cannot retire; (3) bus_x_sticky_persistence is a genuine forall-input forall-k theorem via an internal bus invariant across idle/in-flight/retire/taint branches, with backpressure separation, withdrawal taint and persistence surviving independently; (4) the headline witness is the explicit all-known busAbortStream (no input .x), gap exactly 1 between circuit at 2 + l and ideal at cycle 2, not an unsatisfiable forall-input premise; (5) frozen xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one / XStateW / SkidInput4W / SeqCircuit / LatencyRefines are imported verbatim and busFreeStreamSpec is a definitional transport along busToSkidInput proved by rfl; no full Verilog X semantics, fairness/liveness, resolution-after-window, physical timing/MTBF, new pin/cost API or mathematical novelty is claimed."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence or Artifact Availability, without explicit user approval.",
+  "non_claims": [
+    "Not a one-step request-sampling re-skin and not a pointwise frozen xStepW wrapper: the new module freezes a bus FSM with independent reqLatch, grant, inFlight and ptr fields, backpressure grant hold, stalled-withdrawal known -> .x taint, and all-known witness persistence.",
+    "No CDC FIFO FourState claim: the CDC FIFO backup candidate B1 is not mixed into this task; existing Protocol/CdcFifo and PrimFifoAsyncModel 2-state resolve substrate are not edited or renamed.",
+    "No fairness, starvation-freedom, liveness or real arbitration policy correctness claim beyond the frozen round-robin scan / hold / taint / persistence behaviour: no work-conserving or bounded-wait theorem is claimed; unexpected/unknown ready values are treated as not-`.one` (no safe retire).",
+    "No resolution-after-window claim: frozen xStep never clears .x and the bus FSM refuses to retire a grant containing .x; any recovery of a known owner after .x is out of scope and unprovable in this model.",
+    "No full Verilog X semantics: no Z strength resolution, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No real RTL, no Yosys re-run, no new pin, no new cost API, and no modification of CostRefines / LatencyRefines; xTopObs, xFreeStreamSpec, xTopObs_reg_x_eq_one, XStateW, SkidInput4W, SeqCircuit and LatencyRefines are frozen declarations imported verbatim.",
+    "No electrical/analog bus timing, MTBF, metastability-window, recovery/removal slack or physical wiring claim.",
+    "No encoded multi-bit bus data-path semantics beyond per-requester four-state request/grant and ready: BusInput req is per-requester FourState, grant output is XStateW N, and the spec transport uses busToSkidInput definitionally.",
+    "No #85 reset-sticky, #87 SRAM-collision, #89 SRAM-uninit, #90 power-retention, #73 timing-injection re-skin: those are neighbouring artifact extensions; no edit to their modules or branches.",
+    "No external tools: no Yosys, BTOR2, pono, bv_decide/native_decide or MetaM trusted tactics (ordinary kernel decide for finite Fin witness inequalities is allowed).",
+    "No mathematical novelty claimed: REFORMALIZATION (artifact/library extension); bounded negative prior-art evidence is recorded in G0_novelty.md.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "SilicaMine/Protocol/",
+      "rtl/",
+      "scripts/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_map.md",
+      "docs/novelty_ledger.md",
+      "docs/paper_radar.md",
+      "docs/mine_dashboard.html"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/XBusArbiter.lean (new module only, Stage 3)",
+      "research/tasks/x-bus-arbiter/",
+      "scripts/crosscheck/x-bus-arbiter.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; this Stage 2 agent wrote no ledger row and must not touch it. docs/paper_radar.md, research/seeds.jsonl and research/logs/auto_refill.jsonl carry another process's uncommitted edits and must not be touched, staged, reverted or committed by this task.",
+    "reason": "stage 2 document-only task on main; no Lean proof files in SilicaMine/, no lemma_index build (committed index intentionally stale re recent tasks; names verified by source grep), no other task branch/worktree touched"
+  },
+  "stage1_record": {
+    "issue": 95,
+    "candidate": "A1 x-bus-arbiter (bus arbitration / backpressure × X); CDC FIFO backup candidate B1 not adopted",
+    "classification": "REFORMALIZATION / artifact extension",
+    "verdict": "PASS to G0",
+    "mine_map": "Stage 2 re-run 2026-12-16: 'bus arbiter X backpressure taint' SIMILAR_EXISTS (12, only own 2-state prim_arbiter_ppc / N=8 backpressure links); 'bus_x_sticky_persistence' SIMILAR_EXISTS (12, own spec_x_reset_sticky and spec_x_power_retention only); 'bus arbiter backpressure X latency' SIMILAR_EXISTS (12, own 2-state arbiter links only). No ALREADY_MINED / IN_PROGRESS.",
+    "first_lemma": [
+      "bus_request_withdrawal_taints_inflight (leaf)",
+      "bus_x_sticky_persistence (seed first lemma / forall-input multi-cycle persistence)",
+      "busArbiter_blocks_latencyRefines (headline)"
+    ],
+    "prior_art_kinds": [
+      "bus arbiter formal verification (Goel & Lee DAC 2000; Yan et al. ASYNC 2010; parameterized bus verification)",
+      "X-optimism/X-pessimism elimination methods (ISQED 2014) and two-state RTL simulation methodology (DAC 1999)",
+      "four-state Verilog semantics (OOPSLA 2023), gate-level X/IFT propagation (arXiv:2012.02791), four-state SystemC/SV equivalence (arXiv:2611.36723)",
+      "Lean 4 hardware verification frameworks (Axilicon arXiv:2612.18767; Sparkle AXI4-Lite 2-state props)",
+      "CDC FIFO formal/metastability methodology (Shivali & Khosla CONIT 2022; DVCon Europe arXiv:2406.06533; Friedrichs et al. TC 2018)",
+      "own #53/#67/#73/#85/#87/#89/#90 X-detector, latency blind-spot and boundary substrates; own 2-state arbiter/backpressure/CDC models"
+    ],
+    "query_scope_note": "Stage 1 authenticated gh api searches recorded on issue #95. Stage 2 live re-spot-check 2026-12-16: authenticated gh api search/code FourState arbiter language:Lean = 0, FourState backpressure language:Lean = 0, FourState FIFO language:Lean = 0, FourState bus language:Lean = 34 (powerlib-personal power-electronics FourState and atlas-lean BusyBeaverStepsFour only), FourState CDC language:Lean = 5 (powerlib-personal FourState only), X propagation arbiter language:Lean = 0, bus arbiter language:Lean = 6 (Verilean/sparkle AXI4Lite Props content-checked: Bool state machine, no FourState/backpressure X/sticky theorem; other hits EVM/transformer/fugue noise). arXiv HTTP 200 six queries: 0 relevant (one urban-traffic backpressure hit). OpenAlex HTTP 200 broad noisy counts with no exact match; one title_and_abstract query pair returned HTTP 400 (recorded). Crossref re-resolved 5/9 DOIs HTTP 200; 4 returned HTTP 429 rate-limit (Stage 1 verified; recorded honestly). Zero-hit is bounded negative evidence, not completeness. Full log in G0_novelty.md."
+  },
+  "falsifier": {
+    "primary_F1": "If the headline collapses to one-step unfolding / pointwise frozen xStepW re-application / re-instantiation of #73 xSticky_blocks_latencyRefines or a #85/#87/#89/#90 rename because the bus FSM, state separation and known->.x withdrawal taint do not contribute, or fewer than two of {backpressure request/grant separation (bus_backpressure_holds_grant), stalled withdrawal taint (bus_request_withdrawal_taints_inflight), forall-input multi-cycle persistence (bus_x_sticky_persistence)} survive as standalone theorems, KILL and demote to a note.",
+    "F2": "The N = 2 non-vacuity witness bus_x_nonvacuous must exist: cycle 1 grant 0 .one, cycle 2 grant 0 .x via all-known withdrawal/backpressure, clean requester 1 .zero, inFlight true, reqLatch 0 .zero, ideal observation 0, circuit top observations 1 at 0 and 0 at 1; absence kills the task.",
+    "F3": "If Stage 3 needs to edit any off-limits file, redefine xTopObs/xFreeStreamSpec/busFreeStreamSpec as a non-definitional weakening, add a new pin/cost API, or claim full Verilog X semantics / resolution-after-window / fairness-liveness / physical timing, stop and escalate to Geologist/Foreman.",
+    "duplicate_abort": "Abort as DUPLICATE if any live re-check finds a mechanised (Lean or comparable kernel-checked) FourState bus arbiter/backpressure in-flight grant persistence theorem; Stage 2 re-check 2026-12-16 found none in the queried scope.",
+    "kill_criteria": [
+      "headline reduces to bus-free-stream observation plus pointwise frozen xStepW re-application with no independent backpressure separation, withdrawal taint and forall-input persistence theorems",
+      "fewer than two of the three F1 standalone contents survive as theorems",
+      "no concrete N >= 1 (N = 2) non-vacuous all-known withdrawal witness exists",
+      "proof requires clearing .x after the withdrawal taint or changing xTopObs/xFreeStreamSpec/frozen definitions",
+      "any frozen definition, theorem statement or proof must change, or a new pin/cost API/external tool must enter the trusted core",
+      "live API re-check finds the exact mechanised FourState bus-arbiter/backpressure X persistence theorem",
+      "the model degenerates into CDC FIFO resolve rename or one-step request sampling re-skin"
+    ]
+  }
+}
