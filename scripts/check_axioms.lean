@@ -536,3 +536,15 @@ import SilicaMine
 #print axioms SilicaMine.Spec.busAbortStream_spec_zero
 #print axioms SilicaMine.Spec.busFreeStreamSpec_apply
 #print axioms SilicaMine.Spec.bus_x_nonvacuous
+-- DFT / scan-boundary X: unknown scan-enable taint, shift bleed and persistence block sub-unity latency (issue #96)
+#print axioms SilicaMine.Spec.dftScan_blocks_latencyRefines
+#print axioms SilicaMine.Spec.dft_x_scan_enable_taint
+#print axioms SilicaMine.Spec.dft_x_shift_bleeds_next_cell
+#print axioms SilicaMine.Spec.dft_x_mode_separation
+#print axioms SilicaMine.Spec.dft_functional_mode_samples_din
+#print axioms SilicaMine.Spec.dft_x_sticky_persistence
+#print axioms SilicaMine.Spec.dft_x_unbounded_persistence
+#print axioms SilicaMine.Spec.dftXSelectStream_x_at_eval
+#print axioms SilicaMine.Spec.dftXSelectStream_spec_zero
+#print axioms SilicaMine.Spec.dftFreeStreamSpec_apply
+#print axioms SilicaMine.Spec.dft_x_nonvacuous
