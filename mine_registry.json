@@ -1768,7 +1768,8 @@
         "model_reduce",
         "prim_arbiter_ppc"
       ],
-      "expected_theorems": []
+      "expected_theorems": [],
+      "facade": true
     },
     {
       "id": "spec_arbiter_liveness_n4",
