@@ -1,3 +1,4 @@
 {"at": "2026-12-14T11:19:57+00:00", "task_id": "#87", "verdict": "MERGED", "avoid_patterns": ["vacuous-premise"], "model_expansion_trigger": false, "next_seed_prompt_hint": "avoid vacuous-premise for #87"}
 {"at": "2026-12-15T02:40:37+00:00", "task_id": "#89", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "merged artifact: no KILL lesson for #89"}
 {"at": "2026-12-15T03:17:05+00:00", "task_id": "#90", "verdict": "MERGED", "avoid_patterns": ["one-step-re-skin"], "model_expansion_trigger": false, "next_seed_prompt_hint": "avoid one-step-re-skin for #90"}
+{"at": "2026-12-16T02:33:59+00:00", "task_id": "#95", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "merged artifact: no KILL lesson for #95"}

@@ -554,8 +554,9 @@ def feedback(args: argparse.Namespace) -> dict:
         "simp-collapse" if "simp" in blob else "",
         "one-step-re-skin" if "re-skin" in blob or "1-step" in blob else "",
         "vacuous-premise" if "充足不能" in blob or "vacuous" in blob else "",
-    ) if t})
-    trigger = any(p in blob for p in ("unprovable", "証明不能", "frozen", "凍結モデル"))
+    ) if t}) if args.verdict != "MERGED" else []
+    trigger = args.verdict != "MERGED" and any(
+        p in blob for p in ("unprovable", "証明不能", "frozen", "凍結モデル"))
     entry = {
         "at": now(), "task_id": args.task_id, "verdict": args.verdict,
         "avoid_patterns": avoid, "model_expansion_trigger": trigger,
