@@ -80,3 +80,4 @@ import SilicaMine.Spec.XBusArbiter
 import SilicaMine.Spec.XDftScan
 import SilicaMine.Spec.XClockGate
 import SilicaMine.Spec.XResetSync
+import SilicaMine.Spec.PrimFifoXShadow
