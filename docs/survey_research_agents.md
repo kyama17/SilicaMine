@@ -9,6 +9,7 @@
 - **更新 2026-12-06**: issue #61 の G0 再確認で `[F10]`–`[F12]` の 3 件を arXiv abs + OpenAlex で個別実照合し、§2.4 / §5.6 に追記した（Cumulative 33 件 = 論文 20 + repo 13）。既存セクションの 2026-11-28 時点の記述は維持する。
 - **更新 2026-12-07**: issue #64 の G0 再確認で `[F13]`–`[F14]` の 2 件を arXiv abs + OpenAlex で個別実照合し、§2.1 / §2.5 / §5.7 に追記した（Cumulative 35 件 = 論文 22 + repo 13）。既存セクションの 2026-11-28 / 2026-12-06 時点の記述は維持する。
 - **更新 2026-12-11**: issue #72 の G0 再確認で `[F15]` の 1 件を arXiv abs + HTML + OpenAlex で個別実照合し、§2.1 / §2.2 / §2.6 / §5.8 に追記した（Cumulative 36 件 = 論文 23 + repo 13）。**Diffo は先行研究であり、新規性主張は追加しない**。既存セクションの 2026-11-28 / 2026-12-06 / 2026-12-07 時点の記述は維持する。
+- **更新 2026-12-17**: issue #108 の G0 再確認で `[F16]` VeriTile / `[F17]` Axilicon の 2 件を arXiv abs + PDF 全文 + OpenAlex で個別実照合し、§2.1 / §2.2 / §5.11 に追記した（Cumulative 49 件 = 論文 33 + repo 16）。**両件とも先行研究であり、新規性主張は追加しない**。既存セクションの時点記述は維持する。
 
 > **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
 
@@ -117,6 +118,8 @@
 | F13 | LAIF | arXiv 2026 (2026-12-01, cs.AI) | 問題選択・アルゴリズム設計・Lean 4 証明をエージェントが実行。**エージェント制御外**の独立 referee / 「newest theorem を壊す」adversary / 非空虚補題（仮定が成立し結論が失敗しうることを示す）で検証 | 264 results / 44 fields（2026-10・11）、194 pages、2 figures | 独立 AI レビュー・adversary・vacuity 監査の先行例 |
 | F14 | SpecBridge | NeurIPS 2026 (arXiv 2026-12-01, cs.SE) | NL 要件＋固定シグネチャ → **NLFP 中間表現** → Lean 仕様。soundness / coverage / multiplicity obligation の明示スロット、検証フィードバックで正しい出力を受け入れ corrupt 出力を拒否 | CLEVER: few-shot+CoT 比 +6.1 / +15.2 / +28.4 pt（LLM-judged alignment / validation / verification） | G1 `nl_spec` / G4 mutant adequacy の先行例 |
 | F15 | Diffo | arXiv 2026 (2026-12-09, cs.SE; cs.AI; cs.LO; cs.PL) | **transfer problem** を定式化。3 条件で不一致を排除し、証明と不一致が共存する **5 つの網羅的・最小理由**を Lean 机械化。copy-aware pairing、harness の silent agreement に対する **7 checks**、property-based differential testing、定理への不一致分類 | 279 Lean リポジトリ中 20 件（7.2%）が共通入力で両側実行。34 モデルで 148 誤り / 19 リポジトリ（モデル 138・元 10）、144 報告・37 修正・6 確認済み | 「compile ≠ faithful」/ 差分監査 / copy-aware pairing / harness 検証の先行例（新規性主張しない） |
+| F16 | VeriTile / TileProver | arXiv 2026 (2026-12-15, cs.AI) | Triton DSL の Lean 埋め込み＋形式意味論。FP は equivalence modulo rewrite rules（exact は FP32 Lean 証明、approximate は GPU 統計検証＋明示的 assumption）。**reusable lemma library + specialized tactics** を LLM agent に供給し、Lean Comparator ベースの **snapshot 独立 checker** で statement/definitions 不変・sorry/余分な axiom なしを検査 | 518 tasks 中 417 formalized、real correctness 176/177、FP 391/417（364 proved + 27 refuted）、4 LLM/harness 構成で lemma/tactics が 3.4–31 pt 改善 | 補題メモリ / 専用タクティク / LLM proof agent / frozen statement snapshot 独立 checker の先行例（新規性主張しない） |
+| F17 | Axilicon | arXiv 2026 (2026-12-11, cs.AR) | Yosys 0.33 RTL / sky130 gate / routed netlist → Lean 実行モデル。cell 固定規則（未定義値 free input、拒否）、sampled cell differential test、generic refinement（per-event cut）、clock/reset 独立 event と CDC の任意 old/new bit mask（any resolve） | dual-clock FIFO 12 properties、AXI4-Lite crossbar 2,244 FF、2×2 systolic TPU。1 parameter setting ごと、∀W/∀N・cycle cost・abstract protocol transfer なし | RTL→Lean link / 多階層 refinement / any-resolve CDC / 固定 instance FIFO・AXI4-Lite 性質の先行例（Paper 3/7 の広い主張を限定。新規性主張しない） |
 
 ### 2.2 各システムの具体的機構
 
@@ -169,6 +172,16 @@
 
 - **機構.** 元プログラムとその Lean モデルに対する外部監査。「モデルについての定理が入力 x で元の結果について成り立つとき transfer する」と定義し、不一致 f(x) ≉ m(x) を排除する 3 条件（元が定理を破らない／モデルが定理を破らない／定理が結果を一意に定める）を与える。条件の失敗から、証明と不一致が共存する **5 つの網羅的・最小理由**（`No theorem` / `False of the original` / `Another copy` / `Leaves x out` / `Too weak`）を導き、完全性・最小性を Lean で机械化した。ツールは (1) すべての executable definition（copy を含む）を対応物と **pairing** し、(2) harness を silent agreement に対して **7 checks**（実ターゲットを呼ぶ／両側が実際に目標に到達する／ planted error を検出する 等）で検証し、(3) property-based differential testing を走らせ、(4) 不一致を証明された定理へ分類する。planted mutation に対して ≥95% kill を harness 受理条件とする。
 - **示唆.** SilicaMine の G4（vacuity witness + mutant + exact-arithmetic crosscheck）は定理とモデルの**内部一致**を測るが、Diffo の transfer problem はそれが元の RTL/ソフトウェアの正しさを意味しないことを示す。自前 `scripts/crosscheck/*.py` の監査では、SHA+census を pin するのは 22 本中 5 本（census 併用 4 本）に留まり、copy-aware pairing と harness の planted-error 感度検査はどのスクリプトにもない（詳細は §2.6）。**「コンパイル成功 ≠ faithful」「transfer problem」「差分監査」は先行研究として扱い、Paper 4 の差別化はハードウェア × 定量誤差仕様と実行可能 G4 監査の実測に限定する。**
+
+#### [F16] VeriTile / TileProver（arXiv 2026）
+
+- **機構.** Triton kernel を Lean にほぼ行単位でコピーし、LLM なしの elaborator が形式意味論付き AST へ変換する。FP は equivalence modulo rewrite rules で扱い、exact rules は bit-level IEEE-754 FP32 に対して Lean で証明、approximate rules は GPU 上の bias / peak-error test を通ったものだけを明示的 assumption として保持する（kernel 全体の誤差界は非主張）。TileProver は loop / memory / math / FP の **reusable lemma library**、specialized tactics（`split_equiv` / `solve_fp` / `disprove`）、MCP tools を LLM agent に供給し、lemma library は完了 proof から補助 lemma を一般化して自動構築する。独立 checker は Lean Comparator を拡張し、**元 theorem と参照 definition の snapshot を取って statement/definitions が不変であること、sorry なし・標準 axiom 以外なし・sandbox で kernel accepts を確認**する。
+- **示唆.** 「検証済み補題メモリ」「専用タクティク」「LLM 証明エージェント」「元 statement/definitions の不変性を独立 checker で確認」は VeriTile が先行する。Paper 4 の差別化は既存の G0 再確認どおり、ハードウェア × 定量誤差仕様（∀W/∀t, MXFP8 scale/round/saturation）と実行可能な G4 敵対監査（vacuity witness + 全 semantic mutant kill + exact-arithmetic cross-check の実測）に限定する。VeriTile は GPU Triton kernel の functional correctness / equivalence と proof-agent 支援が主で、mutant adequacy や vacuity 監査を持たない。
+
+#### [F17] Axilicon（arXiv 2026）
+
+- **機構.** Lean Chip Engine が Yosys 0.33 の word-level RTL netlist、LibreLane の Yosys 0.62 + ABC による sky130 gate netlist、place-and-route 後の routed netlist を Lean 4 実行モデルへ変換する。セルごとに固定規則を持ち、Yosys の未定義値を free input にし、正確な規則のない cell を拒否する。cell library は Icarus Verilog / Yosys evaluator との sampled differential test を `decide` 定理にする。generic refinement framework は per-event / per-output cut を simulation theorem で全 run へ持ち上げる。clock / async reset を独立 event とし、crossing capture を bit ごとの old/new mask の自由選択（any resolve）として全 choice に量化する。
+- **示唆.** Yosys netlist→Lean、多階層 refinement、cell differential validation、CDC any-resolve、固定 instance の dual-clock FIFO 12 properties と AXI4-Lite crossbar の性質証明は先行研究として記録する。Paper 3 / 7 の広い枠組みの主張は撤回・限定し、残余は ∀W/∀N の parametric protocol library、幅記号化生成 netlist 等式、pinned external shim、抽象 protocol への liveness/starvation transfer、exact cycle cost / WCET、spec mutation loop に絞る。詳細と falsifier は `research/tasks/paper-radar-axilicon-veritile/G0_novelty.md`。
 
 ### 2.3 形式証明エージェントの共通スタック
 
@@ -1010,6 +1023,7 @@ https://api.github.com/search/repositories?q=mini-Lean-agent
 - **2026-12-06 追加**: `[F10]`–`[F12]` の 3 件を個別実照合した（§5.6）。累計は **33 件**（論文 20 件 + リポジトリ 13 件）。上の 30 件は 2026-11-28 時点の値として維持する。
 - **2026-12-07 追加**: `[F13]`–`[F14]` の 2 件を個別実照合した（§5.7）。累計は **35 件**（論文 22 件 + リポジトリ 13 件）。上の 33 件は 2026-12-06 時点の値として維持する。
 - **2026-12-11 追加**: `[F15]` の 1 件を個別実照合した（§5.8）。累計は **36 件**（論文 23 件 + リポジトリ 13 件）。上の 35 件は 2026-12-07 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
+- **2026-12-17 追加**: `[F16]` VeriTile / `[F17]` Axilicon の 2 件を個別実照合した（§5.11）。累計は **49 件**（論文 33 件 + リポジトリ 16 件）。上の 36 件は 2026-12-11 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
 
 ### 5.6 追加実照合（2026-12-06, issue #61 G0 再確認）
 
@@ -1126,3 +1140,27 @@ https://doi.org/10.1145/3729331                                          # Fjfj 
 ```
 
 **この G0 での非採用項目**: マイニングなし。gift の `constant_time_trace_equiv` と obend の `pipelinedRisc_multiCycle_refines_isa` が直接 artifact として存在し、Granite が security 結果を所有するため、SilicaMine 側に残るのは既存 `LatencyRefines.obs` への 20 行 bridge のみ（新規性なし・別 issue を作らない）。Cumulative は **47 件**（論文 31 + repo 16）。
+
+### 5.11 追加実照合（2026-12-17, issue #108 G0 再確認）
+
+> 以下はすべて **2026-12-17 にライブ API で照合**した。arXiv abs の `citation_title` / `citation_author` / `citation_date` / `citation_abstract` / Subjects / Submission history、OpenAlex DOI 解決（`api.openalex.org/works/https://doi.org/...`）の `title` / `publication_date` / `authorships` / `ids`、および arXiv PDF 全文（HTML は両件 404）を突き合わせた。記憶ベースのタイトル・著者・会場は記入していない。Crossref は arXiv DOI（DataCite）を収録しないため両件 404 となるが、未検証を意味しない。
+
+- **[F16]** Zenan Li, Ziran Yang, Mike He, Zhaoyu Li, Aarti Gupta, Kaiyu Yang（**6 名**）. *VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents.* **arXiv:2612.23724 [cs.AI]** — submitted **2026-12-15** (v1), 15 pages. DOI: https://doi.org/10.48550/arXiv.2612.23724 / OpenAlex `W7252496021` (publication_date 2026-12-15). https://arxiv.org/abs/2612.23724
+  - 会場は確認できず「arXiv 年」と記載する。本文の GitHub URL は `https://github.com/VeriInfra-Lab/VeriTile` だが、本 G0 では clone / 再実行していない。**先行研究としてのみ記録し、新規性主張は追加しない**。
+- **[F17]** Bhuvanesh S Kayarabettu（**1 名**、University of Wisconsin–Madison; OpenAlex は Bhuvanesh Sathish Kayarabettu 表記）. *Axilicon: Lean 4 Framework for Multi-Level Hardware Verification.* **arXiv:2612.18767 [cs.AR]** — submitted **2026-12-11** (v1), 8 pages, 6 figures, 3 tables. DOI: https://doi.org/10.48550/arXiv.2612.18767 / OpenAlex `W7251732894` (publication_date 2026-12-11). https://arxiv.org/abs/2612.18767
+  - 会場は確認できず「arXiv 年」と記載する。本文に明示的な実装 URL はなく、本 G0 ではコード監査・再現実験をしていない。**先行研究としてのみ記録し、新規性主張は追加しない**。
+
+**照合クエリログ（2026-12-17）**
+
+```text
+https://arxiv.org/abs/2612.23724                                                  # VeriTile abs メタデータ
+https://arxiv.org/pdf/2612.23724                                                  # VeriTile PDF 全文（HTML は 404）
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.23724          # OpenAlex W7252496021
+https://api.crossref.org/works/10.48550/arXiv.2612.23724                          # 404（DataCite DOI）
+https://arxiv.org/abs/2612.18767                                                  # Axilicon abs メタデータ
+https://arxiv.org/pdf/2612.18767                                                  # Axilicon PDF 全文（HTML は 404）
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.18767          # OpenAlex W7251732894
+https://api.crossref.org/works/10.48550/arXiv.2612.18767                          # 404（DataCite DOI）
+```
+
+**この G0 での非採用項目**: マイニング（Stage 3）なし。contract.json / blueprint.md は作成しない。VeriTile / Axilicon は先行研究として各論文の Related Work / Non-Claims とサーベイに追加するのみで、Paper 4 の数値（48 tasks / 198 mutants / 50 reviewer-authored / 29 cross-checks / 724,393 assertions）は撤回・変更しない。Cumulative は **49 件**（論文 33 + repo 16）。

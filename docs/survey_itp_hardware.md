@@ -242,6 +242,7 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 - **Trust base:** README は「`rca_toNat`-style proofs and the Approx modules use `Classical.choice` (via Mathlib/`omega`); no custom axioms and no `sorry`」と述べている。本調査では `scripts/verify.sh` を再実行していないため、**「現時点で sorry がない」ことはソース/README ベースの主張** として扱う。本稿では「no custom axioms / no sorry（プロジェクトの主張）」と注記する。
 - **RTL 対応:** `docs/rtl_correspondence.md` は手動の信号/状態/遷移対応表であり、機械検証された refinement ではない。`Spec` 鉱脈の「RTL correspondence」は、Rtl2lean [P4] や CircuitProver [P3] のような自動化とはまだ距離がある。
 - **外部証拠（2026-12-11 追加、arXiv:2612.15219 / Diffo, He・Zhao・Chen）:** 「Lean で検証済み」は元の RTL/ソフトウェアの正しさを意味しない。Diffo は 279 公開 Lean リポジトリ中 20 件（7.2%）しか原文と実行可能モデルを共通入力で走らせておらず、34 モデルで 148 件の誤り（モデル 138 / 元 10）を発見した。したがってカーネルが受け入れた定理は、それがモデルについての証明である限り、元設計についての命題ではない。**ただし Diffo は外部からの差分監査であり、カーネル検証済みの refinement 証明そのものではない**（本稿の one-step co-simulation / refinement 義務 [P3][P4] を置き換えるものではない）。SilicaMine の RTL リンクは機械検証された step/trace 等価を対象とするが、その $R \sqsubseteq S$ が元 RTL の正しさを意味するかは transcription / shim / 共有入力の検証という別問題として残る（§8 の参照数 39 には含めない外部証拠）。
+- **外部証拠（2026-12-17 追加、arXiv:2612.18767 / Axilicon, Bhuvanesh S Kayarabettu）:** Yosys 0.33 の word-level RTL、LibreLane の sky130 gate、place-and-route 後の routed netlist を Lean 4 実行モデルへ変換し、cell ごとの固定規則（未定義値は free input、正確な規則のないセルは拒否）と generic refinement（Per-event / per-register cut）で RTL→gate→routed を連結する。各 clock / async reset を独立 event とし、crossing の capture を old/new bit mask の任意 mix（any resolve）として全 choice に量化する。ZipCPU dual-clock FIFO の 12 properties、AXI4-Lite crossbar（2,244 FF）の reset/falling-edge 2 properties、2×2 systolic multiplier の datasheet 3 properties を固定 parameter setting の instance 上で証明している。**したがって「Yosys netlist→Lean」「多階層 refinement」「cell library の差分 test」「CDC の any-resolve」「dual-clock FIFO / AXI4-Lite の unbounded-time 性質証明」は先行研究として扱う。** 一方、本文は (i) 1 parameter setting ごとの netlist instance で ∀W/∀N の広汎量化なし、(ii) cycle cost / WCET / latency なし、(iii) settling time / MTBF / reset release はモデル外、(iv) abstract protocol library への転送や liveness / spec mutation audit なし、と明記する。SilicaMine の差別化は幅・深さ・payload を量化した再利用可能 protocol library、`∀ W` の生成 netlist 等式、pinned external block の kernel link、cycle cost、four-state X 境界の持続定理に限定される（§8.4 に書誌追加; 本稿の N=40 に含める）。
 
 ---
 
@@ -267,7 +268,7 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 
 ### 5.1 表から言えること
 
-- **SilicaMine が唯一「◎」を取れる軸** は、「幅汎用」と「無界時間」を同時に、SAT を使わずに構造帰納で扱う点である。これは bv_decide（固定幅）と SBY（RTL インスタンス/有界〜エンジン依存）の中間に位置する。
+- **SilicaMine が唯一「◎」を取れる軸** は、「幅汎用」と「無界時間」を同時に、SAT を使わずに構造帰納で扱う点である。これは bv_decide（固定幅）と SBY（RTL インスタンス/有界〜エンジン依存）の中間に位置する。Axilicon（arXiv:2612.18767）は固定 parameter setting の Yosys netlist について無界時間の canonical properties と多階層 refinement を Lean 4 で証明するが、∀W/∀N の library API や抽象 protocol への転送は持たない（§4 の 2026-12-17 追記参照）。
 - **プロトコル層** では、SilicaMine はすでに valid/ready、skid、FIFO、RR arbiter を `∀ N`/`∀ t` で持つ。これは Lean 4 では希少だが、Coq の Kami/Kôika や Cava と比べると「数学的新規性」は低い。**新規性は Lean 4 の再利用可能な API と、任意幅/任意ポート数への汎用化** に置くべき。
 - **AXI/TileLink** は、SVA/モデル検査の蓄積に対して Lean 4 側が薄い。SilicaMine の AXI4-Lite は「単一 outstanding のスレーブ」であり、フル AXI4 の ID/ordering や TileLink の coherence はまだ視野に入っていない。
 - **FP/近似** は、Flocq/ACL2 が IEEE 754 一般を厚く覆う一方、FP8 E4M3 の **量子化誤差** と、それをニューラルネットの dot-product 誤差へ持ち上げる定理は、Lean 4 では genuinely underserved である。ただし SilicaMine の FP8 は NaN surrogate を持つ独自モデルであり、IEEE 準拠を名乗ってはいけない。
@@ -373,9 +374,9 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 
 ## 8. 検証済み参考文献・リポジトリ
 
-**アクセス日:** すべて 2026-11-28。**N = 39**（論文 17 + リポジトリ 22）。ドキュメント [D#] はこの 39 には含めない。
+**アクセス日:** すべて 2026-11-28（[P18] のみ 2026-12-17 追加照合）。**N = 40**（論文 18 + リポジトリ 22）。ドキュメント [D#] はこの 40 には含めない。
 
-### 8.1 論文（17）
+### 8.1 論文（18）
 
 | ID | 書誌（検証済み） | DOI / arXiv | 検証方法 |
 |---|---|---|---|
@@ -396,6 +397,7 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 | [P15] | Li, Li, Wang, Ma, Yu. *Model Checking TileLink Cache Coherence Protocols By Murphi*. ICCD 2023. | <https://doi.org/10.1109/ICCD58817.2023.00015> | OpenAlex work API |
 | [P16] | Khan, Hou, Sanan, Nebhen, Liu, Tiu. *An Executable Formal Model of the VHDL in Isabelle/HOL*. arXiv, 2022. | <https://arxiv.org/abs/2202.04192> | arXiv `id_list`（2022-02-08） |
 | [P17] | Qian, Clune, Barrett, Avigad. *Lean-auto: An Interface between Lean 4 and Automated Theorem Provers*. arXiv, 2025. | <https://arxiv.org/abs/2505.14929> | arXiv `id_list`（v2 2025-05-24） |
+| [P18] | Kayarabettu, Bhuvanesh S. *Axilicon: Lean 4 Framework for Multi-Level Hardware Verification*. arXiv, 2026. | <https://arxiv.org/abs/2612.18767>; DOI <https://doi.org/10.48550/arXiv.2612.18767> | arXiv abs + PDF full text + OpenAlex `W7251732894`（2026-12-17、issue #108） |
 
 ### 8.2 リポジトリ（22）
 
@@ -425,6 +427,8 @@ Coq と **Rocq Prover** [R22]（`rocq-prover/rocq`, 5682★）を同一系統と
 | [R22] | <https://github.com/rocq-prover/rocq> | Rocq Prover（Coq/Rocq 系）。5682★。 | commit `5428c28e88e6` |
 
 ### 8.3 ドキュメント（参考、N には含めない）
+
+（[P18] は 2026-12-17 の issue #108 G0 再確認で追加した唯一の新規書誌。arXiv HTML は 404 のため PDF 全文と OpenAlex で照合した。）
 
 | ID | 内容 | URL |
 |---|---|---|

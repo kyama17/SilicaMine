@@ -1001,7 +1001,12 @@ mechanizes PTX semantics in Lean~4, reduces concurrent kernels to sequential
 ones, and lifts functional correctness to the actual floating-point PTX by
 inductive round-off bound inference over 2,078 kernel instances; it verifies
 compiled kernels against tensor-level specifications and does not model a
-block-shared exponent or a data-dependent scale policy.  These tools address
+block-shared exponent or a data-dependent scale policy.  VeriTile
+\cite{veritile2026} embeds a Triton kernel language in Lean~4 and proves
+equivalence modulo rewrite rules: exact FP32 rules are proved in Lean, while
+approximate reassociation and reciprocal rewrites are admitted only after GPU
+statistical tests and remain explicit assumptions, so no kernel-level error
+bound is claimed.  These tools address
 rounding \emph{per se}; they do not model a block-scaled format
 with one exponent shared across $k$ elements, nor a handshaked array over
 unbounded time.  For Lean~4, FloatLib \cite{george2026floatlib} and FLoPS
@@ -1028,7 +1033,11 @@ parametric hardware and unbounded time in Coq, for functional correctness and
 without a numeric error index.  CircuitProver~\cite{yang2026circuitprover}
 builds Lean~4 circuit proofs with a reusable library, and
 Rtl2lean~\cite{lyu2026rtl2lean} translates RTL into Lean~4; both target
-functional correctness over concrete designs.
+functional correctness over concrete designs.  Axilicon~\cite{axilicon2026}
+compiles Yosys RTL, sky130 gate and routed netlists into Lean~4 models for one
+fixed parameter setting, proving functional refinement and properties of a
+2x2 signed int8 systolic multiplier modulo $2^{16}$; it has no numeric error
+index, shared exponent, or width quantification.
 \texttt{bv\_decide}~\cite{boving2025bvdecide} decides a proposition at one
 width and does not produce block-scale error budgets.  Our contribution is
 orthogonal: a quantitative layer composing across blocks, arrays, and cycles.
