@@ -586,3 +586,10 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primFifoXShadow_reset_keeps_storage_x
 #print axioms SilicaMine.Spec.primFifoXShadow_unknown_reset_all_x
 #print axioms SilicaMine.Spec.primFifoXShadow_deasserted_step_compatible
+
+-- Pinned Yosys prim_arbiter_ppc four-state X-shadow: mask $adff reset clear / backpressure boundary (issue #116)
+#print axioms SilicaMine.Spec.primArbPpcXShadow_known_step_compatible
+#print axioms SilicaMine.Spec.primArbPpcXShadow_reset_clears_mask_x
+#print axioms SilicaMine.Spec.primArbPpcXShadow_unknown_reset_all_x
+#print axioms SilicaMine.Spec.primArbPpcXShadow_known_maskNext_compatible
+#print axioms SilicaMine.Spec.primArbPpcXShadow_known_out_compatible
