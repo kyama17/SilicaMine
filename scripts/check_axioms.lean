@@ -580,3 +580,9 @@ import SilicaMine
 #print axioms SilicaMine.Spec.resetSyncWindowStream_spec_zero
 #print axioms SilicaMine.Spec.resetSyncFreeStreamSpec_apply
 #print axioms SilicaMine.Spec.resetSync_nonvacuous
+
+-- Pinned Yosys prim_fifo_sync four-state X-shadow: storage $dff reset preservation (issue #115)
+#print axioms SilicaMine.Spec.primFifoXShadow_known_step_compatible
+#print axioms SilicaMine.Spec.primFifoXShadow_reset_keeps_storage_x
+#print axioms SilicaMine.Spec.primFifoXShadow_unknown_reset_all_x
+#print axioms SilicaMine.Spec.primFifoXShadow_deasserted_step_compatible
