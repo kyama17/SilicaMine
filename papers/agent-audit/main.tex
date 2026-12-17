@@ -148,7 +148,10 @@ study uses one Miner model without a control condition.
 We do not claim that an LLM discovers mathematics autonomously, that the
 forty-eight-task audit is a statistically meaningful mutation score, or that a killed
 mutant proves the specification correct.  We do not claim that the RTL
-correspondence is mechanized.  A planned benchmark of automatic
+correspondence is mechanized.  We also do not claim reusable lemma libraries,
+specialized proof tactics for LLM agents, or snapshot-based independent proof
+checking as novel: VeriTile's TileProver provides all three for Triton kernel
+proofs~\cite{veritile2026}.  A planned benchmark of automatic
 quantitative-error specification and mutant adequacy, \texttt{SilicaMineBench},
 is future work and is not evaluated here.
 
@@ -745,6 +748,29 @@ ambiguity upstream with a designer oracle before RTL exists, whereas Paper~4
 attacks specification blindness downstream, after the RTL and its theorems are
 in hand.  Like the other hardware lines above it is word-level and functional
 rather than four-state or quantitative in time.
+
+\paragraph{Kernel-domain proving agents and reusable lemma libraries (2026-12-17 G0 recheck).}
+VeriTile~\cite{veritile2026} embeds a Triton kernel language in Lean~4 with a
+formal semantics, proves floating-point equivalence modulo explicit rewrite
+rules (exact FP32 rules proved in Lean, approximate rules GPU-tested and kept
+as assumptions), and introduces TileProver: a reusable library of loop,
+memory, arithmetic and floating-point lemmas, specialized tactics
+(\texttt{split\_equiv}, \texttt{solve\_fp}, \texttt{disprove}), and MCP tools
+for general LLM coding agents.  The lemma library is built automatically by
+generalizing auxiliary lemmas from completed proofs, and the final check uses
+an independent Lean Comparator-based checker that snapshots the original
+theorem and project, verifies that the statement and referenced definitions are
+unchanged, and rejects \texttt{sorry}, non-standard axioms and sandbox
+failures; tested rules enter only through the original theorem's assumptions.
+The library and tactics improve success rates for every evaluated LLM and
+agent harness (four configurations, 3.4--31 percentage points).  Reusable
+lemma memory, domain-specific tactics for LLM provers, and snapshot enforcement
+of a frozen statement are therefore prior art, not contributions of this paper.
+VeriTile targets GPU kernel functional correctness and equivalence; it does not
+run vacuity witnesses or semantic mutation adequacy for hardware
+quantitative-error contracts.  Paper~4 therefore keeps its boundary: the
+hardware~$\times$~quantitative-error setting and the executable G4 audit
+measurements, with the internal-versus-external limit unchanged.
 
 \paragraph{Specification faithfulness and vacuity.}
 claimcheck~\cite{amster2026claimcheck} is the methodological warning that a proof

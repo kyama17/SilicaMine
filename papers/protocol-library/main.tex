@@ -125,9 +125,11 @@ concrete RTL instance and engine bound; model checking unrolls a bound.
 Kami~\cite{choi2017kami} and K\^oika~\cite{bourgeat2020koika} quantify over
 time and parameters in Coq but are design platforms, not bus-theorem libraries.
 Rtl2lean~\cite{lyu2026rtl2lean} and CircuitProver~\cite{yang2026circuitprover}
-generate Lean~4 models from SystemVerilog, and
+generate Lean~4 models from SystemVerilog, Axilicon~\cite{axilicon2026}
+proves unbounded-time properties of a fixed-parameter dual-clock FIFO and an
+AXI4-Lite crossbar instance, and
 \texttt{bv\_decide}~\cite{boving2025bvdecide} discharges fixed-width goals, but
-none provides reusable unbounded-time protocol statements;
+none provides reusable width- or payload-parametric protocol statements;
 \S\ref{sec:related} compares them.
 
 This paper fills a small part of that gap: an importable Lean~4 theorem library
@@ -792,7 +794,11 @@ Metastability is not modelled probabilistically.  The synchronizer hypothesis
 is that a sample can differ from the old code only in the bit that changes
 (\lean{sample\_bit\_agree}); \lean{sample\_old\_or\_new} then yields the old or
 the new code, and \lean{grayDecode\_sample} decodes the sample to the old or
-the new binary pointer using the inverse that injectivity provides.  The
+the new binary pointer using the inverse that injectivity provides.
+Axilicon~\cite{axilicon2026} also models a crossing capture as an arbitrary
+per-bit old/new choice and quantifies proofs over all choices; our contribution
+is the parametric protocol library and bounded-gap latency layer, not the
+old/new abstraction itself.  The
 consequence the FIFO relies on is \lean{sampled\_pointer\_conservative}: once
 the true pointer has advanced past $n+1$, the decoded sample is at most it, so
 comparing against a sampled pointer is conservative
@@ -1109,7 +1115,14 @@ Rtl2lean~\cite{lyu2026rtl2lean} translates SystemVerilog into executable Lean~4
 with hierarchical theorem generation and lemma reuse;
 CircuitProver~\cite{yang2026circuitprover} couples an agent to a reusable
 circuit proof library; CktFormalizer~\cite{xiong2026cktformalizer} autoformalizes
-natural-language descriptions into circuits.  These automate model and proof
+natural-language descriptions into circuits.  Axilicon~\cite{axilicon2026}
+translates Yosys RTL, sky130 gate and routed netlists with fixed cell rules and
+event-separated clocks, proves refinement between levels, and establishes 12
+unbounded-run properties of a fixed ZipCPU dual-clock FIFO under all
+metastable-capture choices; a fixed 4-to-8 AXI4-Lite crossbar checks scaling.
+Those are design-local, fixed-parameter instance proofs, not a reusable
+width- or payload-parametric protocol library, and they attach no cycle cost.
+These automate model and proof
 construction for a given design; our library is complementary, providing
 parametric protocol-level statements such a flow could target.
 \texttt{bv\_decide}~\cite{boving2025bvdecide} supplies verified bit-blasting for
@@ -1152,6 +1165,7 @@ Kami~\cite{choi2017kami}                     & \full  & \full  & \partl & \none 
 K\^oika~\cite{bourgeat2020koika}             & \full  & \full  & \partl & \none  & Coq    & \partl \\
 Rtl2lean~\cite{lyu2026rtl2lean}              & \partl & \partl & \partl & \partl & Lean~4 & \full \\
 CircuitProver~\cite{yang2026circuitprover}   & \partl & \partl & \full  & \partl & Lean~4 & \full \\
+Axilicon~\cite{axilicon2026}                  & \none  & \full  & \partl & \partl & Lean~4 & \full \\
 \texttt{bv\_decide}~\cite{boving2025bvdecide}& \none  & \none  & \none  & \none  & Lean~4 & \none \\
 \textbf{This work}                           & \full  & \full  & \full  & \partl & Lean~4 & \none \\
 \bottomrule

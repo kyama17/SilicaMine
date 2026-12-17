@@ -561,7 +561,15 @@ revamped Verilog semantics is a two-state foundation \cite{choi2025rocq}.
 Sparkle provides a Lean~4 hardware description language
 \cite{sparkle2026}; LeanHardware and Rtl2lean bring Lean~4 to hardware
 development and RTL-to-Lean translation \cite{leanhardware2026,
-lyu2026rtl2lean}.  These works establish semantics and proof infrastructure,
+lyu2026rtl2lean}.  Axilicon~\cite{axilicon2026} compiles Yosys RTL, sky130
+gate and routed netlists into Lean~4 models, separates every clock and
+asynchronous reset into its own event, and models clock-domain capture as an
+arbitrary per-bit mix of old and new values (any resolve); it explicitly leaves
+settling time, MTBF and reset release recovery/removal outside the model.  It
+therefore shares the metastability old/new mixture and multi-clock event
+discipline, but has no persistent four-state $X$ state, X-optimism rule, or
+boundary-specific obstruction to \lean{LatencyRefines}.  These works establish
+semantics and proof infrastructure,
 but do not prove boundary-specific persistence of four-state $X$ against a
 latency refinement relation.
 
@@ -601,7 +609,10 @@ negative evidence, not completeness proofs.
   level shifter, retention-time or supply-ramp physics; the SRAM models have
   no electrical timing, sense amplifier, bitline, multi-port arbitration or
   clock domain; the reset model has no metastability window.  These are
-  discrete four-state state-machine models.
+  discrete four-state state-machine models.  Axilicon's event model and
+  any-resolve crossing masks are prior art for old/new capture, but that model
+  also excludes settling time, MTBF and reset release; no claim here is that
+  modelling metastability as an arbitrary old/new choice is new.
 \item \textbf{Negative results only.} The five headline theorems are
   impossibility statements.  The timing module records the unsatisfiable
   repair premise instead of claiming a recovery theorem; no general

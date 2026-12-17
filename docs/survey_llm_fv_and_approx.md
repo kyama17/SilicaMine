@@ -4,7 +4,7 @@
 - 調査日: 2026-11-28
 - 対象: SilicaMine（Lean 4 による幅非依存・非有界サイクル形式ハードウェア検証）
 - 調査範囲: DAC / CAV / FMCAD / ITP / CPP / ICCAD / DATE / NeurIPS / arXiv を中心に 2022–2026。基礎文献として 2010–2021 の一部を含む。
-- 検証済み項目数: **74**（論文 65 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャンで追加、§9 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
+- 検証済み項目数: **76**（論文 67 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャン、2 件は 2026-12-17 の G0 再確認で追加、§9 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
 
 ---
 
@@ -523,6 +523,8 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 - **[P32]** Yong Lin, Shange Tang, Bohan Lyu, Ziran Yang, Jui-Hui Chung, Haoyu Zhao, et al. *Goedel-Prover-V2: Scaling Formal Theorem Proving with Scaffolded Data Synthesis and Self-Correction.* arXiv 2025. https://arxiv.org/abs/2508.03613
 - **[P63]** Wei Qiang, Ganxiang Yang, Yi Rong, Ronghui Gu. *TensorLean: Formal Verification of Production GPU Kernels.* arXiv 2026. https://arxiv.org/abs/2612.05654
 - **[P64]** Daniela Kaufmann, Pedro Saccomani. *Composing SAT and Algebraic Certificates in Lean for End-to-End Circuit Verification.* arXiv 2026. https://arxiv.org/abs/2611.37210
+- **[P66]** Zenan Li, Ziran Yang, Mike He, Zhaoyu Li, Aarti Gupta, Kaiyu Yang. *VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents.* arXiv 2026. https://arxiv.org/abs/2612.23724
+- **[P67]** Bhuvanesh S Kayarabettu. *Axilicon: Lean 4 Framework for Multi-Level Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2612.18767
 
 ### 7.2 Topic 2（31 件）
 
@@ -633,3 +635,22 @@ git ls-remote https://github.com/lean-dojo/FloatLib.git HEAD
 - **残る境界**: ただし P65 は (a) ブロックサイズ変更とモデル精度が対象で、固定ブロックの E8M0 ceil/nearest 政策を比較しない、(b) step 界と realized error の分離定理を持たない、(c) subnormal の丸め方向による tight witness を持たない、(d) Lean 4 の機械化された証明・vacuity/mutation 監査を持たない。よって**数学的現象の新規性は失われる**が、**形式的保証**（step bound は error bound ではないという分離定理、任意 $n$ の誤差比、ceil の非飽和定理、budget への factor-two 伝播）と政策設計指針は残る。
 - **判定**: 主張は崩壊しないが、分類は **`REFORMALIZATION`（形式化・工学寄り）に格下げ**すべき。P65 を Related Work に明示的に引用し、"first to observe the phenomenon" を "first machine-checked separation for the E8M0 ceil policy" に言い換える（本スキャンで Paper 5 の Related Work と mitigation (iii) に反映済み）。Lean の定理・文・数値・artifact は一切変更していない。
 - **controller への推奨**: `docs/novelty_ledger.md` に P63/P64/P65 を追記する際、Paper 5 の行の classification を `REFORMALIZATION` とし、G0 の falsifier を「step 比 < 2 なのに realized error 比 > n となる構成が存在するか」に限定する。Paper 1/2 は追加引用のみで主張変更なし。
+
+---
+
+## 10. 日次スキャン追加（2026-12-17, API / PDF 実照合, issue #108 G0）
+
+出典: `docs/paper_radar.md` の 2026-12-15〜17 A 候補 2 件を、arXiv abs + PDF 全文 + OpenAlex で 2026-12-17 に実照合した（arXiv HTML は両件 404、Crossref は DataCite DOI のため 404）。書誌・主張・スコープの詳細は `research/tasks/paper-radar-axilicon-veritile/G0_novelty.md`。
+
+| ID | 論文（英語タイトル） | 著者 / 投稿日 | 会場・URL（API 照合） | 本サーベイでの位置づけ |
+| --- | --- | --- | --- | --- |
+| P66 | VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents | Zenan Li, Ziran Yang, Mike He, Zhaoyu Li, Aarti Gupta, Kaiyu Yang / 2026-12-15 | arXiv:2612.23724, https://arxiv.org/abs/2612.23724; OpenAlex `W7252496021` | Triton DSL の Lean 埋め込み + 形式意味論。FP は **equivalence modulo rewrite rules**（exact は FP32 bit-level Lean 証明、approximate は GPU 統計検証して明示的 assumption）で扱い、kernel 全体の誤差界は非主張。TileProver は reusable lemma library + specialized tactics + LLM agent、Lean Comparator ベースの snapshot 独立 checker（statement/definitions 不変・sorry/余分な axiom なし）。VeriTileBench 518 tasks、417 formalized、real correctness 176/177、FP 391/417。→ **Paper 1 の FP / 数値 kernel と Paper 4 の補題メモリ / 独立 checker の先行研究として記録**。MXFP8 shared exponent / E8M0 / quantization error bound は扱わない。 |
+| P67 | Axilicon: Lean 4 Framework for Multi-Level Hardware Verification | Bhuvanesh S Kayarabettu / 2026-12-11 | arXiv:2612.18767, https://arxiv.org/abs/2612.18767; OpenAlex `W7251732894` | Yosys 0.33 word-level RTL / Sky130 gate / routed netlist を Lean 実行モデルへ変換し、cell 固定規則（未定義値 free input、拒否規則）と generic refinement で連結。各 clock/async reset を event 化し、CDC capture を old/new bit mask の任意 mix（any resolve）として全 choice に量化。ZipCPU dual-clock FIFO 12 properties、AXI4-Lite crossbar 2,244 FF、2×2 systolic TPU を固定 parameter setting の instance で検証。1 parameter setting ごとで ∀W/∀N・cycle cost・abstract protocol library transfer・spec mutation なし、settling/MTBF/reset release はモデル外。→ **Paper 7 / 3 の RTL link・refinement・CDC・FIFO/crossbar の広い主張を先行研究として撤回**し、Paper 8/9 は four-state X 境界の差別化を維持。 |
+
+### 10.1 新規性リスク評価（Paper 1 / 4 / 7 / 3 / 8 / 9）
+
+- **Paper 1**: VeriTile は FP32 exact rules と統計検証した approximate assumptions の枠組みで、MXFP8 shared exponent / E8M0 step-vs-error / systolic quantization error / saturation / stochastic rounding の定量誤差理論を持たない。よって Paper 1 の数値誤差理論は維持。ただし「FP kernel の Lean 検証」「rewrite rule を explicit assumption として扱う」は先行研究として引用する。
+- **Paper 4**: TileProver の reusable lemma library + tactics + snapshot-based independent checker は、Paper 4 の「補題メモリ」「frozen statement の独立検査」の考え方を先行する。Paper 4 は hardware × quantitative-error 仕様と実行可能 G4 監査（vacuity witness + semantic mutation adequacy + exact cross-check の実測）に限定する（数値は変更しない）。
+- **Paper 3 / 7**: Axilicon は Yosys→Lean link、multi-level refinement、cell differential test、CDC any-resolve、固定 instance の FIFO/crossbar properties を既に所有する。残る差別化は (Paper 3) 任意幅・任意 payload・任意深さの importable protocol theorem library + bounded-gap latency、(Paper 7) `∀ W` の生成 netlist 等式、pinned external OpenTitan shim link と抽象 protocol への liveness/starvation transfer、exact cycle cost / WCET / fixed-shift impossibility、spec-blindspot mutation loop。falsifier は `G0_novelty.md` §6。
+- **Paper 8 / 9**: Axilicon の free input / any-resolve mask は two-state over-approximation であり、four-state persistent X / X-optimism の抽象定理、stateful X detector、boundary-specific `LatencyRefines` 障害を持たない。settling time / MTBF / reset release はモデル外。Paper 8/9 の four-state X 境界の差別化は維持。
+- **判定**: 両件とも **REFORMALIZATION（既知先行研究として記録、新規性主張は追加しない）**、マイニング不要。`docs/novelty_ledger.md` と各論文の Related Work / Non-Claims に反映する。

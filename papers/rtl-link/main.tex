@@ -192,9 +192,14 @@ story and proves metatheorems about it; Lutsig~\cite{loow2021lutsig} compiles
 Verilog to circuits in a verified two-state setting.  These are the right
 foundations, but a semantics alone does not tell a protocol designer that the
 queue abstraction of a FIFO satisfies no-loss and no-duplication at every cycle.
-Conversely, translation flows such as Rtl2lean~\cite{lyu2026rtl2lean} and
-CircuitProver~\cite{yang2026circuitprover} produce a Lean model and proofs for
-one design.  Neither line transfers properties into an abstract protocol model,
+Conversely, translation flows such as Rtl2lean~\cite{lyu2026rtl2lean},
+CircuitProver~\cite{yang2026circuitprover}, and Axilicon~\cite{axilicon2026}
+produce a Lean model and proofs for one design.  Axilicon goes further than a
+single level: it compiles Yosys RTL, sky130 gate and routed netlists, proves
+per-event refinement cuts, and models clock-domain crossings as arbitrary
+old/new per-bit masks.  Its proofs are still for one fixed parameter setting,
+do not transfer properties into an abstract protocol library, and attach no
+cycle cost.  Neither line transfers properties into an abstract protocol model,
 and none attaches a cycle cost to the transferred interface.  Our links are
 small, but they close that loop for six blocks through eleven links and expose
 exactly what is trusted.
@@ -1201,7 +1206,10 @@ at most two pointer steps stale under any writer/reader interleaving; a finite
 one-step invariant is preserved by kernel \texttt{decide} and lifted by
 induction.  The resolution rule is an explicit Cummings-style \emph{digital
 premise}, not a physical theorem: analog convergence, MTBF and metastability
-probability are non-claims.
+probability are non-claims.  Axilicon~\cite{axilicon2026} already models a
+crossing as an arbitrary per-bit old/new choice; our claim here is the pinned,
+shimmed OpenTitan netlist and its kernel link to the parametric Gray-pointer
+and conservative-pointer theorems, not the old/new abstraction itself.
 
 \paragraph{F1 partially fired; F2 measured.}
 The Gray round-trip, the one-bit step and even the 512-case resolution lemma
@@ -1672,6 +1680,30 @@ supplies verified bit-blasting for fixed-width leaves, and
 proofs for compiler IRs; neither addresses protocol time.
 
 \paragraph{Yosys-to-Lean hardware verification.}
+Axilicon~\cite{axilicon2026} compiles Yosys 0.33 word-level RTL, sky130 gate
+netlists synthesized by LibreLane (Yosys 0.62 + ABC), and routed netlists into
+executable Lean~4 models with one fixed rule per cell; undefined Verilog values
+become free inputs and unsupported cells are refused.  Its cell libraries are
+validated by sampled differential tests whose individual cases are
+kernel-checked with \texttt{decide}, and generic refinement cuts prove gate
+and routed netlists against the RTL for one parameter setting.  Each clock and
+asynchronous reset is a separate event, and crossing registers may capture an
+arbitrary per-bit mix of old and new values, so proofs quantify over every
+metastable resolution; the framework reports twelve documentation properties
+of a fixed ZipCPU dual-clock FIFO on its RTL (with a word-versus-bit shadow gap
+left open for RTL-to-gate refinement on crossings), proofs 1 and 3 for that
+FIFO, a full chain for a 2x2 systolic multiplier, and two properties plus
+2,244-FF scaling for an AXI4-Lite crossbar.  It trusts the shared Yosys front
+end, the Python compiler, and the verification specification; settling time,
+MTBF, reset recovery/removal, width quantification and cycle cost are outside
+its scope.  Axilicon is therefore prior art for Yosys-to-Lean model
+generation, cell-library differential validation, multi-level translation
+validation, and any-resolve CDC proofs.  Our remaining boundary is the
+width-symbolic generation of Sec.~\ref{sec:yosys-param} and its folded-memory
+FIFO, the pinned external OpenTitan blocks behind documented shims, transfer
+into the parametric protocol library (including liveness), exact cycle costs,
+and the mutation-guided blind-spot loop.
+
 Concurrently with our work, \textsc{ASIClib}~\cite{asiclib2026} translates
 Yosys-elaborated Verilog/SystemVerilog into Lean~4 synchronous state machines
 and checks equivalence (RTL versus gate-level netlist, revisions, and hierarchy
@@ -1684,9 +1716,9 @@ OpenTitan block through a documented shim, not a byte-identical upstream
 compile --- to abstract protocol-level specifications in Lean~4, and
 \texttt{spec\_blindspot} adds a deterministic mutation-guided loop that exposes
 and closes specification gaps rather than assuming the assertion set is
-complete.  The two lines are complementary: \textsc{ASIClib} makes translation
-and invariant discovery scale, while our links and audit measure what an
-abstract specification actually observes.
+complete.  The lines are complementary: \textsc{ASIClib} and Axilicon make
+translation and refinement scale, while our links and audit measure what an
+abstract specification actually observes and what a cycle costs.
 
 \paragraph{Intent-to-RTL flows with LLM-generated designs.}
 LeanHardware~\cite{leanhardware2026} targets a different setting: an LLM
@@ -1800,8 +1832,13 @@ the shape of that gap: composing the abstract models is already available
 (\lean{seq}, \lean{seq\_run}), and composing the shallow model itself is
 definitional, so a two-level top is an engineering step rather than a missing
 theorem; what is missing is the elaboration from a file that instantiates
-submodules.  A full Verilog semantics is follow-up work, not part of this
-contract.
+submodules.  Axilicon~\cite{axilicon2026} covers event-separated clocks,
+asynchronous resets, arbitrary old/new crossing masks, and RTL-to-gate-to-routed
+refinement for fixed-parameter netlists; those broad capabilities are prior art,
+and our links do not claim them.  What remains distinct is the width-symbolic
+generated equality, the pinned external blocks and shims, transfer to the
+parametric protocol library, and the cost layer.  A full Verilog semantics is
+follow-up work, not part of this contract.
 
 \paragraph{No synthesis or timing closure}
 The transition systems are clocked and discrete.  They say nothing about
