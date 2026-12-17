@@ -26,9 +26,15 @@ Reported results, all from `research/logs/proof_log.jsonl` and
   + 584 defs + 73 structures + 38 abbrevs + 11 inductive types, in 94 Lean modules;
 - 81 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
-- G4: 52/52 vacuity witnesses compiled, 223/223 mutants killed across 52 tasks
-  (59 reviewer-authored from the contract alone), vacuity wall 1.19-423.13 s
-  (2273.3 s total), with 33 exact-arithmetic cross-checks adding 732,718 assertions.
+- G4: 52/52 vacuity witnesses compiled, 223/223 logged mutants killed across 52
+  tasks (the latest records' `independent_mutants_total` fields sum to 59
+  reviewer-authored mutants), vacuity wall 1.19-423.13 s (2273.3 s total), with
+  33 exact-arithmetic cross-checks adding 732,718 assertions.  The task audit
+  directories contain 62 `indep_` files, three more than the logged count: two
+  in `stochastic-deadline` whose latest record lists and kills both among its
+  five mutants but predates the independent-count field, and one
+  (`indep_reveal_drops_delta_nonneg.lean`) in `kernel-closure-soundness` added
+  after its latest logged four-mutant G4 record.
 
 ## Section-to-evidence map
 
@@ -77,8 +83,8 @@ the PDF was not built there; the source passes the consistency checker above.
 
 ## Scope and non-claims
 
-- The audit was run on fifty-two tasks with 223 mutants.  This is a smoke test,
-  not a statistically meaningful mutation score.
+- The audit was run on fifty-two tasks with 223 logged mutants.  This is a smoke
+  test, not a statistically meaningful mutation score.
 - A killed mutant shows that the specification distinguishes that particular
   bug.  It does not show that the specification matches the natural-language
   requirement.

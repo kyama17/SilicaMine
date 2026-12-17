@@ -49,7 +49,10 @@ ones, and make concrete manuscript changes before submission.
 - **C4**: frozen contract statements and `scripts/check_axioms.lean`; already
   scoped in Sec. I and Sec. VII.
 - **C5**: all cited DOIs and page data were checked against Crossref/arXiv;
-  no `sorry`/`admit`/proof `decide` tactic or custom axiom is present.
+  no `sorry`/`admit`/`native_decide`/`bv_decide` or custom axiom is present;
+  finite kernel `decide` is limited to the `powerLostStream` and
+  `grantUnknownB` definitions and three fixed-size `Fin 2` witness steps in
+  `bus_x_nonvacuous` and `resetSync_nonvacuous`.
 - **C6**: `.github/workflows/paper.yml` and `ci.yml`; consistency commands
   pass locally.
 
@@ -60,7 +63,7 @@ ones, and make concrete manuscript changes before submission.
 | P0 | C1 | Keep the comparison section and explicitly list the distinct persistence mechanism per boundary; avoid claiming one universal impossibility theorem | already present; expanded to nine-boundary state-separation and audit tables |
 | P0 | C7 | Keep the five-boundary preprint link labelled and state that the nine-boundary catalog is not externally republished | **implemented** in Sec. VII and the READMEs |
 | P0 | C4 | State that results are relative to frozen `LatencyRefines`, `xTopObs`, and ideal stream specifications | **implemented** in Sec. VII |
-| P0 | C5 | Correct Crossref page/author metadata and remove the ambiguous `decide` wording | **implemented** in `references.bib` and Sec. V |
+| P0 | C5 | Correct Crossref page/author metadata and state the finite kernel `decide` uses precisely | **implemented** in `references.bib` and Sec. V (overbroad no-`decide` wording replaced by explicit enumeration) |
 | P0 | C2 | Explicitly state no benchmark comparison and bounded prior-art screening | **implemented** in Sec. VII |
 | P1 | C3 | Add more related-work rows if a real reviewer requests them; keep bounded-negative caveat | deferred until actual reviews |
 | P2 | C6 | Add a local PDF artifact link if a venue-facing artifact link is needed | deferred; CI artifact already exists |

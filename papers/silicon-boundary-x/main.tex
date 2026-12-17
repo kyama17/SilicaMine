@@ -844,10 +844,14 @@ phase, an unknown-phase no-merge, a reset assertion that keeps the chain, and
 a blanket unknown-release taint.  Each is rejected at the theorem, not by a
 type error.  Axiom audits contain only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}; the trusted proofs contain
-no \texttt{sorry}, \texttt{admit}, \texttt{decide}/\texttt{native\_decide}/
-\texttt{bv\_decide} tactic, or external solver.  The only \texttt{decide}
-occurrence is the Boolean retention-mask comparison in the definition of
-\lean{powerLostStream}, not a proof oracle.
+no \texttt{sorry}, \texttt{admit}, \texttt{native\_decide},
+\texttt{bv\_decide}, or external solver.  Finite kernel \texttt{decide} appears
+only as computable Boolean tests in the definitions of
+\lean{powerLostStream} (the retention-mask comparison) and
+\texttt{grantUnknownB} (a finite existential over \texttt{Fin}~$N$), and in
+three fixed-size \texttt{Fin}~2 inequality steps inside the non-vacuity
+witnesses \texttt{bus\_x\_nonvacuous} and \texttt{resetSync\_nonvacuous}.  These
+are kernel reductions on concrete finite types, not proof oracles.
 
 The modules are additive over the existing artifact.  The total corpus
 snapshot at the time of writing contains 1062 theorems among 1768
