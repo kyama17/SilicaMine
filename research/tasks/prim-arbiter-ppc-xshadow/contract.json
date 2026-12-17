@@ -1,0 +1,293 @@
+{
+  "task_id": "prim-arbiter-ppc-xshadow",
+  "title": "Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) four-state mask $adff X-shadow: ARST 0000 reset clear, full deasserted four-state mask step, explicit unknown-reset branch, exact backpressure branches, grant fan-out companion, and known-state compatibility with Gen.PrimArbiterPpcN4.step/maskNext/out (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 116,
+  "source": "https://github.com/kyama17/SilicaMine/issues/116",
+  "date": "2026-12-18",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-frozen #50/#52/#66 OpenTitan prim_arbiter_ppc two-state link and #70 cell-level X-shadow artifact with a four-state shadow of the pinned Yosys 0.71 adapted OpenTitan prim_arbiter_ppc image at N = 4, DW = 32, EnDataPort = 0: research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json, SHA-256 ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c, 18 cells, Yosys 0.71+164 (git sha1 9e75a4385), cell census $mux 7, $or 3, $reduce_or 2, $logic_and 2, $xor 1, $adff 1, $and 1, $logic_not 1. Bind the contract to the sole register $procdff$71: $adff, WIDTH = 4, ARST_VALUE = 0000, ARST_POLARITY = 0 (active-low), CLK_POLARITY = 1, connections ARST = [3] (rst_ni), CLK = [2] (clk_i), D = [64, 65, 66, 67], Q = [68, 69, 70, 71]. In a new module only (SilicaMine/Spec/PrimArbiterPpcXShadow.lean), reuse frozen FourState / and4 / or4 / not4 / mux4 from XFreeRefinement and the frozen generated Gen.PrimArbiterPpcN4.GState / PpcOut / maskNext / step / out / init from Gen/PrimArbiterPpcN4 by import, never editing any frozen definition or theorem. Introduce frozen PpcN4Pin metadata (ppcN4Pin) recording the JSON path/SHA, Yosys version/sha1, 18 cells, full cell census, sole $adff mask cell identity/type/WIDTH=4/ARST_VALUE=0000/ARST_POLARITY=0/CLK_POLARITY=1, rst_ni/clk_i port names, ARST/CLK/D/Q nets and adffCellNames = [\"$procdff$71\"], plus a kernel-checked binding theorem ppcN4_pin_binding. Define PpcXShadowState (mask : Fin 4 -> FourState) lifting exactly the pinned mask register carrier, four-state helpers ppcXor4 / ppcOrAll / ppcPrefixOr / ppcShiftLeftX / ppcBool4 and pinned ARST ppcN4MaskArst (all .zero), plus ppcArbReqX (frozen and4 with zero-mask fallback via not4 and mux4), ppcMaskNextX (exact nested mux4 over and4 v ready / and4 v (not4 ready) / hold, with v = ppcOrAll req), and the full total four-state transition ppcXStep over a FourState reset port rst_n: (i) rst_n = .zero (asserted active-low reset) sets all mask lanes to the pinned $adff ARST value .zero (ARST_VALUE = 0000); (ii) rst_n = .one (deasserted) is the full four-state mask update ppcMaskNextX; (iii) rst_n = .x or .z (any value outside .zero/.one) takes an explicit conservative all-.x branch, never silently treated as asserted or deasserted and never using a non-conservative mux4 reset merge. Define ppcXShadowOfGState (canonical known embedding of the generated two-state state via bit extraction), ppcXShadowKnown (all mask lanes .zero/.one), ppcReqKnown, ppcReadyKnown, ppcXBitNat / ppcXVec4ToBitVec4 / ppcXVec2ToBitVec2 / ppcXVec32ToBitVec32 / ppcXReqToBitVec4 / ppcXShadowToGState (total decode with lane 0 = LSB), and prove the headline primArbPpcXShadow_known_step_compatible: for every known four-state shadow state s, known four-state request vector req and ready port, and known reset port rst_n (.zero or .one), ppcXShadowToGState (ppcXStep s rst_n req ready) = Gen.PrimArbiterPpcN4.step (ppcXShadowToGState s) (rst_n = .one) (ppcXReqToBitVec4 req) (ready = .one). Prove supporting leaf theorems: primArbPpcXShadow_known_maskNext_compatible (known-state decode of ppcMaskNextX equals Gen.PrimArbiterPpcN4.maskNext), primArbPpcXShadow_reset_clears_mask_x (retained Stage 0 probe first lemma: .zero reset clears all lanes to .zero and .one reset yields ppcMaskNextX; leaf, not headline), primArbPpcXShadow_unknown_reset_all_x (explicit conservative all-.x branch), exact branch formulas primArbPpcXShadow_maskNext_backpressure_branch / primArbPpcXShadow_maskNext_accept_branch / primArbPpcXShadow_maskNext_idle_branch, primArbPpcXShadow_backpressure_counterexample (mask = [0, X, 0, 0], req = [1, 0, 0, 0], ready = .zero yields next mask all .one, so arbitrary backpressure preserving X lanes is explicitly NOT claimed), primArbPpcXShadow_reset_witness (Stage 0 probe witness: all-X mask clears under asserted reset; deasserted ready = .zero preserves lane 0 .x), and the additive grant fan-out companion: PpcOutX / ppcOutX / ppcWinnerX / ppcIndexX / ppcGntX / ppcOutXToGOut with primArbPpcXShadow_known_out_compatible (known-state decode of ppcOutX equals Gen.PrimArbiterPpcN4.out), primArbPpcXShadow_backpressure_gnt_zero (ready = .zero implies all grant lanes .zero regardless of X), primArbPpcXShadow_fanout_x_witness (all-X mask, all-one req, ready = .one implies all grant lanes .x), and primArbPpcXShadow_nonvacuous (concrete .x mask reset-clear/backpressure and all-known reset/deasserted/gnt witnesses). All declarations are additive: no frozen definition, theorem statement or proof in XFreeRefinement, Gen/PrimArbiterPpcN4, YosysPrimArbiterPpc, YosysNetlistXShadow or XBusArbiter is edited or weakened, and the checked-in JSON is not changed or re-run. This is a REFORMALIZATION / artifact-library extension of #50/#52/#66 and #70; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new parser/emitter/pin or Yosys re-run, no symbolic N/DW or EDP=1/N=8 parameter claim, no synthesis/timing/liveness claim, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+    "path": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+    "theorem": "primArbPpcXShadow_known_step_compatible",
+    "statement": "theorem primArbPpcXShadow_known_step_compatible (s : PpcXShadowState) (rst_n : FourState) (req : Fin 4 → FourState) (ready : FourState) (hknown : ppcXShadowKnown s) (hreq : ppcReqKnown req) (hready : ppcReadyKnown ready) (hrst : rst_n = .zero ∨ rst_n = .one) : ppcXShadowToGState (ppcXStep s rst_n req ready) = Gen.PrimArbiterPpcN4.step (ppcXShadowToGState s) (rst_n = .one) (ppcXReqToBitVec4 req) (ready = .one)",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. Stage 3 proves the headline by known-state decode/round-trip lemmas (toG (ofG g) = g; ofG (toG s) = s under ppcXShadowKnown s), reduction of frozen mux4/and4/or4/not4/ppcXor4/ppcPrefixOr to two-state Gen semantics on known lanes, and the known_maskNext_compatible leaf. No True/False/sorry/admit appears in the statement; lowercase 'false'/Prop-to-Bool coercion `(rst_n = .one)` is the Bool argument to Gen.PrimArbiterPpcN4.step. hrst restricts the reset port to known .zero/.one; unknown reset .x/.z is explicitly given the conservative all-.x branch characterized by primArbPpcXShadow_unknown_reset_all_x. Backpressure is NOT claimed to preserve arbitrary X lanes: the exact branch theorem and counterexample witness are frozen instead.",
+    "supporting_theorems": [
+      {
+        "name": "ppcN4_pin_binding",
+        "statement": "theorem ppcN4_pin_binding : ppcN4Pin.jsonPath = \"research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json\" ∧ ppcN4Pin.jsonSha256 = \"ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c\" ∧ ppcN4Pin.yosysVersion = \"0.71+164\" ∧ ppcN4Pin.yosysSha1 = \"9e75a4385\" ∧ ppcN4Pin.cells = 18 ∧ ppcN4Pin.muxCells = 7 ∧ ppcN4Pin.orCells = 3 ∧ ppcN4Pin.reduceOrCells = 2 ∧ ppcN4Pin.logicAndCells = 2 ∧ ppcN4Pin.xorCells = 1 ∧ ppcN4Pin.adffCells = 1 ∧ ppcN4Pin.andCells = 1 ∧ ppcN4Pin.logicNotCells = 1 ∧ ppcN4Pin.adffCellNames = [\"$procdff$71\"] ∧ ppcN4Pin.maskCell = \"$procdff$71\" ∧ ppcN4Pin.maskCellType = \"$adff\" ∧ ppcN4Pin.maskWidth = 4 ∧ ppcN4Pin.maskArstValue = \"0000\" ∧ ppcN4Pin.maskArstPolarity = 0 ∧ ppcN4Pin.maskClkPolarity = 1 ∧ ppcN4Pin.maskArstPort = \"rst_ni\" ∧ ppcN4Pin.maskClkPort = \"clk_i\" ∧ ppcN4Pin.maskArstNet = 3 ∧ ppcN4Pin.maskClkNet = 2 ∧ ppcN4Pin.maskDNet = [64, 65, 66, 67] ∧ ppcN4Pin.maskQNet = [68, 69, 70, 71]",
+        "role": "Pinned-cell parameter binding: kernel-level witness of the measured JSON SHA, 18-cell census, sole $adff $procdff$71 width/ARST value/polarity/clock polarity and ARST/CLK/D/Q nets."
+      },
+      {
+        "name": "primArbPpcXShadow_reset_clears_mask_x",
+        "statement": "theorem primArbPpcXShadow_reset_clears_mask_x (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) : (∀ i, (ppcXStep s .zero req ready).mask i = .zero) ∧ (∀ i, (ppcXStep s .one req ready).mask i = ppcMaskNextX s req ready i)",
+        "role": "Stage 0 probe first lemma retained as a reset-branch leaf, NOT headline: asserted reset clears every lane to pinned ARST 0000, deasserted reset yields ppcMaskNextX."
+      },
+      {
+        "name": "primArbPpcXShadow_unknown_reset_all_x",
+        "statement": "theorem primArbPpcXShadow_unknown_reset_all_x (s : PpcXShadowState) (rst_n : FourState) (req : Fin 4 → FourState) (ready : FourState) (hunk : ¬ (rst_n = .zero ∨ rst_n = .one)) : (ppcXStep s rst_n req ready).mask = (fun _ : Fin 4 => .x)",
+        "role": "Explicit unknown reset-port (.x/.z) semantics leaf: conservative all-.x branch, never silently equated with known asserted/deasserted reset."
+      },
+      {
+        "name": "primArbPpcXShadow_maskNext_backpressure_branch",
+        "statement": "theorem primArbPpcXShadow_maskNext_backpressure_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .one) (hready : ready = .zero) : ∀ i : Fin 4, ppcMaskNextX s req ready i = ppcPrefixOr (ppcArbReqX s req) i",
+        "role": "Exact backpressure branch: with a present request and ready=.zero the mask update returns the prefix-OR word p, not an arbitrary mask hold."
+      },
+      {
+        "name": "primArbPpcXShadow_maskNext_accept_branch",
+        "statement": "theorem primArbPpcXShadow_maskNext_accept_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .one) (hready : ready = .one) : ∀ i : Fin 4, ppcMaskNextX s req ready i = ppcShiftLeftX (ppcPrefixOr (ppcArbReqX s req)) i",
+        "role": "Exact acceptance branch: with a present request and ready=.one the mask update returns the left-shifted prefix-OR word with zero fill."
+      },
+      {
+        "name": "primArbPpcXShadow_maskNext_idle_branch",
+        "statement": "theorem primArbPpcXShadow_maskNext_idle_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .zero) : ∀ i : Fin 4, ppcMaskNextX s req ready i = s.mask i",
+        "role": "Exact idle branch: with no request the previous mask is held regardless of ready."
+      },
+      {
+        "name": "primArbPpcXShadow_reset_witness",
+        "statement": "theorem primArbPpcXShadow_reset_witness : let s : PpcXShadowState := { mask := fun _ => .x }; let req : Fin 4 → FourState := fun _ => .one; (∀ i, (ppcXStep s .zero req .one).mask i = .zero) ∧ (ppcXStep s .one req .zero).mask 0 = .x",
+        "role": "Stage 0 probe vacuity witness: all-X mask with all-one request clears under asserted reset and preserves .x at lane 0 under deasserted ready=.zero."
+      },
+      {
+        "name": "primArbPpcXShadow_backpressure_counterexample",
+        "statement": "theorem primArbPpcXShadow_backpressure_counterexample : let s : PpcXShadowState := { mask := fun i => if i.val = 1 then .x else .zero }; let req : Fin 4 → FourState := fun i => if i.val = 0 then .one else .zero; s.mask 1 = .x ∧ (∀ i : Fin 4, ppcMaskNextX s req .zero i = .one)",
+        "role": "Explicit counterexample to any general backpressure-preserves-X claim: mask=[0,X,0,0], req=[1,0,0,0], ready=.zero yields next mask all .one."
+      },
+      {
+        "name": "primArbPpcXShadow_known_maskNext_compatible",
+        "statement": "theorem primArbPpcXShadow_known_maskNext_compatible (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hknown : ppcXShadowKnown s) (hreq : ppcReqKnown req) (hready : ppcReadyKnown ready) : ppcXVec4ToBitVec4 (ppcMaskNextX s req ready) = Gen.PrimArbiterPpcN4.maskNext (ppcXShadowToGState s) (ppcXReqToBitVec4 req) (ready = .one)",
+        "role": "Known-state maskNext compatibility leaf: four-state mask update decodes exactly to frozen Gen.PrimArbiterPpcN4.maskNext on known mask/req/ready."
+      },
+      {
+        "name": "primArbPpcXShadow_known_out_compatible",
+        "statement": "theorem primArbPpcXShadow_known_out_compatible (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hknown : ppcXShadowKnown s) (hreq : ppcReqKnown req) (hready : ppcReadyKnown ready) : ppcOutXToGOut (ppcOutX s req ready) = Gen.PrimArbiterPpcN4.out (ppcXShadowToGState s) (ppcXReqToBitVec4 req) (ready = .one)",
+        "role": "Grant fan-out companion leaf: four-state gnt/idx/valid/data output decodes exactly to frozen Gen.PrimArbiterPpcN4.out on known mask/req/ready."
+      },
+      {
+        "name": "primArbPpcXShadow_backpressure_gnt_zero",
+        "statement": "theorem primArbPpcXShadow_backpressure_gnt_zero (s : PpcXShadowState) (req : Fin 4 → FourState) (i : Fin 4) : ppcGntX s req .zero i = .zero",
+        "role": "Grant fan-out companion leaf: ready=.zero forces all grant lanes .zero regardless of mask/request X values."
+      },
+      {
+        "name": "primArbPpcXShadow_fanout_x_witness",
+        "statement": "theorem primArbPpcXShadow_fanout_x_witness : let s : PpcXShadowState := { mask := fun _ => .x }; let req : Fin 4 → FourState := fun _ => .one; ∀ i : Fin 4, ppcGntX s req .one i = .x",
+        "role": "Grant X fan-out witness: all-X mask, all-one request, ready=.one yields all grant lanes .x."
+      },
+      {
+        "name": "primArbPpcXShadow_nonvacuous",
+        "statement": "theorem primArbPpcXShadow_nonvacuous : (∃ (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState), (∀ i : Fin 4, s.mask i = .x) ∧ (∀ i : Fin 4, (ppcXStep s .zero req ready).mask i = .zero) ∧ (ppcXStep s .one req ready).mask 0 = .x) ∧ (∃ (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState), ppcXShadowKnown s ∧ ppcReqKnown req ∧ ppcReadyKnown ready ∧ ppcXShadowKnown (ppcXStep s .zero req ready) ∧ ppcXShadowKnown (ppcXStep s .one req ready) ∧ ∀ i : Fin 4, ppcGntX s req .zero i = .zero)",
+        "role": "G4 vacuity/non-vacuity witness: concrete all-X mask clear/backpressure state and concrete all-known reset/deasserted/gnt state."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "abbrev PpcCellId := String (new module only; Yosys cell identifier)",
+    "structure PpcN4Pin with jsonPath/jsonSha256/yosysVersion/yosysSha1/cells/cell-census fields/adffCellNames/maskCell/maskCellType/maskWidth/maskArstValue/maskArstPolarity/maskClkPolarity/maskArstPort/maskClkPort/maskArstNet/maskClkNet/maskDNet/maskQNet (new module only; measured pin record)",
+    "def ppcN4Pin : PpcN4Pin (new module only; pinned OpenTitan prim_arbiter_ppc N=4 DW=32 EnDataPort=0 JSON SHA ad9c1233..., 18 cells, sole $adff $procdff$71 WIDTH=4 ARST_VALUE=0000 ARST_POLARITY=0 CLK_POLARITY=1 ARST=3/CLK=2/D=[64,65,66,67]/Q=[68,69,70,71])",
+    "def ppcXor4 / ppcOrAll / ppcPrefixOr / ppcShiftLeftX / ppcBool4 (new module only; four-state helpers built from frozen and4/or4/not4)",
+    "def ppcN4MaskArst : Fin 4 -> FourState (new module only; pinned $adff ARST_VALUE = 0000 encoded as .zero lanes)",
+    "structure PpcXShadowState (mask : Fin 4 -> FourState) (new module only; four-state shadow of the pinned mask register carrier)",
+    "def ppcArbReqX (masked := fun i => and4 (s.mask i) (req i); zeroCond := not4 (ppcOrAll masked); fun i => mux4 zeroCond (req i) (masked i)) (new module only; four-state arbitrary-request with zero-mask fallback)",
+    "def ppcMaskNextX (exact nested mux4 over and4 v ready, and4 v (not4 ready), hold with v := ppcOrAll req; shift := ppcShiftLeftX (ppcPrefixOr (ppcArbReqX s req))) (new module only; full four-state mask update before reset)",
+    "def ppcXStep (total transition: rst_n=.zero sets mask := ppcN4MaskArst; rst_n=.one sets mask := ppcMaskNextX s req ready; rst_n=.x/.z sets mask := all .x) (new module only)",
+    "def ppcWinnerX / ppcIndexX / ppcGntX / structure PpcOutX / ppcOutX (new module only; additive combinational grant/index/valid/data fan-out shadow)",
+    "def ppcXShadowOfGState / ppcXShadowKnown / ppcReqKnown / ppcReadyKnown / ppcXBitNat / ppcXVec4ToBitVec4 / ppcXVec2ToBitVec2 / ppcXVec32ToBitVec32 / ppcXReqToBitVec4 / ppcXShadowToGState / ppcOutXToGOut (new module only; canonical known embedding and total decode, lane 0 = LSB)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported verbatim)",
+    "Gen.PrimArbiterPpcN4.GState / PpcOut / arbReq / ppcOut / winner / index / maskNext / step / out / init (existing, frozen in SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean; generated from the pinned JSON; imported only, never edited)",
+    "YosysPrimArbiterPpc link / primArbiterPpc_first / primArbiterPpc_reset / primArbiterPpc_backpressure_lock (existing, frozen in SilicaMine/Spec/YosysPrimArbiterPpc.lean; untouched)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen FourState/and4/or4/not4/mux4 value layer; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/Gen/PrimArbiterPpcN4.lean",
+      "sha256": "091b66a2e185afd6192be94452427edfed2ebbd3f960fd8ed6fed1a5f4bea0b3",
+      "note": "generated pinned OpenTitan prim_arbiter_ppc N=4 EnDataPort=0 model; DO NOT EDIT; compatibility target"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
+      "sha256": "5916349f1ea97b2dafb04ada62056552222cd1e70acfdc06bfe5215db3e18b71",
+      "note": "#50/#52/#66 link; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "sha256": "73f344a337491c52b4c0271e5384e2b11a5d6a05603a739b3950383619c00da9",
+      "note": "#70 skid-buffer image shadow, distinct frozen target; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": "ee14aa24a553886d33b7ff835e979a3c0ec1f05cd9937581364c91046ed4190e",
+      "note": "#95 abstract generic-N bus-arbiter FSM, distinct frozen target; untouched"
+    },
+    {
+      "path": "research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json",
+      "sha256": "ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c",
+      "note": "pinned Yosys 0.71 JSON image (18 cells); checked in, never edited or re-run"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "a7e8ea01c5a3c72666ee8473a138b05c05557060d4312ccb913897d01ab3bc20",
+      "note": "fixed anchor: one import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "ce7e854b73cbd93eb41a41468ec669e20a8b69df75a25ba8abd2e6d4a70ca640",
+      "note": "fixed anchor: one #print axioms block in Stage 3/G5"
+    },
+    {
+      "path": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "sha256": null,
+      "note": "new module created only in Stage 3; hash recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms for primArbPpcXShadow_known_step_compatible, primArbPpcXShadow_reset_clears_mask_x, primArbPpcXShadow_unknown_reset_all_x, primArbPpcXShadow_known_maskNext_compatible, primArbPpcXShadow_known_out_compatible in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/prim-arbiter-ppc-xshadow/audit/vacuity.lean must (a) instantiate the all-X mask + all-one request witness and prove the asserted reset clears all lanes to .zero while deasserted ready=.zero preserves lane 0 .x (primArbPpcXShadow_reset_witness), (b) instantiate the concrete backpressure counterexample mask=[0,X,0,0], req=[1,0,0,0], ready=.zero and prove every next mask lane is .one, (c) instantiate an all-known mask/req/ready state (e.g. mask=0000, req=0000, ready=.zero) and prove both reset and deasserted steps stay ppcXShadowKnown, and instantiate the headline on a concrete known state, (d) instantiate the unknown-reset .x and .z witnesses and prove the conservative all-.x branch, and (e) instantiate all-X mask/all-one req at ready=.one proving all grant lanes .x and at ready=.zero proving all grant lanes .zero. All hypotheses are satisfiable and concrete; no theorem may be vacuous.",
+    "mutants": 5,
+    "mutant_targets": [
+      {
+        "name": "mutant_ppc_reset_holds_mask",
+        "mutation": "ppcXStep reset branch returns the previous s.mask instead of pinned ARST all-.zero (or mux4 non-conservatively clears some lane)",
+        "killed_by": "primArbPpcXShadow_reset_clears_mask_x, primArbPpcXShadow_reset_witness, primArbPpcXShadow_known_step_compatible (reset branch)"
+      },
+      {
+        "name": "mutant_ppc_unknown_reset_as_deasserted",
+        "mutation": "ppcXStep treats rst_n = .x/.z as the deasserted .one branch (or asserted .zero branch) instead of the explicit conservative all-.x branch",
+        "killed_by": "primArbPpcXShadow_unknown_reset_all_x (F5)"
+      },
+      {
+        "name": "mutant_ppc_arbReq_no_zero_mask_fallback",
+        "mutation": "ppcArbReqX returns only and4 mask req and drops the zero-mask fallback mux4 zeroCond req masked",
+        "killed_by": "primArbPpcXShadow_maskNext_accept_branch / known_maskNext_compatible / headline known_step_compatible (with mask=0000, req != 0)"
+      },
+      {
+        "name": "mutant_ppc_backpressure_holds_mask",
+        "mutation": "ppcMaskNextX holds s.mask in the v && !ready backpressure branch instead of returning the prefix-OR word p (misreading the existing backpressure-lock comment)",
+        "killed_by": "primArbPpcXShadow_maskNext_backpressure_branch, primArbPpcXShadow_backpressure_counterexample, primArbPpcXShadow_known_maskNext_compatible"
+      },
+      {
+        "name": "mutant_ppc_gnt_ignores_ready",
+        "mutation": "ppcGntX returns winner unconditionally instead of ready-gated mux4 ready winner .zero",
+        "killed_by": "primArbPpcXShadow_backpressure_gnt_zero, primArbPpcXShadow_known_out_compatible"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1; --require-independent-mutants 1)",
+    "crosscheck": "scripts/crosscheck/prim-arbiter-ppc-xshadow.py; Python standard library only, no Lean import: verify pinned JSON SHA-256 ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c, 18-cell census ($mux 7, $or 3, $reduce_or 2, $logic_and 2, $xor 1, $adff 1, $and 1, $logic_not 1), sole $adff $procdff$71 parameters WIDTH=4/ARST_VALUE=0000/ARST_POLARITY=0/CLK_POLARITY=1 and connections ARST=[3]/CLK=[2]/D=[64,65,66,67]/Q=[68,69,70,71] with rst_ni/clk_i ports; re-implement frozen and4/or4/not4/mux4 and all shadow helpers ppcXor4/ppcOrAll/ppcPrefixOr/ppcShiftLeftX/ppcArbReqX/ppcMaskNextX/ppcXStep/ppcWinnerX/ppcIndexX/ppcGntX/ppcOutX in exact finite four-state tables; check reset clear, unknown reset all-X, exact branch formulas, backpressure counterexample, Stage 0 witness, gnt zero and fan-out X witness; evaluate an independent cell-level 18-cell combinational next-mask cone over all 4^9 = 262,144 mask x req x ready assignments and compare with ppcMaskNextX (0 mismatches); exhaustively check known-state compatibility for all 16 masks x 16 reqs x 2 ready x 2 reset values against an independent implementation of Gen.PrimArbiterPpcN4.maskNext/step, and 16 x 16 x 2 out compatibility for gnt/idx/valid/data against Gen.PrimArbiterPpcN4.out semantics; run sabotage variants that must fail; end with Checker.finish() emitting {\"task_id\": \"prim-arbiter-ppc-xshadow\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.PrimArbiterPpcXShadow exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm the headline and supporting statements mention the pinned image/Gen.PrimArbiterPpcN4.step/maskNext/out and are not arbitrary Fin 4 -> FourState mask xHold re-applications; if pinned cell content or compatibility disappears, kill criteria F1/F2/F4 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence, Artifact Availability, artifact-v1.6, Zenodo or alphaXiv metadata, without explicit user approval.",
+  "non_claims": [
+    "No full Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin or Yosys re-run: the 18-cell JSON is checked in and frozen; the kernel proves the pinned adapted image, not Yosys, the emitter, the patch/shim or upstream byte-identical RTL.",
+    "No arbitrary backpressure X preservation claim: the exact branch formulas and the explicit counterexample mask=[0,X,0,0], req=[1,0,0,0], ready=.zero -> next mask all .one are frozen.",
+    "No symbolic N/DW, EnDataPort=1, N=8, synthesis/timing/resource/liveness or multi-cycle induction claim; no new mathematical theorem.",
+    "No external tools: no Yosys, bv_decide, native_decide or MetaM trusted tactics; the stdlib crosscheck is independent verification, not a trusted oracle.",
+    "No weakening or editing of any frozen definition, theorem statement or proof in XFreeRefinement, Gen/PrimArbiterPpcN4, YosysPrimArbiterPpc, YosysNetlistXShadow, XBusArbiter or other frozen files; additive only.",
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of #50/#52/#66 and #70.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Protocol/",
+      "SilicaMine/Spec/Gen/",
+      "SilicaMine/Spec/YosysPrimArbiterPpc.lean",
+      "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/YosysSkid.lean",
+      "SilicaMine/Spec/YosysSkidParam.lean",
+      "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "SilicaMine/Spec/XBusArbiter.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/prim-arbiter-curiosity/data/",
+      "bench/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "research/seeds.jsonl",
+      "research/logs/seed_digest.md",
+      "research/logs/auto_refill.jsonl"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/PrimArbiterPpcXShadow.lean (new module only, Stage 3)",
+      "research/tasks/prim-arbiter-ppc-xshadow/",
+      "scripts/crosscheck/prim-arbiter-ppc-xshadow.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 appended one G0 completion row after the existing Stage 1 row (append only, never rewrite existing rows). Stage 3 does not rewrite existing ledger rows.",
+    "reason": "stage 2 document-only task on main; new task documents + skeleton sketch only, no production Lean proof module yet"
+  },
+  "stage1_record": {
+    "issue": 116,
+    "candidate": "B2 prim-arbiter-ppc-xshadow from #109 scoped-recovery-yosys-x",
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "PASS to Stage 2 / no direct prior art in queried surfaces (bounded negative evidence); Gate 1 RFC not needed",
+    "mine_map": "Stage 2 local re-run 2026-12-18: primArbPpcXShadow_known_step_compatible CLEAR_TO_MINE (exit 0); primArbPpcXShadow_reset_clears_mask_x SIMILAR_EXISTS (exit 12, only #50/#52/#66 substrate and #85 X substrate); topic query SIMILAR_EXISTS (exit 12, own 2-state prim_arbiter_ppc/Yosys/X targets only); no ALREADY_MINED / IN_PROGRESS",
+    "first_lemma": [
+      "primArbPpcXShadow_reset_clears_mask_x (Stage 0 probe leaf, not headline)",
+      "primArbPpcXShadow_known_step_compatible (headline known-state compatibility / abstraction link to Gen.PrimArbiterPpcN4.step)"
+    ],
+    "prior_art_kinds": [
+      "4-state Verilog semantics",
+      "2-state foundational verification",
+      "generated-model theorem framework",
+      "pinned Yosys/OpenTitan netlist link",
+      "own X-detector/boundary substrate"
+    ],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; GitHub code-search Stage 1/2 zero hits on prim_arbiter_ppc language:Lean and FourState adff language:Lean; OpenAlex/arXiv counts not all zero"
+  },
+  "falsifier": {
+    "primary_F1": "If any headline or supporting theorem reduces to an arbitrary Fin 4 -> FourState mask xHold re-application without the pinned cell/JSON/reset value content or Gen.PrimArbiterPpcN4.step/maskNext/out compatibility, KILL and demote to an engineering note.",
+    "F2": "If primArbPpcXShadow_known_step_compatible or primArbPpcXShadow_known_maskNext_compatible cannot be proved within 10 rounds / 60 min (four-state mask update does not decode to Gen.PrimArbiterPpcN4.maskNext/step on known states), stop and report STUCK; do not freeze an isolated model.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add a new pin/Yosys re-run, or full Verilog X/Z/multiple-driver/delay/scheduling semantics, stop and escalate.",
+    "F4": "If the reset clear leaf becomes a generic constant mask unfold with no pinned $adff ARST_VALUE=0000 parameter content, kill.",
+    "F5": "If unknown reset .x/.z is silently equated with .zero/.one instead of the explicit conservative all-.x branch and known-reset scope, rework/kill (the old Stage 0 mux4 reset merge is non-conservative: 549 all-zero / 219 all-x over 768 known cases).",
+    "F6": "If arbitrary backpressure X preservation is claimed despite the frozen counterexample, or no concrete non-vacuity witnesses exist, or mutants are not all killed, or the stdlib crosscheck cannot verify pinned SHA/census/parameters/shadow/exhaustive cone, kill/fix.",
+    "F7": "If a live re-check finds a mechanized four-state X shadow of a pinned prim_arbiter_ppc netlist with mask reset clear and Gen.PrimArbiterPpcN4 compatibility, abort as DUPLICATE.",
+    "kill_criteria": [
+      "abstract mask xHold reduction without pinned cell/JSON content",
+      "compatibility with Gen.PrimArbiterPpcN4.step/maskNext/out fails or model is isolated",
+      "frozen definition/theorem/JSON edit or new pin/Yosys re-run needed",
+      "full Verilog X semantics (Z strength, multiple drivers, delay, event scheduling) needed",
+      "unknown reset semantics silently weakened or non-conservative",
+      "arbitrary backpressure X preservation claimed",
+      "missing concrete vacuity witness or mutant kill failure",
+      "prior-art duplicate found by live re-check"
+    ]
+  }
+}
