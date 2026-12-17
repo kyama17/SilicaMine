@@ -3,6 +3,7 @@
 ## Avoid patterns (from KILL feedback)
 
 - `one-step-re-skin`
+- `prior-art-saturated`
 - `vacuous-premise`
 
 ## Frozen-model expansion triggers
