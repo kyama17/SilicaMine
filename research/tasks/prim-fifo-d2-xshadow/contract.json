@@ -1,0 +1,272 @@
+{
+  "task_id": "prim-fifo-d2-xshadow",
+  "title": "Pinned Yosys prim_fifo_sync (Depth=2, Width=8) four-state register-carrier X-shadow: reset-less 16-bit $dff storage X preservation vs three $adff ARST cells, full deasserted four-state transition, unknown reset semantics, and known-state compatibility with Gen.PrimFifoD2.step (Additive Artifact Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 115,
+  "source": "https://github.com/kyama17/SilicaMine/issues/115",
+  "date": "2026-12-18",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-frozen #46 OpenTitan prim_fifo_sync two-state link and #70 cell-level X-shadow artifact with a four-state shadow of the pinned Yosys 0.71 adapted OpenTitan prim_fifo_sync image at Depth = 2, Width = 8, Pass = 0, OutputZeroIfEmpty = 1, Secure = 0, NeverClears = 0: research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json, SHA-256 7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6, 49 cells, Yosys 0.71+164 (git sha1 9e75a4385). Bind the contract to the measured register cells and parameters: three $adff cells with active-low ARST_POLARITY = 0 -- $flatten\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$160 (wptr_wrap_cnt_q, WIDTH = 2, ARST_VALUE = 00), $flatten\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$155 (rptr_wrap_cnt_q, WIDTH = 2, ARST_VALUE = 00), and $procdff$150 (under_rst, WIDTH = 1, ARST_VALUE = 1) -- plus the reset-less $dff storage cell $procdff$143 (WIDTH = 16, no ARST/reset parameter). In a new module only (SilicaMine/Spec/PrimFifoXShadow.lean), reuse frozen FourState / and4 / or4 / not4 / mux4 from XFreeRefinement and the frozen generated Gen.PrimFifoD2.GState / step / out / init and FifoInput from Gen/PrimFifoD2 by import, never editing any frozen definition or theorem. Introduce frozen PrimFifoPin metadata (primFifoD2Pin) recording the JSON path/SHA, Yosys version/sha1, cell count, the three $adff and one $dff cell identities, widths, ARST values/polarities and storageHasReset = false, plus a kernel-checked binding theorem primFifoD2_pin_binding. Define PrimFifoXShadowState (wptr : Fin 2 -> FourState, rptr : Fin 2 -> FourState, underRst : FourState, mem : Fin 2 -> Fin 8 -> FourState) lifting exactly the pinned register carriers, and the full primFifoXShadowStep transition over a FourState reset port rst_n: (i) rst_n = .zero (asserted active-low reset) sets the three $adff fields to their pinned ARST values (wptr = 00, rptr = 00, underRst = 1) while holding the reset-less $dff storage mem := s.mem; (ii) rst_n = .one (deasserted) is the full four-state transition: encode known two-state FifoInput controls/data bits as .zero/.one via primFifoBool4, compute push/pop four-state conditions with frozen and4/or4/not4 from four-state pointer equality (primFifoEq2Vec) and pointer-plus-two (primFifoPlusTwoVec), update pointers by frozen mux4 with a four-state wrapped increment (primFifoInc2Vec: bit 0 negated, bit 1 XORed with bit 0), set underRst := .zero, and update storage per lane/bit by mux4 over the push condition and lane-match equality with the low pointer bit s.wptr 0, writing the encoded inData bit on a matching lane and holding otherwise; (iii) rst_n = .x or .z (any value outside .zero/.one) takes an explicit conservative all-.x branch setting wptr, rptr, underRst and all mem lanes to .x, never silently treated as deasserted or asserted. Define primFifoXShadowOfGState (canonical known embedding of the generated two-state state via bit extraction), primFifoXShadowKnown (all lanes .zero/.one), primFifoXShadowToGState (total decode with lane 0 = LSB), and prove the headline primFifoXShadow_known_step_compatible: for every known four-state shadow state s and known reset port rst_n (.zero or .one), primFifoXShadowToGState (primFifoXShadowStep s rst_n i) = Gen.PrimFifoD2.step (primFifoXShadowToGState s) (rst_n = .one) i, i.e. the full four-state shadow abstracts exactly to the frozen generated two-state step on known states. Prove supporting leaf theorems: primFifoXShadow_reset_keeps_storage_x (first lemma retained from the Stage 0 probe: an X in a storage $dff lane persists across an asserted reset step while $adff pointers/under_rst take known ARST values; leaf, not headline), primFifoXShadow_unknown_reset_all_x (explicit .x/.z unknown-reset all-.x branch), primFifoXShadow_deasserted_underRstX_taints_wptr (known pointer bit .zero becomes .x via mux4 when underRst = .x and push is unknown in the deasserted branch), primFifoXShadow_deasserted_no_push_holds_mem (inValid = false => all storage lanes hold), primFifoXShadow_deasserted_push_writes_lane0 (non-full push with underRst = .zero and low pointer bit .zero overwrites lane 0 with the known encoded input word bits), primFifoXShadow_reset_step_compatible and primFifoXShadow_deasserted_step_compatible (embedded known GState reset/deasserted branch compatibility), and primFifoXShadow_nonvacuous (concrete .x-storage state preserved through reset with known ARST outputs, and concrete all-known state whose reset and deasserted steps stay all-known). Include the pinned binding theorem primFifoD2_pin_binding. All declarations are additive: no frozen definition, theorem statement or proof in XFreeRefinement, Gen/PrimFifoD2, YosysPrimFifo or YosysNetlistXShadow is edited or weakened, and the checked-in JSON is not changed or re-run. This is a REFORMALIZATION / artifact-library extension of #46 and #70; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new parser/emitter/pin or Yosys re-run, no input-port four-state injection claim (FifoInput remains the known two-state port of the generated model), no symbolic Depth/Width or other parameter claim, no synthesis/timing claim, no mathematical novelty, and no publication without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.PrimFifoXShadow",
+    "path": "SilicaMine/Spec/PrimFifoXShadow.lean",
+    "theorem": "primFifoXShadow_known_step_compatible",
+    "statement": "theorem primFifoXShadow_known_step_compatible (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8)) (hknown : primFifoXShadowKnown s) (hrst : rst_n = .zero ∨ rst_n = .one) : primFifoXShadowToGState (primFifoXShadowStep s rst_n i) = Gen.PrimFifoD2.step (primFifoXShadowToGState s) (rst_n = .one) i",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. Stage 3 proves the headline by known-state decode/round-trip lemmas (toG (ofG g) = g; ofG (toG s) = s under primFifoXShadowKnown s), pointer-bit compatibility identities for BitVec 2 (+1, +2, ==), and reduction of frozen mux4/and4/not4/xor4 to two-state logic on .zero/.one, matching Function.update on the low pointer bit and getLsbD word bits. No True/False/sorry/admit appears in the statement; lowercase 'false' is the Bool argument to Gen.PrimFifoD2.step in supporting reset compatibility, not the Prop. hrst restricts the reset port to known .zero/.one; unknown reset .x/.z is explicitly given the conservative all-.x branch characterized by primFifoXShadow_unknown_reset_all_x.",
+    "supporting_theorems": [
+      {
+        "name": "primFifoD2_pin_binding",
+        "statement": "theorem primFifoD2_pin_binding : primFifoD2Pin.jsonSha256 = \"7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6\" ∧ primFifoD2Pin.cells = 49 ∧ primFifoD2Pin.adffCells = [\"$flatten\\\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$160\", \"$flatten\\\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$155\", \"$procdff$150\"] ∧ primFifoD2Pin.dffCells = [\"$procdff$143\"] ∧ primFifoD2Pin.wptrCell = \"$flatten\\\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$160\" ∧ primFifoD2Pin.rptrCell = \"$flatten\\\\genblk1.gen_normal_fifo.u_fifo_cnt.$procdff$155\" ∧ primFifoD2Pin.underRstCell = \"$procdff$150\" ∧ primFifoD2Pin.storageCell = \"$procdff$143\" ∧ primFifoD2Pin.wptrWidth = 2 ∧ primFifoD2Pin.rptrWidth = 2 ∧ primFifoD2Pin.underRstWidth = 1 ∧ primFifoD2Pin.storageWidth = 16 ∧ primFifoD2Pin.wptrArstValue = \"00\" ∧ primFifoD2Pin.rptrArstValue = \"00\" ∧ primFifoD2Pin.underRstArstValue = \"1\" ∧ primFifoD2Pin.wptrArstPolarity = 0 ∧ primFifoD2Pin.rptrArstPolarity = 0 ∧ primFifoD2Pin.underRstArstPolarity = 0 ∧ primFifoD2Pin.storageHasReset = false",
+        "role": "Pinned-cell parameter binding: kernel-level witness of the measured JSON SHA, 49 cells, three $adff cell names/widths/ARST values/polarities and the reset-less 16-bit $dff storage cell (storageHasReset = false)."
+      },
+      {
+        "name": "primFifoXShadow_reset_keeps_storage_x",
+        "statement": "theorem primFifoXShadow_reset_keeps_storage_x (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (lane : Fin 2) (bit : Fin 8) (hx : s.mem lane bit = .x) : (primFifoXShadowStep s .zero i).mem lane bit = .x ∧ (primFifoXShadowStep s .zero i).wptr = (fun _ : Fin 2 => FourState.zero) ∧ (primFifoXShadowStep s .zero i).rptr = (fun _ : Fin 2 => FourState.zero) ∧ (primFifoXShadowStep s .zero i).underRst = FourState.one",
+        "role": "First lemma from Stage 0 probe, retained as a reset-branch leaf (NOT headline): reset-less $dff storage X persistence with $adff ARST values."
+      },
+      {
+        "name": "primFifoXShadow_unknown_reset_all_x",
+        "statement": "theorem primFifoXShadow_unknown_reset_all_x (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8)) (hunk : ¬ (rst_n = .zero ∨ rst_n = .one)) : (primFifoXShadowStep s rst_n i).wptr = (fun _ : Fin 2 => FourState.x) ∧ (primFifoXShadowStep s rst_n i).rptr = (fun _ : Fin 2 => FourState.x) ∧ (primFifoXShadowStep s rst_n i).underRst = FourState.x ∧ (primFifoXShadowStep s rst_n i).mem = (fun (_ : Fin 2) (_ : Fin 8) => FourState.x)",
+        "role": "Explicit unknown reset-port (.x/.z) semantics leaf: conservative all-.x branch, never silently equated with known asserted/deasserted reset."
+      },
+      {
+        "name": "primFifoXShadow_deasserted_underRstX_taints_wptr",
+        "statement": "theorem primFifoXShadow_deasserted_underRstX_taints_wptr (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hunder : s.underRst = .x) (hin : i.inValid = true) (hnotfull : primFifoEq2Vec s.wptr (primFifoPlusTwoVec s.rptr) = .zero) (hw0 : s.wptr 0 = .zero) : (primFifoXShadowStep s .one i).wptr 0 = .x",
+        "role": "Full deasserted four-state transition leaf: unknown under_rst control makes push .x and frozen mux4 taints a known .zero pointer bit to .x (known -> .x taint, not sticky xHold)."
+      },
+      {
+        "name": "primFifoXShadow_deasserted_no_push_holds_mem",
+        "statement": "theorem primFifoXShadow_deasserted_no_push_holds_mem (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hin : i.inValid = false) (lane : Fin 2) (bit : Fin 8) : (primFifoXShadowStep s .one i).mem lane bit = s.mem lane bit",
+        "role": "Full deasserted four-state transition leaf: inValid = false forces push = .zero so every storage lane holds its previous four-state value including .x."
+      },
+      {
+        "name": "primFifoXShadow_deasserted_push_writes_lane0",
+        "statement": "theorem primFifoXShadow_deasserted_push_writes_lane0 (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hunder : s.underRst = .zero) (hin : i.inValid = true) (hnotfull : primFifoEq2Vec s.wptr (primFifoPlusTwoVec s.rptr) = .zero) (hw0 : s.wptr 0 = .zero) (bit : Fin 8) : (primFifoXShadowStep s .one i).mem 0 bit = primFifoBool4 (i.inData.getLsbD bit.val)",
+        "role": "Full deasserted four-state transition leaf: non-full push with known low pointer bit .zero overwrites storage lane 0 with known encoded input word bits, replacing any prior .x."
+      },
+      {
+        "name": "primFifoXShadow_reset_step_compatible",
+        "statement": "theorem primFifoXShadow_reset_step_compatible (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : primFifoXShadowStep (primFifoXShadowOfGState g) .zero i = primFifoXShadowOfGState (Gen.PrimFifoD2.step g false i)",
+        "role": "Reset-branch compatibility leaf on embedded known states with frozen Gen.PrimFifoD2.step at rst_n = false."
+      },
+      {
+        "name": "primFifoXShadow_deasserted_step_compatible",
+        "statement": "theorem primFifoXShadow_deasserted_step_compatible (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : primFifoXShadowStep (primFifoXShadowOfGState g) .one i = primFifoXShadowOfGState (Gen.PrimFifoD2.step g true i)",
+        "role": "Full deasserted-branch compatibility leaf on embedded known states with frozen Gen.PrimFifoD2.step at rst_n = true."
+      },
+      {
+        "name": "primFifoXShadow_nonvacuous",
+        "statement": "theorem primFifoXShadow_nonvacuous : (∃ (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)), s.mem 0 0 = .x ∧ (primFifoXShadowStep s .zero i).mem 0 0 = .x ∧ (primFifoXShadowStep s .zero i).wptr = (fun _ : Fin 2 => FourState.zero) ∧ (primFifoXShadowStep s .zero i).rptr = (fun _ : Fin 2 => FourState.zero) ∧ (primFifoXShadowStep s .zero i).underRst = FourState.one) ∧ (∃ (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)), primFifoXShadowKnown s ∧ primFifoXShadowKnown (primFifoXShadowStep s .zero i) ∧ primFifoXShadowKnown (primFifoXShadowStep s .one i) ∧ (primFifoXShadowStep s .one i).underRst = FourState.zero)",
+        "role": "G4 vacuity/non-vacuity witness: a concrete .x storage state preserved through reset with known ARST fields, and a concrete all-known state whose reset and deasserted steps remain all-known."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "abbrev PrimCellId := String (new module only; Yosys cell identifier)",
+    "structure PrimFifoPin with jsonPath/jsonSha256/yosysVersion/yosysSha1/cells/adffCells/dffCells/wptrCell/rptrCell/underRstCell/storageCell/widths/ARST values/polarities/storageHasReset (new module only; measured pin record)",
+    "def primFifoD2Pin : PrimFifoPin (new module only; pinned OpenTitan prim_fifo_sync Depth=2 Width=8 JSON SHA 7be1fd1f..., 49 cells, 3 $adff $procdff$160/$procdff$155/$procdff$150 with ARST 00/00/1 and polarity 0, reset-less 16-bit $dff $procdff$143)",
+    "def primFifoXor4 / primFifoEq4 / primFifoBool4 / primFifoFin2Bit4 / primFifoInc2Vec / primFifoPlusTwoVec / primFifoEq2Vec (new module only; four-state helpers built from frozen and4/or4/not4 and Bool/BitVec bit encodings)",
+    "def primFifoD2WptrArst / primFifoD2RptrArst / primFifoD2UnderRstArst (new module only; pinned $adff ARST values 00/00/1 encoded as FourState)",
+    "structure PrimFifoXShadowState (wptr : Fin 2 -> FourState, rptr : Fin 2 -> FourState, underRst : FourState, mem : Fin 2 -> Fin 8 -> FourState) (new module only; four-state shadow of the pinned register carriers)",
+    "def primFifoXShadowStep (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8)) : PrimFifoXShadowState (new module only; full four-state transition: asserted .zero sets $adff ARST values and holds $dff storage; deasserted .one computes four-state push/pop/pointer/storage update via and4/or4/not4/mux4; unknown .x/.z gives explicit conservative all-.x branch)",
+    "def primFifoXShadowOfGState (g : Gen.PrimFifoD2.GState) : PrimFifoXShadowState (new module only; canonical known embedding of the generated two-state state)",
+    "def primFifoXShadowKnown (s : PrimFifoXShadowState) : Prop (new module only; all pointer/underRst/storage lanes are .zero or .one)",
+    "def primFifoXBitNat / primFifoXVec2ToBitVec2 / primFifoXWordToBitVec8 / primFifoXShadowToGState (new module only; total decode to Gen.PrimFifoD2.GState, lane 0 = LSB)",
+    "FourState / alpha / isTrue / and4 / or4 / not4 / mux4 / XFree / SkidInput4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported verbatim)",
+    "Gen.PrimFifoD2.GState / step / out / init (existing, frozen in SilicaMine/Spec/Gen/PrimFifoD2.lean; generated from the pinned JSON; imported only, never edited)",
+    "FifoInput (existing, frozen in SilicaMine/Protocol/SyncFifo.lean; imported transitively, never edited)",
+    "YosysPrimFifo link / primFifo_reset / primFifo_one_step (existing, frozen in SilicaMine/Spec/YosysPrimFifo.lean; untouched)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen FourState/and4/or4/not4/mux4 value layer; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/Gen/PrimFifoD2.lean",
+      "sha256": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
+      "note": "generated pinned OpenTitan prim_fifo_sync Depth=2 Width=8 model; DO NOT EDIT; compatibility target"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysPrimFifo.lean",
+      "sha256": "8f6e31c98b04c8aea1325e92d74f176245f3e1b7f2bdab92510f972db40e11b0",
+      "note": "#46 link; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "sha256": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+      "note": "imported transitively via Gen/PrimFifoD2; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "FifoInput/FifoOutput definitions; untouched"
+    },
+    {
+      "path": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+      "sha256": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+      "note": "pinned Yosys 0.71 JSON image (49 cells); checked in, never edited or re-run"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "sha256": "73f344a337491c52b4c0271e5384e2b11a5d6a05603a739b3950383619c00da9",
+      "note": "#70 skid-buffer image shadow, distinct frozen target; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "a40b811de43597d5f059eb343c911fc6af916740505cbb80d11f02afe5278fe9",
+      "note": "fixed anchor: one import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "2b979fd19b495cc4a16c847d6ddfe651688cf03a2369849515baa5a905f0bf12",
+      "note": "fixed anchor: one #print axioms block in Stage 3/G5"
+    },
+    {
+      "path": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "sha256": null,
+      "note": "new module created only in Stage 3; hash recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms for primFifoXShadow_known_step_compatible, primFifoXShadow_reset_keeps_storage_x, primFifoXShadow_unknown_reset_all_x, primFifoXShadow_deasserted_step_compatible in scripts/check_axioms.lean at G5",
+    "vacuity_witness": "research/tasks/prim-fifo-d2-xshadow/audit/vacuity.lean must (a) instantiate a concrete PrimFifoXShadowState with mem 0 0 = .x and known wptr/rptr/underRst and prove primFifoXShadow_reset_keeps_storage_x's conclusion non-trivially (storage lane stays .x while wptr/rptr become known .zero and underRst becomes .one), (b) instantiate an all-known state with all mem lanes .zero and prove primFifoXShadowKnown on both the reset step (.zero) and deasserted step (.one), and exhibit the reset result underRst = .one / deasserted result underRst = .zero, (c) instantiate the explicit unknown-reset witness (.x or .z) and prove primFifoXShadow_unknown_reset_all_x's all-.x conclusion, and (d) instantiate the deasserted taint leaf (underRst = .zero? no, underRst = .x, inValid = true, eq2Vec = .zero, wptr 0 = .zero) yielding wptr 0 = .x, plus the deasserted no-push hold and push lane-0 overwrite witnesses. All hypotheses are satisfiable and concrete; no theorem may be vacuous.",
+    "mutants": 4,
+    "mutant_targets": [
+      {
+        "name": "mutant_prim_fifo_reset_clears_storage_x",
+        "mutation": "primFifoXShadowStep reset branch replaces mem with known .zero instead of holding s.mem",
+        "killed_by": "primFifoXShadow_reset_keeps_storage_x and primFifoXShadow_nonvacuous (kill F4)"
+      },
+      {
+        "name": "mutant_prim_fifo_deasserted_holds_mem_on_push",
+        "mutation": "primFifoXShadowStep deasserted branch always holds s.mem and ignores the push-selected lane update",
+        "killed_by": "primFifoXShadow_deasserted_push_writes_lane0 and primFifoXShadow_deasserted_step_compatible / headline compatibility"
+      },
+      {
+        "name": "mutant_prim_fifo_unknown_reset_as_deasserted",
+        "mutation": "primFifoXShadowStep treats rst_n = .x/.z as the deasserted .one branch (or asserted .zero) instead of the explicit all-.x branch",
+        "killed_by": "primFifoXShadow_unknown_reset_all_x (kill F5)"
+      },
+      {
+        "name": "mutant_prim_fifo_underRstX_no_taint",
+        "mutation": "deasserted push condition replaces the four-state not4 s.underRst / mux4 control path with a two-state test so underRst = .x does not taint known pointer bits",
+        "killed_by": "primFifoXShadow_deasserted_underRstX_taints_wptr (and known-state compatibility must not be broken for .zero/.one)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer may add indep_*.lean mutants authored from this contract only (target at least 1; --require-independent-mutants 1)",
+    "crosscheck": "scripts/crosscheck/prim-fifo-d2-xshadow.py; Python standard library only, no Lean import: verify the pinned JSON SHA-256 7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6, 49-cell census, 3 $adff cells with names/widths/ARST values/polarities and the reset-less 16-bit $dff cell $procdff$143; re-implement and4/or4/not4/mux4, the known-state encoding/decoding and primFifoXShadowStep in exact finite four-state tables; check reset X preservation, unknown reset all-X, deasserted taint/hold/push behavior, and exhaustive known-state compatibility for BitVec 2 pointers x underRst x input controls against an independent implementation of Gen.PrimFifoD2.step semantics with symbolic word update; run sabotage variants that must fail; end with Checker.finish() emitting {\"task_id\": \"prim-fifo-d2-xshadow\", \"checks\": ..., \"failures\": [], \"pass\": true}",
+    "gates": "G3 lake build SilicaMine.Spec.PrimFifoXShadow exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of mutants killed, crosscheck pass, axioms inside whitelist; G5 bash scripts/verify.sh 0",
+    "faithfulness": "Independent reverse-translation review must confirm the headline and supporting statements mention the pinned image/Gen.PrimFifoD2.step and are not arbitrary Fin 2 -> Fin 8 -> FourState array xHold re-applications; if pinned cell content or compatibility disappears, kill criteria F1/F2/F4 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence, Artifact Availability, artifact-v1.6, Zenodo or alphaXiv metadata, without explicit user approval.",
+  "non_claims": [
+    "No full Verilog X semantics: no Z strength, no tri-state resolution, no multiple drivers, no gate/transport delay, no event scheduling, no IEEE-1800 conformance, no RTL parser or emitter.",
+    "No new pin or Yosys re-run: the 49-cell JSON is checked in and frozen; the kernel proves the pinned adapted image, not Yosys, the emitter, the patch/shim or upstream byte-identical RTL.",
+    "No input-port four-state injection claim: FifoInput stays the known two-state port of the generated model; the four-state carriers are the register state and reset port.",
+    "No symbolic Depth/Width, Pass=1, Secure=1, NeverClears=1, clr_i=1, first under_rst cycle, output timing, or synthesis/timing/resource claim.",
+    "No external tools: no Yosys, bv_decide, native_decide or MetaM trusted tactics; the stdlib crosscheck is independent verification, not a trusted oracle.",
+    "No weakening or editing of any frozen definition, theorem statement or proof in XFreeRefinement, Gen/PrimFifoD2, YosysPrimFifo, SyncFifo, YosysNetlistXShadow or other frozen files; additive only.",
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of #46 and #70.",
+    "No publication: see publish_prohibition."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Protocol/",
+      "SilicaMine/Spec/Gen/",
+      "SilicaMine/Spec/YosysPrimFifo.lean",
+      "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/YosysSkid.lean",
+      "SilicaMine/Spec/YosysSkidParam.lean",
+      "SilicaMine/Spec/YosysSkidParamLink.lean",
+      "SilicaMine/Spec/RtlSyncFifo.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/opentitan-fifo/data/",
+      "bench/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "research/seeds.jsonl",
+      "research/logs/seed_digest.md",
+      "research/logs/auto_refill.jsonl"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/PrimFifoXShadow.lean (new module only, Stage 3)",
+      "research/tasks/prim-fifo-d2-xshadow/",
+      "scripts/crosscheck/prim-fifo-d2-xshadow.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 appended one G0 completion row after the existing Stage 1 row (append only, never rewrite existing rows). Stage 3 does not rewrite existing ledger rows.",
+    "reason": "stage 2 document-only task on main; new task documents + skeleton sketch only, no production Lean proof module yet"
+  },
+  "stage1_record": {
+    "issue": 115,
+    "candidate": "B1 prim-fifo-d2-xshadow from #109 scoped-recovery-yosys-x",
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "PASS to Stage 2 / no direct prior art in queried surfaces (bounded negative evidence); Gate 1 RFC not needed",
+    "mine_map": "Stage 2 local re-run 2026-12-18: primFifoXShadow_known_step_compatible CLEAR_TO_MINE (exit 0); primFifoXShadow_reset_keeps_storage_x SIMILAR_EXISTS (exit 12, only spec_yosys_prim_fifo substrate); topic query SIMILAR_EXISTS (exit 12, own 2-state FIFO/Yosys/X targets only); no ALREADY_MINED / IN_PROGRESS",
+    "first_lemma": [
+      "primFifoXShadow_reset_keeps_storage_x (Stage 0 probe leaf, not headline)",
+      "primFifoXShadow_known_step_compatible (headline known-state compatibility / abstraction link to Gen.PrimFifoD2.step)"
+    ],
+    "prior_art_kinds": [
+      "4-state Verilog semantics",
+      "2-state foundational verification",
+      "generated-model theorem framework",
+      "pinned Yosys/OpenTitan netlist link",
+      "own X-detector/boundary substrate"
+    ],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; GitHub code-search Stage 1/2 zero hits on prim_fifo_sync Lean; OpenAlex/arXiv counts not all zero"
+  },
+  "falsifier": {
+    "primary_F1": "If any headline or supporting theorem reduces to an arbitrary Fin 2 -> Fin 8 -> FourState array xHold re-application without the pinned cell/JSON/reset-asymmetry content or Gen.PrimFifoD2.step compatibility, KILL and demote to an engineering note.",
+    "F2": "If primFifoXShadow_known_step_compatible cannot be proved within 10 rounds / 60 min (deasserted four-state shadow does not decode to Gen.PrimFifoD2.step on known states), stop and report STUCK; do not freeze an isolated model.",
+    "F3": "If Stage 3 needs to edit any off-limits file, add a new pin/Yosys re-run, or full Verilog X/Z/multiple-driver/delay/scheduling semantics, stop and escalate.",
+    "F4": "If $dff storage reset preservation becomes a generic field x := x unfold with no pinned $adff ARST vs reset-less $dff parameter content, kill.",
+    "F5": "If unknown reset .x/.z is silently equated with .zero/.one instead of the explicit conservative all-.x branch and known-reset scope, rework/kill.",
+    "F6": "If no concrete non-vacuity witnesses exist, mutants are not all killed, or the stdlib crosscheck cannot verify pinned SHA/census/parameters and shadow behavior, kill/fix.",
+    "F7": "If a live re-check finds a mechanized four-state X shadow of a pinned prim_fifo_sync netlist with reset-less $dff preservation and generated-step compatibility, abort as DUPLICATE.",
+    "kill_criteria": [
+      "abstract array xHold reduction without pinned cell/JSON content",
+      "compatibility with Gen.PrimFifoD2.step fails or model is isolated",
+      "frozen definition/theorem/JSON edit or new pin/Yosys re-run needed",
+      "full Verilog X semantics (Z strength, multiple drivers, delay, event scheduling) needed",
+      "unknown reset semantics silently weakened",
+      "reset preservation lacks pinned $adff/$dff asymmetric parameter content",
+      "missing concrete vacuity witness or mutant kill failure",
+      "prior-art duplicate found by live re-check"
+    ]
+  }
+}
