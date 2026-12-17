@@ -1,7 +1,7 @@
 # Artifact
 
-SilicaMine is a Lean 4 / Mathlib development: **972 theorems over 1629
-declarations in 90 modules**, nine manuscripts under `papers/`, and an
+SilicaMine is a Lean 4 / Mathlib development: **1062 theorems over 1768
+declarations in 94 modules**, nine manuscripts under `papers/`, and an
 adversarial audit for every task under `research/tasks/`.
 
 This directory is the evaluation entry point. It does not contain a copy of the
@@ -51,7 +51,10 @@ This artifact is archived on Zenodo: the `artifact-v1.6` release has DOI
 [`10.5281/zenodo.25259275`](https://doi.org/10.5281/zenodo.25259275);
 `artifact-v1.6` adds Paper 9 (`silicon-boundary-x`) and its five four-state X boundary modules, the cell-level X shadow of pinned Yosys netlist images, and earlier versions added the `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` / `prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free `model_reduce` tactic, the stateful X detector and the final paper-7 text under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
 the repository; `.zenodo.json` supplies the metadata and a later release gets a
-new version DOI under the same concept.
+new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
+remains the five-boundary Paper 9 snapshot; the local development tree has
+since added four more boundary modules (#95/#96/#99/#100) to Paper 9 and has
+not been re-released under a new DOI or tag.
 
 ## What to look at first
 
