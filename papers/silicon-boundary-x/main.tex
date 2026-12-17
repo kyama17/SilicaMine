@@ -82,19 +82,23 @@ Artifact: \url{https://github.com/kyama17/SilicaMine}}
 Hardware verification typically reasons in two-state Boolean logic, yet
 silicon boundaries generate four-state $X$ values: uninitialised state,
 asynchronous reset release, SRAM read-write collisions and unwritten memory
-cells, and power-domain retention loss.  We machine-check a reusable
-four-state obstruction to two-state latency refinement for five such boundary
-models in Lean~4.  Each boundary is a separate state machine with distinct
-state separation and persistence mechanisms, and each is proved---without
+cells, power-domain retention loss, stalled bus-arbitration withdrawal,
+unknown DFT scan-enable, gated-clock phase and glitch ambiguity, and
+reset-synchronizer release windows.  We machine-check a reusable four-state
+obstruction to two-state latency refinement for nine such boundary models in
+Lean~4.  Each boundary is a separate state machine with a distinct
+state-separation and persistence mechanism, and each is proved---without
 \texttt{sorry}, \texttt{admit}, or custom axioms---to break
 \texttt{LatencyRefines} for every error budget $\varepsilon < 1$ with an
-explicit observation gap of exactly one cycle.  The five modules contribute
-47 theorems among 75 declarations; every task is audited with a compiling
-vacuity witness, killed semantic mutants including an independent
-reviewer-authored mutant, an exact-arithmetic cross-check, and a purity
-check.  The contribution is a kernel-checked artifact library and benchmark
-of boundary-specific blind spots (REFORMALIZATION), not a new Verilog
-semantics or a mathematical novelty claim.
+explicit observation gap of exactly one cycle.  The 9 modules contribute
+116 theorems among 214 declarations; every task is audited with a compiling
+vacuity witness, killed semantic mutants including independent
+reviewer-authored mutants, an exact-arithmetic cross-check, and a purity
+check.  The nine models cover all seven boundary-taxonomy regions: timing,
+reset, memory, power, bus, DFT, and clock.  The contribution is a
+kernel-checked artifact library and benchmark of boundary-specific blind
+spots (REFORMALIZATION), not a new Verilog semantics or a mathematical
+novelty claim.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -111,10 +115,13 @@ memory cell holds $0$ or $1$.  Four-state RTL simulation, however, carries
 $X$ for unknown values at the boundaries where a concrete bit has not yet
 been established: after reset release, when an array is only partially
 initialised, during a same-address read-write collision, when a power domain
-has lost its retained state, or when a timing hazard leaves a stateful
-taint in the pipeline.  When a two-state specification ignores such a
-boundary, it can prove a latency or refinement property that the four-state
-execution does not satisfy.
+has lost its retained state, when a timing hazard leaves a stateful taint in
+the pipeline, when a stalled bus request or grant changes under
+backpressure, when DFT scan-enable or scan-chain state is unknown, when an
+integrated clock gate sees an unknown phase or glitch, or when a reset
+synchronizer crosses a recovery/removal window.  When a two-state
+specification ignores such a boundary, it can prove a latency or refinement
+property that the four-state execution does not satisfy.
 
 This paper isolates that failure mechanism in a machine-checked setting.  We
 work over the existing SilicaMine semantics library: a four-state value type,
@@ -123,7 +130,12 @@ stream specification, and the latency-indexed refinement relation
 \lean{LatencyRefines}.  For every \emph{boundary} below we define a new
 transition system in its own module, state a kernel-checked persistence
 property for $X$ at that boundary, and combine it with a concrete witness
-stream to refute every sub-unity latency bound.  The resulting artifact is a
+stream to refute every sub-unity latency bound.  The nine boundary models
+cover all seven regions of the repository's silicon-boundary taxonomy
+(timing, reset, memory, power, bus, DFT, and clock); timing, reset, and
+memory each contribute two distinct mechanisms (sticky injection versus
+reset-seeded release, reset-seeded register versus reset synchronizer, and
+collision versus uninitialised storage).  The resulting artifact is a
 collection of self-contained, independently audited proofs rather than a
 paper-and-pencil analogy.
 
@@ -161,9 +173,28 @@ paper-and-pencil analogy.
   preserving retained neighbours, and
   \lean{powerRetention\_blocks\_latencyRefines} follows from a mode-indexed
   invariant (\lean{powerStickyInv}).
-\item \textbf{Adversarial audit} (\S\ref{sec:audit}): all five tasks pass
-  vacuity, kill every implementer and reviewer mutant, pass exact-arithmetic
-  cross-checks, and print only axioms from the allowed whitelist.
+\item \textbf{Bus arbitration and backpressure} (\S\ref{sec:bus}): a
+  round-robin arbiter FSM separates pending request latches from an in-flight
+  grant vector, holds the grant under backpressure, and taints a stalled
+  withdrawn known grant to $X$, blocking
+  \lean{busArbiter\_blocks\_latencyRefines}.
+\item \textbf{DFT scan boundary} (\S\ref{sec:dft}): a registered scan-enable
+  mode is separated from the scan chain; an unknown mode merges functional
+  and shift branches into target-only $X$, and an $X$ cell bleeds along the
+  shift chain, blocking \lean{dftScan\_blocks\_latencyRefines}.
+\item \textbf{Clock-gating and glitch boundary} (\S\ref{sec:clock}): an ICG
+  state machine separates enable latch, previous gated-clock level, and
+  gated-domain data; low-phase masking and unknown-phase or glitch old/new
+  merges block \lean{clockGate\_blocks\_latencyRefines}.
+\item \textbf{Reset-synchronizer boundary} (\S\ref{sec:reset-sync}): an
+  async-assert/sync-deassert synchronizer separates pending/released flags,
+  an $S$-stage chain, and downstream live registers; a pending
+  recovery/removal window and unknown release taint known lanes to $X$,
+  blocking \lean{resetSync\_blocks\_latencyRefines}.
+\item \textbf{Adversarial audit} (\S\ref{sec:audit}): all nine tasks pass
+  vacuity, kill all 45 implementer and reviewer mutants (14 authored by an
+  independent reviewer), pass exact-arithmetic cross-checks, and print only
+  axioms from the allowed whitelist.
 \end{enumerate}
 
 \subsection{Scope and classification}
@@ -176,7 +207,9 @@ mechanisms, not an IEEE-conformant Verilog semantics.  In particular there is
 no $Z$-strength resolution, multiple-driver resolution, gate or transport
 delay, electrical SRAM timing, UPF parser, power-grid physics, new pin, or
 new cost API.  The witness streams are explicit existential counterexamples,
-and all persistence theorems quantify over the inputs actually modelled.
+and all persistence theorems quantify over the inputs actually modelled.  The
+nine-boundary catalog is a local manuscript update over the existing
+five-boundary preprint and has not been externally republished.
 
 % =====================================================================
 \section{Semantic Substrate and the Obstruction Template}
@@ -215,12 +248,13 @@ def LatencyRefines {S I O : Type} (obs : O -> Real)
 (or the corresponding Lean definition in \file{Core/LatencyRefinement.lean},
 with real-valued absolute value).  The frozen X-free ideal
 \lean{xFreeStreamSpec} interprets the sampled input bit as a known value at
-component \texttt{j} and returns known zero elsewhere.  The SRAM and power
-modules import and transport this specification rather than redefining it.
+component \texttt{j} and returns known zero elsewhere.  The SRAM, power, bus,
+DFT, clock, and reset-synchronizer modules import and transport this
+specification rather than redefining it.
 
 \subsection{The gap-one obstruction}
 
-All five boundaries share the following elementary proof pattern.  Suppose a
+All nine boundaries share the following elementary proof pattern.  Suppose a
 concrete stream \texttt{inp} and component \texttt{j} satisfy
 \[
 \begin{aligned}
@@ -455,26 +489,309 @@ The power-free ideal \lean{powerFreeStreamSpec} is a definitional transport
 along \lean{powerToSkidInput}, and is not a redefinition of the frozen
 \lean{xFreeStreamSpec}.
 
+\subsection{Bus-arbitration and backpressure boundary}
+\label{sec:bus}
+
+The bus module \file{Spec/XBusArbiter.lean} defines a parameterized arbiter
+over frozen \texttt{XStateW N}.  Its state \texttt{BusState N} separates four
+groups: the sampled pending request register \texttt{reqLatch : Fin N ->
+FourState}, the registered in-flight grant vector \texttt{grant : XStateW N},
+an \texttt{inFlight} flag, and a round-robin pointer \texttt{ptr : Nat}.  When
+idle, \lean{busStep} scans requests cyclically from \texttt{ptr} with
+\lean{scanReq} and \lean{busFindGrant}, latches a grant with \lean{latchGrant}
+(a known \texttt{.one} request gives a known \texttt{.one} grant, any other
+non-zero request gives an unknown-owner \texttt{.x} grant), and advances the
+pointer with \lean{busNextPtr}.  When in flight, it retires only if
+\texttt{ready = .one} and no grant entry is \texttt{.x} or \texttt{.z}; otherwise
+it holds \texttt{inFlight} and updates the grant through \lean{taintGrant}.
+
+The state-separation leaf \lean{bus\_backpressure\_holds\_grant} shows that
+under backpressure with a stable granted request the grant vector is held
+exactly while \texttt{reqLatch} independently takes the new sampled request.
+The new-transition leaf \lean{bus\_request\_withdrawal\_taints\_inflight}
+shows that a stalled in-flight known \texttt{.one} grant whose requester
+withdraws or changes is tainted to \texttt{.x}, a known-to-$X$ transition
+absent from frozen \texttt{xStep}.  Persistence is proved through the
+invariant \lean{stickyInv} (an $X$ grant implies \texttt{inFlight = true}) with
+\lean{stickyInv\_init}, \lean{stickyInv\_step}, \lean{stickyInv\_step\_x},
+\lean{busCircuit\_inv}, and \lean{busCircuit\_step\_x}; the seed first lemma
+\lean{bus\_x\_sticky\_persistence} quantifies over every input stream, start
+cycle, duration, and component.  The explicit all-known stream
+\lean{busAbortStream} (no input $X$ or $Z$) latches a known grant, withdraws
+under backpressure to taint it, and supplies
+\lean{busAbortStream\_x\_at\_eval}, \lean{busAbortStream\_spec\_zero}, and the
+$N=2$ witness \lean{bus\_x\_nonvacuous}; the transport
+\lean{busFreeStreamSpec\_apply} is \texttt{rfl}.
+
+\begin{theorem}[Bus-arbitration blind spot]
+For every positive requester count \texttt{N}, requester \texttt{j}, latency
+\texttt{l}, and $\varepsilon < 1$,
+\[
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{busCircuit}\ N)\\
+  &\qquad(\texttt{busFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
+\]
+This is \lean{busArbiter\_blocks\_latencyRefines}.
+\end{theorem}
+
+The model is not a CDC-FIFO resolution or fairness proof: it has no
+starvation/liveness claim, no multi-clock interleaving, and no new pin or
+cost API.
+
+\subsection{DFT scan boundary}
+\label{sec:dft}
+
+The DFT module \file{Spec/XDftScan.lean} separates the registered
+scan-enable mode \texttt{seQ : FourState} from the scan-chain data registers
+\texttt{chain : XStateW W}.  The transition \lean{dftStep} registers
+\texttt{seQ := i.scanEn}; each chain cell holds \texttt{.x} if it was already
+\texttt{.x}, and otherwise takes
+$\texttt{mux4}\ \texttt{s.seQ}\ (\texttt{dftShiftSource}\ W\ s\ i\ j)\ (\texttt{i.din}\ j)$.
+Known zero mode samples functional \texttt{din}, known one mode shifts the
+chain predecessor (including serial \texttt{sin} at cell $0$), and an unknown
+mode merges the two known branches with frozen \texttt{mux4}.  Thus an unknown
+registered scan-enable taints a known chain cell when the two branches
+differ, and in scan mode an $X$ cell bleeds forward along the shift chain;
+both are known-to-$X$ transitions absent from frozen absorbing \texttt{xStep}.
+
+The mode-separation leaves are \lean{dft\_x\_scan\_enable\_taint},
+\lean{dft\_x\_shift\_bleeds\_next\_cell},
+\lean{dft\_x\_mode\_separation}, and
+\lean{dft\_functional\_mode\_samples\_din}.  The one-step core
+\lean{dftCircuit\_hold\_step} and induction yield the seed first lemma
+\lean{dft\_x\_sticky\_persistence}, which quantifies over every input stream,
+start cycle, duration, and cell.  The explicit witness stream
+\lean{dftXSelectStream} has all functional \texttt{din} and serial \texttt{sin}
+known; only the cycle-0 scan-enable boundary sample is \texttt{.x}.  It
+supplies \lean{dftXSelectStream\_x\_at\_eval} (target \texttt{.x} at $2+l$),
+\lean{dftXSelectStream\_spec\_zero} (ideal $0$ at cycle $2$), and the $W=2$
+witness \lean{dft\_x\_nonvacuous}; \lean{dftFreeStreamSpec\_apply} is
+\texttt{rfl}.
+
+\begin{theorem}[DFT scan blind spot]
+For every positive width \texttt{W}, cell \texttt{j}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{dftCircuit}\ W)\\
+  &\qquad(\texttt{dftFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
+\]
+This is \lean{dftScan\_blocks\_latencyRefines}.
+\end{theorem}
+
+No ATPG, scan-compaction, test-pattern, or physical DFT-timing semantics is
+modelled.
+
+\subsection{Clock-gating and glitch boundary}
+\label{sec:clock}
+
+The clock module \file{Spec/XClockGate.lean} defines an integrated clock
+gating boundary whose state \texttt{ClockState W} separates three independent
+groups: the level-sensitive enable latch output \texttt{enQ : FourState}, the
+previous sampled gated-clock level \texttt{clkQ : FourState}, and the
+gated-domain data registers \texttt{data : XStateW W}.  The latch transition
+\lean{clockLatchNext} is transparent in the known low phase, holds in the
+known high phase, and merges transparent/hold outcomes for an unknown clock
+phase.  The gated clock \lean{clockGatedClk} is frozen \lean{and4} of the
+clock pin and \texttt{enQ}, so a known low clock masks an unknown enable.
+
+The edge classifier \lean{clockEdgeKind} maps previous level, new gated clock,
+and a discrete \texttt{glitch} flag to none, rise, or unknown.  A rising edge
+captures through frozen \lean{xStep}, while an unknown/glitch capture merges
+old and new known data with $\texttt{mux4}\ \texttt{.x}\ \texttt{new}\ \texttt{old}$,
+tainting only lanes whose branches differ.  The leaves include
+\lean{clock\_x\_icg\_unknown\_enable\_taint},
+\lean{clock\_x\_icg\_unknown\_phase\_taint},
+\lean{clock\_x\_unknown\_gclk\_taints\_data},
+\lean{clock\_x\_glitch\_taints\_known\_data},
+\lean{clock\_x\_merge\_taints\_only\_differing\_lane},
+\lean{clock\_x\_low\_phase\_masks\_unknown\_enable},
+\lean{clock\_x\_latch\_holds\_high\_phase}, and
+\lean{clock\_x\_latch\_clears\_data\_stays\_x}.  The seed first lemma
+\lean{clock\_x\_sticky\_persistence} proves forall-input multi-cycle
+persistence, with \lean{clock\_x\_unbounded\_persistence} as its unbounded
+corollary.  The explicit witness stream \lean{clockXStream} keeps every
+functional \texttt{din} known and sets only the cycle-0 low-phase enable to
+\texttt{.x}, causing an unknown gated clock in cycle 1; it yields
+\lean{clockXStream\_x\_at\_eval} (target \texttt{.x} at $3+l$),
+\lean{clockXStream\_spec\_zero} (ideal $0$ at cycle $3$), and the $W=2$
+witness \lean{clock\_x\_nonvacuous}; \lean{clockFreeStreamSpec\_apply} is
+\texttt{rfl}.
+
+\begin{theorem}[Clock-gating blind spot]
+For every positive width \texttt{W}, lane \texttt{j}, latency \texttt{l}, and
+$\varepsilon < 1$,
+\[
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{clockCircuit}\ W)\\
+  &\qquad(\texttt{clockFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
+\]
+This is \lean{clockGate\_blocks\_latencyRefines}.
+\end{theorem}
+
+The glitch is a discrete Boolean event, not a pulse-width, delay, setup/hold,
+or metastability model; no real ICG cell or multi-clock CDC protocol is
+claimed.
+
+\subsection{Reset-synchronizer recovery/removal boundary}
+\label{sec:reset-sync}
+
+The reset-synchronizer module \file{Spec/XResetSync.lean} defines an
+async-assert/sync-deassert boundary whose state \texttt{ResetSyncState W S}
+separates four groups: the pending release flag \texttt{recoveryPending}, the
+release-seen marker \texttt{released}, the $S$-stage four-state synchronizer
+chain \texttt{sync : Fin S -> FourState}, and the downstream data registers
+\texttt{live : XStateW W}.  Asynchronous assertion resets the flags and all
+chain stages to known reset values while preserving an already-\texttt{.x}
+live lane.  On release, the first tick latches \texttt{recoveryPending}; the
+pending resolution tick uses the discrete recovery/removal window event
+\texttt{nearEdge} to merge reset-active \texttt{.zero} and release
+\texttt{.one} branches via frozen \texttt{mux4}, tainting stage 0 to
+\texttt{.x} only when a release is pending.  An unknown final release stage
+merges reset-held \texttt{.zero} and functional \texttt{din} at
+\texttt{live}, tainting only differing known lanes.
+
+The leaves are \lean{resetSync\_window\_taints\_sync0},
+\lean{resetSync\_window\_requires\_pending},
+\lean{resetSync\_unknown\_release\_taints\_live},
+\lean{resetSync\_unknown\_release\_clean\_neighbour},
+\lean{resetSync\_pending\_separation},
+\lean{resetSync\_clean\_release\_known}, and
+\lean{resetSync\_release\_pipeline\_latency} (clean release keeps every live
+lane known with fixed pipeline latency $S+1$).  The seed first lemma
+\lean{reset\_x\_sticky\_persistence} proves forall-input multi-cycle
+persistence from the one-step live hold across assert, first-release,
+pending-window, normal-release, and unknown-release branches, with
+\lean{resetSync\_x\_unbounded\_persistence} as its unbounded corollary.  The
+explicit witness stream \lean{resetSyncWindowStream} keeps all \texttt{arstN}
+and \texttt{din} values known and sets only the discrete cycle-2
+\texttt{nearEdge} event; it gives \lean{resetSyncWindowStream\_x\_at\_eval}
+(target \texttt{.x} at $S+3+l$), \lean{resetSyncWindowStream\_spec\_zero}
+(ideal $0$ at cycle $S+3$), and the $W=2,S=2$ witness
+\lean{resetSync\_nonvacuous}; \lean{resetSyncFreeStreamSpec\_apply} is
+\texttt{rfl}.
+
+\begin{theorem}[Reset-synchronizer blind spot]
+For every positive width \texttt{W}, stage count \texttt{S}, lane \texttt{j},
+latency \texttt{l}, and $\varepsilon < 1$,
+\[
+\begin{aligned}
+  &\neg\,\texttt{LatencyRefines}\ (\texttt{xTopObs}\ j)\ \varepsilon\ l\\
+  &\qquad(\texttt{resetSyncCircuit}\ W\ S)\\
+  &\qquad(\texttt{resetSyncFreeStreamSpec}\ j\ \texttt{false}),
+\end{aligned}
+\]
+This is \lean{resetSync\_blocks\_latencyRefines}.
+\end{theorem}
+
+The model has no analog recovery/removal slack, MTBF, metastability window,
+or resolution-after-window theorem; the distance from the simpler
+reset-seeded module \file{Spec/XResetSticky.lean} is the stage chain,
+pending/released state, window dependence, clean-release latency, and
+downstream merge.
+
 % =====================================================================
 \section{Comparison Across Boundaries}
 \label{sec:comparison}
 
-Table~\ref{tab:summary} contrasts the five models.  They are not one
-unfolded template with renamed variables: the timing and reset modules use a
-frozen absorbing pointwise step and differ in whether $X$ is injected or
-reset-seeded; the two memory modules add a sparse array with address-indexed
-updates and differ in collision taint versus flag-clearing initialisation;
-the power module adds a multi-phase mode machine, shadow snapshot, retention
-mask, and a 16-branch invariant.  Their persistence proofs and state
-separations are therefore independent results inside the shared latency
-framework.
+Table~\ref{tab:states} contrasts the state-separation structures of all
+nine models, and Table~\ref{tab:summary} collects their theorem counts and
+audit evidence.  They are not one unfolded template with renamed variables.
+The timing and reset-seeded modules use the frozen absorbing pointwise step
+and differ in whether $X$ is injected or reset-seeded; the reset-synchronizer
+module replaces the single seeded register with pending/released flags, an
+$S$-stage chain, and downstream live registers.  The two memory modules add a
+sparse array with address-indexed updates and differ in collision taint
+versus flag-clearing initialisation.  The power module adds a multi-phase
+mode machine, shadow snapshot, retention mask, and 16-branch invariant.  The
+bus module adds a sampled request latch, in-flight grant vector, round-robin
+pointer, backpressure hold, and stalled-withdrawal taint.  The DFT module
+adds a registered scan-enable mode and a shift chain whose $X$ bleeds
+forward.  The clock module adds a level-sensitive enable latch, previous
+gated-clock edge history, low-phase masking, and old/new merge on unknown
+edges or glitches.  Their persistence proofs and state separations are
+therefore independent results inside the shared latency framework, spanning
+all seven taxonomy regions.
+
+\begin{table*}[t]
+\centering
+\caption{State-separation structures across the nine boundary models.  Each
+row names the independent state groups and the known-to-$X$ transition that
+the frozen absorbing step cannot generate, together with its persistence
+mechanism.}
+\label{tab:states}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.12\textwidth}p{0.15\textwidth}p{0.25\textwidth}%
+p{0.23\textwidth}p{0.17\textwidth}@{}}
+\toprule
+\textbf{Boundary} & \textbf{Module} & \textbf{State-variable groups} &
+\textbf{Known-to-$X$ / taint mechanism} & \textbf{Persistence invariant} \\
+\midrule
+Timing &
+\file{XStickyLatency} &
+width \texttt{XStateW} vector &
+cycle-0 injected $X$; frozen absorbing step &
+frozen \texttt{xStepW} hold; inject stream at $1+l$ \\
+Reset release &
+\file{XResetSticky} &
+reset flag \texttt{underRst} vs \texttt{reg} &
+reset-seeded \texttt{.x}; flag clears after one step &
+forall-input induction at $1+k$ \\
+SRAM collision &
+\file{XSramCollision} &
+sparse array of \texttt{XState} cells &
+same-address R/W forces target cell to \texttt{.x} &
+target-only taint; any-access \texttt{xHold\_step} \\
+SRAM uninitialised &
+\file{XSramUninit} &
+per-cell \texttt{underRst} flag vs \texttt{reg} &
+reads never clear; sparse target write clears flag &
+unwritten-cell persistence; monotone flag \\
+Power retention &
+\file{XPowerRetention} &
+mode, mask, shadow, live cells, valid flag &
+multi-step off taints known non-retained cells &
+16-branch mode invariant and shadow restore \\
+Bus arbitration &
+\file{XBusArbiter} &
+\texttt{reqLatch}, \texttt{grant}, \texttt{inFlight}, \texttt{ptr} &
+stalled withdrawal taints known \texttt{.one} grant &
+\texttt{stickyInv}: $X$ grant implies in flight \\
+DFT scan &
+\file{XDftScan} &
+registered \texttt{seQ} mode vs \texttt{chain} &
+unknown mode \texttt{mux4} merge; shift-chain bleed &
+cell hold plus $k$ induction; mode separation \\
+Clock gate &
+\file{XClockGate} &
+\texttt{enQ} latch, \texttt{clkQ} history, \texttt{data} &
+unknown phase or glitch old/new \texttt{mux4} merge &
+step hold plus $k$ induction; low-phase mask \\
+Reset synchronizer &
+\file{XResetSync} &
+pending/released flags, $S$-stage \texttt{sync}, \texttt{live} &
+pending-window merge; unknown release merge &
+live $X$ hold across assert/release; $k$ induction \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{table*}[t]
 \centering
 \caption{Boundary models, theorem counts, and audit evidence.  Mutants are
-listed as killed/total; ``indep.'' is the reviewer-authored subset.  Every
-module is ASCII-checked, has no \texttt{sorry}/\texttt{admit}/custom axiom,
-and keeps its axioms inside the allowed whitelist.}
+listed as killed/total; ``indep.'' is the reviewer-authored subset.  The
+theorem column counts indexed \texttt{theorem} declarations (including
+private helper theorems); \texttt{XBusArbiter} additionally contributes 21
+\texttt{lemma} declarations.  Every module is ASCII-checked, has no
+\texttt{sorry}/\texttt{admit}/custom axiom, and keeps its axioms inside the
+allowed whitelist.}
 \label{tab:summary}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -488,9 +805,13 @@ Reset release & 7 & 8 & 4/4 & 1/1 & 983 & all-known stream \\
 SRAM collision & 7 & 13 & 4/4 & 1/1 & 75 & $D=2$, clean neighbour \\
 SRAM uninitialised & 9 & 12 & 4/4 & 1/1 & 103 & $D=2$, clean neighbour \\
 Power retention & 15 & 27 & 4/4 & 1/1 & 192 & $W=2$, retained neighbour \\
+Bus arbitration & 9 & 46 & 6/6 & 2/2 & 5,544 & $N=2$, withdrawal \\
+DFT scan & 12 & 21 & 6/6 & 2/2 & 1,028 & $W=2$, clean neighbour \\
+Clock gate & 15 & 28 & 7/7 & 3/3 & 1,038 & $W=2$, clean neighbour \\
+Reset synchronizer & 33 & 44 & 6/6 & 2/2 & 715 & $W=2,S=2$, clean neighbour \\
 \midrule
-\textbf{Total} & \textbf{47} & \textbf{75} & \textbf{20/20} & \textbf{5/5} &
-\textbf{1,427} & \textbf{5 tasks} \\
+\textbf{Total} & \textbf{116} & \textbf{214} & \textbf{45/45} & \textbf{14/14} &
+\textbf{9,752} & \textbf{9 tasks} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -499,7 +820,7 @@ Power retention & 15 & 27 & 4/4 & 1/1 & 192 & $W=2$, retained neighbour \\
 \section{Adversarial Audit and Artifact}
 \label{sec:audit}
 
-Each of the five tasks follows the same machine-checked pipeline.  The frozen
+Each of the nine tasks follows the same machine-checked pipeline.  The frozen
 contract records the theorem statement and definition hashes; a skeleton
 type-checks the signatures; the production module builds under
 \file{scripts/verify.sh}; a vacuity witness compiles; every mutant in the
@@ -508,15 +829,19 @@ independent cross-check reimplements the state transition and sabotage
 variants; and a purity check prints the axioms of the headline and supporting
 theorems.
 
-The five tasks contribute 47 theorems among 75 declarations in five modules.
-Across the artifact, all five vacuity witnesses compile, all 20 semantic
-mutants are killed (four per task, five of them authored at Stage~4 by an
-independent reviewer from the contract alone), and the five cross-check
-scripts pass checks at 74, 983, 75, 103, and 192 assertions respectively.
-The independent mutants target different bugs from the implementer set:
-an observation-constructor error, a never-clearing reset flag, a pointwise
-write that breaks a clean neighbour, an initialisation-flag error, and a
-restore that reloads lost cells.  Each is rejected at the theorem, not by a
+The nine tasks contribute 116 theorems among 214 declarations in 9 modules.
+Across the artifact, all nine vacuity witnesses compile, all 45 semantic
+mutants are killed (four to seven per task, 14 of them authored at Stage~4 by
+an independent reviewer from the contract alone), and the nine cross-check
+scripts pass checks at 74, 983, 75, 103, 192, 5,544, 1,028, 1,038, and 715
+assertions respectively.  The independent mutants target different bugs from
+the implementer set: an observation-constructor error, a never-clearing reset
+flag, a pointwise write that breaks a clean neighbour, an initialisation-flag
+error, a restore that reloads lost cells, a bus latch that optimistically
+treats unknown as known, a pointer-ignoring scan, a reverse DFT bleed, a
+no-taint unknown scan-enable, an ignored clock glitch, a transparent high
+phase, an unknown-phase no-merge, a reset assertion that keeps the chain, and
+a blanket unknown-release taint.  Each is rejected at the theorem, not by a
 type error.  Axiom audits contain only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}; the trusted proofs contain
 no \texttt{sorry}, \texttt{admit}, \texttt{decide}/\texttt{native\_decide}/
@@ -525,13 +850,15 @@ occurrence is the Boolean retention-mask comparison in the definition of
 \lean{powerLostStream}, not a proof oracle.
 
 The modules are additive over the existing artifact.  The total corpus
-snapshot at the time of writing contains 972 theorems among 1,629
-declarations over 90 Lean modules; this paper owns 5 modules and 47
+snapshot at the time of writing contains 1062 theorems among 1768
+declarations over 94 Lean modules; this paper owns 9 modules and 116
 theorems.  The frozen \lean{xTopObs}, \lean{xFreeStreamSpec},
 \lean{xTopObs\_reg\_x\_eq\_one}, \lean{SeqCircuit}, and \lean{LatencyRefines}
-declarations are imported verbatim; the SRAM and power modules transport
-the ideal specification definitionally along explicit input-conversion
-functions.  No existing theorem or frozen definition is weakened.
+declarations are imported verbatim; the SRAM, power, bus, DFT, clock, and
+reset-synchronizer modules transport the ideal specification definitionally
+along explicit input-conversion functions.  No existing theorem or frozen
+definition is weakened.  The nine-boundary catalog is a local artifact
+update; no new arXiv, Zenodo, or alphaXiv version is published with it.
 
 \subsection{Reproduction}
 
@@ -541,8 +868,9 @@ python3 scripts/audit_runner.py research/tasks/<id> \
   --require-independent-mutants 1
 \end{lstlisting}
 for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
-\texttt{x-sram-collision}, \texttt{x-sram-uninit}, and
-\texttt{x-power-retention}.  The consistency checks
+\texttt{x-sram-collision}, \texttt{x-sram-uninit},
+\texttt{x-power-retention}, \texttt{x-bus-arbiter}, \texttt{x-dft-scan},
+\texttt{x-clock-gate}, and \texttt{x-reset-sync}.  The consistency checks
 \texttt{python3 papers/check\_papers.py},
 \texttt{python3 scripts/check\_counts.py --strict}, and
 \texttt{python3 scripts/claims.py check} validate the paper, corpus, and
@@ -583,10 +911,21 @@ verification \cite{hazra2013power}, formal state-retention selection
 \cite{shih2024retention}, and power-aware equivalence with four-state
 simulation \cite{kubavat2026poweraware} address low-power verification.
 None of these proves a kernel-checked multi-cycle four-state persistence or
-sub-unity latency obstruction for a mode-gated retention FSM.  The
-comparison challenges in each boundary are documented with live API queries
-and content checks in the task G0 reports; zero-hit searches are bounded
-negative evidence, not completeness proofs.
+sub-unity latency obstruction for a mode-gated retention FSM.
+
+\paragraph{Bus, DFT, clock-gating, and reset-synchronizer boundaries.}
+Bus arbitration, DFT scan infrastructure, clock gating, and reset
+synchronization are standard subjects of two-state formal verification and
+are not modelled by the four-state semantics works above
+\cite{chen2023lambdav,loow2025simulation,choi2025rocq}.  Our boundary models
+add discrete state machines for stalled request/grant separation,
+scan-enable mode versus scan chain, enable-latch and gated-clock history,
+and reset-synchronizer pending/release chains.  They make no protocol
+fairness or starvation, scan-compaction or ATPG, pulse-width or metastability
+physics, or standard-compliance claim, and the comparison challenges in each
+boundary are documented with live API queries and content checks in the task
+G0 reports; zero-hit searches are bounded negative evidence, not completeness
+proofs.
 
 % =====================================================================
 \section{Limitations and Non-Claims}
@@ -597,28 +936,37 @@ negative evidence, not completeness proofs.
   abstractions, not complete Verilog semantics.  There is no $Z$-strength or
   multiple-driver resolution, no gate or transport delay, no event
   scheduling, no synthesis mapping, and no parser.
-\item \textbf{Boundary physics.} The power model has no leakage, IR drop,
-  level shifter, retention-time or supply-ramp physics; the SRAM models have
-  no electrical timing, sense amplifier, bitline, multi-port arbitration or
-  clock domain; the reset model has no metastability window.  These are
-  discrete four-state state-machine models.
-\item \textbf{Negative results only.} The five headline theorems are
+\item \textbf{Boundary physics and protocols.} The power model has no leakage,
+  IR drop, level shifter, retention-time or supply-ramp physics; the SRAM
+  models have no electrical timing, sense amplifier, bitline, multi-port
+  arbitration or clock domain; the reset modules have no metastability window
+  or analog recovery/removal slack; the bus model has no fairness, starvation
+  or liveness proof; the DFT model has no ATPG, scan compression, or test
+  timing; and the clock model treats glitches discretely without pulse width,
+  setup/hold, or multi-clock protocol guarantees.  These are discrete
+  four-state state-machine models.
+\item \textbf{Negative results only.} All nine headline theorems are
   impossibility statements.  The timing module records the unsatisfiable
-  repair premise instead of claiming a recovery theorem; no general
-  repair or scoped-recovery theorem is claimed here.  A future frozen-model
-  extension would require a new Stage~0/1 contract and separate review.
-\item \textbf{No new novelty claim.} The contribution is a kernel-checked
-  artifact library and benchmark of boundary-specific blind spots.  Prior
-  art is cited, zero-hit queries are bounded, and no mathematical novelty is
-  asserted for the gap-one template.  The results are relative to the frozen
-  \lean{LatencyRefines}, \lean{xTopObs}, and ideal stream specifications; we
-  do not claim impossibility for arbitrary refinement relations or a
-  benchmark comparison against other verification systems.  The related-work
-  screening is a bounded set of live API queries, not an exhaustive systematic
-  review.
-\item \textbf{No external action.} No arXiv, Zenodo, or new manuscript
-  version is published by this artifact; the manuscript is a local paper
-  candidate and CI artifact only.
+  repair premise instead of claiming a recovery theorem; no general repair
+  or scoped-recovery theorem is claimed here.  Positive recovery (Scoped
+  Recovery) is out of scope for this boundary catalog and is tracked in a
+  separate RFC track, which would require a new Stage~0/1 contract and
+  separate review.
+\item \textbf{No new novelty claim and taxonomy scope.} The contribution is a
+  kernel-checked artifact library and benchmark of boundary-specific blind
+  spots.  The nine models cover all seven regions of the repository's
+  boundary taxonomy, but this is not a claim of exhaustive hardware-boundary
+  coverage.  Prior art is cited, zero-hit queries are bounded, and no
+  mathematical novelty is asserted for the gap-one template.  The results are
+  relative to the frozen \lean{LatencyRefines}, \lean{xTopObs}, and ideal
+  stream specifications; we do not claim impossibility for arbitrary
+  refinement relations or a benchmark comparison against other verification
+  systems.
+\item \textbf{No external action.} No arXiv, Zenodo, alphaXiv, or new
+  manuscript version is published by this artifact; the manuscript is a local
+  nine-boundary catalog update over the earlier five-boundary preprint and
+  has not been externally republished.  The archived artifact-v1.6 snapshot
+  remains the earlier release.
 \end{itemize}
 
 % =====================================================================
@@ -626,14 +974,18 @@ negative evidence, not completeness proofs.
 \label{sec:conclusion}
 
 Two-state latency proofs cannot be sound at boundaries where four-state $X$
-is generated.  We made that statement concrete in Lean~4 for five boundary
-families: timing, asynchronous reset release, SRAM read-write collision,
-uninitialised SRAM, and power-domain retention.  Each family has its own
-state separation, persistence proof, witness stream, independent mutant,
-exact cross-check, and kernel-checked sub-unity latency obstruction.  The
-artifact is a reproducible benchmark for future refinement and repair work:
-the next step is to use its boundary-specific invariants to state and audit
-positive recovery theorems rather than extending the same negative pattern.
+is generated.  We made that statement concrete in Lean~4 for nine boundary
+mechanisms covering the timing, reset, memory, power, bus, DFT, and clock
+taxonomy regions: sticky timing injection, asynchronous reset release, SRAM
+read-write collision, uninitialised SRAM, power-domain retention,
+bus-arbitration backpressure withdrawal, DFT scan-enable and scan-chain
+bleed, ICG gated-clock phase and glitch ambiguity, and reset-synchronizer
+recovery/removal windows.  Each mechanism has its own state separation,
+persistence proof, witness stream, independent mutant, exact cross-check, and
+kernel-checked sub-unity latency obstruction.  The artifact is a reproducible
+benchmark for future refinement and repair work: the next step is to use its
+boundary-specific invariants to state and audit positive recovery theorems in
+a separate RFC track rather than extending the same negative pattern.
 
 \section*{Artifact Availability}
 The Lean development, contracts, blueprints, vacuity witnesses, mutants,

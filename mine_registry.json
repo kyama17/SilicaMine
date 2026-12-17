@@ -2116,6 +2116,135 @@
         "power_x_sticky_persistence",
         "powerRetention_blocks_latencyRefines"
       ]
+    },
+    {
+      "id": "spec_x_bus_arbiter",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Bus arbitration/backpressure X: pending-request and in-flight-grant separation",
+      "module": "SilicaMine.Spec.XBusArbiter",
+      "lean_path": "SilicaMine/Spec/XBusArbiter.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "bus",
+        "arbitration",
+        "backpressure",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "bus_backpressure_holds_grant",
+        "bus_request_withdrawal_taints_inflight",
+        "bus_x_sticky_persistence",
+        "bus_x_unbounded_persistence",
+        "busAbortStream_x_at_eval",
+        "busAbortStream_spec_zero",
+        "busFreeStreamSpec_apply",
+        "bus_x_nonvacuous",
+        "busArbiter_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_dft_scan",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "DFT scan-boundary X: registered scan-enable mode and scan-chain bleed/persistence",
+      "module": "SilicaMine.Spec.XDftScan",
+      "lean_path": "SilicaMine/Spec/XDftScan.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "dft",
+        "scan",
+        "scan-enable",
+        "scan chain",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "dft_x_scan_enable_taint",
+        "dft_x_shift_bleeds_next_cell",
+        "dft_x_mode_separation",
+        "dft_functional_mode_samples_din",
+        "dft_x_sticky_persistence",
+        "dftXSelectStream_x_at_eval",
+        "dft_x_unbounded_persistence",
+        "dftXSelectStream_spec_zero",
+        "dftFreeStreamSpec_apply",
+        "dft_x_nonvacuous",
+        "dftScan_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_clock_gate",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Clock-gating/glitch boundary X: ICG latch phases, gated-clock merge and persistence",
+      "module": "SilicaMine.Spec.XClockGate",
+      "lean_path": "SilicaMine/Spec/XClockGate.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "clock",
+        "clock gating",
+        "icg",
+        "glitch",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "clock_x_icg_unknown_enable_taint",
+        "clock_x_icg_unknown_phase_taint",
+        "clock_x_unknown_gclk_taints_data",
+        "clock_x_glitch_taints_known_data",
+        "clock_x_merge_taints_only_differing_lane",
+        "clock_x_low_phase_masks_unknown_enable",
+        "clock_x_latch_holds_high_phase",
+        "clock_x_latch_clears_data_stays_x",
+        "clock_x_sticky_persistence",
+        "clock_x_unbounded_persistence",
+        "clockXStream_x_at_eval",
+        "clockXStream_spec_zero",
+        "clockFreeStreamSpec_apply",
+        "clock_x_nonvacuous",
+        "clockGate_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_x_reset_sync",
+      "paper": "silicon-boundary-x",
+      "vein": "Spec",
+      "name": "Reset-synchronizer recovery/removal X: pending/released flags, stage chain and live taint",
+      "module": "SilicaMine.Spec.XResetSync",
+      "lean_path": "SilicaMine/Spec/XResetSync.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "reset",
+        "reset synchronizer",
+        "async reset",
+        "recovery",
+        "removal",
+        "latency refinement"
+      ],
+      "expected_theorems": [
+        "resetSync_window_taints_sync0",
+        "resetSync_window_requires_pending",
+        "resetSync_unknown_release_taints_live",
+        "resetSync_unknown_release_clean_neighbour",
+        "resetSync_pending_separation",
+        "resetSync_clean_release_known",
+        "resetSync_release_pipeline_latency",
+        "reset_x_sticky_persistence",
+        "resetSync_x_unbounded_persistence",
+        "resetSyncWindowStream_x_at_eval",
+        "resetSyncWindowStream_spec_zero",
+        "resetSyncFreeStreamSpec_apply",
+        "resetSync_nonvacuous",
+        "resetSync_blocks_latencyRefines"
+      ]
     }
   ],
   "claims": {}
