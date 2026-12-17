@@ -93,6 +93,287 @@ def slug(text: str, limit: int = 24) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Motif / cluster saturation stopper
+# ---------------------------------------------------------------------------
+#
+# Consecutive-KILL detection is deterministic and based on the append order of
+# `research/logs/seed_feedback.jsonl`:
+#   * a row is a saturation KILL iff verdict == "KILL" and its avoid_patterns
+#     intersects `thresholds.saturation_kill_patterns`
+#     (default: one-step-re-skin / prior-art-saturated);
+#   * a saturation KILL increments the streak for every cluster / motif the
+#     row is attributed to;
+#   * any other outcome for that cluster / motif (MERGED, or a KILL without a
+#     saturation pattern) resets its streak to 0;
+#   * rows are attributed via explicit cluster_id(s) / motif_id(s), then via
+#     task_id / issue number against `clusters[].task_ids` / `issue_ids`
+#     (and task contract / seed emit events when available).
+#
+# A cluster is frozen when either the cluster or its motif is configured with
+# `status: "saturated"` / `explore: false` / `saturated: true`, or when its
+# (or its motif's) consecutive-KILL streak reaches the threshold.
+
+DEFAULT_SATURATION_THRESHOLD = 3
+DEFAULT_SATURATION_PATTERNS = ("one-step-re-skin", "prior-art-saturated")
+SATURATED_STATUSES = {"saturated", "frozen"}
+
+
+def _configured_saturated(obj: dict) -> tuple[bool, list[str]]:
+    reasons: list[str] = []
+    status = str(obj.get("status", "")).strip().lower()
+    if status in SATURATED_STATUSES:
+        reasons.append(f"status={status}")
+    if obj.get("explore") is False:
+        reasons.append("explore=false")
+    if obj.get("saturated") is True:
+        reasons.append("saturated=true")
+    return bool(reasons), reasons
+
+
+def _iter_ids(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple, set)):
+        return [str(v).strip() for v in value if str(v).strip()]
+    text = str(value).strip()
+    return [text] if text else []
+
+
+def _resolve_feedback_targets(cfg: dict, row: dict) -> tuple[set[str], set[str]]:
+    """Resolve a feedback row to configured cluster / motif ids (no network)."""
+    clusters = cfg.get("clusters", [])
+    cluster_ids: set[str] = set()
+    motif_ids: set[str] = set()
+    for key in ("cluster_ids", "cluster_id"):
+        cluster_ids.update(_iter_ids(row.get(key)))
+    for key in ("motif_ids", "motif_id"):
+        motif_ids.update(_iter_ids(row.get(key)))
+
+    # Explicit cluster membership also identifies its motif for motif streaks.
+    for cluster in clusters:
+        if cluster.get("id") in cluster_ids and cluster.get("motif_id"):
+            motif_ids.add(str(cluster["motif_id"]))
+
+    task_id = row.get("task_id")
+    if task_id:
+        raw = str(task_id).strip().lower()
+        digits = raw[1:] if raw.startswith("#") else raw
+        tokens = {raw, digits, f"#{digits}"}
+        matched_cluster = False
+        for cluster in clusters:
+            members = {str(t).strip().lower() for t in cluster.get("task_ids", [])}
+            member_digits = {m.lstrip("#") for m in members}
+            issue_ids = {str(x).strip() for x in cluster.get("issue_ids", [])}
+            if tokens & members or (
+                digits.isdigit() and (digits in issue_ids or digits in member_digits)
+            ):
+                cluster_ids.add(str(cluster["id"]))
+                matched_cluster = True
+                if cluster.get("motif_id"):
+                    motif_ids.add(str(cluster["motif_id"]))
+
+        # Fallback: task contract maps a task slug to its GitHub issue number.
+        if not matched_cluster and not raw.startswith("#"):
+            contract = ROOT / "research" / "tasks" / raw / "contract.json"
+            if contract.exists():
+                try:
+                    issue_no = load_json(contract).get("issue")
+                except (OSError, json.JSONDecodeError):
+                    issue_no = None
+                if issue_no is not None:
+                    for cluster in clusters:
+                        issue_ids = {str(x) for x in cluster.get("issue_ids", [])}
+                        if str(issue_no) in issue_ids:
+                            cluster_ids.add(str(cluster["id"]))
+                            if cluster.get("motif_id"):
+                                motif_ids.add(str(cluster["motif_id"]))
+
+        # Fallback: seed emit event points at the issue URL.
+        if not cluster_ids and digits.isdigit():
+            for seed in read_jsonl(SEEDS_PATH):
+                emitted = any(
+                    f"/issues/{digits}" in str(ev.get("result", ""))
+                    for ev in seed.get("events", [])
+                )
+                if not emitted:
+                    continue
+                mid = seed.get("motif_id")
+                if mid:
+                    motif_ids.add(str(mid))
+                for cluster in clusters:
+                    same_motif = bool(mid and cluster.get("motif_id") == mid)
+                    in_taxonomy = seed.get("boundary_id") in cluster.get("taxonomy_ids", [])
+                    if same_motif or in_taxonomy:
+                        cluster_ids.add(str(cluster["id"]))
+    return cluster_ids, motif_ids
+
+
+def saturation_report(cfg: dict | None = None,
+                      feedback_rows: list[dict] | None = None) -> dict:
+    """Compute configured + consecutive-KILL saturation for clusters/motifs."""
+    if cfg is None:
+        cfg = load_json(CONFIG_PATH)
+    if feedback_rows is None:
+        feedback_rows = read_jsonl(FEEDBACK_PATH)
+    thresholds = cfg.get("thresholds", {})
+    threshold = int(thresholds.get("consecutive_kill_threshold",
+                                  DEFAULT_SATURATION_THRESHOLD))
+    raw_patterns = thresholds.get("saturation_kill_patterns",
+                                  list(DEFAULT_SATURATION_PATTERNS))
+    patterns = [str(p) for p in raw_patterns]
+    pattern_set = set(patterns)
+
+    clusters = cfg.get("clusters", [])
+    motifs = cfg.get("winning_motifs", [])
+    cluster_streaks = {str(c["id"]): 0 for c in clusters}
+    motif_streaks = {str(m["id"]): 0 for m in motifs}
+    cluster_recent: dict[str, list[dict]] = {str(c["id"]): [] for c in clusters}
+    motif_recent: dict[str, list[dict]] = {str(m["id"]): [] for m in motifs}
+
+    for row in feedback_rows:
+        verdict = str(row.get("verdict", "")).strip().upper()
+        avoid = {str(p) for p in row.get("avoid_patterns", [])}
+        qualified = verdict == "KILL" and bool(avoid & pattern_set)
+        cids, mids = _resolve_feedback_targets(cfg, row)
+        detail = {"task_id": str(row.get("task_id", "")),
+                  "at": str(row.get("at", ""))}
+        for cid in sorted(cids):
+            if cid not in cluster_streaks:
+                continue
+            if qualified:
+                cluster_streaks[cid] += 1
+                cluster_recent[cid].append(detail)
+            else:
+                cluster_streaks[cid] = 0
+                cluster_recent[cid] = []
+        for mid in sorted(mids):
+            if mid not in motif_streaks:
+                continue
+            if qualified:
+                motif_streaks[mid] += 1
+                motif_recent[mid].append(detail)
+            else:
+                motif_streaks[mid] = 0
+                motif_recent[mid] = []
+
+    motif_report: dict[str, dict] = {}
+    for motif in motifs:
+        mid = str(motif["id"])
+        configured, conf_reasons = _configured_saturated(motif)
+        streak = motif_streaks.get(mid, 0)
+        reasons = [f"config:{r}" for r in conf_reasons]
+        if streak >= threshold:
+            reasons.append(f"consecutive_kills={streak}>={threshold}")
+        motif_report[mid] = {
+            "id": mid,
+            "label": motif.get("label", mid),
+            "configured_saturated": configured,
+            "saturated": configured or streak >= threshold,
+            "consecutive_kills": streak,
+            "threshold": threshold,
+            "patterns": patterns,
+            "recent_kills": motif_recent.get(mid, []),
+            "reasons": reasons,
+        }
+
+    cluster_report: dict[str, dict] = {}
+    for cluster in clusters:
+        cid = str(cluster["id"])
+        configured, conf_reasons = _configured_saturated(cluster)
+        mid = cluster.get("motif_id")
+        motif_entry = motif_report.get(str(mid)) if mid else None
+        motif_saturated = bool(motif_entry and motif_entry["saturated"])
+        streak = cluster_streaks.get(cid, 0)
+        reasons = [f"config:{r}" for r in conf_reasons]
+        if streak >= threshold:
+            reasons.append(f"consecutive_kills={streak}>={threshold}")
+        if motif_saturated:
+            reasons.append(f"motif_saturated:{mid}")
+        cluster_report[cid] = {
+            "id": cid,
+            "label": cluster.get("label", cid),
+            "motif_id": mid,
+            "configured_saturated": configured,
+            "saturated": configured or streak >= threshold or motif_saturated,
+            "consecutive_kills": streak,
+            "threshold": threshold,
+            "patterns": patterns,
+            "recent_kills": cluster_recent.get(cid, []),
+            "reasons": reasons,
+        }
+
+    alerts: list[dict] = []
+    for cid, entry in cluster_report.items():
+        if entry["saturated"]:
+            alerts.append({"scope": "cluster", **entry})
+    for mid, entry in motif_report.items():
+        linked_cluster = any(
+            str(c.get("motif_id")) == mid for c in clusters
+        )
+        if entry["saturated"] and not linked_cluster:
+            alerts.append({"scope": "motif", **entry})
+
+    return {
+        "threshold": threshold,
+        "patterns": patterns,
+        "clusters": cluster_report,
+        "motifs": motif_report,
+        "saturated": bool(alerts),
+        "alerts": alerts,
+    }
+
+
+def _saturation_alert_title(scope: str, entry: dict) -> str:
+    return (f"[alert] Motif 飽和アラート / 新 RFC 要求: "
+            f"{entry.get('label', entry['id'])} ({entry['id']})")
+
+
+def _saturation_alert_text(scope: str, entry: dict, report: dict) -> str:
+    recent = ", ".join(
+        str(r.get("task_id", "?")) for r in entry.get("recent_kills", [])
+    ) or "none"
+    return "\n".join([
+        f"# Motif 飽和アラート / 新 RFC 要求: {entry.get('label', entry['id'])}",
+        "",
+        f"- scope: `{scope}`",
+        f"- id: `{entry['id']}`",
+        f"- motif_id: `{entry.get('motif_id') or '—'}`",
+        f"- threshold: {entry.get('threshold', report.get('threshold'))} 回連続",
+        f"- patterns: {', '.join(entry.get('patterns', report.get('patterns', [])))}",
+        f"- consecutive_kills: {entry.get('consecutive_kills', 0)}",
+        f"- recent_kills: {recent}",
+        f"- reasons: {', '.join(entry.get('reasons', [])) or '—'}",
+        "",
+        "同一モチーフ／クラスタで `one-step-re-skin` / `prior-art-saturated` の "
+        "Stage 1 KILL が連続したため、`scripts/seeds.py` の自動補充 "
+        "（`build` / `refill` / `emit`）を停止しました。",
+        "",
+        "## 人間への要求（新 RFC 要求）",
+        "",
+        "1. 新規 RFC（Stage 0 direction）で別モチーフ・別モデルの候補を起票する、"
+        "または",
+        "2. このクラスタ／モチーフの自動探索を凍結したまま維持するかを判断し、"
+        "`research/seed_config.json` の `status` / `explore` を更新してください。",
+        "",
+        "`status:needs-human` のため自動ディスパッチは停止しています。",
+        "",
+    ])
+
+
+def _apply_saturation_alert(scope: str, entry: dict, report: dict,
+                            emit: bool, target: dict) -> dict:
+    title = _saturation_alert_title(scope, entry)
+    draft = DRAFT_DIR / f"{entry['id']}-motif-saturation.md"
+    draft_text = _saturation_alert_text(scope, entry, report)
+    target["alert_title"] = title
+    if emit:
+        target.update(_emit_gate(draft, draft_text, title))
+    else:
+        target["draft"] = draft_text
+    return target
+
+
+# ---------------------------------------------------------------------------
 # Signal 1: Negative Frontier (KILL reasons from the ledger)
 # ---------------------------------------------------------------------------
 
@@ -184,8 +465,44 @@ def build_seeds(limit: int, write: bool) -> dict:
     ledger = parse_ledger()
     radar = parse_radar()
     excluded = [d.lower() for d in cfg["negative_frontier"]["excluded_domains"]]
-    motif = cfg["winning_motifs"][0]
     existing = read_jsonl(SEEDS_PATH)
+    saturation = saturation_report(cfg)
+    saturated_motifs = {
+        mid for mid, entry in saturation["motifs"].items() if entry["saturated"]
+    }
+    saturated_clusters = {
+        cid for cid, entry in saturation["clusters"].items() if entry["saturated"]
+    }
+    motif = None
+    for candidate in cfg.get("winning_motifs", []):
+        mid = str(candidate["id"])
+        if mid in saturated_motifs:
+            continue
+        linked = [
+            c for c in cfg.get("clusters", [])
+            if str(c.get("motif_id", "")) == mid
+        ]
+        if linked and all(str(c["id"]) in saturated_clusters for c in linked):
+            continue
+        motif = candidate
+        break
+    if motif is None:
+        reasons = [
+            f"motif saturated: {mid} ({', '.join(entry['reasons']) or 'configured'})"
+            for mid, entry in saturation["motifs"].items() if entry["saturated"]
+        ]
+        if not reasons:
+            reasons = ["no active winning motif"]
+        if write:
+            # Frozen config must not append seeds; rewrite nothing.
+            pass
+        return {
+            "created": 0, "total": len(existing), "written": False,
+            "saturated": True, "saturation": saturation,
+            "ledger_rows": len(ledger), "radar_assumptions": radar["assumptions"],
+            "radar_source": radar["source"], "exclusions": reasons[:10],
+            "file": str(SEEDS_PATH.relative_to(ROOT)),
+        }
     known_ids = {s["id"] for s in existing}
     existing_keys = {
         (s.get("boundary_id"), s.get("assumption"))
@@ -200,6 +517,14 @@ def build_seeds(limit: int, write: bool) -> dict:
     for tax in cfg["taxonomy"]:
         if created >= 6:
             break
+        tax_clusters = [
+            c for c in cfg.get("clusters", [])
+            if tax["id"] in c.get("taxonomy_ids", [])
+        ]
+        if tax_clusters and all(str(c["id"]) in saturated_clusters
+                                for c in tax_clusters):
+            reasons.append(f"exclude taxonomy {tax['id']}: cluster saturated")
+            continue
         terms = " ".join(tax["terms"]).lower()
         if any(x in terms for x in excluded):
             reasons.append(f"exclude domain {tax['id']}: prior-art-saturated")
@@ -289,6 +614,7 @@ def build_seeds(limit: int, write: bool) -> dict:
     if write:
         write_jsonl(SEEDS_PATH, seeds)
     return {"created": created, "total": len(seeds), "written": write,
+            "saturated": False, "saturation": saturation,
             "ledger_rows": len(ledger), "radar_assumptions": radar["assumptions"],
             "radar_source": radar["source"], "exclusions": reasons[:10],
             "file": str(SEEDS_PATH.relative_to(ROOT))}
@@ -459,6 +785,25 @@ def board_active_count() -> dict:
 
 def emit_issues(max_emit: int, dry_run: bool) -> dict:
     import workflow
+    cfg = load_json(CONFIG_PATH)
+    saturation = saturation_report(cfg)
+    saturated_motifs = {
+        mid for mid, entry in saturation["motifs"].items() if entry["saturated"]
+    }
+    saturated_clusters = {
+        cid for cid, entry in saturation["clusters"].items() if entry["saturated"]
+    }
+
+    def seed_frozen(seed: dict) -> bool:
+        if str(seed.get("motif_id", "")) in saturated_motifs:
+            return True
+        boundary_id = seed.get("boundary_id")
+        for cluster in cfg.get("clusters", []):
+            if (str(cluster.get("id")) in saturated_clusters
+                    and boundary_id in cluster.get("taxonomy_ids", [])):
+                return True
+        return False
+
     seeds = [s for s in read_jsonl(SEEDS_PATH) if s["status"] == "surviving"]
     seeds.sort(key=lambda s: -float(s.get("score", 0)))
     existing_titles: list[str] = []
@@ -472,6 +817,10 @@ def emit_issues(max_emit: int, dry_run: bool) -> dict:
     for seed in seeds:
         if len(emitted) >= max_emit:
             break
+        if seed_frozen(seed):
+            skipped.append({"seed_id": seed["id"],
+                            "reason": "motif/cluster saturated"})
+            continue
         if any(seed.get("boundary") and seed["boundary"] in t for t in existing_titles):
             skipped.append({"seed_id": seed["id"], "reason": "boundary already has an issue"})
             continue
@@ -517,6 +866,19 @@ def emit_issues(max_emit: int, dry_run: bool) -> dict:
 
 def refill(args: argparse.Namespace) -> dict:
     started = time.monotonic()
+    cfg = load_json(CONFIG_PATH)
+    saturation = saturation_report(cfg)
+    if saturation["alerts"]:
+        result = {"at": now(), "budget_min": args.budget_min,
+                  "dry_run": not args.emit,
+                  "action": "MOTIF_SATURATED", "saturation": saturation}
+        try:
+            result["mode"] = mode(argparse.Namespace(emit=bool(args.emit)))
+        except (Exception, SystemExit) as exc:
+            result["mode_error"] = str(exc)
+        if args.emit:
+            append_jsonl(RUNLOG_PATH, result)
+        return result
     board = board_active_count()
     result = {"at": now(), "board": board, "budget_min": args.budget_min,
               "dry_run": not args.emit}
@@ -562,6 +924,7 @@ def refill(args: argparse.Namespace) -> dict:
 # ---------------------------------------------------------------------------
 
 def feedback(args: argparse.Namespace) -> dict:
+    cfg = load_json(CONFIG_PATH)
     ledger = parse_ledger()
     needle = args.task_id.lower()
     row = next((r for r in ledger if needle in r["theme"].lower()
@@ -578,6 +941,9 @@ def feedback(args: argparse.Namespace) -> dict:
     ) if t}) if args.verdict != "MERGED" else []
     trigger = args.verdict != "MERGED" and any(
         p in blob for p in ("unprovable", "証明不能", "frozen", "凍結モデル"))
+    target_clusters, target_motifs = _resolve_feedback_targets(
+        cfg, {"task_id": args.task_id}
+    )
     entry = {
         "at": now(), "task_id": args.task_id, "verdict": args.verdict,
         "avoid_patterns": avoid, "model_expansion_trigger": trigger,
@@ -586,6 +952,10 @@ def feedback(args: argparse.Namespace) -> dict:
             else f"model expansion trigger from {args.task_id}" if trigger
             else f"no structured lesson from {args.task_id}"),
     }
+    if target_clusters:
+        entry["cluster_ids"] = sorted(target_clusters)
+    if target_motifs:
+        entry["motif_ids"] = sorted(target_motifs)
     append_jsonl(FEEDBACK_PATH, entry)
     generate_seed_context()
     return entry
@@ -646,6 +1016,7 @@ def mode(args: argparse.Namespace) -> dict:
     th = cfg["thresholds"]
     ledger = parse_ledger()
     feedback_rows = read_jsonl(FEEDBACK_PATH)
+    saturation = saturation_report(cfg, feedback_rows)
     decisions = []
     for cluster in cfg["clusters"]:
         cid = cluster["id"]
@@ -662,7 +1033,10 @@ def mode(args: argparse.Namespace) -> dict:
         unprovable = sum(1 for r in feedback_rows
                          if r.get("model_expansion_trigger")
                          and cid in str(r.get("next_seed_prompt_hint", "")))
-        if unprovable >= th["unprovable_trigger"]:
+        sat_entry = saturation["clusters"].get(cid, {})
+        if sat_entry.get("saturated"):
+            label = "MOTIF_SATURATED"
+        elif unprovable >= th["unprovable_trigger"]:
             label = "MODEL_EXPANSION_RFC"
         elif merged >= th["cluster_min_reviewed_for_paper"]:
             label = "PAPER_CONVERGENCE"
@@ -671,8 +1045,14 @@ def mode(args: argparse.Namespace) -> dict:
         else:
             label = "EXPLORATION"
         decision = {"cluster": cid, "merged_theorems": merged,
-                    "unprovable_triggers": unprovable, "mode": label}
-        if label == "MODEL_EXPANSION_RFC":
+                    "unprovable_triggers": unprovable, "mode": label,
+                    "saturated": bool(sat_entry.get("saturated")),
+                    "consecutive_kills": sat_entry.get("consecutive_kills", 0),
+                    "saturation_reasons": sat_entry.get("reasons", [])}
+        if label == "MOTIF_SATURATED":
+            _apply_saturation_alert("cluster", sat_entry, saturation,
+                                    bool(args.emit), decision)
+        elif label == "MODEL_EXPANSION_RFC":
             draft = DRAFT_DIR / f"{cid}-model-rfc.md"
             draft_text = (
                 f"# Frozen-model expansion RFC: {cluster['label']}\n\n"
@@ -703,7 +1083,20 @@ def mode(args: argparse.Namespace) -> dict:
             else:
                 decision["draft"] = draft_text
         decisions.append(decision)
-    return {"dry_run": not args.emit, "decisions": decisions}
+    motif_alerts = []
+    for mid, entry in saturation["motifs"].items():
+        linked_cluster = any(
+            str(c.get("motif_id")) == mid for c in cfg.get("clusters", [])
+        )
+        if entry.get("saturated") and not linked_cluster:
+            target: dict = {"motif": mid}
+            _apply_saturation_alert("motif", entry, saturation,
+                                    bool(args.emit), target)
+            motif_alerts.append(target)
+    out = {"dry_run": not args.emit, "decisions": decisions}
+    if motif_alerts:
+        out["motif_alerts"] = motif_alerts
+    return out
 
 
 def digest() -> dict:

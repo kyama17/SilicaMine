@@ -9,7 +9,9 @@
     "refill_budget_min_total": 30,
     "cluster_min_theorems_explore": 3,
     "unprovable_trigger": 2,
-    "cluster_min_reviewed_for_paper": 3
+    "cluster_min_reviewed_for_paper": 3,
+    "consecutive_kill_threshold": 3,
+    "saturation_kill_patterns": ["one-step-re-skin", "prior-art-saturated"]
   },
   "taxonomy": [
     {
@@ -59,6 +61,8 @@
     {
       "id": "physical-boundary-x-refinement",
       "label": "物理境界 × 4値 .x × refinement 破綻",
+      "status": "saturated",
+      "explore": false,
       "source_tasks": ["x-timing-latency", "x-reset-sticky", "x-sram-collision"],
       "state_separation": [
         "2 つ以上の独立状態変数（例 flag/reg、target/neighbour cell）",
@@ -93,7 +97,15 @@
     {
       "id": "silicon-boundary-x",
       "label": "実シリコン境界 × X",
-      "task_ids": ["x-timing-latency", "x-reset-sticky", "x-sram-collision", "x-sram-uninit", "x-power-retention"]
+      "status": "saturated",
+      "explore": false,
+      "motif_id": "physical-boundary-x-refinement",
+      "task_ids": [
+        "x-timing-latency", "x-reset-sticky", "x-sram-collision", "x-sram-uninit",
+        "x-power-retention", "x-bus-arbiter", "x-dft-scan", "x-clock-gate", "x-reset-sync"
+      ],
+      "issue_ids": [73, 85, 87, 89, 90, 95, 96, 99, 100, 103, 104, 105, 106],
+      "taxonomy_ids": ["clock", "reset", "memory", "power", "bus", "dft", "timing"]
     },
     {
       "id": "x-free-semantics",
