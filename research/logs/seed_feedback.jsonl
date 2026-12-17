@@ -12,3 +12,4 @@
 {"at": "2026-12-17T15:35:33+00:00", "task_id": "#107", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "no structured lesson from #107"}
 {"at": "2026-12-17T15:53:05+00:00", "task_id": "#110", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "no structured lesson from #110"}
 {"at": "2026-12-17T18:07:49+00:00", "task_id": "#115", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "no structured lesson from #115"}
+{"at": "2026-12-17T20:35:08+00:00", "task_id": "#116", "verdict": "MERGED", "avoid_patterns": [], "model_expansion_trigger": false, "next_seed_prompt_hint": "no structured lesson from #116"}
