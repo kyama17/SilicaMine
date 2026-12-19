@@ -86,3 +86,4 @@ import SilicaMine.Spec.ScopedSramExclusive
 import SilicaMine.Protocol.I2cArbitration
 import SilicaMine.Spec.ScopedPowerRetained
 import SilicaMine.Protocol.AsyncHandshake
+import SilicaMine.Protocol.Axi4LiteCrossbar
