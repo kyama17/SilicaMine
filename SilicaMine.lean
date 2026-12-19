@@ -85,3 +85,4 @@ import SilicaMine.Spec.PrimArbiterPpcXShadow
 import SilicaMine.Spec.ScopedSramExclusive
 import SilicaMine.Protocol.I2cArbitration
 import SilicaMine.Spec.ScopedPowerRetained
+import SilicaMine.Protocol.AsyncHandshake
