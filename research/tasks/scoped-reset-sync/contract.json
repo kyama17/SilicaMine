@@ -1,0 +1,400 @@
+{
+  "task_id": "scoped-reset-sync",
+  "title": "Scoped Recovery A1: additive ScopedLatencyRefines interface (conservativity/monotonicity), reset-synchronizer clean-release positive latency recovery, and clause-wise nearEdge-only/arstN-only/known-din necessity witnesses (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 112,
+  "source": "https://github.com/kyama17/SilicaMine/issues/112",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-frozen #100 XResetSync reset-synchronizer boundary, #73 XStickyLatency observer, #27 Core.LatencyRefinement relation and #14/#53 XState layer with a protocol-scoped latency-refinement interface and clause-wise protocol characterization; no frozen definition, theorem, boundary module or generated file may be edited. In a new module only (SilicaMine/Spec/ScopedLatencyRefines.lean), import frozen LatencyRefines/StreamSpec/SeqCircuit, xTopObs/xFreeStreamSpec, resetSyncCircuit/resetSyncFreeStreamSpec/resetSyncWindowStream, resetSync_clean_release_known, resetSync_release_pipeline_latency, resetSync_x_sticky_persistence, resetSyncWindowStream_x_at_eval, resetSyncWindowStream_spec_zero and the frozen four-state/X-state layer, and define the additive relation ScopedLatencyRefines P obs ε l C F := ∀ inp, P inp → ∀ t, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε, the unrestricted predicate UnrestrictedProtocol inp := inp = inp, the clean-release clause predicates ResetSyncArstClean (∀ t, arstN = .one), ResetSyncNearEdgeClean (∀ t, nearEdge = false), ResetSyncDinKnown (∀ t j, din j = .zero ∨ din j = .one), their conjunction ResetSyncCleanProtocol, and the three clause-omission protocols ResetSyncProtocolWithoutNearEdge (arst clean ∧ din known), ResetSyncProtocolWithoutArst (nearEdge clean ∧ din known), ResetSyncProtocolWithoutDin (arst clean ∧ nearEdge clean). Freeze the interface conservativity equivalence scopedLatencyRefines_unrestricted_iff (ScopedLatencyRefines UnrestrictedProtocol ... ↔ LatencyRefines ...), implication latencyRefines_to_scopedLatencyRefines (LatencyRefines ... → ScopedLatencyRefines P ...), protocol monotonicity scopedLatencyRefines_mono_protocol ((∀ inp, P inp → Q inp) → Scoped P → Scoped Q), and error monotonicity scopedLatencyRefines_mono_error (Scoped P ε → ε ≤ ε' → Scoped P ε'). Freeze the positive clean-release theorem resetSync_scoped_clean_release_latencyRefines: for all W S with NeZero W, NeZero S, j : Fin W, l : Nat, ScopedLatencyRefines ResetSyncCleanProtocol (xTopObs j) 0 l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false), and the probe sharpness companion resetSync_scoped_blocks_if_admits_window (if P admits resetSyncWindowStream then ε < 1 implies no ScopedLatencyRefines). To eliminate the nearEdge/arstN confound, freeze three clause-wise necessity witness streams with concrete Lean definitions: (i) resetSyncNearEdgeOnlyStream j: all cycles arstN = .one and known din, cycle 0 clean first release latching pending resolution, cycle 1 the pending resolution tick with nearEdge = true (satisfies ResetSyncArstClean and ResetSyncDinKnown, violates ResetSyncNearEdgeClean; shift-identical to resetSyncWindowStream at n ↦ n + 1), and theorem resetSync_scoped_blocks_if_admits_nearEdge_only plus protocol-level resetSync_drops_nearEdge_counterexample for ResetSyncProtocolWithoutNearEdge; (ii) resetSyncArstOnlyStream j: nearEdge = false and known din on all cycles, cycle 0 drives arstN = .x with din j = .one (satisfies ResetSyncNearEdgeClean and ResetSyncDinKnown, violates ResetSyncArstClean), and theorem resetSync_scoped_blocks_if_admits_arst_only plus resetSync_drops_arst_counterexample; (iii) resetSyncDinOnlyStream j: arstN = .one and nearEdge = false on all cycles, cycle S + 1 drives din j = .x (satisfies ResetSyncArstClean and ResetSyncNearEdgeClean, violates ResetSyncDinKnown), and theorem resetSync_scoped_blocks_if_admits_din_only plus resetSync_drops_din_counterexample. Freeze clause-characterization theorems resetSyncNearEdgeOnlyStream_clauses, resetSyncArstOnlyStream_clauses, resetSyncDinOnlyStream_clauses, the concrete clean witness resetSyncCleanProtocol_witness, window rejection resetSyncCleanProtocol_rejects_window, and W = 2 non-vacuity witness resetSync_scoped_nonvacuous. The headline resetSync_scoped_clean_release_and_nearEdge_sharpness conjoins positive clean-release recovery under ResetSyncCleanProtocol with the nearEdge-only clause-necessity counterexample for ResetSyncProtocolWithoutNearEdge (all ε < 1). CRITICAL OBSERVER LIMITATION (non-claim): frozen xTopObs maps only the `.top` detector verdict to 1 and known bits / flag-clear states to 0; it does not test equality of known 0/1 data values. Both sides observe 0 under the positive theorem, so the latency shift l is arbitrary but observationally degenerate; no real pipeline latency S + 1 equality, cycle-cost equality or known-bit data-value equality is claimed. A data-value observer extension such as xDefObs or a new known-bit observer is out of scope and requires a separate Gate 1 RFC; any proof attempt requiring frozen edits or a new observer must stop and report. This is a REFORMALIZATION / artifact-library extension with no mathematical novelty claimed, no external publication or artifact-v1.6/Zenodo/alphaXiv metadata change, no new pin, and no full Verilog X semantics, analog reset recovery/removal slack/MTBF physics, RTL parser or synthesis/timing claim.",
+  "formal": {
+    "module": "SilicaMine.Spec.ScopedLatencyRefines",
+    "path": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+    "theorem": "resetSync_scoped_clean_release_and_nearEdge_sharpness",
+    "statement": "theorem resetSync_scoped_clean_release_and_nearEdge_sharpness (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) : ScopedLatencyRefines (ResetSyncCleanProtocol (W := W)) (xTopObs j) 0 l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false) ∧ (∀ ε : ℝ, ε < 1 → ¬ ScopedLatencyRefines (ResetSyncProtocolWithoutNearEdge (W := W)) (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false))",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec. The headline is deliberately NOT just the Stage 0 probe's two theorems: it pairs positive clean-release recovery with the new nearEdge-only clause-necessity counterexample, while the contract also freezes interface conservativity/monotonicity laws and arstN-only / known-din-only necessity witnesses. No True/False/sorry/admit appears in the headline statement; lowercase `false` is the Bool field nearEdge in ResetSyncNearEdgeClean, not the Prop False. All frozen imports are read-only; Stage 3 adds helper lemmas in the new module only. Feasibility was independently sketched in a scratch Lean file (exit 0) for the interface law, clean witness, and all three clause-witness taint/failure arguments under the frozen model.",
+    "supporting_theorems": [
+      {
+        "name": "scopedLatencyRefines_unrestricted_iff",
+        "statement": "theorem scopedLatencyRefines_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : ScopedLatencyRefines (@UnrestrictedProtocol I) obs ε l C F ↔ LatencyRefines obs ε l C F",
+        "role": "Interface conservativity law: restricting the quantifier to all streams (UnrestrictedProtocol) recovers frozen LatencyRefines exactly, so the new relation is a conservative extension and does not weaken LatencyRefines."
+      },
+      {
+        "name": "latencyRefines_to_scopedLatencyRefines",
+        "statement": "theorem latencyRefines_to_scopedLatencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs ε l C F) : ScopedLatencyRefines P obs ε l C F",
+        "role": "Interface implication law: every frozen LatencyRefines theorem transports to every protocol-scoped claim; scoping can only strengthen a universal claim."
+      },
+      {
+        "name": "scopedLatencyRefines_mono_protocol",
+        "statement": "theorem scopedLatencyRefines_mono_protocol {S I O : Type} {P Q : (Nat → I) → Prop} (hPQ : ∀ inp, P inp → Q inp) (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : ScopedLatencyRefines P obs ε l C F) : ScopedLatencyRefines Q obs ε l C F",
+        "role": "Interface protocol monotonicity: if every P-stream is a Q-stream, a scoped theorem under P implies the scoped theorem under Q (contrapositive orientation is what makes sharpness meaningful)."
+      },
+      {
+        "name": "scopedLatencyRefines_mono_error",
+        "statement": "theorem scopedLatencyRefines_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : ScopedLatencyRefines P obs ε l C F) (hε : ε ≤ ε') : ScopedLatencyRefines P obs ε' l C F",
+        "role": "Interface error-budget monotonicity, mirroring frozen latencyRefines_mono for the scoped relation."
+      },
+      {
+        "name": "resetSync_scoped_clean_release_latencyRefines",
+        "statement": "theorem resetSync_scoped_clean_release_latencyRefines (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) : ScopedLatencyRefines (ResetSyncCleanProtocol (W := W)) (xTopObs j) 0 l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Stage 0 probe first lemma retained: positive zero-error scoped recovery for every W, S, lane j and latency shift l under the clean-release protocol; leaf/companion, not the sole headline."
+      },
+      {
+        "name": "resetSync_scoped_blocks_if_admits_window",
+        "statement": "theorem resetSync_scoped_blocks_if_admits_window (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop) (hbad : P (resetSyncWindowStream (W := W) (S := S) j)) : ¬ ScopedLatencyRefines P (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Stage 0 probe sharpness wrapper retained: any protocol admitting the frozen window stream blocks every sub-unity scoped claim."
+      },
+      {
+        "name": "resetSyncNearEdgeOnlyStream_clauses",
+        "statement": "theorem resetSyncNearEdgeOnlyStream_clauses (W S : Nat) [NeZero S] (j : Fin W) : ResetSyncArstClean (resetSyncNearEdgeOnlyStream (W := W) (S := S) j) ∧ ResetSyncDinKnown (resetSyncNearEdgeOnlyStream (W := W) (S := S) j) ∧ ¬ ResetSyncNearEdgeClean (resetSyncNearEdgeOnlyStream (W := W) (S := S) j) ∧ (resetSyncNearEdgeOnlyStream (W := W) (S := S) j 1).nearEdge = true",
+        "role": "Clause isolation for the nearEdge-only witness: satisfies the arstN and known-din clauses, violates only nearEdge = false at the pending resolution tick cycle 1."
+      },
+      {
+        "name": "resetSync_scoped_blocks_if_admits_nearEdge_only",
+        "statement": "theorem resetSync_scoped_blocks_if_admits_nearEdge_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop) (hbad : P (resetSyncNearEdgeOnlyStream (W := W) (S := S) j)) : ¬ ScopedLatencyRefines P (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "NearEdge-only sharpness: any P admitting the nearEdge-only witness (all arstN = .one, known din, only pending resolution tick nearEdge = true) fails for every ε < 1; removes the original window stream's cycle-0 arstN=.zero confound."
+      },
+      {
+        "name": "resetSync_drops_nearEdge_counterexample",
+        "statement": "theorem resetSync_drops_nearEdge_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ResetSyncProtocolWithoutNearEdge (W := W) (resetSyncNearEdgeOnlyStream (W := W) (S := S) j) ∧ ¬ ScopedLatencyRefines (ResetSyncProtocolWithoutNearEdge (W := W)) (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Protocol-level nearEdge clause necessity: dropping only nearEdge = false from ResetSyncCleanProtocol admits the nearEdge-only witness and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "resetSyncArstOnlyStream_clauses",
+        "statement": "theorem resetSyncArstOnlyStream_clauses (W : Nat) (j : Fin W) : ResetSyncNearEdgeClean (resetSyncArstOnlyStream (W := W) j) ∧ ResetSyncDinKnown (resetSyncArstOnlyStream (W := W) j) ∧ ¬ ResetSyncArstClean (resetSyncArstOnlyStream (W := W) j) ∧ (resetSyncArstOnlyStream (W := W) j 0).arstN = .x",
+        "role": "Clause isolation for the arstN-only witness: nearEdge = false and known din on every cycle, only cycle 0 violates arstN = .one with .x."
+      },
+      {
+        "name": "resetSync_scoped_blocks_if_admits_arst_only",
+        "statement": "theorem resetSync_scoped_blocks_if_admits_arst_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop) (hbad : P (resetSyncArstOnlyStream (W := W) j)) : ¬ ScopedLatencyRefines P (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "arstN-only sharpness: an unknown arstN=.x at cycle 0 taints live lane j via the conservative release-merge branch (mux4 .x .one .zero), and sticky persistence gives gap 1 against the zero-observing ideal for every ε < 1."
+      },
+      {
+        "name": "resetSync_drops_arst_counterexample",
+        "statement": "theorem resetSync_drops_arst_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ResetSyncProtocolWithoutArst (W := W) (resetSyncArstOnlyStream (W := W) j) ∧ ¬ ScopedLatencyRefines (ResetSyncProtocolWithoutArst (W := W)) (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Protocol-level arstN clause necessity: dropping only arstN = .one from ResetSyncCleanProtocol admits the arstN-only witness and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "resetSyncDinOnlyStream_clauses",
+        "statement": "theorem resetSyncDinOnlyStream_clauses (W S : Nat) [NeZero S] (j : Fin W) : ResetSyncArstClean (resetSyncDinOnlyStream (W := W) (S := S) j) ∧ ResetSyncNearEdgeClean (resetSyncDinOnlyStream (W := W) (S := S) j) ∧ ¬ ResetSyncDinKnown (resetSyncDinOnlyStream (W := W) (S := S) j) ∧ (resetSyncDinOnlyStream (W := W) (S := S) j (S + 1)).din j = .x",
+        "role": "Clause isolation for the known-din witness: arstN = .one and nearEdge = false on every cycle, only din j at sampling cycle S + 1 is unknown .x."
+      },
+      {
+        "name": "resetSync_scoped_blocks_if_admits_din_only",
+        "statement": "theorem resetSync_scoped_blocks_if_admits_din_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop) (hbad : P (resetSyncDinOnlyStream (W := W) (S := S) j)) : ¬ ScopedLatencyRefines P (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Known-din-only sharpness: an unknown data bit sampled by the clean-release live register at cycle S + 1 makes lane j .x (sticky) while all protocol control/branch clauses hold, giving gap 1 against the zero-observing ideal for every ε < 1."
+      },
+      {
+        "name": "resetSync_drops_din_counterexample",
+        "statement": "theorem resetSync_drops_din_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : ResetSyncProtocolWithoutDin (W := W) (resetSyncDinOnlyStream (W := W) (S := S) j) ∧ ¬ ScopedLatencyRefines (ResetSyncProtocolWithoutDin (W := W)) (xTopObs j) ε l (resetSyncCircuit W S) (resetSyncFreeStreamSpec j false)",
+        "role": "Protocol-level known-din clause necessity: dropping only known din from ResetSyncCleanProtocol admits the din-only witness and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "resetSyncCleanProtocol_witness",
+        "statement": "theorem resetSyncCleanProtocol_witness (W : Nat) : ResetSyncCleanProtocol (W := W) (resetSyncCleanStream (W := W))",
+        "role": "Vacuity witness: the concrete all-release, nearEdge=false, din=.one stream satisfies all three protocol clauses at every W."
+      },
+      {
+        "name": "resetSyncCleanProtocol_rejects_window",
+        "statement": "theorem resetSyncCleanProtocol_rejects_window (W : Nat) (j : Fin W) : ¬ ResetSyncCleanProtocol (W := W) (resetSyncWindowStream (W := W) (S := 2) j)",
+        "role": "Negative protocol witness: frozen resetSyncWindowStream violates ResetSyncCleanProtocol at cycle 2 (nearEdge = true)."
+      },
+      {
+        "name": "resetSync_scoped_nonvacuous",
+        "statement": "theorem resetSync_scoped_nonvacuous : ResetSyncCleanProtocol (W := 2) (resetSyncCleanStream (W := 2)) ∧ xTopObs (0 : Fin 2) ((resetSyncCircuit 2 2).eval (resetSyncCleanStream (W := 2)) 5) = 0 ∧ xTopObs (0 : Fin 2) (resetSyncFreeStreamSpec (0 : Fin 2) false (resetSyncCleanStream (W := 2)) 5) = 0 ∧ ResetSyncProtocolWithoutNearEdge (W := 2) (resetSyncNearEdgeOnlyStream (W := 2) (S := 2) (0 : Fin 2)) ∧ ¬ ResetSyncNearEdgeClean (resetSyncNearEdgeOnlyStream (W := 2) (S := 2) (0 : Fin 2))",
+        "role": "Concrete W=2, S=2, j=0 evaluation witness: clean protocol satisfiable with both top observations 0 at cycle 5, and nearEdge-only stream admitted by the clause-omitted protocol yet violating the nearEdge clause."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def ScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop := ∀ (inp : Nat → I), P inp → ∀ t : Nat, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε (new module only; additive protocol-scoped relation, frozen LatencyRefines unchanged)",
+    "def UnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp (new module only; total-stream predicate for interface conservativity)",
+    "def ResetSyncArstClean / ResetSyncNearEdgeClean / ResetSyncDinKnown / ResetSyncCleanProtocol (new module only; three clause predicates and conjunction for clean-release streams)",
+    "def ResetSyncProtocolWithoutNearEdge / ResetSyncProtocolWithoutArst / ResetSyncProtocolWithoutDin (new module only; clause-omission protocols for necessity witnesses)",
+    "def resetSyncCleanStream / resetSyncNearEdgeOnlyStream / resetSyncArstOnlyStream / resetSyncDinOnlyStream (new module only; concrete clean, nearEdge-only pending-resolution tick, arstN=.x cycle-0, and din=.x at cycle S+1 witness streams)",
+    "LatencyRefines / StreamSpec / SeqCircuit / SeqCircuit.eval / SeqCircuit.run (existing, frozen in SilicaMine/Core/LatencyRefinement.lean and Core/Circuit.lean; imported only)",
+    "FourState / alpha / and4 / or4 / not4 / mux4 (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean; imported only)",
+    "XState / xStep / xDet / XStateW / xTopObs / xFreeStreamSpec (existing, frozen in StatefulXDetector.lean / StatefulXDetectorWidth.lean / XStickyLatency.lean; imported only)",
+    "ResetSyncInput / ResetSyncState / resetSyncStep / resetSyncInit / resetSyncCircuit / resetSyncFreeStreamSpec / resetSyncWindowStream / resetSync_clean_release_known / resetSync_release_pipeline_latency / resetSync_x_sticky_persistence / resetSyncWindowStream_x_at_eval / resetSyncWindowStream_spec_zero / resetSync_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XResetSync.lean; imported only, never edited or redefined)",
+    "Frozen #100 model semantics: ResetSyncInput {arstN : FourState, nearEdge : Bool, din : Fin W → FourState}; resetSyncStep has async-assert .zero branch, release .one first-tick latch and pending-resolution tick mux4 (if nearEdge then .x else .one) .one (s.sync 0), unknown arstN branch shift .x/live rel .x, and resetSyncLiveFromRel with absorbing .x hold, reset-held .zero, clean .one via xStep, unknown rel mux4 .x (din j) .zero; resetSyncInit all-zero released=false/pending=false/live-known",
+    "Frozen xTopObs j s := if xDet (s j) = .top then 1 else 0 (observation only of .top vs known; not a 0/1 data-value equality observer)",
+    "Frozen xFreeStreamSpec j d inp t (ideal known output where din .one→.one, .zero→.zero, .x/.z→d; xTopObs always 0)",
+    "9 frozen boundary modules: XStickyLatency (#73), XResetSticky (#85), XSramCollision (#87), XSramUninit (#89), XPowerRetention (#90), XBusArbiter (#95), XDftScan (#96), XClockGate (#99), XResetSync (#100); all untouched imported/not-edited",
+    "Generated models under SilicaMine/Spec/Gen/ (all untouched, none imported by the new module)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "frozen LatencyRefines relation and latency laws; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen SeqCircuit/run/eval; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "frozen companion cost relation; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSync.lean",
+      "sha256": "da7a574a379b99bf05cf63eb99065db6bf4cffd454ef70f97e5b21b0a7356b39",
+      "note": "frozen #100 reset-synchronizer boundary model/theorems; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "frozen #73 xTopObs/xFreeStreamSpec and X latency blind spot; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "frozen #53 XState/xStep/xDet; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "frozen #67 XStateW/xStepW; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen #14 FourState/and4/or4/not4/mux4 value layer; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "frozen Dom/x-detector support; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "frozen #73 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlSkid.lean",
+      "sha256": "2f2fa4bef45c06520b868bb90ad2ca1bb515cc2c3cfc4b8589c1c3e12339e3d7",
+      "note": "frozen #14 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "frozen SkidInput4/Support types; imported transitively, untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "9-boundary module #85; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "9-boundary module #87; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "9-boundary module #89; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "9-boundary module #90; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": "ee14aa24a553886d33b7ff835e979a3c0ec1f05cd9937581364c91046ed4190e",
+      "note": "9-boundary module #95; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XDftScan.lean",
+      "sha256": "808efb191aec50a0d49dbffe4ae9f9e4a7691c3bdc624683fb395c84c0aad083",
+      "note": "9-boundary module #96; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XClockGate.lean",
+      "sha256": "95da8d3b74c7b809077455964525c7717151fae19a238b66a5756cf0d94ba685",
+      "note": "9-boundary module #99; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "89c100e6c276ef8ad2abe8638e004646a06b2029b90bbc16d089399406fe1d01",
+      "note": "fixed anchor: one new import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "8972fff371ae8d1b8f7fb29983167600a36f7e163f637acb738e72c73c51595e",
+      "note": "fixed anchor: one #print axioms block in Stage 3/G5"
+    },
+    {
+      "path": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "sha256": null,
+      "note": "new additive module created only in Stage 3; hash recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for resetSync_scoped_clean_release_and_nearEdge_sharpness, scopedLatencyRefines_unrestricted_iff, resetSync_scoped_clean_release_latencyRefines, resetSync_scoped_blocks_if_admits_nearEdge_only, resetSync_scoped_blocks_if_admits_arst_only, resetSync_scoped_blocks_if_admits_din_only, resetSync_drops_nearEdge_counterexample",
+    "vacuity_witness": "research/tasks/scoped-reset-sync/audit/vacuity.lean must compile (exit 0) and exhibit concrete witnesses: (a) clean stream resetSyncCleanStream at W=2 satisfies ResetSyncCleanProtocol, and the positive theorem instantiated at W=2, S=2, j=0, l=0 (or t=5) has both xTopObs evaluations equal to 0 with |0-0| <= 0; (b) frozen resetSyncWindowStream violates ResetSyncCleanProtocol at cycle 2 (nearEdge=true); (c) nearEdge-only stream at W=2, S=2, j=0 satisfies ResetSyncArstClean and ResetSyncDinKnown, violates ResetSyncNearEdgeClean at cycle 1, is admitted by ResetSyncProtocolWithoutNearEdge, and at ε=1/2 the theorem resetSync_scoped_blocks_if_admits_nearEdge_only yields ¬ScopedLatencyRefines; (d) arstN-only stream satisfies ResetSyncNearEdgeClean and ResetSyncDinKnown, violates ResetSyncArstClean at cycle 0 (arstN=.x), is admitted by ResetSyncProtocolWithoutArst, and blocks ε=1/2; (e) known-din-only stream satisfies ResetSyncArstClean and ResetSyncNearEdgeClean, violates ResetSyncDinKnown at cycle S+1 (din j=.x), is admitted by ResetSyncProtocolWithoutDin, and blocks ε=1/2; (f) all hypotheses are satisfiable and no theorem is vacuous. It must not add or weaken any frozen definition.",
+    "mutants": 7,
+    "mutant_targets": [
+      {
+        "name": "mutant_clean_protocol_drops_nearEdge",
+        "mutation": "mutated clean protocol omits the nearEdge = false clause (admits resetSyncNearEdgeOnlyStream); theorem expected of the contract (nearEdge-only witness rejected by clean protocol) is false",
+        "killed_by": "resetSyncNearEdgeOnlyStream_clauses / resetSync_scoped_blocks_if_admits_nearEdge_only / resetSync_drops_nearEdge_counterexample"
+      },
+      {
+        "name": "mutant_clean_protocol_drops_arst",
+        "mutation": "mutated clean protocol omits the arstN = .one clause (admits resetSyncArstOnlyStream); expected rejection of arstN-only witness fails",
+        "killed_by": "resetSyncArstOnlyStream_clauses / resetSync_scoped_blocks_if_admits_arst_only / resetSync_drops_arst_counterexample"
+      },
+      {
+        "name": "mutant_clean_protocol_drops_din",
+        "mutation": "mutated clean protocol omits known din (admits resetSyncDinOnlyStream); expected rejection of din-only witness fails",
+        "killed_by": "resetSyncDinOnlyStream_clauses / resetSync_scoped_blocks_if_admits_din_only / resetSync_drops_din_counterexample"
+      },
+      {
+        "name": "mutant_sharpness_weakens_to_nearEdge_clean",
+        "mutation": "mutated ResetSyncProtocolWithoutNearEdge adds the nearEdge=false clause or mutated sharpness assumption requires ResetSyncNearEdgeClean, so nearEdge-only witness is not admitted",
+        "killed_by": "resetSync_drops_nearEdge_counterexample and resetSync_scoped_blocks_if_admits_nearEdge_only"
+      },
+      {
+        "name": "mutant_observer_data_value_substitution",
+        "mutation": "replace xTopObs with a known-0/1 data-value observer or assert the positive theorem under such an observer/latency equality; the thin .top-zero argument no longer closes",
+        "killed_by": "resetSync_scoped_clean_release_latencyRefines (+ non-claims; xTopObs only tests .top)"
+      },
+      {
+        "name": "mutant_nearEdge_event_cleared",
+        "mutation": "mutate resetSyncNearEdgeOnlyStream cycle 1 nearEdge := false (removes the pending window event); expected taint/rejection of nearEdge=true fails",
+        "killed_by": "resetSyncNearEdgeOnlyStream_clauses and resetSync_scoped_blocks_if_admits_nearEdge_only"
+      },
+      {
+        "name": "mutant_positive_drops_protocol_clauses",
+        "mutation": "attempt positive zero-error recovery under only ResetSyncArstClean (dropping nearEdge and known-din) or with ε<0; window/nearEdge-only failure contradicts it",
+        "killed_by": "resetSync_scoped_clean_release_latencyRefines vs resetSync_scoped_blocks_if_admits_nearEdge_only"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), e.g. wrong critical cycle for nearEdge-only taint, weak observer substitution, or protocol implication orientation; all must be killed.",
+    "crosscheck": "scripts/crosscheck/scoped-reset-sync.py; Python standard library only, no Lean import: re-implement exact finite four-state mux4/xStep/xDet/xTopObs and the resetSyncStep/resetSyncCircuit semantics for small W in {2,3}, S in {1,2,3} and exact Fraction observations; verify clean-release streams (all-one and alternating known din, cycles up to >= 3*S+6) keep live lanes known/flag-clear with circuit and ideal xTopObs both 0; verify frozen window stream taint at eval S+3+l and its cycle-2 nearEdge violation; verify nearEdge-only stream equals resetSyncWindowStream shifted by one input cycle, satisfies arstN/known-din clauses, violates nearEdge clause only at cycle 1, taints live lane j at S+2 and blocks ε=1/2 (and all sampled ε<1); verify arstN-only stream (.x at cycle 0) and din-only stream (.x at cycle S+1) satisfy their other clauses, taint at 1 and S+2 respectively, and block ε=1/2; verify protocol ResetSyncProtocolWithoutNearEdge/WithoutArst/WithoutDin admission/rejection and ScopedLatencyRefines counterexample inequalities in exact Fraction arithmetic; check interface laws concretely (unrestricted vs frozen universal quantifier, protocol/error monotonicity) over finite sampled observers, streams and epsilon grids; run sabotage variants (ignore nearEdge, treat arstN=.x as asserted, off-by-one din sampling cycle, substitute known data-value observer) that MUST fail the claimed property and be detected; end with Checker.finish() emitting {\"task_id\": \"scoped-reset-sync\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Spec.ScopedLatencyRefines exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of implementer and independent mutants killed, stdlib crosscheck PASS, axioms inside whitelist; G5 bash scripts/verify.sh exit 0.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline is not just the probe's two theorems (interface laws + clause-wise necessity witnesses are real and non-vacuous), the positive theorem statement and proofs use only frozen definitions without edits, xTopObs is not described as known-bit data-value equality or real latency S+1 equality, and the nearEdge-only witness truly isolates only the nearEdge clause (arstN=.one and known din elsewhere). If wrapper-only or frozen edit or observer overclaim, kill criteria F1/F2/F6 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence, Artifact Availability, artifact-v1.6, Zenodo or alphaXiv metadata, without explicit user approval.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of #100, #73, #27, #7 and #14/#53; contribution is additive interface + clause-wise protocol characterization artifact.",
+    "Observer scope: frozen xTopObs only maps detector verdict .top to 1 and known/flag-clear states to 0; it is NOT known 0/1 data-value equality. The positive theorem has both sides observing 0, so the latency index l is arbitrary but observationally degenerate; no real pipeline latency S+1 equality, cycle-cost equality, or known-bit data-value equality is claimed.",
+    "No new observer (e.g. xDefObs or known-bit value observer), no observer substitution, and no frozen-definition edit: data-value observer extension is out of scope and requires a separate Gate 1 RFC.",
+    "No full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no RTL parser/emitter or new pin/Yosys re-run.",
+    "No analog reset recovery/removal slack/MTBF physics or timing/synthesis/resource claim; nearEdge is only the frozen discrete recovery/removal window event on the pending release-resolution tick.",
+    "No weakening or editing of any frozen definition, theorem statement or proof in LatencyRefinement, Circuit, CostRefinement, XResetSync, XStickyLatency, StatefulXDetector, StatefulXDetectorWidth, XFreeRefinement, XOptimismCheck, SyncFifo, the 9 boundary modules, or any generated file; additive new module only.",
+    "No external publication or artifact-v1.6/Zenodo/alphaXiv metadata change without explicit user approval."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Protocol/",
+      "SilicaMine/Spec/XResetSync.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/XBusArbiter.lean",
+      "SilicaMine/Spec/XDftScan.lean",
+      "SilicaMine/Spec/XClockGate.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/RtlSkid.lean",
+      "SilicaMine/Spec/Gen/",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/opentitan-fifo/data/",
+      "bench/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "research/seeds.jsonl",
+      "research/logs/seed_digest.md",
+      "research/logs/auto_refill.jsonl",
+      "research/tasks/scoped-recovery-yosys-x/STAGE0.md",
+      "research/tasks/scoped-recovery-yosys-x/sketches/Stage0Probe.lean"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/ScopedLatencyRefines.lean (new module only, Stage 3)",
+      "research/tasks/scoped-reset-sync/",
+      "scripts/crosscheck/scoped-reset-sync.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 appended one G0 completion row after the existing Stage 1 row (append only, never rewrite existing rows). Stage 3 does not rewrite existing ledger rows.",
+    "reason": "stage 2 document-only task on main; new task documents + skeleton sketch only, no production Lean proof module yet"
+  },
+  "stage1_record": {
+    "issue": 112,
+    "candidate": "A1 scoped-reset-sync from #109 scoped-recovery-yosys-x",
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "Stage 1 PASS to Stage 2 (scope-limited, conditional); human Gate 1 approval 2026-12-19 for additive ScopedLatencyRefines without touching frozen LatencyRefines / 9 boundary modules / generated files; honest wrapper critique recorded and addressed by Stage 2 safeguards; no direct prior art in queried surfaces (bounded negative evidence)",
+    "gate1_approval": "issue #112 comment 2026-12-19T01:03:41Z",
+    "mine_map": "Stage 2 local re-run 2026-12-19: ScopedLatencyRefines CLEAR_TO_MINE (exit 0); ResetSyncProtocolWithoutNearEdge CLEAR_TO_MINE (exit 0); resetSyncNearEdgeOnlyStream CLEAR_TO_MINE (exit 0); scopedLatencyRefines_unrestricted_iff CLEAR_TO_MINE (exit 0); topic query SIMILAR_EXISTS (exit 12, own skid/reset-sync substrate only); no ALREADY_MINED / IN_PROGRESS",
+    "first_lemma": [
+      "resetSync_scoped_clean_release_latencyRefines (Stage 0 probe leaf/companion)",
+      "resetSync_scoped_clean_release_and_nearEdge_sharpness (Stage 2 headline: positive recovery + nearEdge-only clause necessity)",
+      "scopedLatencyRefines_unrestricted_iff (interface conservativity)"
+    ],
+    "prior_art_kinds": [
+      "4-state Verilog semantics",
+      "reset-synchronizer CDC verification (Bool two-state)",
+      "latency-insensitive protocol theory",
+      "reset recovery/removal timing physics",
+      "Lean 4 hardware frameworks",
+      "own X-detector/boundary substrate (#100/#73/#27/#7/#14)"
+    ],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; Stage 1 live arXiv/OpenAlex/Crossref/GitHub-code and Stage 2 live spot-checks are recorded in G0_novelty.md"
+  },
+  "falsifier": {
+    "primary_F1": "If the Stage 2/3 contract reduces to just the Stage 0 probe's two theorems (positive clean-release wrapper + generic window sharpness), without independent interface conservativity/monotonicity laws and clause-wise protocol necessity witnesses (especially nearEdge-only), KILL and demote to an engineering note.",
+    "F2": "If Stage 3 needs to edit any frozen file/module/theorem/generated file, weaken frozen definitions, change xTopObs or introduce a new data-value observer / known-bit equality / real latency S+1 equality claim, stop and escalate; scope violation.",
+    "F3": "If nearEdge-only, arstN-only or known-din-only necessity witness statements cannot be proved within the frozen model, stop and report for KILL/narrow; do not invent a wrapper contract.",
+    "F4": "If concrete vacuity/negative witnesses are missing or vacuous, fewer than 3 implementer mutants or 0 Stage 4 independent mutants are killed, the stdlib crosscheck/sabotage check fails, or axioms exceed the whitelist, kill/fix.",
+    "F5": "If a live re-check finds an existing Lean 4 mechanized protocol-scoped latency recovery theorem with the same clean-release + clause-necessity content, abort as DUPLICATE.",
+    "F6": "If any claim overstates xTopObs as known 0/1 data-value equality, claims real pipeline latency/cycle-cost equality, claims analog reset physics or full Verilog X semantics, or requires external publication/artifact metadata change without approval, revise/kill.",
+    "kill_criteria": [
+      "wrapper-only contract without interface laws and clause-wise necessity witnesses",
+      "narrower than positive clean-release recovery + sharpness + non-vacuity (or vacuous hypotheses)",
+      "frozen definition/theorem/boundary/generated file edit required, or new observer/known-bit-value equality required",
+      "nearEdge-only (mandatory) or other clause witness not constructible/feasible under frozen model",
+      "missing concrete vacuity witness, mutant kill failure, crosscheck/sabotage failure, or axiom outside whitelist",
+      "live prior-art duplicate found",
+      "overclaim of xTopObs data-value equality or real latency/physics/Verilog semantics"
+    ]
+  }
+}
