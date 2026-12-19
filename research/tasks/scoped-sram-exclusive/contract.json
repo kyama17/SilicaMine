@@ -1,0 +1,429 @@
+{
+  "task_id": "scoped-sram-exclusive",
+  "title": "Scoped Recovery A2: additive SramScopedLatencyRefines interface (conservativity and contravariant monotonicity), SRAM R/W-exclusive plus known-write-data positive latency recovery, and clause-wise exclusivity/known-din necessity witnesses (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 113,
+  "source": "https://github.com/kyama17/SilicaMine/issues/113",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-frozen #87 XSramCollision sparse four-state SRAM boundary, #89 XSramUninit uninitialized-memory boundary, #73 XStickyLatency observer, #27 Core.LatencyRefinement relation and #14/#53 XState layer with a uniquely named protocol-scoped latency-refinement interface and clause-wise protocol characterization; no frozen definition, theorem, boundary module, generated file or checked-in data may be edited. In a new module only (SilicaMine/Spec/ScopedSramExclusive.lean, module SilicaMine.Spec.ScopedSramExclusive, namespace SilicaMine.Spec.ScopedSramExclusive, deliberately distinct from #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean and SilicaMine.Spec.ScopedLatencyRefines so both can later be imported in SilicaMine.lean without duplicate global declarations), import frozen LatencyRefines/StreamSpec/SeqCircuit, xTopObs/xFreeStreamSpec/xTopObs_reg_x_eq_one, SRAMInput/memStep/memCircuit/memFreeStreamSpec/memCollisionStream/memCollisionStream_reg_x_at_eval/memCollisionStream_spec_zero/memStep_preserves_x/memCollision_blocks_latencyRefines, and memUninitCircuit/memUninitStream/memUninitStream_uninit_at_eval/memUninitStream_spec_zero, and define the additive relation SramScopedLatencyRefines P obs ε l C F := ∀ inp, P inp → ∀ t, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε, the unrestricted predicate SramUnrestrictedProtocol inp := inp = inp, the SRAM protocol clauses SramExclusive (∀ t, ¬ (we = .one ∧ re = .one ∧ raddr = waddr)) and SramDinKnown (∀ t, din = .zero ∨ din = .one), their conjunction SramExclusiveKnownProtocol, and the clause-omission protocols SramProtocolWithoutExclusivity := SramDinKnown and SramProtocolWithoutKnownDin := SramExclusive. Freeze the interface conservativity equivalence sramScoped_unrestricted_iff (SramScopedLatencyRefines SramUnrestrictedProtocol ... ↔ LatencyRefines ...), implication sramScoped_of_latencyRefines (LatencyRefines ... → SramScopedLatencyRefines P ...), error monotonicity sramScoped_mono_error (Scoped P ε → ε ≤ ε' → Scoped P ε'), and CORRECT contravariant protocol monotonicity sramScoped_mono_protocol_contravariant ((∀ inp, Q inp → P inp) → SramScopedLatencyRefines P ... → SramScopedLatencyRefines Q ...); the reversed orientation P ⊆ Q => Scoped P → Scoped Q is forbidden because #112's ScopedLatencyRefines_mono_protocol had it backwards, and a kernel regression theorem mem_scoped_reversed_protocol_orientation_counterexample refutes it using P = SramExclusiveKnownProtocol and Q = SramUnrestrictedProtocol at ε = 0 < 1 via positive recovery and #87 memCollision_blocks_latencyRefines. Freeze the multi-cycle positive invariant mem_scoped_exclusive_run_invariant (under SramExclusiveKnownProtocol, every run state at every cycle has every cell reg equal .zero or .one and every cell underRst = false and muxX = false; preserved by Address case split/Function.update on memStep) and the Stage 0 positive first lemma mem_scoped_exclusive_latencyRefines for all D with NeZero D, a : Fin D, l : Nat: SramScopedLatencyRefines SramExclusiveKnownProtocol (xTopObs a) 0 l (memCircuit D) (memFreeStreamSpec a false). Freeze sharpness and clause-wise necessity for BOTH clauses with concrete streams: (i) exclusivity uses #87 memCollisionStream a (satisfies SramDinKnown on every cycle, violates SramExclusive at cycle 0 with we = .one, re = .one, raddr = waddr), with isolation theorem memCollisionStream_clauses, stream-level sharpness mem_scoped_blocks_if_admits_collision, protocol-level mem_scoped_drops_exclusivity_counterexample for SramProtocolWithoutExclusivity at all ε < 1, and inclusion-consistency theorem mem_scoped_blocks_mono_wider_protocol; (ii) known-din uses memUnknownDinStream a (cycle 0 non-colliding write {waddr := a, raddr := a, we := .one, re := .zero, din := .x}; all later cycles read-only known din = .one), with persistence leaf memUnknownDinStream_reg_x_at_eval via memStep_preserves_x, spec-zero leaf memUnknownDinStream_spec_zero, isolation theorem memUnknownDinStream_clauses, stream-level sharpness mem_scoped_blocks_if_admits_unknown_din, protocol-level mem_scoped_drops_known_din_counterexample for SramProtocolWithoutKnownDin at all ε < 1, and inclusion-consistency theorem mem_scoped_blocks_mono_wider_protocol_unknown_din. Freeze concrete write-only known vacuity witness sramExclusiveKnownProtocol_witness using memExclusiveKnownStream a, negative protocol witnesses sramExclusiveKnownProtocol_rejects_collision and sramExclusiveKnownProtocol_rejects_unknown_din, and concrete D = 2, a = 0 non-vacuity witness mem_scoped_nonvacuous (clean stream P-satisfied and both top observations 0 at cycle 5; collision stream admitted without exclusivity but violates exclusivity; unknown-din stream admitted without known din but violates known din). Freeze the observer limitation witness mem_scoped_observer_value_mismatch: under the protocol at D = 2, a = 0 on read-only known stream memReadOnlyKnownStream, the circuit detector is .cst false while the ideal is .cst true yet both frozen xTopObs observations are 0. CRITICAL OBSERVER LIMITATION (non-claim): frozen xTopObs maps only the .top detector verdict to 1 and known/flag-clear states to 0; it does not test equality of known 0/1 data values. Both sides observe 0 under the positive theorem, so the latency shift l is arbitrary but observationally degenerate; no real SRAM timing, cycle-cost equality, read-data path or known-bit data-value equality is claimed. Known-bit 0/1 value equality is actually false under the protocol (concrete mismatch witness), and a data-value observer extension is out of scope requiring a separate Gate 1 RFC. Freeze the #89 boundary separation witness mem_scoped_uninit_circuit_not_recovered: #89 memUninitStream a satisfies SramExclusiveKnownProtocol, but memUninitCircuit is not recovered at ε = 0 for any l because its untouched cells remain .x; the initialized-collision #87 boundary and uninitialized #89 boundary remain distinct. The headline mem_scoped_exclusive_recovery_and_clause_necessity conjoins positive zero-error scoped recovery under SramExclusiveKnownProtocol with both protocol-level clause-necessity counterexamples (all ε < 1) for SramProtocolWithoutExclusivity and SramProtocolWithoutKnownDin. This is a REFORMALIZATION / artifact-library extension of #87, #89, #73, #27 and #14/#53; there is no mathematical novelty, no full Verilog X semantics, no new observer, no new pin/Yosys re-run, no analog SRAM timing/physics claim, no external publication and no change to artifact-v1.6/Zenodo/alphaXiv metadata without explicit user approval.",
+  "formal": {
+    "module": "SilicaMine.Spec.ScopedSramExclusive",
+    "path": "SilicaMine/Spec/ScopedSramExclusive.lean",
+    "theorem": "mem_scoped_exclusive_recovery_and_clause_necessity",
+    "statement": "theorem mem_scoped_exclusive_recovery_and_clause_necessity (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D)) (xTopObs a) 0 l (memCircuit D) (memFreeStreamSpec a false) ∧ (∀ ε : ℝ, ε < 1 → ¬ SramScopedLatencyRefines (SramProtocolWithoutExclusivity (D := D)) (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)) ∧ (∀ ε : ℝ, ε < 1 → ¬ SramScopedLatencyRefines (SramProtocolWithoutKnownDin (D := D)) (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false))",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.ScopedSramExclusive.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec.ScopedSramExclusive. Module path and all declaration names are unique versus #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean and SilicaMine.Spec.ScopedLatencyRefines; no #112 file or worktree is touched. The headline is deliberately NOT the Stage 0 probe's two theorems alone: it pairs positive zero-error recovery with protocol-level necessity of BOTH clauses, while the contract also freezes interface conservativity/monotonicity laws in the correct contravariant orientation, a regression counterexample against the reversed #112 orientation, an explicit multi-cycle invariant, clause isolation/sharpness/inclusion-consistency, a concrete xTopObs value-mismatch witness, and #89 separation. No True/False/sorry/admit appears in the headline statement; lowercase `false` is the Bool argument to memFreeStreamSpec and `false` field values, not the Prop False. Feasibility was independently checked in a scratch Lean file (exit 0) for all supporting laws, witness taint/persistence, counterexamples, observer mismatch, #89 separation and the positive invariant/recovery proof under the frozen model, without frozen edits.",
+    "supporting_theorems": [
+      {
+        "name": "sramScoped_unrestricted_iff",
+        "statement": "theorem sramScoped_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : SramScopedLatencyRefines (@SramUnrestrictedProtocol I) obs ε l C F ↔ LatencyRefines obs ε l C F",
+        "role": "Interface conservativity law: restricting the quantifier to all streams (SramUnrestrictedProtocol) recovers frozen LatencyRefines exactly, so the new relation is a conservative extension and does not weaken LatencyRefines."
+      },
+      {
+        "name": "sramScoped_of_latencyRefines",
+        "statement": "theorem sramScoped_of_latencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs ε l C F) : SramScopedLatencyRefines P obs ε l C F",
+        "role": "Interface implication law: every frozen LatencyRefines theorem transports to every protocol-scoped claim; scoping only strengthens a universal claim."
+      },
+      {
+        "name": "sramScoped_mono_protocol_contravariant",
+        "statement": "theorem sramScoped_mono_protocol_contravariant {S I O : Type} {P Q : (Nat → I) → Prop} (hQP : ∀ inp, Q inp → P inp) (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : SramScopedLatencyRefines P obs ε l C F) : SramScopedLatencyRefines Q obs ε l C F",
+        "role": "Correct contravariant protocol monotonicity law (fixes #112 erratum): if Q ⊆ P, a scoped theorem under P implies one under Q. The reversed orientation P ⊆ Q => Scoped P → Scoped Q is logically false and explicitly forbidden, with regression witness mem_scoped_reversed_protocol_orientation_counterexample."
+      },
+      {
+        "name": "sramScoped_mono_error",
+        "statement": "theorem sramScoped_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : SramScopedLatencyRefines P obs ε l C F) (hε : ε ≤ ε') : SramScopedLatencyRefines P obs ε' l C F",
+        "role": "Interface error-budget monotonicity, mirroring frozen latencyRefines_mono for the scoped relation."
+      },
+      {
+        "name": "mem_scoped_reversed_protocol_orientation_counterexample",
+        "statement": "theorem mem_scoped_reversed_protocol_orientation_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (∀ inp : Nat → SRAMInput D, SramExclusiveKnownProtocol inp → SramUnrestrictedProtocol inp) ∧ SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D)) (xTopObs a) 0 l (memCircuit D) (memFreeStreamSpec a false) ∧ ¬ SramScopedLatencyRefines (@SramUnrestrictedProtocol (SRAMInput D)) (xTopObs a) 0 l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Regression witness against #112-style reversed protocol monotonicity: P = exclusive known is included in Q = Unrestricted, positive scoped recovery holds at ε = 0, yet the scoped target at Q fails because ε = 0 < 1 and #87 memCollision_blocks_latencyRefines."
+      },
+      {
+        "name": "mem_scoped_exclusive_run_invariant",
+        "statement": "theorem mem_scoped_exclusive_run_invariant (D : Nat) (inp : Nat → SRAMInput D) (hP : SramExclusiveKnownProtocol inp) : ∀ n : Nat, (∀ k : Fin D, (((memCircuit D).run inp n) k).reg = .zero ∨ (((memCircuit D).run inp n) k).reg = .one) ∧ (∀ k : Fin D, (((memCircuit D).run inp n) k).underRst = false ∧ (((memCircuit D).run inp n) k).muxX = false)",
+        "role": "Positive multi-cycle all-known/flags invariant along memCircuit.run: preserved one step by address case split and Function.update on memStep (no-write, non-collision write, other-address cases), then lifted by induction. Genuinely consumes both protocol clauses."
+      },
+      {
+        "name": "mem_scoped_exclusive_latencyRefines",
+        "statement": "theorem mem_scoped_exclusive_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D)) (xTopObs a) 0 l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Stage 0 probe positive first lemma retained: zero-error scoped recovery for every D, cell a and latency shift l under the exclusive-known protocol; leaf/companion, not the sole headline."
+      },
+      {
+        "name": "mem_scoped_blocks_if_admits_collision",
+        "statement": "theorem mem_scoped_blocks_if_admits_collision (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → SRAMInput D) → Prop) (hbad : P (memCollisionStream a)) : ¬ SramScopedLatencyRefines P (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Stage 0 probe sharpness wrapper for the exclusivity collision witness retained: any P admitting #87 memCollisionStream blocks every sub-unity scoped claim."
+      },
+      {
+        "name": "memUnknownDinStream_reg_x_at_eval",
+        "statement": "theorem memUnknownDinStream_reg_x_at_eval (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (((memCircuit D).eval (memUnknownDinStream a) (1 + l)) a).reg = .x",
+        "role": "Known-din witness taint persistence leaf: cycle-0 non-collision write with din = .x makes target cell .x and #87 memStep_preserves_x carries it to every cycle 1 + l."
+      },
+      {
+        "name": "memUnknownDinStream_spec_zero",
+        "statement": "theorem memUnknownDinStream_spec_zero {D : Nat} (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memUnknownDinStream a) 1) = 0",
+        "role": "Transport ideal companion on the known-din witness: at cycle 1 the read-only known .one gives xTopObs = 0, so the observation gap is exactly 1."
+      },
+      {
+        "name": "mem_scoped_blocks_if_admits_unknown_din",
+        "statement": "theorem mem_scoped_blocks_if_admits_unknown_din (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → SRAMInput D) → Prop) (hbad : P (memUnknownDinStream a)) : ¬ SramScopedLatencyRefines P (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Known-din clause stream-level sharpness: any P admitting memUnknownDinStream blocks every sub-unity scoped claim."
+      },
+      {
+        "name": "mem_scoped_blocks_mono_wider_protocol",
+        "statement": "theorem mem_scoped_blocks_mono_wider_protocol (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → SRAMInput D) → Prop) (hPQ : ∀ inp, P inp → Q inp) (hbad : P (memCollisionStream a)) : ¬ SramScopedLatencyRefines Q (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Sharpness consistency across protocol inclusion for the collision witness: a wider Q containing a bad-admitting P still blocks every sub-unity claim."
+      },
+      {
+        "name": "mem_scoped_blocks_mono_wider_protocol_unknown_din",
+        "statement": "theorem mem_scoped_blocks_mono_wider_protocol_unknown_din (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → SRAMInput D) → Prop) (hPQ : ∀ inp, P inp → Q inp) (hbad : P (memUnknownDinStream a)) : ¬ SramScopedLatencyRefines Q (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Sharpness consistency across protocol inclusion for the unknown-din witness."
+      },
+      {
+        "name": "memCollisionStream_clauses",
+        "statement": "theorem memCollisionStream_clauses {D : Nat} (a : Fin D) : SramDinKnown (memCollisionStream a) ∧ ¬ SramExclusive (memCollisionStream a) ∧ (memCollisionStream a 0).we = .one ∧ (memCollisionStream a 0).re = .one ∧ (memCollisionStream a 0).raddr = (memCollisionStream a 0).waddr",
+        "role": "Clause isolation for #87 memCollisionStream: satisfies known write data everywhere, violates only exclusivity at cycle 0 with concrete same-address read/write fields."
+      },
+      {
+        "name": "memUnknownDinStream_clauses",
+        "statement": "theorem memUnknownDinStream_clauses {D : Nat} (a : Fin D) : SramExclusive (memUnknownDinStream a) ∧ ¬ SramDinKnown (memUnknownDinStream a) ∧ (memUnknownDinStream a 0).din = .x",
+        "role": "Clause isolation for memUnknownDinStream: satisfies exclusivity everywhere (cycle-0 write has re = .zero; later cycles have we = .zero), violates only known write data at cycle 0 with din = .x."
+      },
+      {
+        "name": "mem_scoped_drops_exclusivity_counterexample",
+        "statement": "theorem mem_scoped_drops_exclusivity_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : SramProtocolWithoutExclusivity (memCollisionStream a) ∧ ¬ SramScopedLatencyRefines (SramProtocolWithoutExclusivity (D := D)) (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Protocol-level exclusivity clause necessity: dropping only SramExclusive (keeping known din) admits memCollisionStream and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "mem_scoped_drops_known_din_counterexample",
+        "statement": "theorem mem_scoped_drops_known_din_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : SramProtocolWithoutKnownDin (memUnknownDinStream a) ∧ ¬ SramScopedLatencyRefines (SramProtocolWithoutKnownDin (D := D)) (xTopObs a) ε l (memCircuit D) (memFreeStreamSpec a false)",
+        "role": "Protocol-level known-din clause necessity: dropping only SramDinKnown (keeping exclusivity) admits memUnknownDinStream and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "sramExclusiveKnownProtocol_witness",
+        "statement": "theorem sramExclusiveKnownProtocol_witness {D : Nat} (a : Fin D) : SramExclusiveKnownProtocol (memExclusiveKnownStream a)",
+        "role": "Vacuity witness: the concrete write-only known stream memExclusiveKnownStream satisfies all protocol clauses at every D and a."
+      },
+      {
+        "name": "sramExclusiveKnownProtocol_rejects_collision",
+        "statement": "theorem sramExclusiveKnownProtocol_rejects_collision (D : Nat) [NeZero D] (a : Fin D) : ¬ SramExclusiveKnownProtocol (memCollisionStream a)",
+        "role": "Negative protocol witness: frozen memCollisionStream violates SramExclusiveKnownProtocol at cycle 0."
+      },
+      {
+        "name": "sramExclusiveKnownProtocol_rejects_unknown_din",
+        "statement": "theorem sramExclusiveKnownProtocol_rejects_unknown_din (D : Nat) [NeZero D] (a : Fin D) : ¬ SramExclusiveKnownProtocol (memUnknownDinStream a)",
+        "role": "Negative protocol witness: memUnknownDinStream violates SramExclusiveKnownProtocol at cycle 0 via din = .x."
+      },
+      {
+        "name": "mem_scoped_nonvacuous",
+        "statement": "theorem mem_scoped_nonvacuous : SramExclusiveKnownProtocol (D := 2) (memExclusiveKnownStream (0 : Fin 2)) ∧ xTopObs (0 : Fin 2) ((memCircuit 2).eval (memExclusiveKnownStream (0 : Fin 2)) 5) = 0 ∧ xTopObs (0 : Fin 2) (memFreeStreamSpec (0 : Fin 2) false (memExclusiveKnownStream (0 : Fin 2)) 5) = 0 ∧ SramProtocolWithoutExclusivity (memCollisionStream (0 : Fin 2)) ∧ ¬ SramExclusive (memCollisionStream (0 : Fin 2)) ∧ SramProtocolWithoutKnownDin (memUnknownDinStream (0 : Fin 2)) ∧ ¬ SramDinKnown (memUnknownDinStream (0 : Fin 2))",
+        "role": "Concrete D = 2, a = 0 non-vacuity evaluation witness: clean protocol satisfiable with both top observations 0 at cycle 5; each clause-omission protocol admits its witness yet the omitted clause is violated."
+      },
+      {
+        "name": "mem_scoped_observer_value_mismatch",
+        "statement": "theorem mem_scoped_observer_value_mismatch : SramExclusiveKnownProtocol (D := 2) (memReadOnlyKnownStream (0 : Fin 2)) ∧ xDet (((memCircuit 2).eval (memReadOnlyKnownStream (0 : Fin 2)) 1) 0) = .cst false ∧ xDet (memFreeStreamSpec (0 : Fin 2) false (memReadOnlyKnownStream (0 : Fin 2)) 1 0) = .cst true ∧ xTopObs (0 : Fin 2) ((memCircuit 2).eval (memReadOnlyKnownStream (0 : Fin 2)) 1) = 0 ∧ xTopObs (0 : Fin 2) (memFreeStreamSpec (0 : Fin 2) false (memReadOnlyKnownStream (0 : Fin 2)) 1) = 0",
+        "role": "Concrete observer-limitation witness: under the protocol, circuit detector .cst false and ideal detector .cst true disagree yet both xTopObs are 0; known 0/1 data-value equality is false under P and is not claimed, and the latency shift l is observationally degenerate."
+      },
+      {
+        "name": "mem_scoped_uninit_circuit_not_recovered",
+        "statement": "theorem mem_scoped_uninit_circuit_not_recovered (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramExclusiveKnownProtocol (D := D) (memUninitStream a) ∧ ¬ SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D)) (xTopObs a) 0 l (memUninitCircuit D) (memFreeStreamSpec a false)",
+        "role": "#89 boundary separation witness: #89 memUninitStream satisfies the same protocol but #89 memUninitCircuit is not recovered at ε = 0 because untouched cells remain .x; the uninitialized boundary is not a re-skin of #87 initialized collision recovery."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def SramScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop := ∀ (inp : Nat → I), P inp → ∀ t : Nat, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε (new module only; uniquely named additive protocol-scoped relation; frozen LatencyRefines unchanged)",
+    "def SramUnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp (new module only; total-stream predicate for interface conservativity)",
+    "def SramExclusive / SramDinKnown / SramExclusiveKnownProtocol (new module only; same-address R/W exclusion clause, known write-data clause, and their conjunction)",
+    "def SramProtocolWithoutExclusivity / SramProtocolWithoutKnownDin (new module only; clause-omission protocols SramDinKnown and SramExclusive)",
+    "def memExclusiveKnownStream / memUnknownDinStream / memReadOnlyKnownStream (new module only; concrete write-only known stream, cycle-0 unknown-din non-colliding write then read-only known stream, and read-only known observer-mismatch stream)",
+    "LatencyRefines / StreamSpec / SeqCircuit / SeqCircuit.run / SeqCircuit.eval (existing, frozen in SilicaMine/Core/LatencyRefinement.lean and Core/Circuit.lean; imported only)",
+    "FourState / alpha / and4 / or4 / not4 / mux4 / Dom (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean and XOptimismCheck.lean; imported transitively)",
+    "XState / xStep / xDet / XStateW / xStepW / xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (existing, frozen in StatefulXDetector.lean / StatefulXDetectorWidth.lean / XStickyLatency.lean; imported only)",
+    "SRAMInput / memStep / memCircuit / sramToSkidInput / memFreeStreamSpec / memCollisionStream / memCollision_taints_only_target / memStep_preserves_x / memCollisionStream_reg_x_at_eval / memCollisionStream_spec_zero / memFreeStreamSpec_apply / memCollision_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XSramCollision.lean; imported only, never edited or redefined)",
+    "memUninitStep / memUninitCircuit / memUninitStream / memUninit_unwritten_persists / memUninitStream_uninit_at_eval / memUninitStream_spec_zero / memUninit_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XSramUninit.lean; imported only for the #89 separation witness, never edited or redefined)",
+    "9 frozen boundary modules: XStickyLatency (#73), XResetSticky (#85), XSramCollision (#87), XSramUninit (#89), XPowerRetention (#90), XBusArbiter (#95), XDftScan (#96), XClockGate (#99), XResetSync (#100); all untouched, imported/not-edited",
+    "Generated models under SilicaMine/Spec/Gen/ (all untouched, none imported by the new module)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "frozen LatencyRefines relation and latency laws; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen SeqCircuit/run/eval; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "frozen companion cost relation; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "frozen #87 SRAM collision boundary model/theorems; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "frozen #89 uninitialized SRAM boundary; imported only for #89 separation witness, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "frozen #73 xTopObs/xFreeStreamSpec and X latency blind spot; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "frozen #53 XState/xStep/xDet; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "frozen #67 XStateW/xStepW; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen #14 FourState/and4/or4/not4/mux4 value layer; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "frozen Dom/x-detector support; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "frozen #73 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlSkid.lean",
+      "sha256": "2f2fa4bef45c06520b868bb90ad2ca1bb515cc2c3cfc4b8589c1c3e12339e3d7",
+      "note": "frozen #14 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "frozen SkidInput4/Support types; imported transitively, untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "9-boundary module #85; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "9-boundary module #90; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": "ee14aa24a553886d33b7ff835e979a3c0ec1f05cd9937581364c91046ed4190e",
+      "note": "9-boundary module #95; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XDftScan.lean",
+      "sha256": "808efb191aec50a0d49dbffe4ae9f9e4a7691c3bdc624683fb395c84c0aad083",
+      "note": "9-boundary module #96; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XClockGate.lean",
+      "sha256": "95da8d3b74c7b809077455964525c7717151fae19a238b66a5756cf0d94ba685",
+      "note": "9-boundary module #99; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSync.lean",
+      "sha256": "da7a574a379b99bf05cf63eb99065db6bf4cffd454ef70f97e5b21b0a7356b39",
+      "note": "9-boundary module #100; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "89c100e6c276ef8ad2abe8638e004646a06b2029b90bbc16d089399406fe1d01",
+      "note": "fixed anchor: one new import line at EOF in Stage 3"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "8972fff371ae8d1b8f7fb29983167600a36f7e163f637acb738e72c73c51595e",
+      "note": "fixed anchor: one #print axioms block in Stage 3/G5"
+    },
+    {
+      "path": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "sha256": null,
+      "note": "new additive module created only in Stage 3; hash recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for mem_scoped_exclusive_recovery_and_clause_necessity, sramScoped_unrestricted_iff, sramScoped_mono_protocol_contravariant, mem_scoped_reversed_protocol_orientation_counterexample, mem_scoped_exclusive_latencyRefines, mem_scoped_drops_exclusivity_counterexample, mem_scoped_drops_known_din_counterexample, mem_scoped_observer_value_mismatch, mem_scoped_uninit_circuit_not_recovered",
+    "vacuity_witness": "research/tasks/scoped-sram-exclusive/audit/vacuity.lean must compile (exit 0) and exhibit concrete witnesses: (a) D=2, a=0 write-only known stream memExclusiveKnownStream satisfies SramExclusiveKnownProtocol and the positive theorem instantiated at D=2, a=0, l=0 (or cycle 5) has both xTopObs evaluations 0 with |0-0| <= 0; (b) frozen memCollisionStream 0 satisfies SramDinKnown, violates SramExclusive at cycle 0, is admitted by SramProtocolWithoutExclusivity, and at ε = 1/2 the sharpness/counterexample theorems yield ¬SramScopedLatencyRefines; (c) memUnknownDinStream 0 satisfies SramExclusive, violates SramDinKnown at cycle 0 with din=.x, is admitted by SramProtocolWithoutKnownDin, taints cell 0 to .x at cycle 1+l, and at ε = 1/2 yields ¬SramScopedLatencyRefines; (d) both interface laws and the correct contravariant protocol monotonicity instantiate concretely, while mem_scoped_reversed_protocol_orientation_counterexample is exhibited at D=2, a=0, l=0 (P=exclusive-known positive at ε=0, Q=Unrestricted negative at ε=0<1); (e) mem_scoped_observer_value_mismatch instantiates the concrete .cst false vs .cst true disagreement with both xTopObs=0; (f) mem_scoped_uninit_circuit_not_recovered instantiates the #89 separation at D=2, a=0 (memUninitStream satisfies P but memUninitCircuit fails at ε=0); all hypotheses are satisfiable and concrete, no theorem is vacuous. It must not add or weaken any frozen definition.",
+    "mutants": 7,
+    "mutant_targets": [
+      {
+        "name": "mutant_sram_protocol_drops_exclusivity",
+        "mutation": "mutated SramExclusiveKnownProtocol omits the exclusivity clause (becomes SramDinKnown only, admitting memCollisionStream); the contract's rejection of memCollisionStream / positive recovery under the full protocol fails",
+        "killed_by": "memCollisionStream_clauses / mem_scoped_drops_exclusivity_counterexample / mem_scoped_exclusive_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_sram_protocol_drops_known_din",
+        "mutation": "mutated SramExclusiveKnownProtocol omits the known-din clause (becomes SramExclusive only, admitting memUnknownDinStream); the rejection of memUnknownDinStream / positive recovery under the full protocol fails",
+        "killed_by": "memUnknownDinStream_clauses / mem_scoped_drops_known_din_counterexample / mem_scoped_exclusive_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_collision_condition_ignores_re_or_raddr",
+        "mutation": "memStep collision test drops the re = .one conjunct or the raddr = waddr equality, so a non-colliding write with unknown din is misclassified as collision (or a collision is treated as non-collision), breaking the exclusivity/known-din separation and positive invariant",
+        "killed_by": "mem_scoped_exclusive_run_invariant / mem_scoped_exclusive_latencyRefines / memUnknownDinStream_reg_x_at_eval / memCollisionStream_clauses"
+      },
+      {
+        "name": "mutant_collision_branch_taints_to_known",
+        "mutation": "memStep collision branch writes known din (or .zero) instead of .x; memCollisionStream no longer observes 1, killing sharpness and reversed-orientation regression",
+        "killed_by": "mem_scoped_blocks_if_admits_collision / mem_scoped_drops_exclusivity_counterexample / mem_scoped_reversed_protocol_orientation_counterexample"
+      },
+      {
+        "name": "mutant_sharpness_weakens_epsilon",
+        "mutation": "sharpness/counterexample assumes ε < 0 or removes hε, or claims blocking only at ε ≥ 1; the contract's ∀ ε < 1 failure at ε = 1/2 cannot be derived",
+        "killed_by": "mem_scoped_blocks_if_admits_collision / mem_scoped_blocks_if_admits_unknown_din / mem_scoped_drops_exclusivity_counterexample / mem_scoped_drops_known_din_counterexample / mem_scoped_exclusive_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_observer_data_value_substitution",
+        "mutation": "replace xTopObs with a known-0/1 data-value equality observer (or assert the positive theorem establishes data-value equality); mem_scoped_observer_value_mismatch contradicts it and the thin .top-zero argument no longer closes",
+        "killed_by": "mem_scoped_observer_value_mismatch / mem_scoped_exclusive_latencyRefines (+ non-claims; xTopObs only tests .top)"
+      },
+      {
+        "name": "mutant_protocol_monotonicity_reversed",
+        "mutation": "state protocol monotonicity in #112's reversed orientation (∀ inp, P inp → Q inp) → SramScopedLatencyRefines P ... → SramScopedLatencyRefines Q ...; the P=exclusive-known, Q=Unrestricted instance is refuted at ε = 0",
+        "killed_by": "mem_scoped_reversed_protocol_orientation_counterexample"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), e.g. wrong collision cycle / ignored re conjunct / reversed contravariant protocol monotonicity / weakened observer, and all must be killed.",
+    "crosscheck": "scripts/crosscheck/scoped-sram-exclusive.py; Python standard library only, no Lean import: re-implement exact finite four-state xStep/xDet/xTopObs and the sparse memStep/memCircuit/memFreeStreamSpec semantics for small D in {2,3} and exact Fraction observations; verify P membership/negation witnesses (memExclusiveKnownStream, memCollisionStream, memUnknownDinStream, memReadOnlyKnownStream, memUninitStream) and #89 memUninitCircuit; verify the all-known/flags multi-cycle invariant under SramExclusiveKnownProtocol for all sampled streams/states/cycles, and collision / unknown-din taint plus persistence (including cycle-0 non-collision write condition we=.one, re=.zero, raddr=waddr and later no-write reads); verify both clause omission counterexamples (exclusivity/known-din admission and ε=1/2 refusal), clause isolation and stream sharpness, interface conservativity/error monotonicity, correct contravariant protocol monotonicity, reversed-orientation refutation at ε=0<1, sharpness consistency across P⊆Q, concrete observer .cst false vs .cst true mismatch with both xTopObs=0, and #89 separation at ε=0; run sabotage variants (ignore exclusivity, ignore known din, ignore same-address condition or re=.one, collision taints to known, reversed protocol monotonicity direction, substitute known data-value observer) that MUST fail the claimed property and be detected; end with Checker.finish() emitting {\"task_id\": \"scoped-sram-exclusive\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Spec.ScopedSramExclusive exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of implementer and independent mutants killed, stdlib crosscheck PASS, axioms inside whitelist; G5 bash scripts/verify.sh exit 0.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline is not just the probe's two theorems (interface laws including contravariant orientation regression, both clause-wise necessity witnesses, observer mismatch and #89 separation are real and non-vacuous), the positive theorem and invariant use only frozen definitions without edits, xTopObs is not described as known-bit data-value equality or real SRAM timing/read-data equality, the reversed protocol monotonicity orientation is absent (contravariant orientation is frozen), and #89 uninitialized circuit is kept distinct. If wrapper-only or frozen edit or observer overclaim or reversed orientation or #89 re-skin, kill criteria F1/F2/F6 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence, Artifact Availability, artifact-v1.6, Zenodo or alphaXiv metadata, without explicit user approval.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of #87, #89, #73, #27 and #14/#53; contribution is additive interface + clause-wise protocol characterization artifact.",
+    "Observer scope: frozen xTopObs only maps detector verdict .top to 1 and known/flag-clear states to 0; it is NOT known 0/1 data-value equality. The positive theorem has both sides observing 0, so the latency index l is arbitrary but observationally degenerate; no real SRAM timing, cycle-cost equality, read-data path, or known-bit data-value equality is claimed. Known 0/1 value equality is false under the protocol (concrete mem_scoped_observer_value_mismatch).",
+    "No new observer (e.g. xDefObs or known-bit value observer), no observer substitution, and no frozen-definition edit: data-value observer extension is out of scope and requires a separate Gate 1 RFC.",
+    "No full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no RTL parser/emitter or new pin/Yosys re-run.",
+    "No analog SRAM physics/timing/retention/read-write margin claim; memStep is the frozen discrete sparse-array collision/absorbing-step model only.",
+    "No #89 re-skin: the uninitialized memUninitCircuit boundary remains distinct and is not recovered under the same protocol; memUninitStream separation witness is frozen.",
+    "No reversed protocol monotonicity: #112-style P ⊆ Q => Scoped P → Scoped Q is forbidden; the contract freezes the contravariant law and a refutation witness for the reversed direction.",
+    "No weakening or editing of any frozen definition, theorem statement or proof in LatencyRefinement, Circuit, CostRefinement, XSramCollision, XSramUninit, XStickyLatency, StatefulXDetector, StatefulXDetectorWidth, XFreeRefinement, XOptimismCheck, SyncFifo, the 9 boundary modules, any generated file, or #112/#114 files/worktrees; additive unique new module only.",
+    "No external publication or artifact-v1.6/Zenodo/alphaXiv metadata change without explicit user approval; no edits to #112/#114 worktrees/files."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Protocol/",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/XBusArbiter.lean",
+      "SilicaMine/Spec/XDftScan.lean",
+      "SilicaMine/Spec/XClockGate.lean",
+      "SilicaMine/Spec/XResetSync.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/RtlSkid.lean",
+      "SilicaMine/Spec/Gen/",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/opentitan-fifo/data/",
+      "bench/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "research/seeds.jsonl",
+      "research/logs/seed_digest.md",
+      "research/logs/auto_refill.jsonl",
+      "research/tasks/scoped-recovery-yosys-x/STAGE0.md",
+      "research/tasks/scoped-recovery-yosys-x/sketches/Stage0Probe.lean",
+      "research/tasks/scoped-reset-sync/",
+      "SilicaMine/Spec/ScopedLatencyRefines.lean (unmerged #112 worktree/module; do not edit or import conflict)"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/ScopedSramExclusive.lean (new module only, Stage 3; unique path and namespace)",
+      "research/tasks/scoped-sram-exclusive/",
+      "scripts/crosscheck/scoped-sram-exclusive.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF (appended sequentially after any other task anchor; no conflict with #112 module)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "cross_task_isolation": "Module path SilicaMine/Spec/ScopedSramExclusive.lean and namespace SilicaMine.Spec.ScopedSramExclusive are distinct from #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean and SilicaMine.Spec.ScopedLatencyRefines; relation/theorem names are prefixed Sram*/sramScoped_*/mem_scoped_*/memUnknownDinStream_* so later importing both modules in SilicaMine.lean cannot produce duplicate global declaration conflicts. #112/#114 worktrees and files are not touched.",
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 appended one G0 completion row after the existing Stage 1 row (append only, never rewrite existing rows). Stage 3 does not rewrite existing ledger rows.",
+    "reason": "stage 2 document-only task on main; new task documents + skeleton sketch only, no production Lean proof module yet"
+  },
+  "stage1_record": {
+    "issue": 113,
+    "candidate": "A2 scoped-sram-exclusive from #109 scoped-recovery-yosys-x",
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "Stage 1 PASS to Stage 2 (conditional, scope-limited); human Gate 1 approval 2026-12-19 for additive ScopedLatencyRefines without touching frozen LatencyRefines / 9 boundary modules / generated files; honest wrapper critique recorded and addressed by Stage 2 safeguards; no direct prior art in queried surfaces (bounded negative evidence)",
+    "gate1_approval": "issue #113 human approval comment 2026-12-19T01:03:44Z",
+    "mine_map": "Stage 2 local re-run 2026-12-19: SramExclusiveKnownProtocol CLEAR_TO_MINE (exit 0); SramProtocolWithoutExclusivity CLEAR_TO_MINE (exit 0); memUnknownDinStream CLEAR_TO_MINE (exit 0); mem_scoped_exclusive_latencyRefines CLEAR_TO_MINE (exit 0); mem_scoped_exclusive_recovery_and_clause_necessity SIMILAR_EXISTS (exit 12, own #87 substrate only); mem_scoped_blocks_if_admits_collision SIMILAR_EXISTS (exit 12, own #87 substrate only); sramScopedLatencyRefines_unrestricted_iff substring-matched own #112 unmerged ScopedLatencyRefines worktree (IN_PROGRESS exit 11, own worktree only, not external prior art); no ALREADY_MINED; renamed interface-law declarations use sramScoped_* prefix to avoid substring confusion.",
+    "first_lemma": [
+      "mem_scoped_exclusive_latencyRefines (Stage 0 probe leaf/companion)",
+      "mem_scoped_exclusive_recovery_and_clause_necessity (Stage 2 headline: positive recovery + both protocol-level clause-necessity counterexamples)",
+      "sramScoped_unrestricted_iff (interface conservativity)",
+      "sramScoped_mono_protocol_contravariant (correct contravariant protocol monotonicity; reversed orientation refuted)"
+    ],
+    "prior_art_kinds": [
+      "4-state Verilog semantics",
+      "SRAM formal verification / memory modeling",
+      "X-optimism methodology",
+      "Lean 4 hardware frameworks",
+      "own X-detector/boundary substrate (#87/#89/#73/#27)"
+    ],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; Stage 1 live arXiv/OpenAlex/Crossref/GitHub-code and Stage 2 spot-checks (arXiv 3 zero-hit queries, OpenAlex 3 zero-hit targeted queries plus 3 broad noise hits, GitHub unauthenticated 401 UNVERIFIED) are recorded in G0_novelty.md; ACSD 2017 10.1109/ACSD.2017.22 corrected to Xprova metastability tool, not SRAM formal verification."
+  },
+  "falsifier": {
+    "primary_F1": "If the Stage 2/3 contract or result reduces to the Stage 0 probe's two theorems alone (positive wrapper + generic collision sharpness), without independent interface conservativity/contravariant monotonicity laws and both clause-wise necessity witnesses (especially the known-din-only memUnknownDinStream witness), KILL and demote to an engineering note.",
+    "F2": "If Stage 3 needs to edit any frozen file/module/theorem/generated file, weaken frozen definitions, change xTopObs, introduce a new data-value observer / known-bit value equality / real SRAM timing or read-data claim, or touch #112/#114, stop and escalate; scope violation.",
+    "F3": "If the known-din-only or exclusivity-only necessity statements, reversed-orientation refutation, or #89 separation witness cannot be proved within the frozen model, stop and report for KILL/narrow; do not invent a wrapper contract.",
+    "F4": "If concrete vacuity/negative/non-vacuity/observer-mismatch witnesses are missing or vacuous, fewer than 3 implementer mutants or 0 Stage 4 independent mutants are killed, the stdlib crosscheck/sabotage check fails, or axioms exceed the whitelist, kill/fix.",
+    "F5": "If a live re-check finds an existing Lean 4 mechanized protocol-scoped latency recovery theorem with the same SRAM exclusive/known-din clause-necessity content, abort as DUPLICATE.",
+    "F6": "If any claim overstates xTopObs as known 0/1 data-value equality (false under P by mem_scoped_observer_value_mismatch), claims real SRAM timing/read-data equality, claims analog SRAM physics or full Verilog X semantics, restates the reversed protocol monotonicity orientation, re-skins #89, or requires external publication/artifact metadata change without approval, revise/kill.",
+    "kill_criteria": [
+      "wrapper-only contract without interface laws (correct contravariant orientation) and both clause-wise necessity witnesses",
+      "narrower than positive recovery + sharpness + both protocol-level clause counterexamples + non-vacuity",
+      "frozen definition/theorem/boundary/generated file edit required, or new observer/known-bit-value equality required",
+      "known-din-only or exclusivity-only witness/reversed-orientation regression/#89 separation not constructible/feasible under frozen model",
+      "missing concrete vacuity/negative/observer-mismatch witnesses, mutant kill failure, crosscheck/sabotage failure, or axiom outside whitelist",
+      "global module/declaration collision with #112 unmerged ScopedLatencyRefines or edits to #112/#114",
+      "live prior-art duplicate found",
+      "overclaim of xTopObs data-value equality or real SRAM latency/physics/Verilog semantics or reversed monotonicity orientation"
+    ]
+  }
+}
