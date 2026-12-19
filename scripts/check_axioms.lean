@@ -635,3 +635,17 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.I2cArbitration.i2c_eventual_unique_survivor
 #print axioms SilicaMine.Protocol.I2cArbitration.i2c_arbitration_witness
 #print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_high_witness
+
+-- Asynchronous four-phase bundled-data handshake event-trace safety, exact reachability, phase/determinism, active payload stability, setData guard necessity and non-vacuous witnesses (issue #125)
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_event_trace_safety_and_guard_adequacy
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_inv_iff_reachable
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_step_phase
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_step_deterministic
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_stable_trace_data
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_trace_append
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_weakened_setData_guard_breaks_capture_safety
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_ack_endpoint_witness
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_complete_transaction_witness
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_trace_ack_captured
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_bad_state_unreachable
+#print axioms SilicaMine.Protocol.AsyncHandshake.hs_rejects_data_change_during_req
