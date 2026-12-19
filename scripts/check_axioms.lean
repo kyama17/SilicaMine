@@ -593,3 +593,29 @@ import SilicaMine
 #print axioms SilicaMine.Spec.primArbPpcXShadow_unknown_reset_all_x
 #print axioms SilicaMine.Spec.primArbPpcXShadow_known_maskNext_compatible
 #print axioms SilicaMine.Spec.primArbPpcXShadow_known_out_compatible
+
+-- Scoped SRAM R/W-exclusive + known-write-data recovery and clause necessity (issue #113)
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramScoped_unrestricted_iff
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramScoped_of_latencyRefines
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramScoped_mono_protocol_contravariant
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramScoped_mono_error
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_reversed_protocol_orientation_counterexample
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_exclusive_run_invariant
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_exclusive_latencyRefines
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_blocks_if_admits_collision
+#print axioms SilicaMine.Spec.ScopedSramExclusive.memUnknownDinStream_reg_x_at_eval
+#print axioms SilicaMine.Spec.ScopedSramExclusive.memUnknownDinStream_spec_zero
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_blocks_if_admits_unknown_din
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_blocks_mono_wider_protocol
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_blocks_mono_wider_protocol_unknown_din
+#print axioms SilicaMine.Spec.ScopedSramExclusive.memCollisionStream_clauses
+#print axioms SilicaMine.Spec.ScopedSramExclusive.memUnknownDinStream_clauses
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_drops_exclusivity_counterexample
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_drops_known_din_counterexample
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramExclusiveKnownProtocol_witness
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramExclusiveKnownProtocol_rejects_collision
+#print axioms SilicaMine.Spec.ScopedSramExclusive.sramExclusiveKnownProtocol_rejects_unknown_din
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_nonvacuous
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_observer_value_mismatch
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_uninit_circuit_not_recovered
+#print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_exclusive_recovery_and_clause_necessity
