@@ -83,3 +83,4 @@ import SilicaMine.Spec.XResetSync
 import SilicaMine.Spec.PrimFifoXShadow
 import SilicaMine.Spec.PrimArbiterPpcXShadow
 import SilicaMine.Spec.ScopedSramExclusive
+import SilicaMine.Protocol.I2cArbitration
