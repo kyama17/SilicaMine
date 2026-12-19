@@ -1,0 +1,265 @@
+{
+  "task_id": "async-four-phase-handshake",
+  "title": "Asynchronous four-phase bundled-data handshake: event-trace capture safety, exact reachability, phase/determinism, active payload stability, setData guard necessity and non-vacuous witnesses (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 125,
+  "source": "https://github.com/kyama17/SilicaMine/issues/125",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the frozen SilicaMine protocol library (no frozen definition, theorem, generated file or checked-in data may be edited; existing frozen Core/Circuit, Protocol/CdcFifo, Protocol/CdcLatency, Spec/PrimFifoAsyncModel, Spec/CdcFifoAsync, Protocol/ValidReady, Protocol/SkidBuffer and append-only anchors SilicaMine.lean / scripts/check_axioms.lean are untouched) with a uniquely named asynchronous four-phase bundled-data request/acknowledge event-trace model in a new module only (SilicaMine/Protocol/AsyncHandshake.lean, module SilicaMine.Protocol.AsyncHandshake, namespace SilicaMine.Protocol.AsyncHandshake; no imports beyond Lean prelude; unique Hs*/hs_* prefix; Gate 1 RFC not needed). Model a Boolean state HsState (req ack data rxData : Bool), events HsEvent = setData (b : Bool) | raiseReq | capture | lowerReq | lowerAck, and guarded inductive transitions HsStep: setData requires req=false∧ack=false and sets data:=b; raiseReq requires req=false∧ack=false and sets req:=true; capture requires req=true∧ack=false and sets ack:=true, rxData:=s.data; lowerReq requires req=true∧ack=true and sets req:=false; lowerAck requires req=false∧ack=true and sets ack=false. Define finite list traces HsTrace, hsInit = (false,false,false,false), safety invariant HsInv s := s.ack = true → s.rxData = s.data, phase function HsPhase (0 quiescent, 1 req pending, 2 acked, 3 ack-pending lowering), phase-event relation HsPhaseStep, in-flight trace predicate HsActiveTrace (every step source has req=true∨ack=true), and the weakened transition relation HsWeakStep/HsWeakTrace identical to HsStep/HsTrace except the setData constructor carries no req=false∧ack=false guard. Scope is explicitly safety-only / finite-trace: fairness, liveness and deadlock-freedom are out of scope. Freeze the strengthened headline hs_event_trace_safety_and_guard_adequacy as the conjunction of: (1) arbitrary List HsEvent trace invariant HsTrace hsInit es s' → HsInv s'; (2) exact reachability characterization HsInv s ↔ ∃ es, HsTrace hsInit es s (exactly 12 of 16 states reachable; the 4 ack=true ∧ rxData≠data states unreachable); (3) phase/event-order characterization hs_step_phase (setData 0→0, raiseReq 0→1, capture 1→2, lowerReq 2→3, lowerAck 3→0 and source phase determines enabled event class); (4) transition determinism hs_step_deterministic; (5) trace-level active payload stability hs_stable_trace_data on HsActiveTrace (s'.data = s.data); (6) trace append closure hs_trace_append; (7) setData guard necessity counterexample via explicitly defined HsWeakTrace: [raiseReq, capture, setData true] from hsInit reaches {req:=true, ack:=true, data:=true, rxData:=false} with ack=true and rxData≠data; (8) non-empty concrete ack=true endpoint witness hs_ack_endpoint_witness: [setData true, raiseReq, capture] from hsInit reaches {req:=true, ack:=true, data:=true, rxData:=true} with HsInv and non-vacuous ack=true / rxData=data=true. Supporting theorem signatures freeze hs_step_inv, hs_trace_inv, hs_trace_ack_captured, hs_step_payload_stable, hs_active_trace_sound, hs_trace_append, hs_step_phase, hs_step_deterministic, hs_stable_trace_data, hs_inv_iff_reachable, hs_weakened_setData_guard_breaks_capture_safety, hs_ack_endpoint_witness, hs_complete_transaction_witness (5-event transaction ending (false,false,true,true)), hs_rejects_data_change_during_req, hs_bad_state_unreachable, hs_init_inv, hs_empty_trace_witness. Headline proof must use structural induction/case analysis and guard reasoning, not be closed by decide/native_decide or finite enumeration alone; no sorry/admit/custom axiom/native_decide/bv_decide. This is a REFORMALIZATION / artifact-library extension (no mathematical novelty; bounded negative prior-art check only). Explicit non-claims: analog delay/metastability/electrical timing; full asynchronous circuit/C-element/delay line/RTL/synthesis; multi-bit or arbitrary payload (Bool fixed); reset origin/initialization; fairness/liveness/deadlock-freedom; SVA/SystemVerilog; handshake circuit/Tangram compiler correctness; no mathematical novelty. Stage 3 audit requires vacuity witness, >=3 implementer mutants (planned 9) + >=1 reviewer independent mutant (--require-independent-mutants 1), stdlib-only exact crosscheck scripts/crosscheck/async-four-phase-handshake.py with sabotage detection, axiom whitelist [propext, Classical.choice, Quot.sound], and bash scripts/verify.sh exit 0 with append-only #print axioms wiring at G5. No external publication or artifact-v1.6/Zenodo/alphaXiv metadata changes; no edits to #112/#114/#123/#124/#126 files/worktrees or unrelated dirty main-tree files.",
+  "formal": {
+    "module": "SilicaMine.Protocol.AsyncHandshake",
+    "path": "SilicaMine/Protocol/AsyncHandshake.lean",
+    "theorem": "hs_event_trace_safety_and_guard_adequacy",
+    "statement": "theorem hs_event_trace_safety_and_guard_adequacy :\n    (∀ {es : List HsEvent} {s' : HsState},\n      HsTrace hsInit es s' → HsInv s') ∧\n    (∀ s : HsState,\n      HsInv s ↔ ∃ es : List HsEvent, HsTrace hsInit es s) ∧\n    (∀ {s s' : HsState} {e : HsEvent}, HsStep s e s' →\n      HsPhaseStep e (HsPhase s) (HsPhase s') ∧\n      (HsPhase s = 0 →\n        (∃ b : Bool, e = HsEvent.setData b) ∨ e = HsEvent.raiseReq) ∧\n      (HsPhase s = 1 → e = HsEvent.capture) ∧\n      (HsPhase s = 2 → e = HsEvent.lowerReq) ∧\n      (HsPhase s = 3 → e = HsEvent.lowerAck)) ∧\n    (∀ {s s1 s2 : HsState} {e : HsEvent},\n      HsStep s e s1 → HsStep s e s2 → s1 = s2) ∧\n    (∀ {s s' : HsState} {es : List HsEvent},\n      HsActiveTrace s es s' → s'.data = s.data) ∧\n    (∀ {s s' s'' : HsState} {es es' : List HsEvent},\n      HsTrace s es s' → HsTrace s' es' s'' →\n        HsTrace s (es ++ es') s'') ∧\n    (HsWeakTrace hsInit\n        [HsEvent.raiseReq, HsEvent.capture, HsEvent.setData true]\n        { req := true, ack := true, data := true, rxData := false } ∧\n      ({ req := true, ack := true, data := true, rxData := false } : HsState).ack = true ∧\n      ({ req := true, ack := true, data := true, rxData := false } : HsState).rxData ≠\n        ({ req := true, ack := true, data := true, rxData := false } : HsState).data) ∧\n    (HsTrace hsInit\n        [HsEvent.setData true, HsEvent.raiseReq, HsEvent.capture]\n        { req := true, ack := true, data := true, rxData := true } ∧\n      HsInv { req := true, ack := true, data := true, rxData := true } ∧\n      ({ req := true, ack := true, data := true, rxData := true } : HsState).ack = true ∧\n      ({ req := true, ack := true, data := true, rxData := true } : HsState).rxData =\n        ({ req := true, ack := true, data := true, rxData := true } : HsState).data)",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, 18 expected sorry warnings only corresponding to the headline + 17 supporting theorem statements). Closed feasibility was independently checked outside the repo (/tmp/opencode/AsyncHandshakeFeasibility.lean, not committed) for all definitions and 18 theorem statements: lake env lean exit 0, zero sorry, no Mathlib import, #print axioms for the headline reports only [propext]. The headline is deliberately NOT the Stage 0 probe's thin lemmas alone (hs_trace_ack_captured is a 5-constructor invariant plus List induction; hs_step_payload_stable is a 5-case rfl/simp leaf; hs_rejects_data_change_during_req is a constructor guard contradiction; the probe complete-transaction endpoint has ack=false making HsInv vacuous): the Stage 2 headline conjoins arbitrary-trace capture safety, the exact reachability characterization HsInv s ↔ ∃ es, HsTrace hsInit es s (12 reachable / 4 unreachable states), phase/event-order correspondence hs_step_phase, determinism, active-trace payload stability, trace append closure, the explicit weakened-relation setData-guard-necessity counterexample, and a non-empty ack=true endpoint witness. All definitions are Boolean/prelude-only; no True/False/sorry/admit appears in target theorem statements; lowercase false/true are Bool literals/fields, not Prop constants. Safety-only finite-trace scope: fairness/liveness/deadlock-freedom explicitly excluded. No imported frozen file exists for this new pure-prelude module; frozen dependency/append-only anchors are recorded in definitions_frozen and untouched (SilicaMine.lean and scripts/check_axioms.lean anchors re-measured on current main after recent merged tasks; the new module is not created at Stage 2).",
+    "supporting_theorems": [
+      {
+        "name": "hs_step_inv",
+        "statement": "theorem hs_step_inv {s s' : HsState} {e : HsEvent}\n    (hs : HsInv s) (hstep : HsStep s e s') : HsInv s'",
+        "role": "One-step preservation of bundled-data capture safety."
+      },
+      {
+        "name": "hs_trace_inv",
+        "statement": "theorem hs_trace_inv {s s' : HsState} {es : List HsEvent}\n    (h : HsTrace s es s') : HsInv s → HsInv s'",
+        "role": "HsInv is preserved along every trace from an invariant-satisfying source."
+      },
+      {
+        "name": "hs_trace_ack_captured",
+        "statement": "theorem hs_trace_ack_captured {es : List HsEvent} {s' : HsState}\n    (h : HsTrace hsInit es s') : HsInv s'",
+        "role": "Arbitrary finite-trace capture safety from hsInit; retained supporting corollary, not headline alone."
+      },
+      {
+        "name": "hs_step_payload_stable",
+        "statement": "theorem hs_step_payload_stable {s s' : HsState} {e : HsEvent}\n    (hstep : HsStep s e s') (hactive : s.req = true ∨ s.ack = true) :\n    s'.data = s.data",
+        "role": "One-step bundled-data stability while req or ack is asserted (probe payload stability lemma)."
+      },
+      {
+        "name": "hs_active_trace_sound",
+        "statement": "theorem hs_active_trace_sound {s s' : HsState} {es : List HsEvent}\n    (h : HsActiveTrace s es s') : HsTrace s es s'",
+        "role": "Every HsActiveTrace is an ordinary HsTrace."
+      },
+      {
+        "name": "hs_trace_append",
+        "statement": "theorem hs_trace_append {s s' s'' : HsState} {es es' : List HsEvent}\n    (h1 : HsTrace s es s') (h2 : HsTrace s' es' s'') :\n    HsTrace s (es ++ es') s''",
+        "role": "Trace concatenation/append closure; used in constructive reachability witnesses."
+      },
+      {
+        "name": "hs_step_phase",
+        "statement": "theorem hs_step_phase {s s' : HsState} {e : HsEvent}\n    (h : HsStep s e s') :\n    HsPhaseStep e (HsPhase s) (HsPhase s') ∧\n    (HsPhase s = 0 →\n      (∃ b : Bool, e = HsEvent.setData b) ∨ e = HsEvent.raiseReq) ∧\n    (HsPhase s = 1 → e = HsEvent.capture) ∧\n    (HsPhase s = 2 → e = HsEvent.lowerReq) ∧\n    (HsPhase s = 3 → e = HsEvent.lowerAck)",
+        "role": "Phase/event-order characterization: setData 0→0, raiseReq 0→1, capture 1→2, lowerReq 2→3, lowerAck 3→0, and each source phase determines its enabled event class."
+      },
+      {
+        "name": "hs_step_deterministic",
+        "statement": "theorem hs_step_deterministic {s s1 s2 : HsState} {e : HsEvent}\n    (h1 : HsStep s e s1) (h2 : HsStep s e s2) : s1 = s2",
+        "role": "For a fixed source state and event, the enabled step target is unique."
+      },
+      {
+        "name": "hs_stable_trace_data",
+        "statement": "theorem hs_stable_trace_data {s s' : HsState} {es : List HsEvent}\n    (h : HsActiveTrace s es s') : s'.data = s.data",
+        "role": "Trace-level in-flight bundled-data stability: along any trace whose step sources stay active (req = true ∨ ack = true), payload data is unchanged."
+      },
+      {
+        "name": "hs_inv_iff_reachable",
+        "statement": "theorem hs_inv_iff_reachable (s : HsState) :\n    HsInv s ↔ ∃ es : List HsEvent, HsTrace hsInit es s",
+        "role": "Exact reachability characterization: a state satisfies HsInv iff it is reachable from hsInit by some finite event list; exactly 12 of 16 Boolean states are reachable and the 4 states with ack = true ∧ rxData ≠ data are unreachable."
+      },
+      {
+        "name": "hs_weakened_setData_guard_breaks_capture_safety",
+        "statement": "theorem hs_weakened_setData_guard_breaks_capture_safety :\n    HsWeakTrace hsInit\n        [HsEvent.raiseReq, HsEvent.capture, HsEvent.setData true]\n        { req := true, ack := true, data := true, rxData := false } ∧\n      ({ req := true, ack := true, data := true, rxData := false } : HsState).ack = true ∧\n      ({ req := true, ack := true, data := true, rxData := false } : HsState).rxData ≠\n        ({ req := true, ack := true, data := true, rxData := false } : HsState).data",
+        "role": "Guard necessity counterexample: with only the setData guard removed (HsWeakStep/HsWeakTrace explicitly defined), raiseReq → capture → setData true reaches ack = true with rxData ≠ data, violating capture safety."
+      },
+      {
+        "name": "hs_ack_endpoint_witness",
+        "statement": "theorem hs_ack_endpoint_witness :\n    HsTrace hsInit\n        [HsEvent.setData true, HsEvent.raiseReq, HsEvent.capture]\n        { req := true, ack := true, data := true, rxData := true } ∧\n      HsInv { req := true, ack := true, data := true, rxData := true } ∧\n      ({ req := true, ack := true, data := true, rxData := true } : HsState).ack = true ∧\n      ({ req := true, ack := true, data := true, rxData := true } : HsState).rxData =\n        ({ req := true, ack := true, data := true, rxData := true } : HsState).data",
+        "role": "Non-empty concrete ack = true endpoint witness: setData true → raiseReq → capture reaches (true, true, true, true); the HsInv ack = true antecedent is satisfied and its equality conclusion is non-vacuous (rxData = data = true)."
+      },
+      {
+        "name": "hs_complete_transaction_witness",
+        "statement": "theorem hs_complete_transaction_witness :\n    ∃ s : HsState,\n      HsTrace hsInit\n        [HsEvent.setData true, HsEvent.raiseReq, HsEvent.capture,\n          HsEvent.lowerReq, HsEvent.lowerAck] s ∧\n        s.req = false ∧ s.ack = false ∧ s.data = true ∧ s.rxData = true",
+        "role": "Concrete complete 5-event four-phase transaction witness ending back at quiescent (false, false) with delivered payload true."
+      },
+      {
+        "name": "hs_rejects_data_change_during_req",
+        "statement": "theorem hs_rejects_data_change_during_req (s : HsState) (b : Bool)\n    (hreq : s.req = true) :\n    ¬ ∃ s' : HsState, HsStep s (HsEvent.setData b) s'",
+        "role": "Negative guard witness: while req = true, no setData step is enabled."
+      },
+      {
+        "name": "hs_bad_state_unreachable",
+        "statement": "theorem hs_bad_state_unreachable :\n    ¬ ∃ es : List HsEvent,\n      HsTrace hsInit es\n        { req := true, ack := true, data := true, rxData := false }",
+        "role": "Concrete bad-state unreachability: (true, true, true, false) cannot be reached from hsInit."
+      },
+      {
+        "name": "hs_init_inv",
+        "statement": "theorem hs_init_inv : HsInv hsInit",
+        "role": "Initial state satisfies the safety invariant (quiescent ack = false edge)."
+      },
+      {
+        "name": "hs_empty_trace_witness",
+        "statement": "theorem hs_empty_trace_witness :\n    HsTrace hsInit [] hsInit ∧ hsInit.req = false ∧ hsInit.ack = false ∧ HsInv hsInit",
+        "role": "Explicit empty-trace / quiescent edge witness."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure HsState where req : Bool; ack : Bool; data : Bool; rxData : Bool (new module only; 4-field Boolean state with req/ack handshake wires, bundled sender data, receiver captured copy; deriving Repr, DecidableEq)",
+    "inductive HsEvent where | setData (b : Bool) | raiseReq | capture | lowerReq | lowerAck (new module only; atomic events with arbitrary interleaving; deriving Repr, DecidableEq)",
+    "inductive HsStep : HsState → HsEvent → HsState → Prop with constructors: setData {s} {b} (hreq : s.req = false) (hack : s.ack = false) : HsStep s (HsEvent.setData b) { s with data := b }; raiseReq {s} (hreq : s.req = false) (hack : s.ack = false) : HsStep s HsEvent.raiseReq { s with req := true }; capture {s} (hreq : s.req = true) (hack : s.ack = false) : HsStep s HsEvent.capture { s with ack := true, rxData := s.data }; lowerReq {s} (hreq : s.req = true) (hack : s.ack = true) : HsStep s HsEvent.lowerReq { s with req := false }; lowerAck {s} (hreq : s.req = false) (hack : s.ack = true) : HsStep s HsEvent.lowerAck { s with ack := false } (new module only; guarded four-phase transitions)",
+    "inductive HsTrace : HsState → List HsEvent → HsState → Prop with | nil (s : HsState) : HsTrace s [] s | cons {s s' s'' e es} : HsStep s e s' → HsTrace s' es s'' → HsTrace s (e :: es) s'' (new module only; finite list traces)",
+    "def hsInit : HsState := { req := false, ack := false, data := false, rxData := false } (new module only; quiescent initial state)",
+    "def HsInv (s : HsState) : Prop := s.ack = true → s.rxData = s.data (new module only; capture safety invariant)",
+    "def HsPhase (s : HsState) : Nat := if s.req = true then (if s.ack = true then 2 else 1) else (if s.ack = true then 3 else 0) (new module only; 0 quiescent, 1 req pending, 2 acked, 3 ack-pending lowering)",
+    "def HsPhaseStep (e : HsEvent) (p q : Nat) : Prop := match e with | HsEvent.setData _ => p = 0 ∧ q = 0 | HsEvent.raiseReq => p = 0 ∧ q = 1 | HsEvent.capture => p = 1 ∧ q = 2 | HsEvent.lowerReq => p = 2 ∧ q = 3 | HsEvent.lowerAck => p = 3 ∧ q = 0 (new module only; phase/event correspondence)",
+    "inductive HsActiveTrace : HsState → List HsEvent → HsState → Prop with | nil (s : HsState) : HsActiveTrace s [] s | cons {s s' s'' e es} : HsStep s e s' → (s.req = true ∨ s.ack = true) → HsActiveTrace s' es s'' → HsActiveTrace s (e :: es) s'' (new module only; traces whose step sources stay in-flight)",
+    "inductive HsWeakStep : HsState → HsEvent → HsState → Prop identical to HsStep except its setData constructor is unguarded: setData {s} {b} : HsWeakStep s (HsEvent.setData b) { s with data := b } (new module only; weakened relation for guard necessity counterexample)",
+    "inductive HsWeakTrace : HsState → List HsEvent → HsState → Prop with | nil (s : HsState) : HsWeakTrace s [] s | cons {s s' s'' e es} : HsWeakStep s e s' → HsWeakTrace s' es s'' → HsWeakTrace s (e :: es) s'' (new module only; finite weakened traces)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen existing synchronous circuit invariant substrate; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/CdcFifo.lean",
+      "sha256": "65237beafd6219e55e0a9ad3b14352234e3a13a3ee08a565acf7e974f402be30",
+      "note": "frozen existing clock-domain-crossing FIFO; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/CdcLatency.lean",
+      "sha256": "39e077b92c91538cc36e5d058467aa82b3ae952fe7c13a2a63e6f07443bfe700",
+      "note": "frozen existing CDC latency protocol module; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/PrimFifoAsyncModel.lean",
+      "sha256": "ba956252a36278303fd0412625fb28f41dc568da7eff9c1c5caadfb3958d0b8f",
+      "note": "frozen existing clocked asynchronous FIFO spec model; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/CdcFifoAsync.lean",
+      "sha256": "a59c908d9d44afe4744c337379c14a0572275cf5b326455c639182aa96f14dc2",
+      "note": "frozen existing CDC FIFO async refinement module; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/ValidReady.lean",
+      "sha256": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+      "note": "frozen existing clocked valid/ready protocol dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SkidBuffer.lean",
+      "sha256": "2c1017abe268fd9f8d2065b647069e102df7d618d0d1ee77286d797ef6e3c653",
+      "note": "frozen existing protocol module; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "fbc24ca525f7b6174d6e4859693db0317f71ac7a8524b33a1e1d595ede7286ce",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 adds one import line for the new module only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "0ec74d8f60e6b8df02bb37e853c3fcc0d736ada94a9d26aa84e4d547de5e1535",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 appends one #print axioms block only"
+    },
+    {
+      "path": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path (not created at Stage 2); module/namespace SilicaMine.Protocol.AsyncHandshake; has no imports beyond Lean prelude; does not touch any frozen file"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for hs_event_trace_safety_and_guard_adequacy, hs_inv_iff_reachable, hs_step_phase, hs_step_deterministic, hs_stable_trace_data, hs_trace_append, hs_weakened_setData_guard_breaks_capture_safety, hs_ack_endpoint_witness, hs_complete_transaction_witness, hs_trace_ack_captured, hs_bad_state_unreachable, hs_rejects_data_change_during_req; no sorry/admit/custom axiom/native_decide/bv_decide. Headline proof must be structural induction/case analysis, not decided by decide/native_decide/finite enumeration alone.",
+    "vacuity_witness": "research/tasks/async-four-phase-handshake/audit/vacuity.lean must compile (exit 0) and exhibit concrete non-vacuous witnesses: (a) non-empty 5-event complete transaction hs_complete_transaction_witness (setData true → raiseReq → capture → lowerReq → lowerAck ending quiescent (false,false,true,true)); (b) concrete ack=true endpoint witness hs_ack_endpoint_witness ([setData true, raiseReq, capture] reaching (true,true,true,true)) together with explicit generic trace-safety / reachability applications (e.g. HsInv applied with ack=true certified and equality rxData=data=true) proving the HsInv conclusion is non-vacuous, not merely ack=false; (c) concrete guard rejection negative witness hs_rejects_data_change_during_req at a pending state req=true and/or busy state; (d) concrete unreachable bad state hs_bad_state_unreachable for (true,true,true,false) and explicit unreachability/non-reachability for all 4 bad states ack=true ∧ rxData≠data (or explicit use of the exact-reachability headline clause); (e) explicit empty-trace/quiescent edge hs_empty_trace_witness and hs_init_inv; (f) explicit constructive trace witnesses for all 12 reachable states satisfying HsInv (8 states with ack=false plus 4 states with ack=true ∧ rxData=data) so the 12-state count is concretely exhibited; (g) headline instantiation / conjunct consumption examples (e.g. extracting the trace invariant, exact reachability, phase, determinism, active-trace stability, weakened counterexample and ack endpoint conjuncts from hs_event_trace_safety_and_guard_adequacy). All hypotheses are concrete/satisfiable; no empty or False hypotheses and no empty traces as positive ack evidence; file adds or weakens no frozen definition.",
+    "mutants": 9,
+    "mutant_targets": [
+      {
+        "name": "mutant_setData_guard_removed",
+        "mutation": "Mutated HsStep/HsWeakStep-style model removes the setData guard (req=false ∧ ack=false) or leaves only one conjunct, allowing setData while in flight; killed by hs_weakened_setData_guard_breaks_capture_safety / hs_trace_ack_captured / hs_inv_iff_reachable (bad ack=true rxData≠data becomes reachable) and hs_step_phase.",
+        "killed_by": "hs_weakened_setData_guard_breaks_capture_safety / hs_trace_ack_captured / hs_step_phase"
+      },
+      {
+        "name": "mutant_setData_guard_weakened_ack_only",
+        "mutation": "Mutated setData guard checks only req=false and omits ack=false, allowing setData in phase 3 (ack=true) after lowerReq; killed by hs_step_phase (phase 3 only lowerAck) and capture safety: raiseReq→capture→lowerReq→setData true yields ack=true ∧ rxData≠data.",
+        "killed_by": "hs_step_phase / hs_trace_ack_captured / hs_inv_iff_reachable"
+      },
+      {
+        "name": "mutant_capture_assignment_inverted",
+        "mutation": "Mutated capture sets rxData := !s.data (or wrong field) instead of s.data; killed by hs_ack_endpoint_witness (endpoint would have ack=true, data=true, rxData=false), hs_trace_ack_captured and exact reachability.",
+        "killed_by": "hs_ack_endpoint_witness / hs_trace_ack_captured / hs_inv_iff_reachable"
+      },
+      {
+        "name": "mutant_capture_ack_guard_missing",
+        "mutation": "Mutated capture omits the ack=false guard, enabling capture in phase 2 (req=true ∧ ack=true); killed by hs_step_phase (phase 2 only lowerReq) and phase/event correspondence in the headline.",
+        "killed_by": "hs_step_phase / hs_event_trace_safety_and_guard_adequacy"
+      },
+      {
+        "name": "mutant_lowerReq_lowerAck_guard_swap",
+        "mutation": "Mutated lowerReq/lowerAck guards are swapped or lowerReq omits req=true/lowerAck requires req=false∧ack=false, enabling out-of-order phase lowering; killed by hs_step_phase (2→3 / 3→0 correspondence) and determinism/phase characterization.",
+        "killed_by": "hs_step_phase / hs_step_deterministic / hs_event_trace_safety_and_guard_adequacy"
+      },
+      {
+        "name": "mutant_phase_order_swapped",
+        "mutation": "Mutated HsPhase maps phases out of order (e.g. swaps 2 and 3, or maps acked state differently) or mutated weakly-defined phase relation; killed by hs_step_phase phase 1→2→3→0 correspondence.",
+        "killed_by": "hs_step_phase / hs_event_trace_safety_and_guard_adequacy"
+      },
+      {
+        "name": "mutant_determinism_two_targets",
+        "mutation": "Mutated step relation adds a second capture/lower constructor from the same source/event with a different target (e.g. capture setting rxData := s.data vs rxData := !s.data), violating determinism; killed by hs_step_deterministic and capture safety.",
+        "killed_by": "hs_step_deterministic / hs_trace_ack_captured"
+      },
+      {
+        "name": "mutant_reachability_bad_state_reachable",
+        "mutation": "Mutated init/guard/transition makes a bad state ack=true ∧ rxData≠data reachable (e.g. unguarded setData-while-ack-true or capture assignment flip), contradicting exact reachability characterization; killed by hs_inv_iff_reachable and hs_bad_state_unreachable.",
+        "killed_by": "hs_inv_iff_reachable / hs_bad_state_unreachable / hs_trace_ack_captured"
+      },
+      {
+        "name": "mutant_witness_endpoint_mutated",
+        "mutation": "Mutated concrete endpoint/transaction witness omits an event or uses rxData=false/wrong state so [setData true, raiseReq, capture] does not reach (true,true,true,true); killed by hs_ack_endpoint_witness and hs_complete_transaction_witness.",
+        "killed_by": "hs_ack_endpoint_witness / hs_complete_transaction_witness"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), all must fail lake env lean (killed). Planned independent mutations from contract only: setData guard checks only req=false ignoring ack=true (phase-3 data change breaks HsInv via raiseReq→capture→lowerReq→setData true); swap capture target rxData := !s.data; omit capture ack=false guard so phase 2 enables capture contrary to hs_step_phase; swap lowerReq/lowerAck guard preconditions; weaken setData guard to only ack=false (breaks phase 1 stability); mutate witness endpoint to (true,true,true,false).",
+    "crosscheck": "scripts/crosscheck/async-four-phase-handshake.py; Python standard library only, no Lean import: re-implement from contract all 16 Boolean HsState values encoded exactly, all concrete events (setData false/true and raiseReq/capture/lowerReq/lowerAck), guarded HsStep relation for all 16 states × events, HsTrace finite interleavings, hsInit, HsInv, HsPhase, HsPhaseStep, HsActiveTrace, HsWeakStep/HsWeakTrace (setData unguarded); BFS/DFS from hsInit over the finite state graph to prove reachable set has exactly 12 states equal to {s | satisfies HsInv} and the 4 ack=true ∧ rxData≠data states are unreachable; check transition determinism for every (state,event), guard rejection of setData whenever req=true or ack=true, phase mapping and event-class correspondence for every enabled step, arbitrary trace invariant preservation over all DFS/small-length traces (e.g. all interleavings up to length 5/6 and state graph closure), trace append closure, active-trace data stability (all steps from active sources preserve data), complete 5-event transaction witness ending (false,false,true,true), non-empty ack=true endpoint witness [setData true, raiseReq, capture] reaching (true,true,true,true) with ack=true and rxData=data=true (non-vacuous), empty-trace/quiescent edge hsInit, and weakened counterexample [raiseReq,capture,setData true] reaching (true,true,true,false) with ack=true ∧ rxData≠data. Include sabotage variants (remove setData guard; remove only ack=false guard; invert capture assignment rxData := !data; omit capture ack=false guard; swap lowerReq/lowerAck guards; swap phase mapping order; nondeterministic second capture target; mutate witness endpoint; weaken/alter HsInv or reachability) that MUST fail the claimed property suite and be detected; use scripts/crosscheck/_common.py Checker and end with JSON {\"task_id\": \"async-four-phase-handshake\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Protocol.AsyncHandshake exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles exit 0, 100% of implementer and independent mutants killed, stdlib crosscheck PASS with sabotage detection, axioms inside [propext, Classical.choice, Quot.sound]; G5 bash scripts/verify.sh exit 0, append-only anchors only, no external publication or artifact-v1.6/Zenodo/alphaXiv metadata changes.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline genuinely includes arbitrary-trace capture safety, exact reachability (12 reachable / 4 unreachable states), phase/event-order characterization, determinism, active-trace payload stability, trace append closure, explicit weakened-relation setData guard necessity counterexample, and a non-empty ack=true endpoint witness (not just the probe's thin one-step lemmas or vacuous ack=false complete-transaction endpoint); HsStep guards, event targets, hsInit, HsInv, HsPhase/HsPhaseStep, HsActiveTrace and HsWeakStep differ only by setData guard removal; all Bool literals lowercase, no True/False/sorry/admit in target statements; safety-only finite-trace scope is explicit with fairness/liveness/deadlock excluded; no non-claims are overclaimed."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken a frozen signature"
+  },
+  "publish_prohibition": "No external publication without explicit user approval: no new arXiv version, no Zenodo deposit, no external posting, no change to artifact-v1.6/Zenodo/alphaXiv metadata.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of the existing protocol library; contribution is an additive reusable Boolean atomic-event four-phase bundled-data req/ack event-trace model + exact reachability/phase/determinism/guard-adequacy API with witnesses and audit artifact, supported only by bounded negative prior-art evidence.",
+    "Scope is safety-only / finite-trace: no fairness, liveness, deadlock-freedom, progress, termination, or completion obligation under arbitrary environment scheduling (liveness would require infinite-trace/fairness semantics and a separate RFC/Gate 1 if needed).",
+    "No analog electrical behavior: no delay lines, wire capacitance, metastability, synchronization failure, bundled-data timing margins, electrical timing, C-elements, or physical async circuit realization.",
+    "No full asynchronous circuit/RTL/synthesis: no netlist, Yosys, hardware description, RTL refinement, synthesis flow, SVA/SystemVerilog property language, or Tangram/handshake-circuit compiler correctness.",
+    "Payload model is one Boolean bit (data : Bool, rxData : Bool) only; no multi-bit or arbitrary-width payload, no data integrity/coding/CRC, no reset origin/initialization semantics, no clock-domain crossing/metastability modeling.",
+    "No modification of frozen Core/Circuit, Protocol/CdcFifo, Protocol/CdcLatency, Spec/PrimFifoAsyncModel, Spec/CdcFifoAsync, Protocol/ValidReady, Protocol/SkidBuffer or existing definitions; new module SilicaMine/Protocol/AsyncHandshake.lean imports only the Lean prelude; Gate 1 RFC not needed.",
+    "No edit to #112/#114/#123/#124/#126 files/worktrees; no committing unrelated dirty main-tree files (docs/paper_radar.md, research/seeds.jsonl, research/logs/seed_digest.md, research/logs/auto_refill.jsonl, research/paper_drafts/silicon-boundary-x-motif-saturation.md); no external publication or artifact-v1.6/Zenodo/alphaXiv metadata change."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Protocol/AsyncHandshake.lean, module/namespace SilicaMine.Protocol.AsyncHandshake, declarations prefixed Hs*/hs_* (HsState/HsEvent/HsStep/HsTrace/HsActiveTrace/HsWeakStep/HsWeakTrace/HsPhase/HsPhaseStep/HsInv/hsInit/hs_*); production grep confirms no local collision; Stage 1 mine_map local/external queries found CLEAR_TO_MINE on HsTrace/HsInv/hs_trace_ack_captured/4-phase guard capture safety; no edits to frozen modules or SilicaMine.lean / scripts/check_axioms.lean until append-only Stage 3/G5 anchors; issues #112 (paused), #114 (Stage 3), #123/#126 (Stage 1 candidates), #124 (done) untouched; unrelated dirty main-tree files untouched.",
+  "stage1_record": "Issue #125 Stage 1 summary comment (2026-12-19) and docs/novelty_ledger.md Stage 1 row at ledger commit 4a47790; Stage 0 probe research/tasks/next-motif-rfc/sketches/Stage0Probe.lean (HS section, exit 0, sorry/admit/custom axiom/decide/native_decide absent). Stage 1 diagnosed probe thinness/tautology risk and required Stage 2 strengthened headline or KILL under falsifier #2; Stage 2 freezes exact reachability, phase/determinism, active trace stability, explicit weakened-guard counterexample, ack=true endpoint witness and 12-state reachability, and all 18 theorem statements close in scratch Lean.",
+  "falsifier": {
+    "F1_direct_duplicate": "If a live re-check finds an existing Lean 4 mechanized four-phase bundled-data req/ack event-trace capture-safety/guard-adequacy theorem artifact, abort as DUPLICATE and retract novelty claim (bounded Stage 1 search found none; LeanDY/Axilicon near-misses are different layers).",
+    "F2_wrapper_or_tautology_collapse": "If the Stage 2 contract or Stage 3 result reduces the headline to the probe's 5-case one-step invariant, 5-case payload stability leaf, constructor guard contradiction, or ack=false vacuous witness alone without genuine exact reachability (12 states), phase/event-order/determinism, trace-level active payload stability, explicit weakened-relation guard counterexample, and non-empty ack=true endpoint witness, STOP and KILL rather than freeze a weak wrapper (Stage 2 scratch feasibility already closed all 18 statements).",
+    "F3_frozen_edit_or_scope_violation": "If Stage 3 requires editing any frozen file/module/theorem, changing frozen definitions, importing/modifying another task's module, or claiming analog timing/metastability/full async circuit/RTL/synthesis/liveness/fairness/SVA/Tangram correctness, stop and escalate; new additive pure-prelude module only.",
+    "F4_audit_failure": "If concrete witnesses are missing/vacuous (including no ack=true endpoint witness or no explicit 12-state reachability or missing weakened-guard counterexample), fewer than 3 implementer mutants or any mutant kill fails, no reviewer independent mutant, stdlib crosscheck/sabotage detection fails, or axioms exceed [propext, Classical.choice, Quot.sound], kill/fix.",
+    "F5_overclaim": "If any prose/paper/intro claims mathematical novelty, full asynchronous circuit/RTL/synthesis, analog delay/metastability/electrical timing, multi-bit payload, liveness/fairness/deadlock-freedom, SVA, Tangram correctness, or unapproved publication/metadata change, revise/kill.",
+    "F6_namespace_collision_or_signature_weakening": "If the new module/namespace/prefix collides with an existing module or another task's declaration, resolve before Stage 3; never weaken a frozen signature (e.g. add assumptions to headline clauses, replace exact reachability by subset, omit weakened guard counterexample, or alter ack=true witness endpoint to vacuous ack=false). Current local production grep and Stage 1 mine_map queries are CLEAR_TO_MINE."
+  }
+}
