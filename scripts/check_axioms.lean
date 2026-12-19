@@ -636,6 +636,32 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.I2cArbitration.i2c_arbitration_witness
 #print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_high_witness
 
+-- Scoped power-retention retained-only + known-din recovery and clause necessity (issue #114)
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerScoped_unrestricted_iff
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerScoped_of_latencyRefines
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerScoped_mono_protocol_contravariant
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerScoped_mono_error
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_reversed_protocol_orientation_counterexample
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerScoped_retained_run_invariant
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_retained_latencyRefines
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_blocks_if_admits_lost
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerUnknownDinStream_reg_x_at_eval
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerUnknownDinStream_spec_zero
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_blocks_if_admits_unknown_din
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_blocks_mono_wider_protocol
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_blocks_mono_wider_protocol_unknown_din
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerLostStream_clauses
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerUnknownDinStream_clauses
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_drops_keep_counterexample
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_drops_known_din_counterexample
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerRetainedReadProtocol_witness
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerRetainedReadProtocol_rejects_lost
+#print axioms SilicaMine.Spec.ScopedPowerRetained.powerRetainedReadProtocol_rejects_unknown_din
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_nonvacuous
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_observer_value_mismatch
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_reset_sticky_separation
+#print axioms SilicaMine.Spec.ScopedPowerRetained.power_scoped_retained_recovery_and_clause_necessity
+
 -- Asynchronous four-phase bundled-data handshake event-trace safety, exact reachability, phase/determinism, active payload stability, setData guard necessity and non-vacuous witnesses (issue #125)
 #print axioms SilicaMine.Protocol.AsyncHandshake.hs_event_trace_safety_and_guard_adequacy
 #print axioms SilicaMine.Protocol.AsyncHandshake.hs_inv_iff_reachable
