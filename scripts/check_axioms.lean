@@ -619,3 +619,19 @@ import SilicaMine
 #print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_observer_value_mismatch
 #print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_uninit_circuit_not_recovered
 #print axioms SilicaMine.Spec.ScopedSramExclusive.mem_scoped_exclusive_recovery_and_clause_necessity
+
+-- Open-drain multi-master wired-AND arbitration: arbitrary-N prefix characterization, nonempty survivor, wire correspondence and concrete witnesses (issue #124)
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_open_drain_prefix_characterization
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_active_iff_prefix_le
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_active_monotone
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_nonempty_active
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_kept_matches_wire
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_eq_survivor
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_iff_all_survivors_high
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_eq_prefix_min
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_active_agree
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_distinct_loses
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_unique_survivor
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_eventual_unique_survivor
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_arbitration_witness
+#print axioms SilicaMine.Protocol.I2cArbitration.i2c_wire_high_witness
