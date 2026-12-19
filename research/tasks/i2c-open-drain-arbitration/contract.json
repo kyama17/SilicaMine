@@ -1,0 +1,232 @@
+{
+  "task_id": "i2c-open-drain-arbitration",
+  "title": "Open-drain multi-master wired-AND arbitration: arbitrary-N lexicographic-prefix survivor characterization, nonempty survivor, non-destructive wire correspondence and concrete N=2 witnesses (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 124,
+  "source": "https://github.com/kyama17/SilicaMine/issues/124",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the frozen SilicaMine protocol library (frozen RoundRobinArbiter, Axi4Lite, TileLinkUL, CdcFifo, CdcLatency, ValidReady, SkidBuffer, SyncFifo and existing XBusArbiter boundary; no frozen definition, theorem, generated file or checked-in data may be edited) with a uniquely named open-drain multi-master wired-AND arbitration model in a new module only (SilicaMine/Protocol/I2cArbitration.lean, module SilicaMine.Protocol.I2cArbitration, namespace SilicaMine.Protocol.I2cArbitration; no imports beyond Lean prelude). Model N masters with frame : Fin N → Nat → Bool where false is dominant low and true is recessive high, all N masters active from bit 0 (no staggered/subset start): I2cActive N := Fin N → Prop; I2cBusHigh active drives := ∀ i, active i → drives i = true; I2cNextActive active drives i := active i ∧ (drives i = false ∨ I2cBusHigh active drives); I2cActiveRun frame 0 := fun _ => True; I2cActiveRun frame (t+1) i := I2cNextActive (I2cActiveRun frame t) (fun j => frame j t) i; I2cWireHigh frame t := I2cBusHigh (I2cActiveRun frame t) (fun i => frame i t). Define the length-t lexicographic prefix order with false < true as PrefixLe frame i j t := prefixCode frame i t ≤ prefixCode frame j t, where prefixCode frame i 0 = 0 and prefixCode frame i (t+1) = 2 * prefixCode frame i t + (if frame i t then 1 else 0) (binary encoding of the length-t prefix with earliest bit most significant; edge cases t=0 equal codes, equal prefixes equal codes, N=0 vacuous). Freeze the strengthened arbitrary-N headline i2c_open_drain_prefix_characterization: for every frame and t, (1) ∀ i, I2cActiveRun frame t i ↔ ∀ j, PrefixLe frame i j t; (2) 0 < N → ∃ i, I2cActiveRun frame t i (eliminating empty-active vacuity of I2cBusHigh and documenting N=0 separately as a vacuous edge); (3) I2cWireHigh frame t ↔ ∀ i, I2cActiveRun frame (t+1) i → frame i t = true; (4) 0 < N → ∃ i, (∀ j, PrefixLe frame i j (t+1)) ∧ (I2cWireHigh frame t ↔ frame i t = true). Companion theorems freeze active monotonicity, nonempty survivor, one-step kept/matches-wire and survivor wire equality leaves, all-survivor wire equivalence, prefix-min wire witness, multi-cycle prefix agreement and dropout, unique survivor modulo equal prefixes, eventual unique survivor for pairwise-distinct frames with N>0, and concrete N=2 witness theorems: i2cFrameDemo (master 0 always false; master 1 true at bit 0 then false) gives cycle-1 master 1 dropout, master 0 survival, nonempty active and cycle-0 wire low, while i2cFrameHighDemo (both high at bit 0; from bit 1 master 0 low and master 1 high) gives cycle-0 wire high with both survivors, cycle-1 wire low, master 1 dropout at cycle 2 and master 0 survival. This is a REFORMALIZATION / artifact-library extension (no mathematical novelty; bounded negative prior-art check only); analog rise/fall delay, 4-state X/Z, clock stretching/synchronization, START/STOP condition, address/ACK/byte framing, staggered/subset start, bus idle/busy, liveness/fairness/starvation, full I2C/CAN compliance, RTL/netlist and existing RoundRobinArbiter re-skin are explicit non-claims. No external publication or change to artifact-v1.6/Zenodo/alphaXiv metadata without explicit user approval; no edits to #112/#114/#123/#125/#126 files/worktrees or unrelated dirty main-tree files.",
+  "formal": {
+    "module": "SilicaMine.Protocol.I2cArbitration",
+    "path": "SilicaMine/Protocol/I2cArbitration.lean",
+    "theorem": "i2c_open_drain_prefix_characterization",
+    "statement": "theorem i2c_open_drain_prefix_characterization {N : Nat}\n    (frame : Fin N → Nat → Bool) (t : Nat) :\n    (∀ i : Fin N, I2cActiveRun frame t i ↔ ∀ j : Fin N, PrefixLe frame i j t) ∧\n    (0 < N → ∃ i : Fin N, I2cActiveRun frame t i) ∧\n    (I2cWireHigh frame t ↔\n      ∀ i : Fin N, I2cActiveRun frame (t + 1) i → frame i t = true) ∧\n    (0 < N → ∃ i : Fin N,\n      (∀ j : Fin N, PrefixLe frame i j (t + 1)) ∧\n      (I2cWireHigh frame t ↔ frame i t = true))",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, 14 expected sorry warnings only). Stage 3 closed feasibility was independently checked outside the repo (/tmp/opencode/I2cCore.lean, not committed): all definitions and 14 theorem statements close with zero sorry and without importing Mathlib; only standard Lean core definitions/tactics plus Classical.choice are used. The headline is deliberately NOT the Stage 0 probe's two lemmas alone (i2c_distinct_loses is a 1-step contradiction via prefix agreement / arbitrary differing bit and i2c_wire_eq_survivor is a definitional .symm of one-step i2c_kept_matches_wire); instead it conjoins the arbitrary-N multi-cycle lexicographic-prefix characterization i2c_active_iff_prefix_le, nonempty survivor for 0 < N, non-destructive wire correspondence over all survivors, and a prefix-minimal survivor matching the wire bit. Uniqueness is modulo equal prefixes; equal-prefix masters co-survive legitimately. N=0 is a vacuous edge documented separately; all N masters are active from bit 0. No True/False/sorry/admit appears in the headline/supporting theorem statements; lowercase false/true are Bool model bits/frame values, not Prop constants. No imported frozen file exists for this new pure-prelude module; frozen protocol modules and append-only anchors are recorded in definitions_frozen and untouched.",
+    "supporting_theorems": [
+      {
+        "name": "i2c_active_iff_prefix_le",
+        "statement": "theorem i2c_active_iff_prefix_le {N : Nat} (frame : Fin N → Nat → Bool) :\n    ∀ (t : Nat) (i : Fin N),\n      I2cActiveRun frame t i ↔ ∀ j : Fin N, PrefixLe frame i j t",
+        "role": "Core arbitrary-N multi-cycle lexicographic prefix characterization (stronger than the Stage 0 probe's one-step contradiction): active after t bits iff the length-t prefix code is minimal among all masters. Edge cases: t=0 both codes 0; equal prefixes both active; N=0 quantifier vacuous but no i exists."
+      },
+      {
+        "name": "i2c_active_monotone",
+        "statement": "theorem i2c_active_monotone {N : Nat} (frame : Fin N → Nat → Bool) :\n    ∀ {s t : Nat}, s ≤ t → ∀ i : Fin N,\n      I2cActiveRun frame t i → I2cActiveRun frame s i",
+        "role": "Active sets shrink over time; used for eventual unique survival from a finite separation bound."
+      },
+      {
+        "name": "i2c_nonempty_active",
+        "statement": "theorem i2c_nonempty_active {N : Nat} (hN : 0 < N)\n    (frame : Fin N → Nat → Bool) :\n    ∀ t : Nat, ∃ i : Fin N, I2cActiveRun frame t i",
+        "role": "Nonempty survivor for every 0 < N, frame and t; eliminates the empty-active vacuity of I2cBusHigh and documents N=0 separately as a vacuous edge."
+      },
+      {
+        "name": "i2c_kept_matches_wire",
+        "statement": "theorem i2c_kept_matches_wire {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat)\n    (i : Fin N) (hi : I2cActiveRun frame (t + 1) i) :\n    frame i t = true ↔\n      I2cBusHigh (I2cActiveRun frame t) (fun j => frame j t)",
+        "role": "One-step survivor/wire matching leaf (probe companion, not headline); used inside wire correspondence and prefix agreement."
+      },
+      {
+        "name": "i2c_wire_eq_survivor",
+        "statement": "theorem i2c_wire_eq_survivor {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat)\n    (i : Fin N) (hi : I2cActiveRun frame (t + 1) i) :\n    I2cWireHigh frame t ↔ frame i t = true",
+        "role": "Stage 0 probe wire/survivor equality retained as a leaf companion; the headline wire statement also connects wire high to the prefix-minimal survivor and all survivors."
+      },
+      {
+        "name": "i2c_wire_iff_all_survivors_high",
+        "statement": "theorem i2c_wire_iff_all_survivors_high {N : Nat}\n    (frame : Fin N → Nat → Bool) (t : Nat) :\n    I2cWireHigh frame t ↔\n      ∀ i : Fin N, I2cActiveRun frame (t + 1) i → frame i t = true",
+        "role": "Non-destructive wired-AND correspondence over all post-bit survivors for every N (including the N=0 vacuous equivalence): wire high at cycle t iff every survivor of bit t drove high."
+      },
+      {
+        "name": "i2c_wire_eq_prefix_min",
+        "statement": "theorem i2c_wire_eq_prefix_min {N : Nat} (hN : 0 < N)\n    (frame : Fin N → Nat → Bool) (t : Nat) :\n    ∃ i : Fin N,\n      (∀ j : Fin N, PrefixLe frame i j (t + 1)) ∧\n      (I2cWireHigh frame t ↔ frame i t = true)",
+        "role": "Existence of a prefix-minimal survivor at t+1 whose bit at t equals the cycle-t wire value; ties wire waveform to the lexicographic-prefix survivor set using nonempty survivors, avoiding a definitional .symm-only claim."
+      },
+      {
+        "name": "i2c_active_agree",
+        "statement": "theorem i2c_active_agree {N : Nat} (frame : Fin N → Nat → Bool) :\n    ∀ (t : Nat) (i j : Fin N), I2cActiveRun frame t i →\n      I2cActiveRun frame t j → ∀ u, u < t → frame i u = frame j u",
+        "role": "Multi-cycle prefix agreement companion (probe theorem retained as support, not headline)."
+      },
+      {
+        "name": "i2c_distinct_loses",
+        "statement": "theorem i2c_distinct_loses {N : Nat} (frame : Fin N → Nat → Bool) (i j : Fin N)\n    (hdiff : ∃ u, frame i u ≠ frame j u) :\n    ∃ t, ¬ (I2cActiveRun frame t i ∧ I2cActiveRun frame t j)",
+        "role": "Dropout corollary retained as support only (not headline): two frames differing at some bit cannot co-survive after that bit."
+      },
+      {
+        "name": "i2c_unique_survivor",
+        "statement": "theorem i2c_unique_survivor {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) (i : Fin N)\n    (hmin : ∀ j : Fin N, PrefixLe frame i j t)\n    (huniq : ∀ j : Fin N, (∀ k : Fin N, PrefixLe frame j k t) → j = i) :\n    I2cActiveRun frame t i ∧\n      ∀ j : Fin N, I2cActiveRun frame t j → j = i",
+        "role": "If a unique prefix-minimal master exists at t, it is the unique active survivor at t; equal-prefix masters legitimately co-survive, so uniqueness is modulo equal prefix (reflected in the huniq hypothesis)."
+      },
+      {
+        "name": "i2c_eventual_unique_survivor",
+        "statement": "theorem i2c_eventual_unique_survivor {N : Nat} (hN : 0 < N)\n    (frame : Fin N → Nat → Bool)\n    (hsep : ∀ i j : Fin N, i ≠ j → ∃ u : Nat, frame i u ≠ frame j u) :\n    ∃ T : Nat, ∀ t : Nat, T ≤ t →\n      ∃ i : Fin N, I2cActiveRun frame t i ∧\n        ∀ j : Fin N, I2cActiveRun frame t j → j = i",
+        "role": "Eventual unique survivor for pairwise-distinct frames with N>0: finitely many pairs give a separation bound T via Fin.foldr maxima; for every t >= T exactly one master remains active."
+      },
+      {
+        "name": "i2c_arbitration_witness",
+        "statement": "theorem i2c_arbitration_witness :\n    (∀ i : Fin 2, I2cActiveRun i2cFrameDemo 1 i ↔\n      ∀ j : Fin 2, PrefixLe i2cFrameDemo i j 1) ∧\n    (∃ i : Fin 2, I2cActiveRun i2cFrameDemo 1 i) ∧\n    ¬ I2cActiveRun i2cFrameDemo 1 (1 : Fin 2) ∧\n    I2cActiveRun i2cFrameDemo 1 (0 : Fin 2) ∧\n    ¬ I2cWireHigh i2cFrameDemo 0",
+        "role": "Concrete N=2 low-wire witness: i2cFrameDemo (master 0 always low; master 1 high at bit 0 then low) has cycle-1 master 1 dropout, master 0 survivor, nonempty active set, cycle-0 wire low, and explicit instantiation of the generic headline prefix characterization."
+      },
+      {
+        "name": "i2c_wire_high_witness",
+        "statement": "theorem i2c_wire_high_witness :\n    I2cWireHigh i2cFrameHighDemo 0 ∧\n    I2cActiveRun i2cFrameHighDemo 1 (0 : Fin 2) ∧\n    I2cActiveRun i2cFrameHighDemo 1 (1 : Fin 2) ∧\n    ¬ I2cActiveRun i2cFrameHighDemo 2 (1 : Fin 2) ∧\n    I2cActiveRun i2cFrameHighDemo 2 (0 : Fin 2) ∧\n    ¬ I2cWireHigh i2cFrameHighDemo 1",
+        "role": "Concrete N=2 high-wire witness: at bit 0 both masters drive high (wire high, both survive), at bit 1 master 0 drives low and master 1 drives high (wire low, master 1 drops at cycle 2, master 0 survives). Complements the low-wire witness with non-vacuous wire-high and wire-low behavior."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def I2cActive (N : Nat) : Type := Fin N → Prop (new module only; active-master predicate over Fin N)",
+    "def I2cBusHigh {N : Nat} (active : I2cActive N) (drives : Fin N → Bool) : Prop := ∀ i, active i → drives i = true (new module only; wired-AND bus high; vacuously true on empty active, hence nonempty theorem requires 0 < N)",
+    "def I2cNextActive {N : Nat} (active : I2cActive N) (drives : Fin N → Bool) (i : Fin N) : Prop := active i ∧ (drives i = false ∨ I2cBusHigh active drives) (new module only; dominant-low dropout / recessive-high survival)",
+    "def I2cActiveRun {N : Nat} (frame : Fin N → Nat → Bool) : Nat → I2cActive N | 0 => fun _ => True | t + 1 => fun i => I2cNextActive (I2cActiveRun frame t) (fun j => frame j t) i (new module only; all N masters start active at bit 0)",
+    "def I2cWireHigh {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) : Prop := I2cBusHigh (I2cActiveRun frame t) (fun i => frame i t) (new module only; wired-AND wire high at cycle t)",
+    "def prefixCode {N : Nat} (frame : Fin N → Nat → Bool) (i : Fin N) : Nat → Nat | 0 => 0 | t + 1 => 2 * prefixCode frame i t + (if frame i t then 1 else 0) (new module only; binary encoding of length-t prefix, bit 0 most significant)",
+    "def PrefixLe {N : Nat} (frame : Fin N → Nat → Bool) (i j : Fin N) (t : Nat) : Prop := prefixCode frame i t ≤ prefixCode frame j t (new module only; length-t lexicographic prefix order with false < true)",
+    "def i2cFrameDemo (i : Fin 2) (t : Nat) : Bool := if i.val = 1 then (if t = 0 then true else false) else false (new module only; N=2 low-wire dropout witness)",
+    "def i2cFrameHighDemo (i : Fin 2) (t : Nat) : Bool := if i.val = 0 then (if t = 0 then true else false) else true (new module only; N=2 high-wire witness)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Protocol/RoundRobinArbiter.lean",
+      "sha256": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+      "note": "frozen existing centralized request/grant arbiter; must not be edited or re-skinned"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4Lite.lean",
+      "sha256": "f748d62683524031ab36dee268ac02dab4539aefebfaf118b860016b5a08ed8c",
+      "note": "frozen existing single-slave protocol; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/TileLinkUL.lean",
+      "sha256": "9e44671161d55daa70d93caf0ea5e95a071be0ab05b9304c6bcb516f66b68318",
+      "note": "frozen existing single-slave protocol; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/CdcFifo.lean",
+      "sha256": "65237beafd6219e55e0a9ad3b14352234e3a13a3ee08a565acf7e974f402be30",
+      "note": "frozen existing clock-domain-crossing FIFO; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/CdcLatency.lean",
+      "sha256": "39e077b92c91538cc36e5d058467aa82b3ae952fe7c13a2a63e6f07443bfe700",
+      "note": "frozen existing CDC latency protocol module; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/ValidReady.lean",
+      "sha256": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+      "note": "frozen existing protocol dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SkidBuffer.lean",
+      "sha256": "2c1017abe268fd9f8d2065b647069e102df7d618d0d1ee77286d797ef6e3c653",
+      "note": "frozen existing protocol module; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "frozen existing FIFO protocol module; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": "ee14aa24a553886d33b7ff835e979a3c0ec1f05cd9937581364c91046ed4190e",
+      "note": "frozen existing 4-value X bus-arbitration boundary; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "c37a7f111f6ce852b930221a59f7d3feaf5b6f8771562ae7ba3ed38d1b721f89",
+      "note": "fixed append-only anchor; Stage 3/G5 adds one import line for the new module only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "0dfca63aa48632698b17c8151bab06b0bd4d6ee434a2f304750ef18c0fccb489",
+      "note": "fixed append-only anchor; Stage 3/G5 appends one #print axioms block"
+    },
+    {
+      "path": "SilicaMine/Protocol/I2cArbitration.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path (not created at Stage 2); module/namespace SilicaMine.Protocol.I2cArbitration; has no imports beyond Lean prelude; does not touch any frozen file"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for i2c_open_drain_prefix_characterization, i2c_active_iff_prefix_le, i2c_nonempty_active, i2c_wire_eq_prefix_min, i2c_wire_iff_all_survivors_high, i2c_unique_survivor, i2c_eventual_unique_survivor, i2c_arbitration_witness, i2c_wire_high_witness; no sorry/admit/custom axiom/native_decide/bv_decide.",
+    "vacuity_witness": "research/tasks/i2c-open-drain-arbitration/audit/vacuity.lean must compile (exit 0) and exhibit concrete witnesses: (a) N=2 low-wire dropout witness i2cFrameDemo (master 0 always false; master 1 true at bit 0 then false) instantiated at cycle 1 with nonempty active witness (0 < 2 satisfiable), master 0 active, master 1 non-active, wire low at cycle 0, and explicit applications of the generic headline/relevant theorems i2c_open_drain_prefix_characterization / i2c_active_iff_prefix_le / i2c_nonempty_active / i2c_wire_eq_prefix_min / i2c_arbitration_witness (not merely separate concrete equalities); (b) concrete N=2 high-wire witness i2cFrameHighDemo showing wire high at cycle 0 with both masters active at cycle 1, wire low at cycle 1, master 1 dropout at cycle 2, and master 0 survival at cycle 2 via i2c_wire_high_witness; (c) a concrete 0 < N instance of nonempty survivor and a concrete prefix-min witness at a nontrivial cycle, plus a concrete unique/eventual uniqueness instance if not vacuous (or concrete prefix tie showing equal-prefix co-survival is legitimate); all hypotheses are satisfiable and concrete with no empty/False hypotheses and no empty frames; the file must not add or weaken any frozen definition.",
+    "mutants": 5,
+    "mutant_targets": [
+      {
+        "name": "mutant_bus_high_inverts_drive_check",
+        "mutation": "mutated I2cBusHigh checks drives i = false (or always false/true) instead of drives i = true, inverting wired-AND bus-high semantics; killed by the wire witness (cycle-0 wire high under both-high frame must fail), i2c_kept_matches_wire / i2c_wire_eq_survivor, and the headline wire clause.",
+        "killed_by": "i2c_wire_high_witness / i2c_kept_matches_wire / i2c_wire_eq_survivor / i2c_open_drain_prefix_characterization"
+      },
+      {
+        "name": "mutant_next_active_inverts_dominant",
+        "mutation": "mutated I2cNextActive swaps the dominant/recessive survival test (drives i = true instead of drives i = false) so recessive-high masters survive while dominant-low masters drop; killed by i2c_arbitration_witness (master 0 false must survive and master 1 true must drop at cycle 1), i2c_active_iff_prefix_le, and i2c_wire_eq_prefix_min.",
+        "killed_by": "i2c_arbitration_witness / i2c_active_iff_prefix_le / i2c_wire_eq_prefix_min"
+      },
+      {
+        "name": "mutant_next_active_drops_bus_high_or_active",
+        "mutation": "mutated I2cNextActive drops the I2cBusHigh disjunct (or drops the active i conjunct), so co-survival on an all-high bus is lost or previously dropped masters can resurrect; killed by i2c_wire_high_witness (both masters active after all-high bit 0), i2c_active_iff_prefix_le, i2c_active_monotone, and i2c_nonempty_active.",
+        "killed_by": "i2c_wire_high_witness / i2c_active_iff_prefix_le / i2c_active_monotone / i2c_nonempty_active"
+      },
+      {
+        "name": "mutant_active_run_init_false",
+        "mutation": "mutated I2cActiveRun initial active set is fun _ => False instead of all masters active at t = 0, making t = 0 empty and killing non-vacuity/survivor reachability; killed by i2c_nonempty_active at t = 0, i2c_active_iff_prefix_le at t = 0, and i2c_arbitration_witness (master 0 active at cycle 1 cannot arise).",
+        "killed_by": "i2c_nonempty_active / i2c_active_iff_prefix_le / i2c_arbitration_witness"
+      },
+      {
+        "name": "mutant_frame_demo_wrong_bit",
+        "mutation": "mutated concrete witness i2cFrameDemo changes master 1 bit 0 from true to false (or master 0 bit 0 from false to true), destroying the dropout/wire-low witness; killed by i2c_arbitration_witness and i2c_wire_eq_prefix_min instantiation on i2cFrameDemo.",
+        "killed_by": "i2c_arbitration_witness / i2c_wire_eq_prefix_min"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), e.g. wrong prefix order (true < false / reversed PrefixLe), wrong wire survival/active conjunct, wrong cycle dropout witness, or wrong uniqueness/eventual uniqueness bound; all must fail lake env lean (killed).",
+    "crosscheck": "scripts/crosscheck/i2c-open-drain-arbitration.py; Python standard library only, no Lean import: re-implement from contract exactly I2cBusHigh/I2cNextActive/I2cActiveRun/I2cWireHigh, PrefixLe via prefixCode (binary lex encoding false<true), and both concrete N=2 frames; enumerate small N in {2,3,4} and multiple finite frame schedules (including all-equal, all-high, alternating, pairwise-distinct, same-prefix tie, dominant/recessive sweeps) over a bounded cycle horizon and recompute active sets, dropout, prefix agreement, lex-min prefix characterization, nonempty survivor for N>0, unique/eventual unique survivor cases, wire high/low, survivor/wire equality, all-survivor wire iff, prefix-min wire witness, concrete i2cFrameDemo and i2cFrameHighDemo witnesses and explicit headline instantiation; check UNSAT/vacuous N=0 edge explicitly; include sabotage variants (invert dominant/recessive in I2cNextActive, invert I2cBusHigh drives true/false, drop I2cBusHigh disjunct or active conjunct, initial active all false, wrong PrefixLe order true<false or ≤ flipped, wrong wire definition) that MUST fail the claimed property and be detected; use scripts/crosscheck/_common.py Checker and end with JSON {\"task_id\": \"i2c-open-drain-arbitration\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Protocol.I2cArbitration exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles exit 0, 100% of implementer and independent mutants killed, stdlib crosscheck PASS, axioms inside [propext, Classical.choice, Quot.sound]; G5 bash scripts/verify.sh exit 0, no external publication or artifact-v1.6/Zenodo/alphaXiv metadata changes.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline genuinely includes the arbitrary-N multi-cycle lexicographic prefix characterization, nonempty survivor for 0 < N, and wire/prefix-min correspondence (not just the probe's 1-step i2c_distinct_loses or definitional i2c_wire_eq_survivor/symm), PrefixLe is correct lexicographic order with false < true including t=0/equal-prefix/N=0/1 edges, equal-prefix masters legitimately co-survive and uniqueness is modulo equal prefix, concrete frame witnesses are non-vacuous with both wire-low and wire-high behavior, and no non-claims are overclaimed (no analog/4-state X/clock stretching/full I2C/CAN/RTL/RoundRobin re-skin)."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken a frozen signature"
+  },
+  "publish_prohibition": "No external publication without explicit user approval: no new arXiv version, no Zenodo deposit, no external posting, no change to artifact-v1.6/Zenodo/alphaXiv metadata.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of the existing protocol library; contribution is an additive reusable open-drain wired-AND model + prefix-order characterization + witness/audit artifact with honest bounded negative prior-art check.",
+    "Model scope: all N masters are active from bit 0 (no staggered or subset start); frames are arbitrary total Boolean streams; equal-prefix/equal-frame masters legitimately co-survive and uniqueness is modulo equal prefix; N=0 is a vacuous edge (all quantifiers empty and I2cBusHigh vacuous) and nonempty survivor requires 0 < N.",
+    "No analog electrical behavior: no rise/fall delay, wire capacitance, wired-AND voltage/current physics, clock stretching, clock synchronization, arbitration timing, metastability or 4-value X/Z/tri-state modeling; Boolean frame bits only.",
+    "No full I2C/CAN protocol: no START/STOP condition, address/ACK/byte framing, bus idle/busy state, clock stretching, repeated start, CRC or protocol compliance; no liveness/fairness/starvation theorem (only finite-horizon prefix/dropout/wire/uniqueness safety properties).",
+    "No RTL, netlist, synthesis, timing or existing RoundRobinArbiter centralized request/grant re-skin; no new observer/arithmetic cost relation and no frozen-definition edit.",
+    "No edit to #112/#114/#123/#125/#126 files/worktrees; no committing unrelated dirty main-tree files (docs/paper_radar.md, research/seeds.jsonl, research/logs/seed_digest.md, research/logs/auto_refill.jsonl, research/paper_drafts/silicon-boundary-x-motif-saturation.md); no external publication or artifact-v1.6/Zenodo/alphaXiv metadata change."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Protocol/I2cArbitration.lean, module/namespace SilicaMine.Protocol.I2cArbitration, declarations prefixed I2c*/i2c*/PrefixLe/prefixCode; no edits to frozen protocol modules (RoundRobinArbiter, Axi4Lite, TileLinkUL, CdcFifo, CdcLatency, ValidReady, SkidBuffer, SyncFifo, XBusArbiter), SilicaMine.lean or scripts/check_axioms.lean until append-only Stage 3/G5 anchors; issues #112 (paused), #114 (Stage 3), #123/#125/#126 (other Stage 1 candidates) untouched; unrelated dirty main-tree files untouched.",
+  "stage1_record": "Issue #124 Stage 1 summary comment (2026-12-19) and docs/novelty_ledger.md Stage 1 row at ledger commit 76ad532; Stage 0 probe research/tasks/next-motif-rfc/sketches/Stage0Probe.lean (I2C section, exit 0). Stage 2 strengthens the probe after its triviality diagnosis (1-step distinct-loses, definitional wire .symm, missing nonempty survivor/uniqueness/prefix characterization).",
+  "falsifier": {
+    "F1_direct_duplicate": "If a live re-check finds an existing Lean 4 mechanized arbitrary-N open-drain multi-master wired-AND arbitration theorem with prefix/survivor/wire/witness/audit content, abort as DUPLICATE and retract novelty claim (bounded Stage 1 search found none; rootkiller6788 CAN Frame.lean has only 2-frame ID comparison lemmas, not bit-level arbitrary-N frame-stream theorems).",
+    "F2_wrapper_or_trivial_collapse": "If the Stage 2 contract or Stage 3 result reduces the headline to the probe's 1-step Boolean contradiction, definitional .symm, N=1/2 finite cases, or an existing 1-step lemma re-packaging without the genuine arbitrary-N multi-cycle lexicographic-prefix characterization, nonempty survivor for 0 < N, and prefix-min wire correspondence, STOP and KILL rather than freeze a weak wrapper (Stage 2 feasibility has already checked the strengthened headline closes in scratch Lean).",
+    "F3_frozen_edit_or_scope_violation": "If Stage 3 requires editing any frozen file/module/theorem, changing frozen definitions, importing/modifying another task's module, or claiming analog/4-state X/full I2C/CAN/RTL/RoundRobin re-skin, stop and escalate; new additive module only.",
+    "F4_audit_failure": "If concrete witnesses are missing/vacuous, prefix order is wrong on t=0/equal-prefix/N=0/1 edges, fewer than 3 implementer mutants or any mutant kill fails, no reviewer independent mutant, stdlib crosscheck/sabotage detection fails, or axioms exceed [propext, Classical.choice, Quot.sound], kill/fix.",
+    "F5_overclaim": "If any prose/paper/intro claims mathematical novelty, full I2C/CAN compliance, physical analog timing, liveness/fairness, RTL synthesis or unapproved publication/metadata change, revise/kill.",
+    "F6_namespace_collision": "If the new module/namespace/prefix collides with an existing module or another task's worktree declaration, resolve before Stage 3; current local mine_map queries are CLEAR_TO_MINE."
+  }
+}
