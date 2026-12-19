@@ -1,0 +1,441 @@
+{
+  "task_id": "scoped-power-retained",
+  "title": "Scoped Recovery A3: additive PowerScopedLatencyRefines interface (conservativity and contravariant monotonicity), power-retention retained-only plus known-din positive latency recovery, and clause-wise keep/known-din necessity witnesses (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 114,
+  "source": "https://github.com/kyama17/SilicaMine/issues/114",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the already-frozen #90 XPowerRetention multi-phase save/off/restore power-domain FSM boundary, #85 XResetSticky reset-seeded boundary, #73 XStickyLatency observer, #27 Core.LatencyRefinement relation and #14/#53 XState layer with a uniquely named protocol-scoped latency-refinement interface and clause-wise protocol characterization; no frozen definition, theorem, boundary module, generated file or checked-in data may be edited. In a new module only (SilicaMine/Spec/ScopedPowerRetained.lean, module SilicaMine.Spec.ScopedPowerRetained, nested namespace SilicaMine.Spec.ScopedPowerRetained, deliberately distinct from #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean and #113's SilicaMine/Spec/ScopedSramExclusive.lean so all can later be imported in SilicaMine.lean without duplicate global declarations), import frozen LatencyRefines/StreamSpec/SeqCircuit, xTopObs/xFreeStreamSpec/xTopObs_reg_x_eq_one, FourState/xStep/xStepW/xDet, PowerInput/PowerState/PowerMode/PowerCmd/powerStep/powerCircuit/powerFreeStreamSpec/powerLostStream/powerLostStream_x_at_eval/powerLostStream_spec_zero/power_x_sticky_persistence/powerRetention_blocks_latencyRefines, and xResetInitCircuit/xResetInit_eval_reg_x_all/xResetRelease_blocks_latencyRefines, and define the additive relation PowerScopedLatencyRefines P obs ε l C F := ∀ inp, P inp → ∀ t, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε, the unrestricted predicate PowerUnrestrictedProtocol inp := inp = inp, the protocol clauses PowerDinKnown (∀ t k, din k = .zero ∨ din k = .one) and PowerSaveKeeps j (∀ t, cmd = .save → keep j = true), their conjunction PowerRetainedReadProtocol j, the omission protocol PowerProtocolWithoutKeep := PowerDinKnown, the omission protocol PowerProtocolWithoutKnownDin j := PowerSaveKeeps j, and the j-indexed alias PowerKnownDinOnlyProtocol j of PowerProtocolWithoutKeep. Freeze the interface conservativity equivalence powerScoped_unrestricted_iff (PowerScopedLatencyRefines PowerUnrestrictedProtocol ... ↔ LatencyRefines ...), implication powerScoped_of_latencyRefines (LatencyRefines ... → PowerScopedLatencyRefines P ...), error monotonicity powerScoped_mono_error (Scoped P ε → ε ≤ ε' → Scoped P ε'), and CORRECT contravariant protocol monotonicity powerScoped_mono_protocol_contravariant ((∀ inp, Q inp → P inp) → PowerScopedLatencyRefines P ... → PowerScopedLatencyRefines Q ...); the reversed orientation P ⊆ Q => Scoped P → Scoped Q is forbidden and a kernel regression theorem power_scoped_reversed_protocol_orientation_counterexample refutes it using P = PowerRetainedReadProtocol j, Q = PowerKnownDinOnlyProtocol j and ε = 0 < 1 via positive retained recovery and the keep-clause counterexample for powerLostStream j. Freeze the new positive multi-cycle invariant PowerTargetInv j s := ((s.live j).reg = .zero ∨ (s.live j).reg = .one) ∧ (s.live j).underRst = false ∧ (s.live j).muxX = false ∧ (s.shadow j = .zero ∨ s.shadow j = .one) ∧ (s.shadowValid = true → s.retMask j = true) ∧ (s.mode = .save → s.shadowValid = true), its run theorem powerScoped_retained_run_invariant (under PowerRetainedReadProtocol j, PowerTargetInv j holds at every run cycle), and the Stage 0 positive first lemma power_scoped_retained_latencyRefines for all W with NeZero W, j : Fin W, l : Nat: PowerScopedLatencyRefines (PowerRetainedReadProtocol j) (xTopObs j) 0 l (powerCircuit W) (powerFreeStreamSpec j false). The positive theorem must genuinely consume the new PowerTargetInv multi-cycle invariant and both protocol clauses (it is not a wrapper of #90 powerStickyInv/powerStickyInv_run, which describe shadow-live X relations rather than knownness); keep-on-save makes shadowValid = true and retMask j = true without any hidden pre-off save history assumption. Freeze sharpness and clause-wise necessity for BOTH clauses with concrete streams: (i) keep clause uses #90 powerLostStream j (satisfies PowerDinKnown on every cycle, violates PowerSaveKeeps at cycle 1 where cmd = .save and keep j = false), with isolation theorem powerLostStream_clauses, stream-level sharpness power_scoped_blocks_if_admits_lost, protocol-level power_scoped_drops_keep_counterexample for PowerProtocolWithoutKeep at all ε < 1, and inclusion-consistency theorem power_scoped_blocks_mono_wider_protocol; (ii) known-din clause uses the new powerUnknownDinStream j (cycle 0 active run with target din j = .x and other cells .one, all later cycles all-known active runs, so the keep clause is vacuously satisfied because no save occurs), with persistence leaf powerUnknownDinStream_reg_x_at_eval via #90 power_x_sticky_persistence, spec-zero leaf powerUnknownDinStream_spec_zero, isolation theorem powerUnknownDinStream_clauses, stream-level sharpness power_scoped_blocks_if_admits_unknown_din, protocol-level power_scoped_drops_known_din_counterexample for PowerProtocolWithoutKnownDin j at all ε < 1, and inclusion-consistency theorem power_scoped_blocks_mono_wider_protocol_unknown_din. Freeze concrete all-known active-run vacuity witness powerRetainedReadProtocol_witness using powerActiveKnownStream, negative protocol witnesses powerRetainedReadProtocol_rejects_lost and powerRetainedReadProtocol_rejects_unknown_din, and concrete W = 2, j = 0 multi-phase save/off/restore non-vacuity witness power_scoped_nonvacuous using powerRetainedTargetStream (target cell retained known .one, non-retained neighbor lost .x, evaluation cycle 4 mode restore, circuit top observations (0,1) against ideal (0,0)). Freeze the observer limitation witness power_scoped_observer_value_mismatch at W = 2, j = 0 on powerDataMismatchStream (cycle 0 target .zero, thereafter all .one, all active runs): under the protocol the circuit detector is .cst false while the ideal is .cst true yet both frozen xTopObs observations are 0. CRITICAL OBSERVER LIMITATION (non-claim): frozen xTopObs maps only the .top detector verdict to 1 and known/flag-clear states to 0; it does not test equality of known 0/1 data values. Both sides observe 0 under the positive theorem, so the latency shift l is arbitrary but observationally degenerate; no real power-domain timing, analog retention physics, cycle-cost equality or known-bit data-value equality is claimed. Known-bit 0/1 value equality is actually false under the protocol (concrete mismatch witness), and a data-value observer extension is out of scope requiring a separate Gate 1 RFC. Freeze the #85 separation witness power_scoped_reset_sticky_separation: the all-known active power stream satisfies PowerRetainedReadProtocol j, but the separate reset-seeded #85 circuit xResetInitCircuit keeps .x at target cell j for every cycle 1 + l and is not recovered at ε = 0, since #85 is a reset-origin boundary with no power mode/save/off/restore/retMask machinery. Freeze the #90 re-skin distinction: the positive theorem uses the new knownness invariant PowerTargetInv and both clause-necessity witnesses, not a wrapper of #90's negative obstruction powerRetention_blocks_latencyRefines or shadow-live powerStickyInv. The headline power_scoped_retained_recovery_and_clause_necessity conjoins positive zero-error scoped recovery under PowerRetainedReadProtocol j with both protocol-level clause-necessity counterexamples (all ε < 1) for PowerProtocolWithoutKeep and PowerProtocolWithoutKnownDin j. This is a REFORMALIZATION / artifact-library extension of #90, #85, #73, #27 and #14/#53; there is no mathematical novelty, no full Verilog X semantics, no new observer, no new pin/Yosys re-run, no analog power physics/timing claim, no external publication and no change to artifact-v1.6/Zenodo/alphaXiv metadata without explicit user approval, and no edits to #112/#113/#121 files or worktrees.",
+  "formal": {
+    "module": "SilicaMine.Spec.ScopedPowerRetained",
+    "path": "SilicaMine/Spec/ScopedPowerRetained.lean",
+    "theorem": "power_scoped_retained_recovery_and_clause_necessity",
+    "statement": "theorem power_scoped_retained_recovery_and_clause_necessity (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerScopedLatencyRefines (PowerRetainedReadProtocol j) (xTopObs j) 0 l (powerCircuit W) (powerFreeStreamSpec j false) ∧ (∀ ε : ℝ, ε < 1 → ¬ PowerScopedLatencyRefines (PowerProtocolWithoutKeep (W := W)) (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)) ∧ (∀ ε : ℝ, ε < 1 → ¬ PowerScopedLatencyRefines (PowerProtocolWithoutKnownDin j) (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false))",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks with set_option autoImplicit false (exit 0, sorry warnings only) under namespace SilicaMine.Spec.ScopedPowerRetained.Skeleton; the Stage 3 module uses namespace SilicaMine.Spec.ScopedPowerRetained. Module path, namespace, and all declaration names are unique versus #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean / SilicaMine.Spec.ScopedLatencyRefines and #113's SilicaMine/Spec/ScopedSramExclusive.lean / SilicaMine.Spec.ScopedSramExclusive; no #112/#113 file or worktree is touched. The headline is deliberately NOT the Stage 0 probe's two theorems alone (positive recovery plus generic lost sharpness): it pairs positive zero-error recovery with protocol-level necessity of BOTH clauses, while the contract also freezes interface conservativity/monotonicity laws in the correct contravariant orientation, a regression counterexample against the reversed #112 orientation, the explicit multi-cycle invariant PowerTargetInv, clause isolation/sharpness/inclusion-consistency, a concrete xTopObs value-mismatch witness, the W = 2 multi-phase non-vacuity witness, and the #85 reset-seeded boundary separation. No True/False/sorry/admit appears in the headline statement; lowercase `false` is the Bool argument to powerFreeStreamSpec and Bool field values, not the Prop False. Feasibility was independently checked in a scratch Lean file outside the repo (exit 0) with closed proofs for all 24 frozen theorem statements under the frozen model, without frozen edits.",
+    "supporting_theorems": [
+      {
+        "name": "powerScoped_unrestricted_iff",
+        "statement": "theorem powerScoped_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : PowerScopedLatencyRefines (@PowerUnrestrictedProtocol I) obs ε l C F ↔ LatencyRefines obs ε l C F",
+        "role": "Interface conservativity law: restricting the quantifier to all streams (PowerUnrestrictedProtocol) recovers frozen LatencyRefines exactly, so the new relation is a conservative extension and does not weaken LatencyRefines."
+      },
+      {
+        "name": "powerScoped_of_latencyRefines",
+        "statement": "theorem powerScoped_of_latencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : LatencyRefines obs ε l C F) : PowerScopedLatencyRefines P obs ε l C F",
+        "role": "Interface implication law: every frozen LatencyRefines theorem transports to every protocol-scoped claim; scoping only strengthens a universal claim."
+      },
+      {
+        "name": "powerScoped_mono_protocol_contravariant",
+        "statement": "theorem powerScoped_mono_protocol_contravariant {S I O : Type} {P Q : (Nat → I) → Prop} (hQP : ∀ inp, Q inp → P inp) (obs : O → ℝ) {ε : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : PowerScopedLatencyRefines P obs ε l C F) : PowerScopedLatencyRefines Q obs ε l C F",
+        "role": "Correct contravariant protocol monotonicity law (fixes #112 erratum): if Q is a subset of P, a scoped theorem under P implies one under Q. The reversed orientation P ⊆ Q => Scoped P → Scoped Q is logically false and explicitly forbidden, with regression witness power_scoped_reversed_protocol_orientation_counterexample."
+      },
+      {
+        "name": "powerScoped_mono_error",
+        "statement": "theorem powerScoped_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat} {C : SeqCircuit S I O} {F : StreamSpec I O} (h : PowerScopedLatencyRefines P obs ε l C F) (hε : ε ≤ ε') : PowerScopedLatencyRefines P obs ε' l C F",
+        "role": "Interface error-budget monotonicity, mirroring frozen latencyRefines_mono for the scoped relation."
+      },
+      {
+        "name": "power_scoped_reversed_protocol_orientation_counterexample",
+        "statement": "theorem power_scoped_reversed_protocol_orientation_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (∀ inp : Nat → PowerInput W, PowerRetainedReadProtocol j inp → PowerKnownDinOnlyProtocol j inp) ∧ PowerScopedLatencyRefines (PowerRetainedReadProtocol j) (xTopObs j) 0 l (powerCircuit W) (powerFreeStreamSpec j false) ∧ ¬ PowerScopedLatencyRefines (PowerKnownDinOnlyProtocol j) (xTopObs j) 0 l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Regression witness against #112-style reversed protocol monotonicity: P = retained-only known is included in Q = known-din-only, positive retained scoped recovery holds at ε = 0, yet the wider known-din-only target fails at ε = 0 < 1 because powerLostStream j satisfies the known-din-only protocol and breaks scoping."
+      },
+      {
+        "name": "powerScoped_retained_run_invariant",
+        "statement": "theorem powerScoped_retained_run_invariant (W : Nat) [NeZero W] (j : Fin W) (inp : Nat → PowerInput W) (hP : PowerRetainedReadProtocol j inp) : ∀ t : Nat, PowerTargetInv j ((powerCircuit W).run inp t)",
+        "role": "Positive multi-cycle target-cell invariant along powerCircuit.run under PowerRetainedReadProtocol: preserved one step by splitting all 16 mode x command branches of powerStep and consuming both protocol clauses; lifted to all cycles by induction. Genuinely distinct from #90 powerStickyInv/powerStickyInv_run."
+      },
+      {
+        "name": "power_scoped_retained_latencyRefines",
+        "statement": "theorem power_scoped_retained_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerScopedLatencyRefines (PowerRetainedReadProtocol j) (xTopObs j) 0 l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Stage 0 probe positive first lemma retained: zero-error scoped recovery for every W, target cell j and latency shift l under the retained-only plus known-din protocol; leaf/companion, not the sole headline."
+      },
+      {
+        "name": "power_scoped_blocks_if_admits_lost",
+        "statement": "theorem power_scoped_blocks_if_admits_lost (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → PowerInput W) → Prop) (hbad : P (powerLostStream j)) : ¬ PowerScopedLatencyRefines P (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Stage 0 probe sharpness wrapper for the keep-clause witness retained: any P admitting #90 powerLostStream j blocks every sub-unity scoped claim."
+      },
+      {
+        "name": "powerUnknownDinStream_reg_x_at_eval",
+        "statement": "theorem powerUnknownDinStream_reg_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((powerCircuit W).eval (powerUnknownDinStream j) (1 + l)) j).reg = .x",
+        "role": "Known-din witness taint persistence leaf: cycle-0 active run with din j = .x makes target live cell .x and #90 power_x_sticky_persistence carries it to every cycle 1 + l."
+      },
+      {
+        "name": "powerUnknownDinStream_spec_zero",
+        "statement": "theorem powerUnknownDinStream_spec_zero {W : Nat} (j : Fin W) : xTopObs j (powerFreeStreamSpec j false (powerUnknownDinStream j) 1) = 0",
+        "role": "Transport ideal companion on the unknown-din witness: at cycle 1 the all-known active run gives xTopObs = 0, so the observation gap is exactly 1."
+      },
+      {
+        "name": "power_scoped_blocks_if_admits_unknown_din",
+        "statement": "theorem power_scoped_blocks_if_admits_unknown_din (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → PowerInput W) → Prop) (hbad : P (powerUnknownDinStream j)) : ¬ PowerScopedLatencyRefines P (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Known-din clause stream-level sharpness: any P admitting powerUnknownDinStream j blocks every sub-unity scoped claim."
+      },
+      {
+        "name": "power_scoped_blocks_mono_wider_protocol",
+        "statement": "theorem power_scoped_blocks_mono_wider_protocol (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → PowerInput W) → Prop) (hPQ : ∀ inp, P inp → Q inp) (hbad : P (powerLostStream j)) : ¬ PowerScopedLatencyRefines Q (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Sharpness consistency across protocol inclusion for the lost witness: a wider Q containing a bad-admitting P still blocks every sub-unity claim."
+      },
+      {
+        "name": "power_scoped_blocks_mono_wider_protocol_unknown_din",
+        "statement": "theorem power_scoped_blocks_mono_wider_protocol_unknown_din (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → PowerInput W) → Prop) (hPQ : ∀ inp, P inp → Q inp) (hbad : P (powerUnknownDinStream j)) : ¬ PowerScopedLatencyRefines Q (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Sharpness consistency across protocol inclusion for the unknown-din witness."
+      },
+      {
+        "name": "powerLostStream_clauses",
+        "statement": "theorem powerLostStream_clauses {W : Nat} (j : Fin W) : PowerProtocolWithoutKeep (powerLostStream j) ∧ ¬ PowerSaveKeeps j (powerLostStream j) ∧ (powerLostStream j 1).cmd = .save ∧ (powerLostStream j 1).keep j = false",
+        "role": "Clause isolation for #90 powerLostStream j: satisfies known data everywhere, violates only the keep clause at cycle 1 with concrete save and keep j = false fields."
+      },
+      {
+        "name": "powerUnknownDinStream_clauses",
+        "statement": "theorem powerUnknownDinStream_clauses {W : Nat} (j : Fin W) : PowerSaveKeeps j (powerUnknownDinStream j) ∧ ¬ PowerDinKnown (powerUnknownDinStream j) ∧ (powerUnknownDinStream j 0).din j = .x",
+        "role": "Clause isolation for powerUnknownDinStream j: satisfies the keep clause vacuously (no save command), violates only known data at cycle 0 with din j = .x."
+      },
+      {
+        "name": "power_scoped_drops_keep_counterexample",
+        "statement": "theorem power_scoped_drops_keep_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : PowerProtocolWithoutKeep (powerLostStream j) ∧ ¬ PowerScopedLatencyRefines (PowerProtocolWithoutKeep (W := W)) (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Protocol-level keep clause necessity: dropping only PowerSaveKeeps (keeping known din) admits powerLostStream j and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "power_scoped_drops_known_din_counterexample",
+        "statement": "theorem power_scoped_drops_known_din_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : PowerProtocolWithoutKnownDin j (powerUnknownDinStream j) ∧ ¬ PowerScopedLatencyRefines (PowerProtocolWithoutKnownDin j) (xTopObs j) ε l (powerCircuit W) (powerFreeStreamSpec j false)",
+        "role": "Protocol-level known-din clause necessity: dropping only PowerDinKnown (keeping every save keeps j) admits powerUnknownDinStream j and destroys every sub-unity scoped claim."
+      },
+      {
+        "name": "powerRetainedReadProtocol_witness",
+        "statement": "theorem powerRetainedReadProtocol_witness (W : Nat) (j : Fin W) : PowerRetainedReadProtocol j (powerActiveKnownStream W)",
+        "role": "Vacuity witness: the concrete all-known active-run stream satisfies all protocol clauses at every W and j."
+      },
+      {
+        "name": "powerRetainedReadProtocol_rejects_lost",
+        "statement": "theorem powerRetainedReadProtocol_rejects_lost (W : Nat) (j : Fin W) : ¬ PowerRetainedReadProtocol j (powerLostStream j)",
+        "role": "Negative protocol witness: frozen #90 powerLostStream j violates PowerRetainedReadProtocol at cycle 1 (save with keep j = false)."
+      },
+      {
+        "name": "powerRetainedReadProtocol_rejects_unknown_din",
+        "statement": "theorem powerRetainedReadProtocol_rejects_unknown_din (W : Nat) [NeZero W] (j : Fin W) : ¬ PowerRetainedReadProtocol j (powerUnknownDinStream j)",
+        "role": "Negative protocol witness: powerUnknownDinStream j violates PowerRetainedReadProtocol at cycle 0 via din j = .x."
+      },
+      {
+        "name": "power_scoped_nonvacuous",
+        "statement": "theorem power_scoped_nonvacuous : PowerRetainedReadProtocol (0 : Fin 2) (powerRetainedTargetStream (0 : Fin 2)) ∧ (((powerCircuit 2).run (powerRetainedTargetStream (0 : Fin 2)) 4).mode = .restore) ∧ (((powerCircuit 2).eval (powerRetainedTargetStream (0 : Fin 2)) 4) 0).reg = .one ∧ (((powerCircuit 2).eval (powerRetainedTargetStream (0 : Fin 2)) 4) 1).reg = .x ∧ xTopObs (0 : Fin 2) ((powerCircuit 2).eval (powerRetainedTargetStream (0 : Fin 2)) 4) = 0 ∧ xTopObs (1 : Fin 2) ((powerCircuit 2).eval (powerRetainedTargetStream (0 : Fin 2)) 4) = 1 ∧ xTopObs (0 : Fin 2) (powerFreeStreamSpec (0 : Fin 2) false (powerRetainedTargetStream (0 : Fin 2)) 4) = 0 ∧ xTopObs (1 : Fin 2) (powerFreeStreamSpec (0 : Fin 2) false (powerRetainedTargetStream (0 : Fin 2)) 4) = 0",
+        "role": "Concrete W = 2, j = 0 multi-phase save/off/restore non-vacuity witness: retained target cell 0 stays known .one and non-retained neighbor cell 1 is lost .x at evaluation cycle 4 in mode restore; circuit top observations are (0,1) against ideal (0,0)."
+      },
+      {
+        "name": "power_scoped_observer_value_mismatch",
+        "statement": "theorem power_scoped_observer_value_mismatch : PowerRetainedReadProtocol (0 : Fin 2) (powerDataMismatchStream (0 : Fin 2)) ∧ xDet (((powerCircuit 2).eval (powerDataMismatchStream (0 : Fin 2)) 1) 0) = .cst false ∧ xDet (powerFreeStreamSpec (0 : Fin 2) false (powerDataMismatchStream (0 : Fin 2)) 1 0) = .cst true ∧ xTopObs (0 : Fin 2) ((powerCircuit 2).eval (powerDataMismatchStream (0 : Fin 2)) 1) = 0 ∧ xTopObs (0 : Fin 2) (powerFreeStreamSpec (0 : Fin 2) false (powerDataMismatchStream (0 : Fin 2)) 1) = 0",
+        "role": "Concrete observer-limitation witness: under the protocol, circuit detector .cst false and ideal detector .cst true disagree yet both xTopObs are 0; known 0/1 data-value equality is false under P and is not claimed, and the latency shift l is observationally degenerate."
+      },
+      {
+        "name": "power_scoped_reset_sticky_separation",
+        "statement": "theorem power_scoped_reset_sticky_separation (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerRetainedReadProtocol j (powerActiveKnownStream W) ∧ (((xResetInitCircuit W).eval (fun _ _ => { inValid := .one, inData := .one, outReady := .one }) (1 + l)) j).reg = .x ∧ ¬ LatencyRefines (xTopObs j) 0 l (xResetInitCircuit W) (xFreeStreamSpec j false)",
+        "role": "#85 boundary separation witness: the all-known active power stream satisfies the retained protocol, yet the separate #85 reset-seeded xResetInitCircuit keeps .x at target cell j through every cycle 1 + l and is not recovered at ε = 0; #85 has no power mode/save/off/restore/retMask machinery and is not re-skinned."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def PowerScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop := ∀ (inp : Nat → I), P inp → ∀ t : Nat, |obs (C.eval inp (t + l)) - obs (F inp t)| ≤ ε (new module only; uniquely named additive protocol-scoped relation; frozen LatencyRefines unchanged)",
+    "def PowerUnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp (new module only; total-stream predicate for interface conservativity)",
+    "def PowerDinKnown / PowerSaveKeeps / PowerRetainedReadProtocol (new module only; known-data clause, keep-on-save clause, and their conjunction)",
+    "def PowerProtocolWithoutKeep / PowerProtocolWithoutKnownDin / PowerKnownDinOnlyProtocol (new module only; clause-omission protocols PowerDinKnown and PowerSaveKeeps j, plus j-indexed alias of the known-din-only protocol)",
+    "def PowerTargetInv (new module only; multi-cycle target live known/flags, target shadow known, shadowValid implies retMask j, mode save implies shadowValid)",
+    "def powerActiveKnownStream / powerUnknownDinStream / powerDataMismatchStream / powerRetainedTargetStream (new module only; concrete all-known active stream, cycle-0 unknown-din active-run witness, data-value mismatch stream, and save/off/restore retained-target stream)",
+    "LatencyRefines / StreamSpec / SeqCircuit / SeqCircuit.run / SeqCircuit.eval (existing, frozen in SilicaMine/Core/LatencyRefinement.lean and Core/Circuit.lean; imported only)",
+    "FourState / alpha / and4 / or4 / not4 / mux4 / Dom (existing, frozen in SilicaMine/Spec/XFreeRefinement.lean and XOptimismCheck.lean; imported transitively)",
+    "XState / xStep / xDet / XStateW / xStepW / xTopObs / xFreeStreamSpec / xTopObs_reg_x_eq_one (existing, frozen in StatefulXDetector.lean / StatefulXDetectorWidth.lean / XStickyLatency.lean; imported only)",
+    "PowerMode / PowerCmd / PowerInput / PowerState / powerRetained / powerInit / powerToSkidInput / powerFreeStreamSpec / powerStep / powerCircuit / powerLostStream / powerStickyInv / powerOff_taints_known_to_x / powerOff_preserves_retained_neighbour / powerSave_sets_retention_and_shadow / powerRestore_retained_only / power_x_sticky_persistence / powerLostStream_base / powerLostStream_x_at_eval / powerLostStream_spec_zero / powerRetention_nonvacuous / powerRetention_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XPowerRetention.lean; imported only, never edited or redefined)",
+    "xResetInitCircuit / xResetInit_eval_reg_x_all / xResetRelease_blocks_latencyRefines (existing, frozen in SilicaMine/Spec/XResetSticky.lean; imported only for the #85 separation witness, never edited or redefined)",
+    "9 frozen boundary modules: XStickyLatency (#73), XResetSticky (#85), XSramCollision (#87), XSramUninit (#89), XPowerRetention (#90), XBusArbiter (#95), XDftScan (#96), XClockGate (#99), XResetSync (#100); all untouched, imported/not-edited",
+    "Generated models under SilicaMine/Spec/Gen/ (all untouched, none imported by the new module)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "frozen LatencyRefines relation and latency laws; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen SeqCircuit/run/eval; imported only"
+    },
+    {
+      "path": "SilicaMine/Core/CostRefinement.lean",
+      "sha256": "2d00a4227d5ae521eeba234b6a074c08a8e0e13f44df78f5f3c5163fba822809",
+      "note": "frozen companion cost relation; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XPowerRetention.lean",
+      "sha256": "c4ab915bdf33936c57fc93f0e4b6f2676854587bb0cdfa00a85f09d1456f9139",
+      "note": "frozen #90 multi-phase power-retention boundary model/theorems; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSticky.lean",
+      "sha256": "75d3a53f1df009a0f5a886285f2127695749474da674592f95dad0cd4d9b1954",
+      "note": "frozen #85 reset-seeded boundary; imported only for the #85 separation witness, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/XStickyLatency.lean",
+      "sha256": "bc098be6a3243cfe08416c7bb70fa926e9e25d96e0a0b3b345b9865d14b7cf2d",
+      "note": "frozen #73 xTopObs/xFreeStreamSpec and X latency blind spot; imported only, never edited"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetector.lean",
+      "sha256": "b596f06cc62618b965404802a4a0697a6775d81081dc05ad4ef933d59fa7e3e1",
+      "note": "frozen #53 XState/xStep/xDet; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "sha256": "ceb81a30bab85d3ef6af9f52c498df814da090cfbced21c53258cc16d451455c",
+      "note": "frozen #67 XStateW/xStepW; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen #14 FourState/and4/or4/not4/mux4 value layer; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/XOptimismCheck.lean",
+      "sha256": "d6456b5f12ea6ad477457dd95264d83d0dccc6c7cc73e31be57c255a6d1c375b",
+      "note": "frozen Dom/x-detector support; imported transitively"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlCost.lean",
+      "sha256": "47a504e220d5258f52db94c8b51caef6818ad1df92036e159cb10848fb159e97",
+      "note": "frozen #73 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlSkid.lean",
+      "sha256": "2f2fa4bef45c06520b868bb90ad2ca1bb515cc2c3cfc4b8589c1c3e12339e3d7",
+      "note": "frozen #14 dependency; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "frozen SkidInput4/Support types; imported transitively, untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramCollision.lean",
+      "sha256": "c463da53967072c22a219dcf038a1e4e0880907fa43942da03095c972dbe4a35",
+      "note": "9-boundary module #87; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XSramUninit.lean",
+      "sha256": "2895a3b759dfabd3c206d93bb67a6201841f9a9496ac08fbb7afc905aec2ae05",
+      "note": "9-boundary module #89; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XBusArbiter.lean",
+      "sha256": "ee14aa24a553886d33b7ff835e979a3c0ec1f05cd9937581364c91046ed4190e",
+      "note": "9-boundary module #95; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XDftScan.lean",
+      "sha256": "808efb191aec50a0d49dbffe4ae9f9e4a7691c3bdc624683fb395c84c0aad083",
+      "note": "9-boundary module #96; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XClockGate.lean",
+      "sha256": "95da8d3b74c7b809077455964525c7717151fae19a238b66a5756cf0d94ba685",
+      "note": "9-boundary module #99; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XResetSync.lean",
+      "sha256": "da7a574a379b99bf05cf63eb99065db6bf4cffd454ef70f97e5b21b0a7356b39",
+      "note": "9-boundary module #100; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "c37a7f111f6ce852b930221a59f7d3feaf5b6f8771562ae7ba3ed38d1b721f89",
+      "note": "fixed anchor: one new import line at EOF in Stage 3/G5; current hash reflects merged #113/#115/#116 appends, superseding Stage 1 prefix 89c100e6 (append-only, no unrelated edits)"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "0dfca63aa48632698b17c8151bab06b0bd4d6ee434a2f304750ef18c0fccb489",
+      "note": "fixed anchor: one #print axioms block in Stage 3/G5; current hash reflects merged #113/#115/#116 appends, superseding Stage 1 prefix 8972fff3 (append-only, no unrelated edits)"
+    },
+    {
+      "path": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "sha256": null,
+      "note": "new additive module created only in Stage 3; hash recorded in research/logs/proof_log.jsonl at G5"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for power_scoped_retained_recovery_and_clause_necessity, powerScoped_unrestricted_iff, powerScoped_mono_protocol_contravariant, power_scoped_reversed_protocol_orientation_counterexample, powerScoped_retained_run_invariant, power_scoped_retained_latencyRefines, power_scoped_drops_keep_counterexample, power_scoped_drops_known_din_counterexample, power_scoped_nonvacuous, power_scoped_observer_value_mismatch, power_scoped_reset_sticky_separation",
+    "vacuity_witness": "research/tasks/scoped-power-retained/audit/vacuity.lean must compile (exit 0) and exhibit concrete witnesses: (a) concrete all-known active-run stream powerActiveKnownStream W satisfies PowerRetainedReadProtocol j and the positive theorem instantiated at W=2, j=0, l=0 has both xTopObs evaluations 0 with |0-0| <= 0; (b) powerLostStream 0 satisfies PowerProtocolWithoutKeep (=PowerDinKnown), violates PowerSaveKeeps at cycle 1 (save with keep 0 = false), is admitted by PowerProtocolWithoutKeep, and at ε = 1/2 yields ¬PowerScopedLatencyRefines via sharpness/counterexample; (c) powerUnknownDinStream 0 satisfies PowerSaveKeeps vacuously (no save), violates PowerDinKnown at cycle 0 with din 0 = .x, is admitted by PowerProtocolWithoutKnownDin 0, taints cell 0 to .x at cycle 1+l, and at ε = 1/2 yields ¬PowerScopedLatencyRefines; (d) both interface laws and the correct contravariant protocol monotonicity instantiate concretely, while power_scoped_reversed_protocol_orientation_counterexample is exhibited at W=2, j=0, l=0 (P=PowerRetainedReadProtocol 0 positive at ε=0, Q=PowerKnownDinOnlyProtocol 0 negative at ε=0<1); (e) W=2, j=0 multi-phase save/off/restore non-vacuity witness power_scoped_nonvacuous instantiates mode restore at cycle 4, target cell 0 known .one, neighbor cell 1 lost .x, circuit top observations (0,1) vs ideal (0,0); (f) power_scoped_observer_value_mismatch instantiates the concrete .cst false vs .cst true disagreement with both xTopObs=0; (g) power_scoped_reset_sticky_separation instantiates the #85 separation at W=2, j=0 (powerActiveKnownStream satisfies P but xResetInitCircuit keeps .x and fails at ε=0); all hypotheses are concrete and satisfiable, no theorem is vacuous. It must not add or weaken any frozen definition.",
+    "mutants": 8,
+    "mutant_targets": [
+      {
+        "name": "mutant_power_protocol_drops_known_din",
+        "mutation": "mutated PowerRetainedReadProtocol omits the PowerDinKnown clause (becomes PowerSaveKeeps only, admitting powerUnknownDinStream j); the rejection of powerUnknownDinStream / positive recovery and invariant under the full protocol fail",
+        "killed_by": "powerUnknownDinStream_clauses / powerRetainedReadProtocol_rejects_unknown_din / power_scoped_drops_known_din_counterexample / power_scoped_retained_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_power_protocol_drops_keep",
+        "mutation": "mutated PowerRetainedReadProtocol omits the PowerSaveKeeps clause (becomes PowerDinKnown only, admitting powerLostStream j); the rejection of powerLostStream / positive recovery under the full protocol fail",
+        "killed_by": "powerLostStream_clauses / powerRetainedReadProtocol_rejects_lost / power_scoped_drops_keep_counterexample / power_scoped_retained_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_power_protocol_wrong_target_cell",
+        "mutation": "mutated keep clause checks keep k for some k != j (target cell swap) or positive theorem tracks the wrong cell; powerLostStream and retained-target multi-phase witnesses no longer separate and positive recovery/non-vacuity fail",
+        "killed_by": "power_scoped_nonvacuous / power_scoped_retained_latencyRefines / power_scoped_blocks_if_admits_lost"
+      },
+      {
+        "name": "mutant_powerStep_off_no_taint_or_retained_inversion",
+        "mutation": "mutated powerStep off branch fails to taint non-retained cells to .x or inverts the retention branch (taints retained cells); the W=2 multi-phase non-vacuity witness loses neighbor .x or target .one and positive retention separation fails",
+        "killed_by": "power_scoped_nonvacuous / powerScoped_retained_run_invariant / power_scoped_retained_latencyRefines"
+      },
+      {
+        "name": "mutant_powerTargetInv_drops_shadow_known_or_retMask_implication",
+        "mutation": "mutated PowerTargetInv drops the target shadow known disjunct or the shadowValid = true -> retMask j = true implication (or mode = save -> shadowValid); the one-step/invariant proof no longer closes for save/off/restore branches",
+        "killed_by": "powerScoped_retained_run_invariant / power_scoped_retained_latencyRefines"
+      },
+      {
+        "name": "mutant_sharpness_weakens_epsilon",
+        "mutation": "sharpness/counterexample assumes ε < 0 or removes hε, or claims blocking only at ε >= 1; the contract's ∀ ε < 1 failure at ε = 1/2 cannot be derived",
+        "killed_by": "power_scoped_blocks_if_admits_lost / power_scoped_blocks_if_admits_unknown_din / power_scoped_drops_keep_counterexample / power_scoped_drops_known_din_counterexample / power_scoped_retained_recovery_and_clause_necessity"
+      },
+      {
+        "name": "mutant_observer_data_value_substitution",
+        "mutation": "replace xTopObs with a known-0/1 data-value equality observer (or assert the positive theorem establishes data-value equality); power_scoped_observer_value_mismatch contradicts it and the thin .top-zero argument no longer closes",
+        "killed_by": "power_scoped_observer_value_mismatch / power_scoped_retained_latencyRefines (+ non-claims; xTopObs only tests .top)"
+      },
+      {
+        "name": "mutant_protocol_monotonicity_reversed",
+        "mutation": "state protocol monotonicity in #112's reversed orientation (∀ inp, P inp → Q inp) -> PowerScopedLatencyRefines P ... -> PowerScopedLatencyRefines Q ...; the P=PowerRetainedReadProtocol j, Q=PowerKnownDinOnlyProtocol j instance is refuted at ε = 0",
+        "killed_by": "power_scoped_reversed_protocol_orientation_counterexample"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), e.g. wrong taint cycle / wrong target cell / dropped keep clause / off-branch retention inversion / reversed contravariant monotonicity / weakened observer, and all must be killed.",
+    "crosscheck": "scripts/crosscheck/scoped-power-retained.py; Python standard library only, no Lean import: re-implement exact finite four-state xStep/xDet/xTopObs and the multi-phase powerStep/powerCircuit/powerFreeStreamSpec semantics for small W in {2,3} and exact Fraction observations; verify the exact four-state powerStep mode x command transition table (16 entries), P membership/negation witnesses (powerActiveKnownStream, powerLostStream, powerUnknownDinStream, powerDataMismatchStream, powerRetainedTargetStream), the all-known active-run positive witness, PowerTargetInv multi-cycle preservation under PowerRetainedReadProtocol and save/off/restore retained-target knownness plus non-retained taint persistence via power_x_sticky_persistence, both clause isolation/stream sharpness/protocol counterexamples (keep via powerLostStream, known-din via powerUnknownDinStream admission and ε=1/2 refusal), interface conservativity/error monotonicity, correct contravariant protocol monotonicity, reversed-orientation refutation at ε=0<1, sharpness consistency across P subset Q, W=2 multi-phase non-vacuity (target retained .one, neighbor lost .x, mode restore at eval cycle 4, circuit (0,1) vs ideal (0,0)), concrete observer .cst false vs .cst true mismatch with both xTopObs=0, and #85 reset-seeded separation at ε=0; run sabotage variants (drop known-din, drop keep, wrong target cell, off no-taint / retained taint, save-no-shadow, reversed protocol monotonicity direction, substitute known data-value observer) that MUST fail the claimed property and be detected; end with Checker.finish() emitting {\"task_id\": \"scoped-power-retained\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Spec.ScopedPowerRetained exit 0 + zero sorry/admit/custom axiom; G4 vacuity compiles, 100% of implementer and independent mutants killed, stdlib crosscheck PASS, axioms inside whitelist; G5 bash scripts/verify.sh exit 0.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline is not just the probe's two theorems (interface laws including contravariant orientation regression, both clause-wise necessity witnesses, PowerTargetInv run invariant, observer mismatch, W=2 multi-phase non-vacuity and #85 separation are real and non-vacuous), the positive theorem and invariant use only frozen definitions without edits and genuinely consume PowerTargetInv and both protocol clauses (not a wrapper of powerStickyInv/powerStickyInv_run), xTopObs is not described as known-bit data-value equality or real power-domain timing/retention physics, the reversed protocol monotonicity orientation is absent (contravariant orientation frozen), and #85 reset-seeded boundary is kept distinct from #90 retained power recovery. If wrapper-only or frozen edit or observer overclaim or reversed orientation or #85 re-skin, kill criteria F1/F2/F6 fire."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries with no progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman"
+  },
+  "publish_prohibition": "No new arXiv version, no Zenodo deposit, no external posting or publication, and no change to author, licence, Artifact Availability, artifact-v1.6, Zenodo or alphaXiv metadata, without explicit user approval.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of #90, #85, #73, #27 and #14/#53; contribution is additive interface + invariant + dual-clause protocol characterization artifact.",
+    "Observer scope: frozen xTopObs only maps detector verdict .top to 1 and known/flag-clear states to 0; it is NOT known 0/1 data-value equality. The positive theorem has both sides observing 0, so the latency index l is arbitrary but observationally degenerate; no real power-domain timing, analog retention physics, cycle-cost equality, or known-bit data-value equality is claimed. Known 0/1 value equality is false under the protocol (concrete power_scoped_observer_value_mismatch).",
+    "No new observer (e.g. xDefObs or known-bit value observer), no observer substitution, and no frozen-definition edit: data-value observer extension is out of scope and requires a separate Gate 1 RFC.",
+    "No full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no RTL parser/emitter or new pin/Yosys re-run.",
+    "No analog power-domain physics, retention/leakage, setup/hold or timing claim; powerStep is the frozen discrete multi-phase save/off/restore model only.",
+    "No #90 re-skin: the positive theorem consumes the new knownness invariant PowerTargetInv and both clause-necessity witnesses rather than wrapping #90's negative obstruction or shadow-live powerStickyInv; no hidden pre-off save history assumption is used.",
+    "No #85 re-skin: the reset-seeded xResetInitCircuit boundary has no power mode/save/off/restore/retMask machinery and is not recovered under the same all-known active power stream (separation witness frozen).",
+    "No reversed protocol monotonicity: #112-style P ⊆ Q => Scoped P -> Scoped Q is forbidden; the contract freezes the contravariant law and a refutation witness for the reversed direction.",
+    "No weakening or editing of any frozen definition, theorem statement or proof in LatencyRefinement, Circuit, CostRefinement, XPowerRetention, XResetSticky, XStickyLatency, StatefulXDetector, StatefulXDetectorWidth, XFreeRefinement, XOptimismCheck, RtlCost, RtlSkid, SyncFifo, all 9 boundary modules, any generated file, #113 ScopedSramExclusive, or #112/#114/#121 files/worktrees; additive unique new module only.",
+    "No external publication or artifact-v1.6/Zenodo/alphaXiv metadata change without explicit user approval; no edits to #112/#113/#121 files or worktrees."
+  ],
+  "conflict_boundary": {
+    "off_limits": [
+      "SilicaMine/Core/",
+      "SilicaMine/Protocol/",
+      "SilicaMine/Spec/XPowerRetention.lean",
+      "SilicaMine/Spec/XResetSticky.lean",
+      "SilicaMine/Spec/XStickyLatency.lean",
+      "SilicaMine/Spec/XFreeRefinement.lean",
+      "SilicaMine/Spec/StatefulXDetector.lean",
+      "SilicaMine/Spec/StatefulXDetectorWidth.lean",
+      "SilicaMine/Spec/XOptimismCheck.lean",
+      "SilicaMine/Spec/XSramCollision.lean",
+      "SilicaMine/Spec/XSramUninit.lean",
+      "SilicaMine/Spec/XBusArbiter.lean",
+      "SilicaMine/Spec/XDftScan.lean",
+      "SilicaMine/Spec/XClockGate.lean",
+      "SilicaMine/Spec/XResetSync.lean",
+      "SilicaMine/Spec/RtlCost.lean",
+      "SilicaMine/Spec/RtlSkid.lean",
+      "SilicaMine/Spec/ScopedSramExclusive.lean (merged #113 module; do not edit)",
+      "SilicaMine/Spec/ScopedLatencyRefines.lean (unmerged #112 worktree/module; do not edit or import conflict)",
+      "SilicaMine/Spec/Gen/",
+      "rtl/",
+      "scripts/yosys_to_lean.py",
+      "research/tasks/opentitan-fifo/data/",
+      "bench/",
+      "papers/check_papers.py",
+      "mine_registry.json",
+      "research/memory/lemma_index.json",
+      "research/memory/claims.jsonl",
+      "docs/index.html",
+      "docs/mine_dashboard.html",
+      "docs/mine_map.md",
+      "docs/paper_radar.md",
+      "research/seeds.jsonl",
+      "research/logs/seed_digest.md",
+      "research/logs/auto_refill.jsonl",
+      "research/paper_drafts/silicon-boundary-x-motif-saturation.md",
+      "research/tasks/scoped-recovery-yosys-x/STAGE0.md",
+      "research/tasks/scoped-recovery-yosys-x/sketches/Stage0Probe.lean",
+      "research/tasks/scoped-reset-sync/",
+      "research/tasks/scoped-sram-exclusive/",
+      "research/tasks/scoped-power-retained/ is the only task directory edited for this issue",
+      "#121 Stage 0 files/worktree (any concurrent main-tree task files not belonging to this issue)"
+    ],
+    "allowed": [
+      "SilicaMine/Spec/ScopedPowerRetained.lean (new module only, Stage 3; unique path and nested namespace)",
+      "research/tasks/scoped-power-retained/",
+      "scripts/crosscheck/scoped-power-retained.py (new file only, Stage 3/4)"
+    ],
+    "fixed_anchors": [
+      "SilicaMine.lean: one import line at EOF in Stage 3/G5 (appended sequentially after any other task anchor; no conflict with #112/#113 modules)",
+      "scripts/check_axioms.lean: one #print axioms block for the new theorems (same sequential appending)"
+    ],
+    "cross_task_isolation": "Module path SilicaMine/Spec/ScopedPowerRetained.lean and nested namespace SilicaMine.Spec.ScopedPowerRetained are distinct from #112's unmerged SilicaMine/Spec/ScopedLatencyRefines.lean / SilicaMine.Spec.ScopedLatencyRefines and #113's merged SilicaMine/Spec/ScopedSramExclusive.lean / SilicaMine.Spec.ScopedSramExclusive; relation/theorem/definitions are prefixed Power*/powerScoped_*/power_scoped_*/powerUnknownDinStream*/powerLostStream_* (helpers private or nested) so later importing all modules in SilicaMine.lean cannot produce duplicate global declaration conflicts. #112/#113/#121 worktrees and files are not touched.",
+    "ledger": "docs/novelty_ledger.md is controller-owned; Stage 2 appends one G0 completion row after the existing #114 Stage 1 row (append only, never rewrite existing rows). Stage 3 does not rewrite existing ledger rows.",
+    "reason": "stage 2 document-only task on main; new task documents + skeleton sketch only, no production Lean proof module yet"
+  },
+  "stage1_record": {
+    "issue": 114,
+    "candidate": "A3 scoped-power-retained from #109 scoped-recovery-yosys-x",
+    "classification": "REFORMALIZATION / artifact-library extension",
+    "verdict": "Stage 1 PASS to Stage 2 (conditional, scope-limited); human Gate 1 approval 2026-12-19 for additive ScopedLatencyRefines without touching frozen LatencyRefines / 9 boundary modules / generated files; honest wrapper critique recorded and addressed by Stage 2 safeguards; no direct prior art in queried surfaces (bounded negative evidence)",
+    "gate1_approval": "issue #114 human approval comment 2026-12-19 (human gate 1: additive interface only, frozen definitions/9 boundary modules/generated files not edited)",
+    "mine_map": "Stage 2 local re-run 2026-12-19: PowerTargetInv CLEAR_TO_MINE (exit 0); PowerRetainedReadProtocol CLEAR_TO_MINE (exit 0); PowerProtocolWithoutKeep CLEAR_TO_MINE (exit 0); PowerProtocolWithoutKnownDin CLEAR_TO_MINE (exit 0); powerUnknownDinStream CLEAR_TO_MINE (exit 0); PowerScopedLatencyRefines IN_PROGRESS (exit 11, substring-matched own #112 unmerged ScopedLatencyRefines worktree only, not external prior art); power_scoped_retained_recovery_and_clause_necessity SIMILAR_EXISTS (exit 12, own #90/#73/#100 substrate only); no ALREADY_MINED; module path/name and nested namespace plus prefixed declarations avoid real #112/#113 collisions.",
+    "first_lemma": [
+      "power_scoped_retained_latencyRefines (Stage 0 probe leaf/companion)",
+      "power_scoped_retained_recovery_and_clause_necessity (Stage 2 headline: positive recovery + both protocol-level clause-necessity counterexamples)",
+      "powerScoped_unrestricted_iff (interface conservativity)",
+      "powerScoped_mono_protocol_contravariant (correct contravariant protocol monotonicity; reversed orientation refuted)"
+    ],
+    "prior_art_kinds": [
+      "UPF/power-intent formal verification",
+      "4-state Verilog semantics",
+      "power-gating/retention four-state simulation and equivalence",
+      "Lean 4 hardware frameworks",
+      "own X-detector/boundary substrate (#90/#85/#73/#27)"
+    ],
+    "query_scope_note": "zero-hit searches are bounded negative evidence, not a completeness proof; Stage 1 live arXiv/OpenAlex/Crossref/GitHub-code results are recorded in G0_novelty.md; Stage 2 live spot-checks: arXiv 4 zero-hit queries, OpenAlex 3 targeted queries (2 counts with only unrelated noise, 1 zero), GitHub unauthenticated 401 UNVERIFIED. Frozen SHA-256 anchors SilicaMine.lean and scripts/check_axioms.lean were re-measured and shifted from Stage 1 prefixes due to merged #113/#115/#116 append-only imports/axioms; current full hashes recorded in definitions_frozen."
+  },
+  "falsifier": {
+    "primary_F1": "If the Stage 2/3 contract or result reduces to the Stage 0 probe's two theorems alone (positive wrapper + generic lost sharpness), without independent interface conservativity/contravariant monotonicity laws, the new PowerTargetInv run invariant, and both clause-wise necessity witnesses (especially the known-din-only powerUnknownDinStream witness), KILL and demote to an engineering note.",
+    "F2": "If Stage 3 needs to edit any frozen file/module/theorem/generated file, weaken frozen definitions, change xTopObs, introduce a new data-value observer / known-bit value equality / real power timing or retention physics claim, collide with #112/#113 modules/declarations, or touch #112/#113/#121 files/worktrees, stop and escalate; scope violation.",
+    "F3": "If the known-din-only or keep-only necessity statements, reversed-orientation refutation, W=2 multi-phase non-vacuity, or #85 separation witness cannot be proved within the frozen model, stop and report for KILL/narrow; do not invent a wrapper contract.",
+    "F4": "If concrete vacuity/negative/non-vacuity/observer-mismatch witnesses are missing or vacuous, fewer than 3 implementer mutants or 0 Stage 4 independent mutants are killed, the stdlib crosscheck/sabotage check fails, or axioms exceed the whitelist, kill/fix.",
+    "F5": "If a live re-check finds an existing Lean 4 mechanized protocol-scoped latency recovery theorem with the same power-retention retained-only/known-din clause-necessity content, abort as DUPLICATE.",
+    "F6": "If any claim overstates xTopObs as known 0/1 data-value equality (false under P by power_scoped_observer_value_mismatch), claims real power-domain timing/analog retention physics or full Verilog X semantics, restates the reversed protocol monotonicity orientation, re-skins #90 powerStickyInv or #85 reset-origin boundary, or requires external publication/artifact metadata change without approval, revise/kill.",
+    "kill_criteria": [
+      "wrapper-only contract without interface laws (correct contravariant orientation), PowerTargetInv run invariant and both clause-wise necessity witnesses",
+      "narrower than positive recovery + sharpness + both protocol-level clause counterexamples + non-vacuity",
+      "frozen definition/theorem/boundary/generated file edit required, or new observer/known-bit-value equality required",
+      "known-din-only or keep-only witness / reversed-orientation regression / W=2 multi-phase non-vacuity / #85 separation not constructible or feasible under frozen model",
+      "missing concrete vacuity/negative/observer-mismatch witnesses, mutant kill failure, crosscheck/sabotage failure, or axiom outside whitelist",
+      "global module/declaration collision with #112 unmerged ScopedLatencyRefines or #113 ScopedSramExclusive, or edits to #112/#113/#121 files/worktrees",
+      "live prior-art duplicate found",
+      "overclaim of xTopObs data-value equality or real power timing/retention physics/Verilog semantics or reversed monotonicity orientation"
+    ]
+  }
+}
