@@ -675,3 +675,17 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.AsyncHandshake.hs_trace_ack_captured
 #print axioms SilicaMine.Protocol.AsyncHandshake.hs_bad_state_unreachable
 #print axioms SilicaMine.Protocol.AsyncHandshake.hs_rejects_data_change_during_req
+
+-- Parametric AXI4-Lite crossbar response-owner routing, owner lock/non-preemption and frozen findGrant grant spec (issue #126)
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_routing_owner_lock_and_grant_spec
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_init_inv
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_step_inv
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_run_inv
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_busy_lock_until_resp
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_resp_is_completed_owner
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_nonpreempt_response_to_locked_owner
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_idle_grant_spec
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_idle_no_req_stays_idle
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_response_exactly_one
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_response_routes_to_owner
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_witness
