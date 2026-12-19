@@ -1,0 +1,243 @@
+{
+  "task_id": "axi4lite-crossbar-routing",
+  "title": "Parametric AXI4-Lite crossbar: response-owner routing, multi-cycle owner lock/non-preemption and frozen findGrant idle-grant specification (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 126,
+  "source": "https://github.com/kyama17/SilicaMine/issues/126",
+  "date": "2026-12-19",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the frozen SilicaMine protocol library with a uniquely named parametric transaction-level single-slave AXI4-Lite crossbar routing/owner-lock model in a new module only (SilicaMine/Protocol/Axi4LiteCrossbar.lean, module SilicaMine.Protocol.Axi4LiteCrossbar, namespace SilicaMine.Protocol.Axi4LiteCrossbar, unique declaration prefix Xbar*/xbar_*; Gate 1 RFC not needed). The new module imports only the frozen SilicaMine.Protocol.RoundRobinArbiter module (for findGrant and its frozen specification) and edits no frozen definition, theorem, generated file or existing module: frozen RoundRobinArbiter, Axi4Lite, TileLinkUL, Core/Circuit, ValidReady and all other existing modules are untouched; SilicaMine.lean and scripts/check_axioms.lean are append-only anchors at Stage 3/G5 only. Model N > 0 masters sharing one slave: XbarInput = { req : Nat → Bool, slaveResp : Bool }; XbarOutput = { mresp : Nat → Bool }; XbarState = { busy : Bool, owner : Nat, ownerReq : Bool, ptr : Nat, resp : Bool, respOwner : Nat }; xbarInit is the idle zero state (busy=false, owner=0, ownerReq=false, ptr=0, resp=false, respOwner=0). xbarStep N s inp: if s.busy = true then if inp.slaveResp = true then { s with busy := false, resp := true, respOwner := s.owner } else { s with resp := false }; if s.busy = false then match findGrant N s.ptr inp.req with some j => { busy := true, owner := j, ownerReq := inp.req j, ptr := (j+1) % N, resp := false, respOwner := j } | none => { s with resp := false }. xbarOut s has Moore output mresp i := s.resp && decide (i = s.respOwner). xbarRun N inp 0 := xbarInit and xbarRun N inp (t+1) := xbarStep N (xbarRun N inp t) (inp t) for arbitrary input streams inp : Nat → XbarInput. XbarInv N s := s.ptr < N ∧ (s.busy = true → s.owner < N ∧ s.ownerReq = true) ∧ (s.resp = true → s.respOwner < N) ∧ (s.resp = true → s.busy = false). ownerReq is meaningful, not an unused latch: the busy invariant and idle grant specification require ownerReq = true after a grant. This is a REFORMALIZATION / artifact-library extension with no mathematical novelty and bounded negative prior-art evidence only; the scope is the transaction-level single-slave safety-routing slice only. Freeze the strengthened headline xbar_routing_owner_lock_and_grant_spec, a conjunction containing: (1) xbar_init_inv, xbar_step_inv and xbar_run_inv invariant preservation; (2) xbar_busy_lock_until_resp: for arbitrary N, inp, t, k, if the crossbar is busy at t and slaveResp is false at cycles t..t+k-1 then it remains busy at t+k with the same owner, independent of all request activity (multi-cycle owner lock / non-preemption); (3) xbar_resp_is_completed_owner: if resp is true at t+1 then the crossbar was busy at t, input slaveResp was true at t, respOwner at t+1 equals owner at t, respOwner < N and busy is false at t+1; (4) xbar_nonpreempt_response_to_locked_owner: after k busy cycles with no slaveResp followed by slaveResp at t+k, the response at t+k+1 is asserted to the locked owner only (resp true, respOwner = owner at t, respOwner < N, busy false, mresp of locked owner true, every other master mresp false), even if other masters request while busy; (5) xbar_idle_grant_spec tied to frozen findGrant: when idle with ptr < N and some in-range request true, there is j with findGrant N s.ptr inp.req = some j, j < N, next busy true, owner = j, inp.req j = true, ownerReq = true, ptr = (j+1) % N, resp = false, respOwner = j; (6) xbar_idle_no_req_stays_idle: when idle with all in-range requests false, next busy = false, resp = false, owner unchanged and ptr unchanged; (7) xbar_response_exactly_one: resp = true implies a unique in-range owner i = respOwner < N with mresp i = true and all j ≠ i mresp j = false, while resp = false implies every mresp i = false; (8) the concrete N = 2 non-vacuity witness xbar_witness via xbar_witness_input (cycle 0 master 0 requests; cycle 1 master 1 requests with slaveResp false; cycle 2 slaveResp true; at cycle 2 busy=true and owner=0; at cycle 3 resp=true, respOwner=0, busy=false, mresp 0 = true, mresp 1 = false, mresp 2 = false, and XbarInv 2 holds). The headline must not be closed by decide/native_decide or finite enumeration alone; proofs use induction/case analysis over the transition and frozen scanFrom_some_spec/findGrant_some_of_req. The probe xbar_response_routes_to_owner is retained only as a supporting wrapper corollary, not as headline. Freeze supporting theorem signatures xbar_init_inv, xbar_step_inv, xbar_run_inv, xbar_busy_lock_until_resp, xbar_resp_is_completed_owner, xbar_nonpreempt_response_to_locked_owner, xbar_idle_grant_spec, xbar_idle_no_req_stays_idle, xbar_response_exactly_one, xbar_response_routes_to_owner, xbar_witness and the headline xbar_routing_owner_lock_and_grant_spec (12 theorems total). The N = 0 edge is an essential boundary: 0 < N is required; XbarInv 0 xbarInit is false (0 < 0 fails), findGrant 0 p req = scanFrom 0 req p 0 = none, and no idle grant can occur from xbarInit; document and check this edge. N = 2 witness must explicitly assert cycle 1 master 1 request true, cycle 2 busy true and owner 0, cycle 3 resp true, respOwner 0, mresp 0 true and mresp 1/2 false; add N = 1/N = 3 concrete traces if useful. Stage 3 audit requires vacuity witness audit/vacuity.lean exit 0 (including explicit N = 2 witness assertions, headline conjunct instantiations, N = 0 edge, and preemption-mutant failure), >=3 implementer mutants (planned 13) all killed by lake env lean plus >=1 reviewer independent indep_*.lean mutant (--require-independent-mutants 1), stdlib-only exact crosscheck scripts/crosscheck/axi4lite-crossbar-routing.py (independent scanFrom/findGrant and crossbar over N in {1,2,3,4} and N=0 edge, deterministic and fixed-seed streams, sabotage detection), axiom whitelist [propext, Classical.choice, Quot.sound] with append-only #print axioms in scripts/check_axioms.lean at Stage 3/G5, no sorry/admit/custom axiom/native_decide/bv_decide, and bash scripts/verify.sh exit 0. Explicit non-claims: full AXI4 bursts/IDs/outstanding ordering/interleaving, address/data channels, multi-slave, response data/error codes, liveness/starvation-free (existing frozen arbiter theorem is separate), fairness/backpressure, RTL/Yosys netlist link, full SeqCircuit/Tick/X/four-state modeling, and mathematical novelty. No external publication or artifact-v1.6/Zenodo/alphaXiv metadata changes; no edits to #112 files/worktree or unrelated dirty main-tree files (docs/paper_radar.md, research/seeds.jsonl, research/logs/seed_digest.md, research/logs/auto_refill.jsonl, research/paper_drafts/silicon-boundary-x-motif-saturation.md).",
+  "formal": {
+    "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+    "path": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+    "theorem": "xbar_routing_owner_lock_and_grant_spec",
+    "statement": "theorem xbar_routing_owner_lock_and_grant_spec {N : Nat} (hN : 0 < N) :\n    XbarInv N xbarInit ∧\n    (∀ (s : XbarState) (inp : XbarInput),\n      XbarInv N s → XbarInv N (xbarStep N s inp)) ∧\n    (∀ (inp : Nat → XbarInput),\n      (∀ t : Nat, XbarInv N (xbarRun N inp t)) ∧\n      (∀ (t k : Nat),\n        (xbarRun N inp t).busy = true →\n        (∀ u, u < k → (inp (t + u)).slaveResp = false) →\n        (xbarRun N inp (t + k)).busy = true ∧\n          (xbarRun N inp (t + k)).owner = (xbarRun N inp t).owner) ∧\n      (∀ (t : Nat),\n        (xbarRun N inp (t + 1)).resp = true →\n        (xbarRun N inp t).busy = true ∧\n          (inp t).slaveResp = true ∧\n          (xbarRun N inp (t + 1)).respOwner = (xbarRun N inp t).owner ∧\n          (xbarRun N inp (t + 1)).respOwner < N ∧\n          (xbarRun N inp (t + 1)).busy = false) ∧\n      (∀ (t k : Nat),\n        (xbarRun N inp t).busy = true →\n        (∀ u, u < k → (inp (t + u)).slaveResp = false) →\n        (inp (t + k)).slaveResp = true →\n        (xbarRun N inp (t + k + 1)).resp = true ∧\n          (xbarRun N inp (t + k + 1)).respOwner = (xbarRun N inp t).owner ∧\n          (xbarRun N inp (t + k + 1)).respOwner < N ∧\n          (xbarRun N inp (t + k + 1)).busy = false ∧\n          (xbarOut (xbarRun N inp (t + k + 1))).mresp (xbarRun N inp t).owner = true ∧\n          (∀ i, i ≠ (xbarRun N inp t).owner →\n            (xbarOut (xbarRun N inp (t + k + 1))).mresp i = false)) ∧\n      (∀ (t : Nat),\n        ((xbarRun N inp t).resp = true →\n          ∃ i, i < N ∧ i = (xbarRun N inp t).respOwner ∧\n            (xbarOut (xbarRun N inp t)).mresp i = true ∧\n            (∀ j, j ≠ i → (xbarOut (xbarRun N inp t)).mresp j = false)) ∧\n        ((xbarRun N inp t).resp = false →\n          ∀ i, (xbarOut (xbarRun N inp t)).mresp i = false))) ∧\n    (∀ (s : XbarState) (inp : XbarInput),\n      s.busy = false →\n      s.ptr < N →\n      (∃ i, i < N ∧ inp.req i = true) →\n      ∃ j : Nat,\n        findGrant N s.ptr inp.req = some j ∧\n        j < N ∧\n        (xbarStep N s inp).busy = true ∧\n        (xbarStep N s inp).owner = j ∧\n        inp.req j = true ∧\n        (xbarStep N s inp).ownerReq = true ∧\n        (xbarStep N s inp).ptr = (j + 1) % N ∧\n        (xbarStep N s inp).resp = false ∧\n        (xbarStep N s inp).respOwner = j) ∧\n    (∀ (s : XbarState) (inp : XbarInput),\n      s.busy = false →\n      (∀ i, i < N → inp.req i = false) →\n      (xbarStep N s inp).busy = false ∧\n        (xbarStep N s inp).resp = false ∧\n        (xbarStep N s inp).owner = s.owner ∧\n        (xbarStep N s inp).ptr = s.ptr) ∧\n    ((xbar_witness_input 1).req 1 = true ∧\n      (xbar_witness_input 1).slaveResp = false ∧\n      (xbar_witness_input 2).slaveResp = true ∧\n      (xbarRun 2 xbar_witness_input 1).owner = 0 ∧\n      (xbarRun 2 xbar_witness_input 2).busy = true ∧\n      (xbarRun 2 xbar_witness_input 2).owner = 0 ∧\n      (xbarRun 2 xbar_witness_input 3).busy = false ∧\n      (xbarRun 2 xbar_witness_input 3).resp = true ∧\n      (xbarRun 2 xbar_witness_input 3).respOwner = 0 ∧\n      (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 0 = true ∧\n      (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 1 = false ∧\n      (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 2 = false ∧\n      XbarInv 2 (xbarRun 2 xbar_witness_input 3))",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton sketches/Skeleton.lean typechecks under set_option autoImplicit false with exit 0 and exactly 12 expected sorry warnings, one per frozen theorem statement, importing only frozen SilicaMine.Protocol.RoundRobinArbiter. Closed feasibility was independently checked outside the repo (/tmp/opencode/Axi4LiteCrossbarFeasibility.lean, not committed) for all definitions and all 12 theorem statements: lake env lean exit 0, zero sorry, no Mathlib import, #print axioms for the headline reports only [propext, Quot.sound] (inside the whitelist). The headline is deliberately NOT the Stage 0 probe's xbar_response_routes_to_owner definitional wrapper (which only unfolds xbarOut and applies resp → respOwner < N) and is NOT closed by decide/native_decide or finite enumeration alone; it conjoins run-invariant preservation, arbitrary-k-cycle owner lock/non-preemption, completed-transaction origin, combined nonpreempt response-to-locked-owner, frozen findGrant idle-grant specification making ownerReq meaningful, no-request stays idle, exactly-one/zero response routing, and the strengthened N=2 non-preemption witness. All Bool literals are lowercase false/true; no True/False/sorry/admit/by trivial pattern appears in target statements. The model is the transaction-level single-slave safety-routing slice only; full AXI4 bursts/IDs/outstanding ordering/interleaving, address/data channels, multi-slave, response data/error, liveness/starvation-free, fairness/backpressure, RTL/Yosys netlist link, full SeqCircuit/Tick/X/four-state and mathematical novelty are explicit non-claims. Frozen SHA-256 anchors are re-measured on current main and recorded in definitions_frozen; the new module is not created at Stage 2.",
+    "supporting_theorems": [
+      {
+        "name": "xbar_init_inv",
+        "statement": "theorem xbar_init_inv {N : Nat} (hN : 0 < N) : XbarInv N xbarInit",
+        "role": "Initial idle state satisfies the crossbar invariant for 0 < N (N = 0 edge is documented separately as false at ptr < 0)."
+      },
+      {
+        "name": "xbar_step_inv",
+        "statement": "theorem xbar_step_inv {N : Nat} (hN : 0 < N) {s : XbarState} {inp : XbarInput}\n    (hs : XbarInv N s) : XbarInv N (xbarStep N s inp)",
+        "role": "One-step invariant preservation; idle-some case derives j < N and request validity from frozen scanFrom_some_spec, and busy/response cases preserve owner range and ownerReq."
+      },
+      {
+        "name": "xbar_run_inv",
+        "statement": "theorem xbar_run_inv {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) :\n    ∀ t, XbarInv N (xbarRun N inp t)",
+        "role": "Arbitrary-cycle run invariant by induction on t."
+      },
+      {
+        "name": "xbar_busy_lock_until_resp",
+        "statement": "theorem xbar_busy_lock_until_resp {N : Nat} (inp : Nat → XbarInput) (t k : Nat)\n    (hbusy : (xbarRun N inp t).busy = true)\n    (hnorsp : ∀ u, u < k → (inp (t + u)).slaveResp = false) :\n    (xbarRun N inp (t + k)).busy = true ∧\n      (xbarRun N inp (t + k)).owner = (xbarRun N inp t).owner",
+        "role": "Multi-cycle owner lock / non-preemption: for arbitrary k busy cycles with no slaveResp, busy stays true and owner is unchanged regardless of any request activity by other masters."
+      },
+      {
+        "name": "xbar_resp_is_completed_owner",
+        "statement": "theorem xbar_resp_is_completed_owner {N : Nat} (hN : 0 < N)\n    (inp : Nat → XbarInput) (t : Nat)\n    (hresp : (xbarRun N inp (t + 1)).resp = true) :\n    (xbarRun N inp t).busy = true ∧\n      (inp t).slaveResp = true ∧\n      (xbarRun N inp (t + 1)).respOwner = (xbarRun N inp t).owner ∧\n      (xbarRun N inp (t + 1)).respOwner < N ∧\n      (xbarRun N inp (t + 1)).busy = false",
+        "role": "Completed-transaction origin: a response at t+1 implies the previous cycle was busy with slaveResp true, response owner equals the prior locked owner, owner is in range, and busy becomes false."
+      },
+      {
+        "name": "xbar_nonpreempt_response_to_locked_owner",
+        "statement": "theorem xbar_nonpreempt_response_to_locked_owner {N : Nat} (hN : 0 < N)\n    (inp : Nat → XbarInput) (t k : Nat)\n    (hbusy : (xbarRun N inp t).busy = true)\n    (hnorsp : ∀ u, u < k → (inp (t + u)).slaveResp = false)\n    (hresp : (inp (t + k)).slaveResp = true) :\n    (xbarRun N inp (t + k + 1)).resp = true ∧\n      (xbarRun N inp (t + k + 1)).respOwner = (xbarRun N inp t).owner ∧\n      (xbarRun N inp (t + k + 1)).respOwner < N ∧\n      (xbarRun N inp (t + k + 1)).busy = false ∧\n      (xbarOut (xbarRun N inp (t + k + 1))).mresp (xbarRun N inp t).owner = true ∧\n      (∀ i, i ≠ (xbarRun N inp t).owner →\n        (xbarOut (xbarRun N inp (t + k + 1))).mresp i = false)",
+        "role": "Combined owner-lock and routing corollary: after k busy cycles without slaveResp and a slaveResp at t+k, the response is routed to the locked owner only, even if other masters request while busy."
+      },
+      {
+        "name": "xbar_idle_grant_spec",
+        "statement": "theorem xbar_idle_grant_spec {N : Nat} (hN : 0 < N) {s : XbarState} {inp : XbarInput}\n    (hbusy : s.busy = false) (hptr : s.ptr < N)\n    (hreq : ∃ i, i < N ∧ inp.req i = true) :\n    ∃ j : Nat,\n      findGrant N s.ptr inp.req = some j ∧\n      j < N ∧\n      (xbarStep N s inp).busy = true ∧\n      (xbarStep N s inp).owner = j ∧\n      inp.req j = true ∧\n      (xbarStep N s inp).ownerReq = true ∧\n      (xbarStep N s inp).ptr = (j + 1) % N ∧\n      (xbarStep N s inp).resp = false ∧\n      (xbarStep N s inp).respOwner = j",
+        "role": "Idle grant specification tied to frozen findGrant: uses findGrant_some_of_req plus scanFrom_some_spec to produce the in-range requesting owner, meaningful ownerReq = true latch, modular pointer advance, and no response pulse."
+      },
+      {
+        "name": "xbar_idle_no_req_stays_idle",
+        "statement": "theorem xbar_idle_no_req_stays_idle {N : Nat} {s : XbarState} {inp : XbarInput}\n    (hbusy : s.busy = false)\n    (hnone : ∀ i, i < N → inp.req i = false) :\n    (xbarStep N s inp).busy = false ∧\n      (xbarStep N s inp).resp = false ∧\n      (xbarStep N s inp).owner = s.owner ∧\n      (xbarStep N s inp).ptr = s.ptr",
+        "role": "Idle no-request behavior: when no in-range request is asserted, findGrant is none and the state stays idle with no response and owner/pointer unchanged."
+      },
+      {
+        "name": "xbar_response_exactly_one",
+        "statement": "theorem xbar_response_exactly_one {N : Nat} (hN : 0 < N)\n    (inp : Nat → XbarInput) (t : Nat) :\n    ((xbarRun N inp t).resp = true →\n      ∃ i, i < N ∧ i = (xbarRun N inp t).respOwner ∧\n        (xbarOut (xbarRun N inp t)).mresp i = true ∧\n        (∀ j, j ≠ i → (xbarOut (xbarRun N inp t)).mresp j = false)) ∧\n    ((xbarRun N inp t).resp = false →\n      ∀ i, (xbarOut (xbarRun N inp t)).mresp i = false)",
+        "role": "Response routing exactly-one: resp = true routes to the unique in-range respOwner only; resp = false routes to no master."
+      },
+      {
+        "name": "xbar_response_routes_to_owner",
+        "statement": "theorem xbar_response_routes_to_owner {N : Nat} (hN : 0 < N)\n    (inp : Nat → XbarInput) (t : Nat) :\n    (∀ i, (xbarOut (xbarRun N inp t)).mresp i = true →\n      (xbarRun N inp t).resp = true ∧\n        i = (xbarRun N inp t).respOwner ∧\n        (xbarRun N inp t).respOwner < N) ∧\n    (∀ i j, (xbarOut (xbarRun N inp t)).mresp i = true →\n      (xbarOut (xbarRun N inp t)).mresp j = true → i = j)",
+        "role": "Stage 0 probe response-routing lemma retained only as a supporting wrapper corollary (xbarOut unfolding plus respOwner range); explicitly not a headline ingredient."
+      },
+      {
+        "name": "xbar_witness",
+        "statement": "theorem xbar_witness :\n    (xbar_witness_input 1).req 1 = true ∧\n    (xbar_witness_input 1).slaveResp = false ∧\n    (xbar_witness_input 2).slaveResp = true ∧\n    (xbarRun 2 xbar_witness_input 1).owner = 0 ∧\n    (xbarRun 2 xbar_witness_input 2).busy = true ∧\n    (xbarRun 2 xbar_witness_input 2).owner = 0 ∧\n    (xbarRun 2 xbar_witness_input 3).busy = false ∧\n    (xbarRun 2 xbar_witness_input 3).resp = true ∧\n    (xbarRun 2 xbar_witness_input 3).respOwner = 0 ∧\n    (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 0 = true ∧\n    (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 1 = false ∧\n    (xbarOut (xbarRun 2 xbar_witness_input 3)).mresp 2 = false ∧\n    XbarInv 2 (xbarRun 2 xbar_witness_input 3)",
+        "role": "Concrete N=2 non-preemption/non-vacuity witness: master 0 wins at cycle 0; master 1 requests at cycle 1 while busy; cycle 2 is busy with owner 0 and slaveResp true; cycle 3 emits resp to respOwner 0 only (mresp 0 true, mresp 1 false, mresp 2 false) with busy false and XbarInv."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure XbarInput where req : Nat → Bool; slaveResp : Bool (new module only; per-master request vector and slave response pulse)",
+    "structure XbarOutput where mresp : Nat → Bool (new module only; per-master Moore response-valid vector)",
+    "structure XbarState where busy : Bool; owner : Nat; ownerReq : Bool; ptr : Nat; resp : Bool; respOwner : Nat (new module only; round-robin pointer, locked owner plus granted-request flag, and one-cycle response tag)",
+    "def xbarInit : XbarState := { busy := false, owner := 0, ownerReq := false, ptr := 0, resp := false, respOwner := 0 } (new module only; idle zero initial state)",
+    "def xbarStep (N : Nat) (s : XbarState) (inp : XbarInput) : XbarState := if s.busy = true then (if inp.slaveResp = true then { s with busy := false, resp := true, respOwner := s.owner } else { s with resp := false }) else (match findGrant N s.ptr inp.req with | some j => { busy := true, owner := j, ownerReq := inp.req j, ptr := (j + 1) % N, resp := false, respOwner := j } | none => { s with resp := false }) (new module only; busy branch ignores requests and locks owner until slaveResp; idle branch uses frozen findGrant and advances pointer modulo N)",
+    "def xbarOut (s : XbarState) : XbarOutput := { mresp := fun i => s.resp && decide (i = s.respOwner) } (new module only; Moore one-hot response routing to respOwner)",
+    "def XbarInv (N : Nat) (s : XbarState) : Prop := s.ptr < N ∧ (s.busy = true → s.owner < N ∧ s.ownerReq = true) ∧ (s.resp = true → s.respOwner < N) ∧ (s.resp = true → s.busy = false) (new module only; pointer range, busy owner/ownerReq range and request flag, response owner range and busy exclusion)",
+    "def xbarRun (N : Nat) (inp : Nat → XbarInput) : Nat → XbarState | 0 => xbarInit | t + 1 => xbarStep N (xbarRun N inp t) (inp t) (new module only; state trajectory under arbitrary input stream)",
+    "def xbar_witness_input (t : Nat) : XbarInput := if t = 0 then { req := fun i => decide (i = 0), slaveResp := false } else if t = 1 then { req := fun i => decide (i = 1), slaveResp := false } else { req := fun _ => false, slaveResp := true } (new module only; N=2 witness stream: master 0 requests at cycle 0, master 1 requests at cycle 1 while busy, slave responds at cycle 2)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Protocol/RoundRobinArbiter.lean",
+      "sha256": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+      "note": "frozen existing round-robin arbiter and scanFrom/findGrant specification; imported read-only by new module, untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4Lite.lean",
+      "sha256": "f748d62683524031ab36dee268ac02dab4539aefebfaf118b860016b5a08ed8c",
+      "note": "frozen existing single-slave AXI4-Lite protocol model; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/TileLinkUL.lean",
+      "sha256": "9e44671161d55daa70d93caf0ea5e95a071be0ab05b9304c6bcb516f66b68318",
+      "note": "frozen existing single-slave TileLink-UL model; untouched"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen existing synchronous circuit core; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/ValidReady.lean",
+      "sha256": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+      "note": "frozen existing valid/ready protocol dependency; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "96cedd9785058c6bdb5b7b521a42416455486e74b9ed2c2c4278d6ff1bca3451",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 adds one import line for the new module only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "e85a855231da29891544d818b8f01d0057c7a6eefeafe0c0ae37dcd1ef7d41b2",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 appends one #print axioms block only"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path (not created at Stage 2); module/namespace SilicaMine.Protocol.Axi4LiteCrossbar; imports only frozen SilicaMine.Protocol.RoundRobinArbiter; does not touch any frozen file"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for xbar_routing_owner_lock_and_grant_spec, xbar_init_inv, xbar_step_inv, xbar_run_inv, xbar_busy_lock_until_resp, xbar_resp_is_completed_owner, xbar_nonpreempt_response_to_locked_owner, xbar_idle_grant_spec, xbar_idle_no_req_stays_idle, xbar_response_exactly_one, xbar_response_routes_to_owner, xbar_witness; no sorry/admit/custom axiom/native_decide/bv_decide. Headline proof must use structural induction/case analysis over xbarStep/xbarRun and frozen scanFrom_some_spec/findGrant_some_of_req, not decide/native_decide/finite enumeration alone. Concrete witness xbar_witness may close its concrete arithmetic by decide; headline does not.",
+    "vacuity_witness": "research/tasks/axi4lite-crossbar-routing/audit/vacuity.lean must compile (exit 0) and exhibit concrete non-vacuous witnesses: (a) the N=2 non-preemption witness xbar_witness explicitly asserting cycle 1 master 1 request true ((xbar_witness_input 1).req 1 = true) and slaveResp false, cycle 2 busy=true and owner=0, cycle 3 resp=true, respOwner=0, busy=false, mresp 0=true, mresp 1=false, mresp 2=false, and XbarInv 2 at cycle 3; (b) explicit instantiations/consumptions of the headline conjuncts: xbar_run_inv at cycles 0..3, owner lock xbar_busy_lock_until_resp from t=1,k=1 with no slaveResp at cycle 1, completed-owner response xbar_resp_is_completed_owner at t=2, combined nonpreempt response to locked owner at t=1,k=1, idle grant spec at cycle 0 (findGrant 2 0 req = some 0, ownerReq=true, ptr=(0+1)%2=1), exactly-one routing at cycle 3, and idle no-request stays idle at a concrete no-request idle state; (c) a concrete demonstration that a preempting mutant (busy branch overwriting owner with requesting master 1 at cycle 1) fails the non-preemption/witness properties at cycle 2/3 (owner becomes 1 or response is routed to 1 with mresp 0 false); (d) N=1 and N=3 concrete traces showing parametric pointer wrap/rotation and response routing (e.g., N=1 single master request -> owner 0, ptr=(0+1)%1=0, response to 0 only; N=3 grant/round-robin rotation/reset wrap over several cycles); (e) explicit N=0 edge documentation/check: ¬ XbarInv 0 xbarInit (ptr < 0 fails), findGrant 0 p req = none for representative p/req, and xbarStep 0 xbarInit inp has busy=false (no grant), confirming 0 < N is essential; (f) ownerReq non-vacuity (ownerReq=true on a busy locked state) and resp=false all-mresp-false instance. All hypotheses are concrete/satisfiable with no empty or False hypotheses and no vacuous request stream (requests are asserted in the witness); file adds or weakens no frozen definition.",
+    "mutants": 13,
+    "mutant_targets": [
+      {
+        "name": "mutant_busy_preempts_owner_overwrite",
+        "mutation": "Mutated busy branch overwrites the locked owner with a requesting master (e.g., owner := first requesting index / owner := (owner+1)%N on busy cycles) instead of holding s.owner until slaveResp.",
+        "killed_by": "xbar_busy_lock_until_resp / xbar_nonpreempt_response_to_locked_owner / xbar_witness (cycle 2 owner no longer 0 and cycle 3 response not routed to master 0)"
+      },
+      {
+        "name": "mutant_busy_slaveResp_wrong_respOwner",
+        "mutation": "Mutated busy slaveResp branch sets respOwner := s.ptr (or another index) instead of s.owner.",
+        "killed_by": "xbar_resp_is_completed_owner / xbar_nonpreempt_response_to_locked_owner / xbar_witness (respOwner at cycle 3 becomes 1 instead of 0)"
+      },
+      {
+        "name": "mutant_busy_slaveResp_drops_resp",
+        "mutation": "Mutated busy slaveResp branch clears busy but sets resp := false (drops the response pulse).",
+        "killed_by": "xbar_nonpreempt_response_to_locked_owner (requires resp true) / xbar_witness (resp true at cycle 3)"
+      },
+      {
+        "name": "mutant_busy_slaveResp_leaves_busy",
+        "mutation": "Mutated busy slaveResp branch sets resp := true and respOwner := s.owner but leaves busy := true.",
+        "killed_by": "xbar_resp_is_completed_owner (busy false) / xbar_nonpreempt_response_to_locked_owner / xbar_step_inv (XbarInv resp true -> busy false) / xbar_witness"
+      },
+      {
+        "name": "mutant_idle_grant_ownerReq_false",
+        "mutation": "Mutated idle grant sets ownerReq := false instead of latching inp.req j / true.",
+        "killed_by": "xbar_idle_grant_spec (ownerReq true) / xbar_step_inv (XbarInv busy true -> ownerReq true) / headline"
+      },
+      {
+        "name": "mutant_idle_grant_owner_wrong",
+        "mutation": "Mutated idle grant sets owner := (j + 1) % N or fixed 0 instead of the findGrant result j.",
+        "killed_by": "xbar_idle_grant_spec (owner = j) / xbar_witness (master 0 owner at cycle 1/2 differs) / headline"
+      },
+      {
+        "name": "mutant_idle_no_req_still_busy",
+        "mutation": "Mutated idle branch treats findGrant none as a fixed grant (e.g., busy := true, owner := s.ptr) so idle with no requests becomes busy.",
+        "killed_by": "xbar_idle_no_req_stays_idle (busy false) / headline"
+      },
+      {
+        "name": "mutant_mresp_broadcast",
+        "mutation": "Mutated xbarOut sets mresp i := s.resp (broadcast to every master) or routes to all indices instead of decoding only respOwner.",
+        "killed_by": "xbar_response_exactly_one (all j != i false) / xbar_nonpreempt_response_to_locked_owner (all i != owner false) / xbar_witness (mresp 1/2 false)"
+      },
+      {
+        "name": "mutant_mresp_always_false",
+        "mutation": "Mutated xbarOut returns mresp i := false for every master.",
+        "killed_by": "xbar_response_exactly_one (resp true implies some mresp i true) / xbar_nonpreempt_response_to_locked_owner (mresp owner true) / xbar_witness (mresp 0 true)"
+      },
+      {
+        "name": "mutant_ptr_no_modulo",
+        "mutation": "Mutated idle grant sets ptr := j + 1 without the % N modulo.",
+        "killed_by": "xbar_idle_grant_spec (ptr = (j+1)%N; N=1 or wrap j=N-1) / xbar_step_inv (XbarInv ptr<N fails) / headline"
+      },
+      {
+        "name": "mutant_ptr_no_increment",
+        "mutation": "Mutated idle grant sets ptr := j instead of (j + 1) % N.",
+        "killed_by": "xbar_idle_grant_spec (e.g. N=2, j=0 gives 0 != 1) / headline"
+      },
+      {
+        "name": "mutant_owner_or_resp_range_out_of_range",
+        "mutation": "Mutated idle grant sets owner := N or mutated slaveResp branch sets respOwner := N, breaking owner/respOwner range invariants.",
+        "killed_by": "xbar_idle_grant_spec (j < N and owner = j) / xbar_step_inv (XbarInv busy -> owner < N and resp -> respOwner < N) / xbar_resp_is_completed_owner (respOwner < N) / headline"
+      },
+      {
+        "name": "mutant_witness_input_altered",
+        "mutation": "Mutated xbar_witness_input (e.g., cycle 1 has master 0 request or slaveResp asserted early, or master 1 request shifted off cycle 1) so the concrete N=2 trace no longer reaches cycle 2 busy owner 0 with cycle 1 master 1 request and cycle 3 response to owner 0.",
+        "killed_by": "xbar_witness / vacuity witness non-preemption assertions"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (target >=1; --require-independent-mutants 1), all must fail lake env lean (killed). Planned independent mutations from contract only: busy branch overwrites owner on a request while busy; slaveResp branch routes response to wrong owner or leaves busy true; idle grant sets ownerReq false; idle grant advances pointer without modulo; xbarOut broadcasts response or always returns false; idle branch grants even with no request; mutate the concrete N=2 witness input or expected response owner.",
+    "crosscheck": "scripts/crosscheck/axi4lite-crossbar-routing.py; Python standard library only, no Lean import: independently re-implement from contract scanFrom/findGrant (cyclic scan starting at ptr modulo N), XbarState/XbarInput/XbarOutput, xbarInit/xbarStep/xbarOut/XbarInv/xbarRun, and xbar_witness_input; check N in {1,2,3,4} and multiple deterministic traces plus fixed-seed request/slaveResp streams (e.g. random.Random(126) with several seeds/cycles) and recompute invariant preservation at every cycle, arbitrary-k busy owner lock/non-preemption ignoring request activity, completed-transaction origin (resp at t+1 implies prev busy/slaveResp, respOwner = prev owner, range, busy false), response routed to locked owner only after k busy cycles, exactly-one iff resp (resp true unique in-range owner true and others false; resp false all false), idle grant spec against independently implemented findGrant (j<N, inp.req j true, owner=j, ownerReq true, ptr=(j+1)%N, resp false, respOwner=j), no-request idle step (busy false, resp false, owner/ptr unchanged), the concrete N=2 witness assertions (cycle1 master1 request true, cycle2 busy owner0, cycle3 resp respOwner0 mresp0 true mresp1/2 false, XbarInv), and the N=0 edge (XbarInv 0 xbarInit false, findGrant 0 = none, no idle grant from xbarInit). Include sabotage variants (owner overwrite on busy, wrong respOwner, resp broadcast, ptr no modulo, ignore slaveResp, drop grant request check, ownerReq false, resp always false) that MUST fail the claimed property suite and be detected; use scripts/crosscheck/_common.py Checker and end with JSON {\"task_id\": \"axi4lite-crossbar-routing\", \"checks\": ..., \"failures\": [], \"pass\": true}.",
+    "gates": "G3 lake build SilicaMine.Protocol.Axi4LiteCrossbar exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles exit 0, 100% of implementer and independent mutants killed, stdlib crosscheck PASS with sabotage detection, axioms inside [propext, Classical.choice, Quot.sound]; G5 bash scripts/verify.sh exit 0, append-only anchors only, no external publication or artifact-v1.6/Zenodo/alphaXiv metadata changes.",
+    "faithfulness": "Independent reverse-translation review must confirm the headline genuinely includes multi-cycle owner lock/non-preemption, completed-transaction origin, nonpreempt response to locked owner even under competing requests, frozen findGrant idle-grant specification with meaningful ownerReq, no-request stays idle, exactly-one/zero response routing, init/step/run invariant preservation, and the explicit N=2 non-preemption witness (not the probe xbar_response_routes_to_owner definitional wrapper alone); ownerReq is not an unused latch; N=0 edge is documented as essential 0 < N; all Bool literals lowercase, no True/False/sorry/admit in target statements; scope is transaction-level single-slave safety-routing slice with full AXI4 bursts/IDs/outstanding ordering/interleaving, address/data channels, multi-slave, response data/error, liveness/starvation-free, fairness/backpressure, RTL/Yosys netlist, SeqCircuit/Tick/X/four-state and mathematical novelty explicitly excluded; no non-claims are overclaimed."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken a frozen signature"
+  },
+  "publish_prohibition": "No external publication without explicit user approval: no new arXiv version, no Zenodo deposit, no external posting, no change to artifact-v1.6/Zenodo/alphaXiv metadata.",
+  "non_claims": [
+    "No mathematical novelty claimed: REFORMALIZATION / artifact-library extension of the existing frozen protocol library; contribution is an additive reusable parametric transaction-level single-slave AXI4-Lite crossbar safety-routing/owner-lock API over frozen findGrant with witnesses and audit artifact, supported only by bounded negative prior-art evidence.",
+    "Scope is the transaction-level single-slave safety-routing slice only: no full AXI4 bursts, transaction IDs, outstanding ordering/interleaving, write/read response ordering, address/data/byte-strobe channels, multi-slave interconnect, response data/error codes, protocol handshake timing, or full AXI4-Lite channel-level refinement/interface compliance.",
+    "No liveness/starvation-free/fairness/backpressure claim: the new model proves safety/routing/owner-lock only; the existing frozen RoundRobinArbiter starvation-free theorem is separate and not modified or re-claimed.",
+    "No RTL/Yosys netlist link, synthesis, SystemVerilog/SVA, simulation VIP, physical timing, analog behavior, or hardware realizability claim; xbarStep is an abstract Boolean/Nat transaction-level controller using frozen combinational findGrant, not a SeqCircuit/Tick/X/four-state circuit and not tied to rtl/axi4_lite_slave.sv or a netlist.",
+    "No modification of frozen RoundRobinArbiter, Axi4Lite, TileLinkUL, Core/Circuit, ValidReady or existing definitions; new module SilicaMine/Protocol/Axi4LiteCrossbar.lean imports only frozen SilicaMine.Protocol.RoundRobinArbiter; Gate 1 RFC not needed; unique namespace SilicaMine.Protocol.Axi4LiteCrossbar and prefix Xbar*/xbar_*.",
+    "N = 0 is not claimed: XbarInv 0 xbarInit is false and findGrant 0 is none, so 0 < N is an essential hypothesis and no non-vacuous N=0 headline instance exists; only documented as a vacuous edge.",
+    "No edit to #112 files/worktree or other tasks' files; no committing unrelated dirty main-tree files (docs/paper_radar.md, research/seeds.jsonl, research/logs/seed_digest.md, research/logs/auto_refill.jsonl, research/paper_drafts/silicon-boundary-x-motif-saturation.md); no external publication or artifact-v1.6/Zenodo/alphaXiv metadata change."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Protocol/Axi4LiteCrossbar.lean, module/namespace SilicaMine.Protocol.Axi4LiteCrossbar, declarations prefixed Xbar*/xbar_* (XbarInput/XbarOutput/XbarState/XbarInv/xbarInit/xbarStep/xbarOut/xbarRun/xbar_witness_input/xbar_*); production grep confirms no local Xbar/xbar collision; Stage 2 local mine_map checks found xbar_response_exactly_one/xbar_nonpreempt_response_to_locked_owner/XbarState CLEAR_TO_MINE and headline/xbar_idle_grant_spec only SIMILAR_EXISTS to vocabulary neighbours with no ALREADY_MINED/IN_PROGRESS; frozen files untouched, only append-only anchors SilicaMine.lean and scripts/check_axioms.lean at Stage 3/G5; issues #112 (paused) and other tasks' files/worktrees untouched; unrelated dirty main-tree files untouched.",
+  "stage1_record": "Issue #126 Stage 1 summary comment (2026-12-19) and docs/novelty_ledger.md Stage 1 row at ledger commit 121113f; Stage 0 probe research/tasks/next-motif-rfc/sketches/Stage0Probe.lean (XB section, exit 0, no sorry/custom axioms). Stage 1 diagnosed the probe xbar_response_routes_to_owner as a definitional wrapper over xbarOut plus resp -> respOwner < N, with ownerReq latent and witness indirect, and required a strengthened headline or KILL under falsifier #2. Stage 2 freezes the strengthened headline and 12 theorem statements; scratch feasibility /tmp/opencode/Axi4LiteCrossbarFeasibility.lean closes all definitions and all 12 statements with lake env lean exit 0, zero sorry, no Mathlib import, headline #print axioms [propext, Quot.sound]; G2 skeleton typechecks exit 0 with 12 expected sorry warnings.",
+  "falsifier": {
+    "F1_direct_duplicate": "If a live re-check finds an existing Lean 4 mechanized parametric multi-master AXI4-Lite crossbar response-routing/owner-lock theorem artifact or a fixed-instance work claiming the same parametric routing/owner-lock specification, abort as DUPLICATE and retract novelty claim (Stage 1 bounded live survey found only Axilicon fixed default-parameter 4->8 netlist two design-local properties and single-slave SVA/Lean models; bounded negative only).",
+    "F2_wrapper_or_weak_headline_collapse": "If the Stage 2 contract or Stage 3 result reduces the headline to the probe's xbar_response_routes_to_owner definitional wrapper, omits genuine multi-cycle owner lock/non-preemption or completed-owner origin or frozen findGrant idle-grant specification, leaves ownerReq unused, or closes the headline by decide/native_decide/finite enumeration alone, STOP and KILL rather than freeze a weak contract (Stage 2 scratch feasibility already closed all 12 statements with structural proofs).",
+    "F3_frozen_edit_or_scope_violation": "If Stage 3 requires editing any frozen file/module/theorem (RoundRobinArbiter, Axi4Lite, TileLinkUL, Core/Circuit, ValidReady, etc.), changes frozen definitions, imports/modifies another task's module, or claims full AXI4 bursts/IDs/outstanding ordering/interleaving, address/data channels, multi-slave, response data/error, liveness/starvation-free, fairness/backpressure, RTL/Yosys netlist, or full SeqCircuit/Tick/X/four-state correctness, stop and escalate; new additive module importing only frozen RoundRobinArbiter only.",
+    "F4_audit_failure": "If concrete witnesses are missing/vacuous (including missing N=2 cycle1 master1 request / cycle2 busy owner0 / cycle3 resp respOwner0 mresp0/1/2 explicit assertions, missing headline conjunct instantiation, missing N=0 edge documentation, or a preempting mutant not failing the witness), fewer than 3 implementer mutants or any mutant kill fails, no reviewer independent mutant, stdlib crosscheck/sabotage detection fails, or axioms exceed [propext, Classical.choice, Quot.sound], kill/fix.",
+    "F5_overclaim": "If any prose/paper/intro claims mathematical novelty, full AXI4-Lite compliance, bursts/IDs/outstanding ordering, multi-slave, response data/error, liveness/starvation-free/fairness, RTL/Yosys netlist, full SeqCircuit/Tick/X/four-state, or unapproved publication/metadata change, revise/kill.",
+    "F6_namespace_collision_or_signature_weakening": "If the new module/namespace/prefix collides with an existing module or another task's declaration, resolve before Stage 3; never weaken a frozen signature (e.g., add assumptions to headline clauses, drop the N=2 witness assertions or N=0 edge, turn exactly-one into at-most-one, omit ownerReq specification, or alter the non-preemption witness). Current local production grep and Stage 2 mine_map checks found no collision."
+  }
+}
