@@ -854,11 +854,13 @@ input quantifier of \lean{LatencyRefines} to an explicit protocol predicate:
 
 \[
 \begin{aligned}
-&\mathsf{ScopedLatencyRefines}\; P\; \mathrm{obs}\; \varepsilon\; l\; C\; F
-\;\equiv\; \\
-&\qquad \forall\,\mathrm{inp},\; P\,\mathrm{inp} \;\to\; \forall t,\;
-\left|\mathrm{obs}\bigl(C.\mathrm{eval}\,\mathrm{inp}\,(t+l)\bigr)
-- \mathrm{obs}\bigl(F\,\mathrm{inp}\,t\bigr)\right| \le \varepsilon .
+&\mathsf{ScopedLatencyRefines}\; P\; \mathrm{obs}\; \varepsilon\; l\; C\; F \\
+&\qquad\equiv\;
+\forall\,\mathrm{inp},\; P\,\mathrm{inp} \;\to\; \forall t,\\
+&\qquad\qquad
+|\mathrm{obs}(C.\mathrm{eval}\,\mathrm{inp}\,(t+l))\\
+&\qquad\qquad\qquad
+-\mathrm{obs}(F\,\mathrm{inp}\,t)| \le \varepsilon .
 \end{aligned}
 \]
 
@@ -1053,7 +1055,7 @@ latencyRefines} &
 \texttt{powerLostStream}, \texttt{powerUnknownDinStream} &
 10/10 (2/2), 694 checks \\
 \midrule
-\textbf{Total} & \textbf{3 clauses} & \textbf{3 modules} & &
+\textbf{Total} & \textbf{7 clauses} & \textbf{3 protocols} & &
 \textbf{30/30 (7/7), 23,380 checks} \\
 \bottomrule
 \end{tabular}
@@ -1144,13 +1146,18 @@ for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
 \texttt{x-clock-gate}, \texttt{x-reset-sync}, \texttt{scoped-reset-sync},
 \texttt{scoped-sram-exclusive}, and \texttt{scoped-power-retained}.  The
 three scoped cross-checks also run as
-\texttt{python3 scripts/crosscheck/scoped-reset-sync.py},
-\texttt{scripts/crosscheck/scoped-sram-exclusive.py}, and
-\texttt{scripts/crosscheck/scoped-power-retained.py}.  The consistency checks
-\texttt{python3 papers/check\_papers.py},
-\texttt{python3 scripts/check\_counts.py --strict}, and
-\texttt{python3 scripts/claims.py check} validate the paper, corpus, and
-claim records.
+\begin{lstlisting}
+python3 scripts/crosscheck/scoped-reset-sync.py
+python3 scripts/crosscheck/scoped-sram-exclusive.py
+python3 scripts/crosscheck/scoped-power-retained.py
+\end{lstlisting}
+and the consistency checks
+\begin{lstlisting}
+python3 papers/check_papers.py
+python3 scripts/check_counts.py --strict
+python3 scripts/claims.py check
+\end{lstlisting}
+validate the paper, corpus, and claim records.
 
 % =====================================================================
 \section{Related Work}
