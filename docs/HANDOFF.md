@@ -36,7 +36,7 @@
    - **重要**: `hc send` 後に画面に `[Pasted ~1 lines]` が残って `idle` のままになることがある。その場合は `hc keys <worker> enter` を送る。
    - **重要**: `herdr-app` CLI はこの Linux サーバーには未導入のため、GUI タブ自動生成は不可。`--label where="SilicaMine / <worker>"` で識別する。
 3. **Git Worktree & Mathlib キャッシュ**:
-   - 複数ワーカー並列時は `git worktree add -b feat/<name> /home/yamamoto/SilicaMine-wt-<name> main` で隔離する。
+   - 複数ワーカー並列時は `git worktree add -b feat/<name> /home/yamamoto/SilicaMine-feat-<name> main` で隔離する。
    - Mathlib を使うワーカーは必ず最初に `lake exe cache get` を実行させる（ソースビルド厳禁）。
 4. **`scripts/verify.sh` の厳格 grep**:
    - `SilicaMine/` 内の `.lean` ファイルはコメント内であっても `sorry` や `admit` の単語を書くと `[2/4]` で落ちる。コメントにも書かないこと。
