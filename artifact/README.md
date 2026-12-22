@@ -55,9 +55,10 @@ new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
 remains the five-boundary Paper 9 snapshot; the local development tree has
 since added four more boundary modules (#95/#96/#99/#100) to Paper 9, the
 pinned `skid_buffer` (#70), `prim_fifo_sync` (#115) and `prim_arbiter_ppc`
-(#116) netlist X-shadow modules, the Scoped Recovery modules (#112/#113/#114),
-and later artifact extensions, and has not been re-released under a new DOI
-or tag.
+(#116) netlist X-shadow modules to Paper 8, the Scoped Recovery modules
+(#112/#113/#114), three additive protocol models (`I2cArbitration`,
+`AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and later artifact extensions,
+and has not been re-released under a new DOI or tag.
 
 ## What to look at first
 

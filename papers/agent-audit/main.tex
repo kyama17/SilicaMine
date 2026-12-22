@@ -52,14 +52,14 @@ that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
 a contract lint, a vacuity witness that must compile, and semantic mutants that
 must \emph{fail} to compile.  We report the audit on sixty hardware tasks: all
-sixty contracts lint clean, all sixty vacuity witnesses compile, and all
+sixty audited contracts lint clean, all sixty vacuity witnesses compile, and all
 three hundred and two logged mutants are killed, seventy-nine counted as
 reviewer-authored in the log (three further \texttt{indep\_} files on disk are
 disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.2--423\,s (the long ones are
 finite-state \texttt{decide} tables), and the forty-one independent cross-checks
 add 853,317 exact-arithmetic assertions.  The artifact contains 2109 declarations
 (1283 kernel-checked theorems, 826 other declarations) in 102 Lean modules, covering
-all 84 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+all 87 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -106,7 +106,7 @@ skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
 saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 2109
 declarations, 1283 of them theorems, over 102 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 84 targets, all resolving
+Arithmetic, Protocol, Approx, Spec).  The registry has 87 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -612,9 +612,9 @@ enumerated in the text.}
 \texttt{x-sram-uninit} & 3.90 & 4/4 & 1/1 & 103 \\
 \texttt{x-stateful-width} & 2.80 & 3/3 & 0/0 & 37 \\
 \texttt{x-timing-latency} & 15.59 & 4/4 & 1/1 & 74 \\
-\texttt{xfree-refinement} & 1.19 & 5/5 & 2/2 & 0 \\
-\texttt{xoptimism-check} & 2.15 & 5/5 & 2/2 & 0 \\
-\texttt{yosys-arbiter} & 78.56 & 5/5 & 2/2 & 0 \\
+\texttt{xfree-refinement} & 1.19 & 5/5 & 2/2 & -- \\
+\texttt{xoptimism-check} & 2.15 & 5/5 & 2/2 & -- \\
+\texttt{yosys-arbiter} & 78.56 & 5/5 & 2/2 & -- \\
 \texttt{yosys-fifo-param} & 108.80 & 5/5 & 2/2 & 967 \\
 \texttt{yosys-netlist-xshadow} & 2.91 & 4/4 & 1/1 & 55 \\
 \texttt{yosys-param} & 1.79 & 5/5 & 2/2 & 9,823 \\
@@ -958,7 +958,7 @@ results are about the artifact, not the model's capability.
 \paragraph{The corpus is not a benchmark sample.}
 The sixty audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 84/84 artifact coverage and the 1283 theorems describe
+sampled at random.  The 87/87 artifact coverage and the 1283 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================

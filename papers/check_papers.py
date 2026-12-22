@@ -72,6 +72,9 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Protocol.TileLinkUL": 24,
         "SilicaMine.Protocol.CdcFifo": 39,
         "SilicaMine.Protocol.CdcLatency": 28,
+        "SilicaMine.Protocol.I2cArbitration": 23,
+        "SilicaMine.Protocol.AsyncHandshake": 18,
+        "SilicaMine.Protocol.Axi4LiteCrossbar": 12,
         "SilicaMine.Spec.OnfiTiming": 22,
     },
     "rtl-link": {

@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-23T04:06:51+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-23T05:01:04+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,14 +18,14 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 12 / 12 | 174 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 16 / 16 | 173 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 9 / 9 | 180 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 12 / 12 | 233 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 31 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows | CPP / CAV | 7 / 7 | 146 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 9 / 9 | 137 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 19 / 19 | 146 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 16 / 16 | 93 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -70,6 +70,12 @@ flowchart LR
     class T_proto_cdc_fifo verified
     V_Protocol --> T_proto_cdc_latency["Bounded-Gap End-to-End Latency of the Two-Clock FIFO<br/>[VERIFIED] 28 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_cdc_latency verified
+    V_Protocol --> T_proto_i2c_arbitration["Open-Drain Multi-Master Wired-AND Arbitration<br/>[VERIFIED] 23 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_i2c_arbitration verified
+    V_Protocol --> T_proto_async_handshake["Asynchronous Four-Phase Bundled-Data Handshake<br/>[VERIFIED] 18 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_async_handshake verified
+    V_Protocol --> T_proto_axi4lite_crossbar["Parametric AXI4-Lite Crossbar Response Routing<br/>[VERIFIED] 12 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_axi4lite_crossbar verified
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
@@ -208,12 +214,6 @@ flowchart LR
     class T_spec_prim_arbiter_ppc_xshadow verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
-    V_Protocol --> T_unregistered_SilicaMine_Protocol_AsyncHandshake_lean["AsyncHandshake<br/>[VERIFIED] 18 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Protocol_AsyncHandshake_lean verified
-    V_Protocol --> T_unregistered_SilicaMine_Protocol_Axi4LiteCrossbar_lean["Axi4LiteCrossbar<br/>[VERIFIED] 12 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Protocol_Axi4LiteCrossbar_lean verified
-    V_Protocol --> T_unregistered_SilicaMine_Protocol_I2cArbitration_lean["I2cArbitration<br/>[VERIFIED] 23 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Protocol_I2cArbitration_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ClosureSoundness_lean["ClosureSoundness<br/>[VERIFIED] 10 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_ClosureSoundness_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean["ArbiterN4<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -285,6 +285,9 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Protocol | TileLink-UL Bus Protocol & Slave | [`SilicaMine/Protocol/TileLinkUL.lean`](../SilicaMine/Protocol/TileLinkUL.lean) | [`protocol-library`](../papers/protocol-library/) | 24 | 0 | `main (SilicaMine/Protocol/TileLinkUL.lean)` |
 | `VERIFIED` | Protocol | Two-Clock FIFO with Gray-Coded Pointers | [`SilicaMine/Protocol/CdcFifo.lean`](../SilicaMine/Protocol/CdcFifo.lean) | [`protocol-library`](../papers/protocol-library/) | 39 | 0 | `main (SilicaMine/Protocol/CdcFifo.lean)` |
 | `VERIFIED` | Protocol | Bounded-Gap End-to-End Latency of the Two-Clock FIFO | [`SilicaMine/Protocol/CdcLatency.lean`](../SilicaMine/Protocol/CdcLatency.lean) | [`protocol-library`](../papers/protocol-library/) | 28 | 0 | `main (SilicaMine/Protocol/CdcLatency.lean)` |
+| `VERIFIED` | Protocol | Open-Drain Multi-Master Wired-AND Arbitration | [`SilicaMine/Protocol/I2cArbitration.lean`](../SilicaMine/Protocol/I2cArbitration.lean) | [`protocol-library`](../papers/protocol-library/) | 23 | 0 | `main (SilicaMine/Protocol/I2cArbitration.lean)` |
+| `VERIFIED` | Protocol | Asynchronous Four-Phase Bundled-Data Handshake | [`SilicaMine/Protocol/AsyncHandshake.lean`](../SilicaMine/Protocol/AsyncHandshake.lean) | [`protocol-library`](../papers/protocol-library/) | 18 | 0 | `main (SilicaMine/Protocol/AsyncHandshake.lean)` |
+| `VERIFIED` | Protocol | Parametric AXI4-Lite Crossbar Response Routing | [`SilicaMine/Protocol/Axi4LiteCrossbar.lean`](../SilicaMine/Protocol/Axi4LiteCrossbar.lean) | [`protocol-library`](../papers/protocol-library/) | 12 | 0 | `main (SilicaMine/Protocol/Axi4LiteCrossbar.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | E4M3 Surrogate-to-FloatLib Bridge and Its Two NaN Codes | [`SilicaMine/Approx/FP8Bridge.lean`](../SilicaMine/Approx/FP8Bridge.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 32 | 0 | `main (SilicaMine/Approx/FP8Bridge.lean)` |
@@ -354,9 +357,6 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility | [`SilicaMine/Spec/PrimFifoXShadow.lean`](../SilicaMine/Spec/PrimFifoXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 48 | 0 | `main (SilicaMine/Spec/PrimFifoXShadow.lean)` |
 | `VERIFIED` | Spec | Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out | [`SilicaMine/Spec/PrimArbiterPpcXShadow.lean`](../SilicaMine/Spec/PrimArbiterPpcXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 36 | 0 | `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
-| `VERIFIED` | Protocol | AsyncHandshake | [`SilicaMine/Protocol/AsyncHandshake.lean`](../SilicaMine/Protocol/AsyncHandshake.lean) | - | 18 | 0 | `main (SilicaMine/Protocol/AsyncHandshake.lean)` |
-| `VERIFIED` | Protocol | Axi4LiteCrossbar | [`SilicaMine/Protocol/Axi4LiteCrossbar.lean`](../SilicaMine/Protocol/Axi4LiteCrossbar.lean) | - | 12 | 0 | `main (SilicaMine/Protocol/Axi4LiteCrossbar.lean)` |
-| `VERIFIED` | Protocol | I2cArbitration | [`SilicaMine/Protocol/I2cArbitration.lean`](../SilicaMine/Protocol/I2cArbitration.lean) | - | 23 | 0 | `main (SilicaMine/Protocol/I2cArbitration.lean)` |
 | `VERIFIED` | Spec | ClosureSoundness | [`SilicaMine/Spec/ClosureSoundness.lean`](../SilicaMine/Spec/ClosureSoundness.lean) | - | 10 | 0 | `main (SilicaMine/Spec/ClosureSoundness.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
 | `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
@@ -596,6 +596,62 @@ _現在アクティブな worktree はありません。_
   - `cdc_delay_attained_d1_p2` (L690)
   - `cdc_delay_attained_d2_p3` (L703)
   - `no_sync_stage` (L722)
+- **SilicaMine.Protocol.I2cArbitration** (`VERIFIED` @ `main (SilicaMine/Protocol/I2cArbitration.lean)`)
+  - `if_bool_le_one` (L68)
+  - `prefixCode_succ` (L71)
+  - `prefixLe_succ_of_lt` (L74)
+  - `prefixLe_succ_of_left_false` (L85)
+  - `prefixLe_of_succ_prefixLe` (L98)
+  - `i2c_active_iff_prefix_le` (L113)
+  - `i2c_active_monotone` (L182)
+  - `i2c_nonempty_active` (L203)
+  - `i2c_kept_matches_wire` (L232)
+  - `i2c_wire_eq_survivor` (L254)
+  - `i2c_wire_iff_all_survivors_high` (L259)
+  - `i2c_wire_eq_prefix_min` (L278)
+  - `i2c_active_agree` (L290)
+  - `i2c_distinct_loses` (L317)
+  - `i2c_unique_survivor` (L327)
+  - `le_fin_foldr_max` (L336)
+  - `sepBound_spec` (L354)
+  - `sepBound_le_total` (L373)
+  - `i2c_eventual_unique_survivor` (L390)
+  - `fin2_cases` (L429)
+  - `i2c_arbitration_witness` (L437)
+  - `i2c_wire_high_witness` (L461)
+  - `i2c_open_drain_prefix_characterization` (L496)
+- **SilicaMine.Protocol.AsyncHandshake** (`VERIFIED` @ `main (SilicaMine/Protocol/AsyncHandshake.lean)`)
+  - `hs_step_inv` (L124)
+  - `hs_trace_inv` (L144)
+  - `hs_init_inv` (L155)
+  - `hs_trace_ack_captured` (L160)
+  - `hs_step_payload_stable` (L165)
+  - `hs_active_trace_sound` (L187)
+  - `hs_trace_append` (L196)
+  - `hs_step_phase` (L206)
+  - `hs_step_deterministic` (L227)
+  - `hs_stable_trace_data` (L233)
+  - `hs_weakened_setData_guard_breaks_capture_safety` (L244)
+  - `hs_ack_endpoint_witness` (L266)
+  - `hs_complete_transaction_witness` (L288)
+  - `hs_rejects_data_change_during_req` (L309)
+  - `hs_inv_iff_reachable` (L321)
+  - `hs_bad_state_unreachable` (L416)
+  - `hs_empty_trace_witness` (L425)
+  - `hs_event_trace_safety_and_guard_adequacy` (L435)
+- **SilicaMine.Protocol.Axi4LiteCrossbar** (`VERIFIED` @ `main (SilicaMine/Protocol/Axi4LiteCrossbar.lean)`)
+  - `xbar_init_inv` (L117)
+  - `xbar_step_inv` (L120)
+  - `xbar_run_inv` (L157)
+  - `xbar_busy_lock_until_resp` (L164)
+  - `xbar_resp_is_completed_owner` (L187)
+  - `xbar_nonpreempt_response_to_locked_owner` (L212)
+  - `xbar_idle_grant_spec` (L241)
+  - `xbar_idle_no_req_stays_idle` (L263)
+  - `xbar_response_exactly_one` (L287)
+  - `xbar_response_routes_to_owner` (L306)
+  - `xbar_witness` (L325)
+  - `xbar_routing_owner_lock_and_grant_spec` (L343)
 - **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
   - `roundToInt_error` (L32)
   - `roundToInt_mem` (L43)
@@ -1591,62 +1647,6 @@ _現在アクティブな worktree はありません。_
   - `primArbPpcXShadow_fanout_x_witness` (L594)
   - `primArbPpcXShadow_known_step_compatible` (L605)
   - `primArbPpcXShadow_nonvacuous` (L637)
-- **SilicaMine.Protocol.AsyncHandshake** (`VERIFIED` @ `main (SilicaMine/Protocol/AsyncHandshake.lean)`)
-  - `hs_step_inv` (L124)
-  - `hs_trace_inv` (L144)
-  - `hs_init_inv` (L155)
-  - `hs_trace_ack_captured` (L160)
-  - `hs_step_payload_stable` (L165)
-  - `hs_active_trace_sound` (L187)
-  - `hs_trace_append` (L196)
-  - `hs_step_phase` (L206)
-  - `hs_step_deterministic` (L227)
-  - `hs_stable_trace_data` (L233)
-  - `hs_weakened_setData_guard_breaks_capture_safety` (L244)
-  - `hs_ack_endpoint_witness` (L266)
-  - `hs_complete_transaction_witness` (L288)
-  - `hs_rejects_data_change_during_req` (L309)
-  - `hs_inv_iff_reachable` (L321)
-  - `hs_bad_state_unreachable` (L416)
-  - `hs_empty_trace_witness` (L425)
-  - `hs_event_trace_safety_and_guard_adequacy` (L435)
-- **SilicaMine.Protocol.Axi4LiteCrossbar** (`VERIFIED` @ `main (SilicaMine/Protocol/Axi4LiteCrossbar.lean)`)
-  - `xbar_init_inv` (L117)
-  - `xbar_step_inv` (L120)
-  - `xbar_run_inv` (L157)
-  - `xbar_busy_lock_until_resp` (L164)
-  - `xbar_resp_is_completed_owner` (L187)
-  - `xbar_nonpreempt_response_to_locked_owner` (L212)
-  - `xbar_idle_grant_spec` (L241)
-  - `xbar_idle_no_req_stays_idle` (L263)
-  - `xbar_response_exactly_one` (L287)
-  - `xbar_response_routes_to_owner` (L306)
-  - `xbar_witness` (L325)
-  - `xbar_routing_owner_lock_and_grant_spec` (L343)
-- **SilicaMine.Protocol.I2cArbitration** (`VERIFIED` @ `main (SilicaMine/Protocol/I2cArbitration.lean)`)
-  - `if_bool_le_one` (L68)
-  - `prefixCode_succ` (L71)
-  - `prefixLe_succ_of_lt` (L74)
-  - `prefixLe_succ_of_left_false` (L85)
-  - `prefixLe_of_succ_prefixLe` (L98)
-  - `i2c_active_iff_prefix_le` (L113)
-  - `i2c_active_monotone` (L182)
-  - `i2c_nonempty_active` (L203)
-  - `i2c_kept_matches_wire` (L232)
-  - `i2c_wire_eq_survivor` (L254)
-  - `i2c_wire_iff_all_survivors_high` (L259)
-  - `i2c_wire_eq_prefix_min` (L278)
-  - `i2c_active_agree` (L290)
-  - `i2c_distinct_loses` (L317)
-  - `i2c_unique_survivor` (L327)
-  - `le_fin_foldr_max` (L336)
-  - `sepBound_spec` (L354)
-  - `sepBound_le_total` (L373)
-  - `i2c_eventual_unique_survivor` (L390)
-  - `fin2_cases` (L429)
-  - `i2c_arbitration_witness` (L437)
-  - `i2c_wire_high_witness` (L461)
-  - `i2c_open_drain_prefix_characterization` (L496)
 - **SilicaMine.Spec.ClosureSoundness** (`VERIFIED` @ `main (SilicaMine/Spec/ClosureSoundness.lean)`)
   - `costRefines_reveals_mutant` (L85)
   - `bugClass_revealed_not_refines` (L105)

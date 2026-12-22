@@ -91,7 +91,7 @@ theorems, 38 helper lemmas and 70 declarations**;
 lemmas and 67 declarations**.  This paper owns **7 modules, 81 public theorems
 (146 theorem/lemma entries) and 276 declarations**; the corpus is **1283
 theorems (1134 `theorem` and 149 `lemma`) among 2109 declarations over 102
-modules and 84 registry targets**.
+modules and 87 registry targets**.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and
 no custom axiom.  The axiom audit prints `[propext]` for `alpha_eval4`,
