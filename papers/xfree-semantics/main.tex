@@ -1,10 +1,10 @@
 % =====================================================================
 % SilicaMine paper 8 --- four-state to two-state RTL refinement
-% First public version (v1): adds the width-generic stateful X detector
+% First public version (v1): added the width-generic stateful X detector
 % (Fin W per-bit X bundle, 10 additive theorems and a width aggregation
-% witness) and, in the local development update, three additive pinned
-% Yosys netlist X-shadow modules (#70/#115/#116) to the original
-% 42-theorem slice.
+% witness).  This local update adds three pinned Yosys netlist X-shadow
+% modules (#70/#115/#116; 29 public theorems) to the 52-theorem paper
+% slice, reaching 81 theorems in seven modules without changing the 52.
 %
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
@@ -622,25 +622,38 @@ The two checked-in 32-cell \texttt{skid\_buffer} images were written by Yosys
 1c1946fcf00474cd402b996d6f26265d} for \texttt{skid\_dw1.json} ($W=1$) and
 \texttt{7d871c15c276c08f297b3f8705c4a948\allowbreak
 a6fee5fd020bfe1094994d86c568829a} for \texttt{skid\_w2.json} ($W=2$); each
-image has 32 cells including four \texttt{\$adff} cells.  The frozen pin
-records \lean{netlistPinDw1} and \lean{netlistPinW2} name the main-valid cell
-\texttt{\$procdff\$58} at $W=1$ and \texttt{\$procdff\$60} at $W=2$, and the
-new module defines \lean{NetShadowState}, \lean{NetShadowInput},
-\lean{netShadowStep}, and \lean{netShadowOutData} over the frozen
-\lean{XState} and \lean{FourState} algebra.
+image has 32 cells including four \texttt{\$adff} cells.  In the checked-in
+JSON netlists the 1-bit \texttt{main\_valid\_q} is \texttt{\$procdff\$58}
+in both images; \texttt{\$procdff\$59} is the 1-bit
+\texttt{skid\_valid\_q}, and \texttt{\$procdff\$60} and
+\texttt{\$procdff\$61} are the data registers \texttt{main\_data\_q} and
+\texttt{skid\_data\_q} (1 bit wide at $W=1$ and 2 bits wide at $W=2$;
+\texttt{\$procdff\$60} has ARST value \texttt{00} at $W=2$).  The frozen
+record \lean{netlistPinDw1} names \texttt{\$procdff\$58}, the actual DW1
+main-valid cell; the pre-existing W=2 record \lean{netlistPinW2} instead
+stores \texttt{\$procdff\$60} in its \texttt{mainValidCell} field, which
+names the 2-bit data cell rather than W=2 \texttt{main\_valid\_q}
+(\texttt{\$procdff\$58}).  The headline \texttt{netlistXShadow\_\allowbreak{}adff\_\allowbreak{}hold}
+uses \lean{netlistPinDw1} (DW1), and the W=2 fan-out results quantify over
+\lean{NetShadowState} 2 and \lean{NetShadowInput} 2 rather than a named
+cell; follow-up issue \#137 tracks correcting the \#70 W=2 pin metadata and
+cross-check without editing frozen Lean proofs.  The new module defines
+\lean{NetShadowState}, \lean{NetShadowInput}, \lean{netShadowStep}, and
+\lean{netShadowOutData} over the frozen \lean{XState} and \lean{FourState}
+algebra.
 
 \paragraph{Results}
-\lean{netlistXShadow\_adff\_hold} states that when the named pinned main-valid
-\texttt{\$adff} carrier is $X$, one deasserted-reset shadow step leaves its
+\texttt{netlistXShadow\_\allowbreak{}adff\_\allowbreak{}hold} states that when the named DW1 pinned
+main-valid \texttt{\$adff} carrier is $X$, one deasserted-reset shadow step leaves its
 register at \texttt{.x} and makes the detector verdict \texttt{.top}, a
 conservative upper bound rather than an optimistic known value.
 \lean{xControlFanoutW\_w2} proves that at $W=2$ an $X$ on the control mux
 select with differing data and register branches taints both data lanes
-(\lean{xTaintCountW} $=2$), while \lean{xControlFanoutW\_w2\_data\_single} proves
+(\lean{xTaintCountW} $=2$), while \texttt{xControlFanoutW\_\allowbreak{}w2\_\allowbreak{}data\_\allowbreak{}single} proves
 that an $X$ on data bit $0$ taints only lane $0$ (count $=1$) and leaves lane
 $1$ at \texttt{.cst true}.  The concrete witness
-\lean{netlistXShadow\_w2\_nonvacuous} instantiates both cases, and
-\lean{netlistXShadow\_det\_sound\_w2} gives per-lane detector soundness.  The
+\texttt{netlistXShadow\_\allowbreak{}w2\_\allowbreak{}nonvacuous} instantiates both cases, and
+\texttt{netlistXShadow\_\allowbreak{}det\_\allowbreak{}sound\_\allowbreak{}w2} gives per-lane detector soundness.  The
 module owns 5 public theorems, 5 helper lemmas, and 22 indexed declarations;
 the checked-in $W=0$ refusal manifest has SHA-256
 \texttt{2f6fc131ecd1e54b2ee37e807e841b00\allowbreak
@@ -662,29 +675,29 @@ cells are the 2-bit write pointer
 (ARST \texttt{00}, polarity 0), and the 1-bit \texttt{under\_rst} flag
 \texttt{\$procdff\$150} (ARST \texttt{1}, polarity 0).  The 16-bit storage
 cell \texttt{\$procdff\$143} is a reset-less \texttt{\$dff} with no ARST
-parameter.  The theorem \lean{primFifoD2\_pin\_binding} binds these measured
+parameter.  The theorem \texttt{primFifoD2\_\allowbreak{}pin\_\allowbreak{}binding} binds these measured
 parameters, and the module defines \lean{PrimFifoXShadowState} and
 \lean{primFifoXShadowStep} using the frozen \lean{and4}, \lean{or4},
 \lean{not4} and \lean{mux4} tables.
 
 \paragraph{Results}
-\lean{primFifoXShadow\_reset\_keeps\_storage\_x} states that an asserted
+\texttt{primFifoXShadow\_\allowbreak{}reset\_\allowbreak{}keeps\_\allowbreak{}storage\_\allowbreak{}x} states that an asserted
 active-low reset clears the three \texttt{\$adff} fields to their pinned ARST
 values while preserving an $X$ in the reset-less storage cell.
-{\small\lean{primFifoXShadow\_deasserted\_underRstX\_taints\_wptr}} exhibits a known
+\texttt{primFifoXShadow\_\allowbreak{}deasserted\_\allowbreak{}underRstX\_\allowbreak{}taints\_\allowbreak{}wptr} exhibits a known
 pointer bit tainted by an unknown \texttt{under\_rst},
-{\small\lean{primFifoXShadow\_deasserted\_no\_push\_holds\_mem}} keeps storage under no
-push, and {\small\lean{primFifoXShadow\_deasserted\_push\_writes\_lane0}} overwrites
+\texttt{primFifoXShadow\_\allowbreak{}deasserted\_\allowbreak{}no\_\allowbreak{}push\_\allowbreak{}holds\_\allowbreak{}mem} keeps storage under no
+push, and \texttt{primFifoXShadow\_\allowbreak{}deasserted\_\allowbreak{}push\_\allowbreak{}writes\_\allowbreak{}lane0} overwrites
 storage lane $0$ on a non-full push.  Unknown reset values \texttt{.x} and
 \texttt{.z} take the explicit conservative all-\texttt{.x} branch proved in
-\lean{primFifoXShadow\_unknown\_reset\_all\_x}; no silent reset weakening is
+\texttt{primFifoXShadow\_\allowbreak{}unknown\_\allowbreak{}reset\_\allowbreak{}all\_\allowbreak{}x}; no silent reset weakening is
 claimed.  The full reset and deasserted compatibility leaves
-\lean{primFifoXShadow\_reset\_step\_compatible} and
-{\small\lean{primFifoXShadow\_deasserted\_step\_compatible}} feed the headline
-\lean{primFifoXShadow\_known\_step\_compatible}, which proves that on every
+\texttt{primFifoXShadow\_\allowbreak{}reset\_\allowbreak{}step\_\allowbreak{}compatible} and
+\texttt{primFifoXShadow\_\allowbreak{}deasserted\_\allowbreak{}step\_\allowbreak{}compatible} feed the headline
+\texttt{primFifoXShadow\_\allowbreak{}known\_\allowbreak{}step\_\allowbreak{}compatible}, which proves that on every
 known shadow state and known reset port value the shadow step decodes to
 \texttt{Gen.PrimFifoD2.step} (the generated two-state step); a concrete
-known-state and unknown-reset witness is \lean{primFifoXShadow\_nonvacuous}.
+known-state and unknown-reset witness is \texttt{primFifoXShadow\_\allowbreak{}nonvacuous}.
 The module owns 10 public theorems, 38 helper lemmas, and 70 indexed
 declarations.
 
@@ -707,28 +720,28 @@ theorem \lean{ppcN4\_pin\_binding} binds these measured values, and the module
 defines \lean{PpcXShadowState} and \lean{ppcXStep}.
 
 \paragraph{Results}
-\lean{primArbPpcXShadow\_reset\_clears\_mask\_x} states that asserted reset clears
+\texttt{primArbPpcXShadow\_\allowbreak{}reset\_\allowbreak{}clears\_\allowbreak{}mask\_\allowbreak{}x} states that asserted reset clears
 every mask lane to the pinned ARST value \texttt{0000}, while
-\lean{primArbPpcXShadow\_reset\_witness} instantiates the all-$X$ mask case with
+\texttt{primArbPpcXShadow\_\allowbreak{}reset\_\allowbreak{}witness} instantiates the all-$X$ mask case with
 an asserted reset clear and a deasserted lane-$0$ persistence.
-\lean{primArbPpcXShadow\_unknown\_reset\_all\_x} gives the explicit conservative
+\texttt{primArbPpcXShadow\_\allowbreak{}unknown\_\allowbreak{}reset\_\allowbreak{}all\_\allowbreak{}x} gives the explicit conservative
 all-\texttt{.x} branch for \texttt{.x}/\texttt{.z} reset.  The deasserted
 update is split into exact identities
-{\small\lean{primArbPpcXShadow\_maskNext\_backpressure\_branch}},
-{\small\lean{primArbPpcXShadow\_maskNext\_accept\_branch}} and
-\lean{primArbPpcXShadow\_maskNext\_idle\_branch}; no blanket arbitrary-backpressure
+\texttt{primArbPpcXShadow\_\allowbreak{}maskNext\_\allowbreak{}backpressure\_\allowbreak{}branch},
+\texttt{primArbPpcXShadow\_\allowbreak{}maskNext\_\allowbreak{}accept\_\allowbreak{}branch} and
+\texttt{primArbPpcXShadow\_\allowbreak{}maskNext\_\allowbreak{}idle\_\allowbreak{}branch}; no blanket arbitrary-backpressure
 X preservation is claimed, and
-{\small\lean{primArbPpcXShadow\_backpressure\_counterexample}} exhibits mask
+\texttt{primArbPpcXShadow\_\allowbreak{}backpressure\_\allowbreak{}counterexample} exhibits mask
 $[0,X,0,0]$, request $[1,0,0,0]$, ready $=\texttt{.zero}$ yielding a next
 mask of all \texttt{.one}.  The compatibility leaves
-{\small\lean{primArbPpcXShadow\_known\_maskNext\_compatible}} and
-\lean{primArbPpcXShadow\_known\_out\_compatible} feed the headline
-\lean{primArbPpcXShadow\_known\_step\_compatible} against
+\texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}maskNext\_\allowbreak{}compatible} and
+\texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}out\_\allowbreak{}compatible} feed the headline
+\texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}step\_\allowbreak{}compatible} against
 \texttt{Gen.PrimArbiterPpcN4.step}, and the grant companion adds
-\lean{primArbPpcXShadow\_backpressure\_gnt\_zero} and
-\lean{primArbPpcXShadow\_fanout\_x\_witness} (all-$X$ mask and all-one request
+\texttt{primArbPpcXShadow\_\allowbreak{}backpressure\_\allowbreak{}gnt\_\allowbreak{}zero} and
+\texttt{primArbPpcXShadow\_\allowbreak{}fanout\_\allowbreak{}x\_\allowbreak{}witness} (all-$X$ mask and all-one request
 give all grant lanes $X$ at ready $=\texttt{.one}$).  A concrete witness is
-\lean{primArbPpcXShadow\_nonvacuous}.  The module owns 14 public theorems, 22
+\texttt{primArbPpcXShadow\_\allowbreak{}nonvacuous}.  The module owns 14 public theorems, 22
 helper lemmas, and 67 indexed declarations.
 
 % =====================================================================
@@ -1050,8 +1063,8 @@ mathematical novelty is claimed.
 The width extension of \S\ref{sec:width} is a point-wise lift plus an aggregate
 count.  It does not give full Verilog X semantics: no $Z$ strength, tri-state
 resolution, gate or transport delays are modelled.  There is no synthesis or
-timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The forty-two
-pre-existing results of this paper are unchanged, the alphaXiv v1 stays as
+timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The 52
+pre-existing results of this paper remain unchanged, the alphaXiv v1 stays as
 published, and no new arXiv version is made without explicit user approval.
 
 \paragraph{Pinned-netlist X-shadows: additive artifacts and limits}
@@ -1067,8 +1080,9 @@ resolution, multiple drivers, gate or transport delay, event scheduling or
 IEEE-1800 conformance), no new pin, parser, emitter or Yosys re-run, no
 symbolic width/N or synthesis, timing or X-optimism-removal claim, no external
 tool in the trusted base, and no mathematical novelty beyond the artifact
-extension.  The original 42-theorem baseline of this paper and the Yosys link
-theorems are unchanged.  The alphaXiv v1 preprint remains as published; no new
+extension.  The 52-theorem baseline of this paper (four modules) and the
+Yosys link theorems are unchanged.  The alphaXiv v1 preprint remains as
+published; no new
 arXiv, alphaXiv or Zenodo version is produced without explicit user approval.
 
 % =====================================================================

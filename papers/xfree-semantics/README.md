@@ -42,12 +42,21 @@ two-state.  The paper closes the gap between the two for a single block:
     `71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d`;
     `skid_w2.json`, SHA-256
     `7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a`).
-    An X held in the named main-valid `$adff` cell (`$procdff$58` at DW1,
-    `$procdff$60` at W2) persists across one deasserted-reset shadow step with
-    conservative `.top` verdict (`netlistXShadow_adff_hold`); at W=2 a control
-    mux select X with differing branches taints both data lanes
-    (`xTaintCountW = 2`, `xControlFanoutW_w2`), while a single data-bit X
-    taints one lane (`= 1`, `xControlFanoutW_w2_data_single`).
+    In the checked-in JSON netlists the 1-bit `main_valid_q` is
+    `$procdff$58` in both images; `$procdff$59` is the 1-bit `skid_valid_q`,
+    and `$procdff$60`/`$procdff$61` are the data registers
+    `main_data_q`/`skid_data_q` (1 bit wide at W=1, 2 bits wide at W=2).
+    An X held in the named DW1 main-valid `$adff` cell (`$procdff$58`)
+    persists across one deasserted-reset shadow step with conservative
+    `.top` verdict (`netlistXShadow_adff_hold`); at W=2 a control mux select X
+    with differing branches taints both data lanes (`xTaintCountW = 2`,
+    `xControlFanoutW_w2`), while a single data-bit X taints one lane (`= 1`,
+    `xControlFanoutW_w2_data_single`).  The pre-existing #70 frozen W=2
+    record field `netlistPinW2.mainValidCell` names `$procdff$60` (the 2-bit
+    `main_data_q[1:0]`) instead of W=2 `main_valid_q` (`$procdff$58`); the
+    DW1 headline uses `$procdff$58`, the W=2 fan-out theorems are abstract
+    over the W=2 shadow state/input, and follow-up issue #137 tracks the
+    metadata/cross-check correction without editing frozen Lean proofs.
   - `PrimFifoXShadow` (issue #115): the 49-cell Yosys 0.71 `prim_fifo_sync`
     image (Depth=2, Width=8; `research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json`,
     SHA-256 `7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6`).
@@ -206,9 +215,10 @@ shell escape, TikZ, or external figure is required.
   (`REFORMALIZATION`).  Axilicon (`2612.18767`) is two-state/free-input prior
   art for fixed netlist instances, not a persistent four-state cell-level
   shadow; the pinned-netlist results are distinct.
-- The original 42-theorem baseline is unchanged, `artifact-v1.6`/Zenodo/alphaXiv
-  metadata is untouched, alphaXiv v1 stays as published, and no new arXiv,
-  alphaXiv or Zenodo version is made without explicit user approval.
+- The 52-theorem baseline of this paper (four modules: 9 + 23 + 10 + 10) is
+  unchanged, `artifact-v1.6`/Zenodo/alphaXiv metadata is untouched, alphaXiv
+  v1 stays as published, and no new arXiv, alphaXiv or Zenodo version is made
+  without explicit user approval.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.
