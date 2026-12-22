@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents nine Lean 4 modules that together own **180 theorems among
-328 declarations**:
+The paper presents twelve Lean 4 modules that together own **233 theorems among
+411 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -31,11 +31,28 @@ The paper presents nine Lean 4 modules that together own **180 theorems among
   D, one-cycle liveness, and put-then-get;
 - an ONFI 6.0 NAND timing profile, datasheet-parameterised in controller
   cycles: poll quantisation, open-loop timer, timeout safety and retry bounds
-  for page read, page program and block erase.
+  for page read, page program and block erase;
+- an arbitrary-`N` open-drain multi-master wired-AND arbitration model: a
+  length-`t` lexicographic-prefix characterization of active survivors, a
+  nonempty-survivor theorem for `0 < N`, non-destructive wire correspondence,
+  prefix-minimal survivor matching the wire bit, unique/eventual unique
+  survivor companions, and two concrete `N = 2` witnesses;
+- an asynchronous four-phase bundled-data handshake model: finite interleaved
+  event traces, arbitrary-trace capture safety, exact 12-of-16 state
+  reachability, phase/event and determinism laws, active-trace payload
+  stability, trace append closure, a weakened-`setData`-guard counterexample,
+  and a non-vacuous `ack = true` endpoint witness;
+- a parametric transaction-level AXI4-Lite single-slave crossbar model over
+  the frozen `findGrant`: arbitrary-`k`-cycle owner lock/non-preemption,
+  completed-owner response origin, non-preemptive response routing, frozen-grant
+  idle specification with meaningful `ownerReq`, no-request idle behavior,
+  one-hot/zero response routing, invariant preservation, and an explicit
+  `N = 2` non-preemption witness.
 
-All statements are quantified over payload types or bit widths and over every
-cycle. The whole artifact has 1216 declarations (746 theorems, 58 modules); this
-paper owns 180 theorems over 9 modules. `verify.sh` exits 0 and the sources
+All statements are quantified over payload types, widths, arbiter counts or
+trace lengths as appropriate. The whole artifact has 2109 declarations (1283
+theorems over 102 modules); this paper owns 233 theorems over 12 modules
+(84 registry targets in the corpus). `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
 The machine-checked RTL links for the skid buffer and the synchronous FIFO, the
@@ -56,6 +73,12 @@ reviewer-authored `indep_room_le` (106.0 s) and `indep_gap_window_doubled`
 (110.4 s); its cross-check passes 114 checks.  The NAND-timing task compiles its
 witness (3.99 s) and kills 3/3 mutants: `mutant_poll_no_quantisation` (4.03 s),
 `mutant_retry_off_by_one` (3.87 s) and `mutant_timeout_never_fires` (4.13 s).
+The open-drain task compiles its witness (1.47 s), kills 9/9 mutants (5
+implementer + 4 reviewer) and passes a 394-check cross-check; the async
+four-phase task compiles its witness (2.50 s), kills 12/12 mutants (9 + 3) and
+passes a 73-check cross-check; the crossbar task compiles its witness (1.68 s),
+kills 16/16 mutants (13 + 3) and passes a 96,633-check cross-check.  Together
+the seven task audits kill 51/51 mutants (12 reviewer-authored).
 
 ## Section-to-module table
 
@@ -71,15 +94,19 @@ witness (3.99 s) and kills 3/3 mutants: `mutant_poll_no_quantisation` (4.03 s),
 | VIII (CDC FIFO) | `Protocol/CdcFifo.lean` | 39 | 50 |
 | VIII (CDC latency) | `Protocol/CdcLatency.lean` | 28 | 33 |
 | IX (ONFI timing) | `Spec/OnfiTiming.lean` | 22 | 41 |
-| **Total** | **9 modules** | **180** | **328** |
+| X (open-drain arbiter) | `Protocol/I2cArbitration.lean` | 23 | 33 |
+| X (async handshake) | `Protocol/AsyncHandshake.lean` | 18 | 29 |
+| X (AXI4-Lite crossbar) | `Protocol/Axi4LiteCrossbar.lean` | 12 | 21 |
+| **Total** | **12 modules** | **233** | **411** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.
 `docs/rtl_correspondence.md` contains signal/state/transition tables for the
 skid buffer and the AXI4-Lite slave (and an unrelated adder); the other blocks
-have a reference RTL file but no correspondence table.  No theorem in this paper
-states that a SystemVerilog module implements the Lean model; the
-machine-checked links are in paper 7.
+have a reference RTL file but no correspondence table.  The three additive
+protocol models have no reference RTL and make no RTL-equivalence claim.  No
+theorem in this paper states that a SystemVerilog module implements the Lean
+model; the machine-checked links are in paper 7.
 
 ## Consistency check
 
@@ -92,8 +119,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (180 theorems,
-9 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (233 theorems,
+12 modules) match the index.
 
 ## Build
 
@@ -135,10 +162,22 @@ TikZ, or external figure is required.
   implementation: the datasheet-to-cycle conversion, the analogue array,
   multi-plane operation, cache program, SCA and the ECC retry policy are out of
   scope.
-- The adversarial audit covers four of the nine modules (TileLink-UL, CDC
-  FIFO, CDC latency, NAND timing) and fourteen mutants; the vacuity witness is a
-  file of
-  concrete instantiations, not a per-theorem non-vacuity proof.
+- The three additive protocol models are narrow and non-analog: the open-drain
+  model is Boolean wired-AND (no rise/fall delay, X/Z, clock stretching,
+  START/STOP/address/ACK framing, staggered starts, liveness/fairness or full
+  I2C/CAN compliance; all masters start active at bit 0, equal-prefix masters
+  co-survive, and `N = 0` is a vacuous edge); the async four-phase model has a
+  one-bit payload and finite traces only (no liveness, fairness, progress,
+  deadlock-freedom, metastability, timing margins or RTL); the crossbar is a
+  transaction-level single-slave safety-routing slice over frozen `findGrant`
+  (no full AXI4 bursts/IDs/outstanding ordering, address/data channels,
+  multi-slave, response data/error, liveness/fairness/backpressure, physical
+  timing or RTL/netlist, and `0 < N` is essential while `N = 0` is a vacuous
+  edge).
+- The adversarial audit covers seven of the twelve modules (TileLink-UL, CDC
+  FIFO, CDC latency, NAND timing, open-drain arbitration, async handshake,
+  AXI4-Lite crossbar) and 51 mutants (12 reviewer-authored); the vacuity witness
+  is a file of concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.
