@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-23T05:01:04+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-23T05:58:57+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -24,8 +24,8 @@
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 31 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows | CPP / CAV | 7 / 7 | 146 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
-| **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 9 / 9 | 137 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 16 / 16 | 93 | - |
+| **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 12 / 12 | 220 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 13 / 13 | 10 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -206,6 +206,12 @@ flowchart LR
     class T_spec_x_clock_gate verified
     V_Spec --> T_spec_x_reset_sync["Reset-synchronizer recovery/removal X: pending/released flags, stage chain and live taint<br/>[VERIFIED] 33 thm / 0 sorry<br/>paper: silicon-boundary-x"]
     class T_spec_x_reset_sync verified
+    V_Spec --> T_spec_scoped_latency_refines["Scoped Recovery interface and reset-synchronizer clean-release recovery with clause necessity<br/>[VERIFIED] 29 thm / 0 sorry<br/>paper: silicon-boundary-x"]
+    class T_spec_scoped_latency_refines verified
+    V_Spec --> T_spec_scoped_sram_exclusive["Scoped SRAM R/W-exclusive and known-write-data recovery with both-clause necessity<br/>[VERIFIED] 26 thm / 0 sorry<br/>paper: silicon-boundary-x"]
+    class T_spec_scoped_sram_exclusive verified
+    V_Spec --> T_spec_scoped_power_retained["Scoped power-retention retained-only and known-din recovery with both-clause necessity<br/>[VERIFIED] 28 thm / 0 sorry<br/>paper: silicon-boundary-x"]
+    class T_spec_scoped_power_retained verified
     V_Spec --> T_spec_yosys_netlist_xshadow["Cell-level X-shadow of pinned Yosys skid_buffer images and W=2 control-vs-data taint fan-out<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_yosys_netlist_xshadow verified
     V_Spec --> T_spec_prim_fifo_d2_xshadow["Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility<br/>[VERIFIED] 48 thm / 0 sorry<br/>paper: xfree-semantics"]
@@ -234,12 +240,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean["ScopedLatencyRefines<br/>[VERIFIED] 29 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_ScopedPowerRetained_lean["ScopedPowerRetained<br/>[VERIFIED] 28 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_ScopedPowerRetained_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_ScopedSramExclusive_lean["ScopedSramExclusive<br/>[VERIFIED] 26 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_ScopedSramExclusive_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -353,6 +353,9 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | DFT scan-boundary X: registered scan-enable mode and scan-chain bleed/persistence | [`SilicaMine/Spec/XDftScan.lean`](../SilicaMine/Spec/XDftScan.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 12 | 0 | `main (SilicaMine/Spec/XDftScan.lean)` |
 | `VERIFIED` | Spec | Clock-gating/glitch boundary X: ICG latch phases, gated-clock merge and persistence | [`SilicaMine/Spec/XClockGate.lean`](../SilicaMine/Spec/XClockGate.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 15 | 0 | `main (SilicaMine/Spec/XClockGate.lean)` |
 | `VERIFIED` | Spec | Reset-synchronizer recovery/removal X: pending/released flags, stage chain and live taint | [`SilicaMine/Spec/XResetSync.lean`](../SilicaMine/Spec/XResetSync.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 33 | 0 | `main (SilicaMine/Spec/XResetSync.lean)` |
+| `VERIFIED` | Spec | Scoped Recovery interface and reset-synchronizer clean-release recovery with clause necessity | [`SilicaMine/Spec/ScopedLatencyRefines.lean`](../SilicaMine/Spec/ScopedLatencyRefines.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 29 | 0 | `main (SilicaMine/Spec/ScopedLatencyRefines.lean)` |
+| `VERIFIED` | Spec | Scoped SRAM R/W-exclusive and known-write-data recovery with both-clause necessity | [`SilicaMine/Spec/ScopedSramExclusive.lean`](../SilicaMine/Spec/ScopedSramExclusive.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 26 | 0 | `main (SilicaMine/Spec/ScopedSramExclusive.lean)` |
+| `VERIFIED` | Spec | Scoped power-retention retained-only and known-din recovery with both-clause necessity | [`SilicaMine/Spec/ScopedPowerRetained.lean`](../SilicaMine/Spec/ScopedPowerRetained.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 28 | 0 | `main (SilicaMine/Spec/ScopedPowerRetained.lean)` |
 | `VERIFIED` | Spec | Cell-level X-shadow of pinned Yosys skid_buffer images and W=2 control-vs-data taint fan-out | [`SilicaMine/Spec/YosysNetlistXShadow.lean`](../SilicaMine/Spec/YosysNetlistXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/YosysNetlistXShadow.lean)` |
 | `VERIFIED` | Spec | Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility | [`SilicaMine/Spec/PrimFifoXShadow.lean`](../SilicaMine/Spec/PrimFifoXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 48 | 0 | `main (SilicaMine/Spec/PrimFifoXShadow.lean)` |
 | `VERIFIED` | Spec | Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out | [`SilicaMine/Spec/PrimArbiterPpcXShadow.lean`](../SilicaMine/Spec/PrimArbiterPpcXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 36 | 0 | `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)` |
@@ -367,9 +370,6 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
-| `VERIFIED` | Spec | ScopedLatencyRefines | [`SilicaMine/Spec/ScopedLatencyRefines.lean`](../SilicaMine/Spec/ScopedLatencyRefines.lean) | - | 29 | 0 | `main (SilicaMine/Spec/ScopedLatencyRefines.lean)` |
-| `VERIFIED` | Spec | ScopedPowerRetained | [`SilicaMine/Spec/ScopedPowerRetained.lean`](../SilicaMine/Spec/ScopedPowerRetained.lean) | - | 28 | 0 | `main (SilicaMine/Spec/ScopedPowerRetained.lean)` |
-| `VERIFIED` | Spec | ScopedSramExclusive | [`SilicaMine/Spec/ScopedSramExclusive.lean`](../SilicaMine/Spec/ScopedSramExclusive.lean) | - | 26 | 0 | `main (SilicaMine/Spec/ScopedSramExclusive.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
 
@@ -1550,6 +1550,92 @@ _現在アクティブな worktree はありません。_
   - `resetSyncFreeStreamSpec_apply` (L880)
   - `resetSync_nonvacuous` (L893)
   - `resetSync_blocks_latencyRefines` (L934)
+- **SilicaMine.Spec.ScopedLatencyRefines** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedLatencyRefines.lean)`)
+  - `xFreeStreamSpec_xTopObs_zero_general` (L166)
+  - `xTopObs_zero_of_known` (L173)
+  - `resetSyncFreeStreamSpec_xTopObs_zero` (L181)
+  - `resetSyncLiveFromRel_flags_local` (L188)
+  - `resetSyncStep_live_flags_local` (L199)
+  - `resetSync_eval_flags` (L206)
+  - `resetSync_released_true_of_arst_one` (L220)
+  - `scopedLatencyRefines_unrestricted_iff` (L244)
+  - `latencyRefines_to_scopedLatencyRefines` (L255)
+  - `scopedLatencyRefines_mono_protocol` (L264)
+  - `scopedLatencyRefines_mono_error` (L274)
+  - `resetSync_scoped_clean_release_latencyRefines` (L290)
+  - `resetSyncCleanProtocol_rejects_window` (L306)
+  - `resetSync_scoped_blocks_if_admits_window` (L315)
+  - `resetSyncNearEdgeOnlyStream_clauses` (L339)
+  - `resetSyncNearEdgeOnlyStream_input_shift` (L364)
+  - `resetSyncNearEdgeOnlyStream_run_shift` (L388)
+  - `resetSync_scoped_blocks_if_admits_nearEdge_only` (L430)
+  - `resetSync_drops_nearEdge_counterexample` (L472)
+  - `resetSyncArstOnlyStream_clauses` (L488)
+  - `resetSync_scoped_blocks_if_admits_arst_only` (L512)
+  - `resetSync_drops_arst_counterexample` (L550)
+  - `resetSyncDinOnlyStream_clauses` (L567)
+  - `resetSyncDinOnlyStream_run_agree` (L587)
+  - `resetSync_scoped_blocks_if_admits_din_only` (L612)
+  - `resetSync_drops_din_counterexample` (L678)
+  - `resetSyncCleanProtocol_witness` (L696)
+  - `resetSync_scoped_nonvacuous` (L705)
+  - `resetSync_scoped_clean_release_and_nearEdge_sharpness` (L736)
+- **SilicaMine.Spec.ScopedSramExclusive** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedSramExclusive.lean)`)
+  - `sramScoped_obs_zero_of_known` (L110)
+  - `sramScoped_freeObs_zero` (L119)
+  - `sramScoped_unrestricted_iff` (L136)
+  - `sramScoped_of_latencyRefines` (L147)
+  - `sramScoped_mono_protocol_contravariant` (L160)
+  - `sramScoped_mono_error` (L170)
+  - `mem_scoped_exclusive_run_invariant` (L185)
+  - `mem_scoped_exclusive_latencyRefines` (L250)
+  - `mem_scoped_blocks_if_admits_collision` (L269)
+  - `memUnknownDinStream_reg_x_at_eval` (L288)
+  - `memUnknownDinStream_spec_zero` (L309)
+  - `mem_scoped_blocks_if_admits_unknown_din` (L315)
+  - `mem_scoped_blocks_mono_wider_protocol` (L335)
+  - `mem_scoped_blocks_mono_wider_protocol_unknown_din` (L346)
+  - `memCollisionStream_clauses` (L358)
+  - `memUnknownDinStream_clauses` (L376)
+  - `mem_scoped_drops_exclusivity_counterexample` (L390)
+  - `mem_scoped_drops_known_din_counterexample` (L401)
+  - `mem_scoped_reversed_protocol_orientation_counterexample` (L414)
+  - `sramExclusiveKnownProtocol_witness` (L436)
+  - `sramExclusiveKnownProtocol_rejects_collision` (L447)
+  - `sramExclusiveKnownProtocol_rejects_unknown_din` (L455)
+  - `mem_scoped_nonvacuous` (L466)
+  - `mem_scoped_observer_value_mismatch` (L501)
+  - `mem_scoped_uninit_circuit_not_recovered` (L536)
+  - `mem_scoped_exclusive_recovery_and_clause_necessity` (L568)
+- **SilicaMine.Spec.ScopedPowerRetained** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedPowerRetained.lean)`)
+  - `powerScoped_obs_zero_of_known` (L151)
+  - `powerFreeStreamSpec_xTopObs_zero` (L160)
+  - `powerScoped_unrestricted_iff` (L183)
+  - `powerScoped_of_latencyRefines` (L194)
+  - `powerScoped_mono_protocol_contravariant` (L207)
+  - `powerScoped_mono_error` (L217)
+  - `powerTargetInv_init` (L228)
+  - `powerTargetInv_step` (L232)
+  - `powerScoped_retained_run_invariant` (L367)
+  - `power_scoped_retained_latencyRefines` (L384)
+  - `power_scoped_blocks_if_admits_lost` (L403)
+  - `powerUnknownDinStream_reg_x_at_eval` (L422)
+  - `powerUnknownDinStream_spec_zero` (L432)
+  - `power_scoped_blocks_if_admits_unknown_din` (L438)
+  - `power_scoped_blocks_mono_wider_protocol` (L459)
+  - `power_scoped_blocks_mono_wider_protocol_unknown_din` (L470)
+  - `powerLostStream_clauses` (L482)
+  - `powerUnknownDinStream_clauses` (L499)
+  - `power_scoped_drops_keep_counterexample` (L513)
+  - `power_scoped_drops_known_din_counterexample` (L525)
+  - `power_scoped_reversed_protocol_orientation_counterexample` (L538)
+  - `powerRetainedReadProtocol_witness` (L556)
+  - `powerRetainedReadProtocol_rejects_lost` (L567)
+  - `powerRetainedReadProtocol_rejects_unknown_din` (L574)
+  - `power_scoped_nonvacuous` (L585)
+  - `power_scoped_observer_value_mismatch` (L638)
+  - `power_scoped_reset_sticky_separation` (L681)
+  - `power_scoped_retained_recovery_and_clause_necessity` (L701)
 - **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
   - `cellShadowedX_dw1_mainValid` (L141)
   - `netlistPinW2_control_select` (L148)
@@ -1658,89 +1744,3 @@ _現在アクティブな worktree はありません。_
   - `stepToOneCircuit_eval` (L215)
   - `closureSound_revealed_nonvacuous` (L235)
   - `closureSound_window_ambiguous_counterexample` (L258)
-- **SilicaMine.Spec.ScopedLatencyRefines** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedLatencyRefines.lean)`)
-  - `xFreeStreamSpec_xTopObs_zero_general` (L166)
-  - `xTopObs_zero_of_known` (L173)
-  - `resetSyncFreeStreamSpec_xTopObs_zero` (L181)
-  - `resetSyncLiveFromRel_flags_local` (L188)
-  - `resetSyncStep_live_flags_local` (L199)
-  - `resetSync_eval_flags` (L206)
-  - `resetSync_released_true_of_arst_one` (L220)
-  - `scopedLatencyRefines_unrestricted_iff` (L244)
-  - `latencyRefines_to_scopedLatencyRefines` (L255)
-  - `scopedLatencyRefines_mono_protocol` (L264)
-  - `scopedLatencyRefines_mono_error` (L274)
-  - `resetSync_scoped_clean_release_latencyRefines` (L290)
-  - `resetSyncCleanProtocol_rejects_window` (L306)
-  - `resetSync_scoped_blocks_if_admits_window` (L315)
-  - `resetSyncNearEdgeOnlyStream_clauses` (L339)
-  - `resetSyncNearEdgeOnlyStream_input_shift` (L364)
-  - `resetSyncNearEdgeOnlyStream_run_shift` (L388)
-  - `resetSync_scoped_blocks_if_admits_nearEdge_only` (L430)
-  - `resetSync_drops_nearEdge_counterexample` (L472)
-  - `resetSyncArstOnlyStream_clauses` (L488)
-  - `resetSync_scoped_blocks_if_admits_arst_only` (L512)
-  - `resetSync_drops_arst_counterexample` (L550)
-  - `resetSyncDinOnlyStream_clauses` (L567)
-  - `resetSyncDinOnlyStream_run_agree` (L587)
-  - `resetSync_scoped_blocks_if_admits_din_only` (L612)
-  - `resetSync_drops_din_counterexample` (L678)
-  - `resetSyncCleanProtocol_witness` (L696)
-  - `resetSync_scoped_nonvacuous` (L705)
-  - `resetSync_scoped_clean_release_and_nearEdge_sharpness` (L736)
-- **SilicaMine.Spec.ScopedPowerRetained** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedPowerRetained.lean)`)
-  - `powerScoped_obs_zero_of_known` (L151)
-  - `powerFreeStreamSpec_xTopObs_zero` (L160)
-  - `powerScoped_unrestricted_iff` (L183)
-  - `powerScoped_of_latencyRefines` (L194)
-  - `powerScoped_mono_protocol_contravariant` (L207)
-  - `powerScoped_mono_error` (L217)
-  - `powerTargetInv_init` (L228)
-  - `powerTargetInv_step` (L232)
-  - `powerScoped_retained_run_invariant` (L367)
-  - `power_scoped_retained_latencyRefines` (L384)
-  - `power_scoped_blocks_if_admits_lost` (L403)
-  - `powerUnknownDinStream_reg_x_at_eval` (L422)
-  - `powerUnknownDinStream_spec_zero` (L432)
-  - `power_scoped_blocks_if_admits_unknown_din` (L438)
-  - `power_scoped_blocks_mono_wider_protocol` (L459)
-  - `power_scoped_blocks_mono_wider_protocol_unknown_din` (L470)
-  - `powerLostStream_clauses` (L482)
-  - `powerUnknownDinStream_clauses` (L499)
-  - `power_scoped_drops_keep_counterexample` (L513)
-  - `power_scoped_drops_known_din_counterexample` (L525)
-  - `power_scoped_reversed_protocol_orientation_counterexample` (L538)
-  - `powerRetainedReadProtocol_witness` (L556)
-  - `powerRetainedReadProtocol_rejects_lost` (L567)
-  - `powerRetainedReadProtocol_rejects_unknown_din` (L574)
-  - `power_scoped_nonvacuous` (L585)
-  - `power_scoped_observer_value_mismatch` (L638)
-  - `power_scoped_reset_sticky_separation` (L681)
-  - `power_scoped_retained_recovery_and_clause_necessity` (L701)
-- **SilicaMine.Spec.ScopedSramExclusive** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedSramExclusive.lean)`)
-  - `sramScoped_obs_zero_of_known` (L110)
-  - `sramScoped_freeObs_zero` (L119)
-  - `sramScoped_unrestricted_iff` (L136)
-  - `sramScoped_of_latencyRefines` (L147)
-  - `sramScoped_mono_protocol_contravariant` (L160)
-  - `sramScoped_mono_error` (L170)
-  - `mem_scoped_exclusive_run_invariant` (L185)
-  - `mem_scoped_exclusive_latencyRefines` (L250)
-  - `mem_scoped_blocks_if_admits_collision` (L269)
-  - `memUnknownDinStream_reg_x_at_eval` (L288)
-  - `memUnknownDinStream_spec_zero` (L309)
-  - `mem_scoped_blocks_if_admits_unknown_din` (L315)
-  - `mem_scoped_blocks_mono_wider_protocol` (L335)
-  - `mem_scoped_blocks_mono_wider_protocol_unknown_din` (L346)
-  - `memCollisionStream_clauses` (L358)
-  - `memUnknownDinStream_clauses` (L376)
-  - `mem_scoped_drops_exclusivity_counterexample` (L390)
-  - `mem_scoped_drops_known_din_counterexample` (L401)
-  - `mem_scoped_reversed_protocol_orientation_counterexample` (L414)
-  - `sramExclusiveKnownProtocol_witness` (L436)
-  - `sramExclusiveKnownProtocol_rejects_collision` (L447)
-  - `sramExclusiveKnownProtocol_rejects_unknown_din` (L455)
-  - `mem_scoped_nonvacuous` (L466)
-  - `mem_scoped_observer_value_mismatch` (L501)
-  - `mem_scoped_uninit_circuit_not_recovered` (L536)
-  - `mem_scoped_exclusive_recovery_and_clause_necessity` (L568)
