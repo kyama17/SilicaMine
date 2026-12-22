@@ -54,10 +54,11 @@ the repository; `.zenodo.json` supplies the metadata and a later release gets a
 new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
 remains the five-boundary Paper 9 snapshot; the local development tree has
 since added four more boundary modules (#95/#96/#99/#100) to Paper 9, the
-pinned Yosys X-shadow modules, the three additive protocol models
-(`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and the
-additive Scoped Recovery modules (`ScopedLatencyRefines`,
-`ScopedSramExclusive`, `ScopedPowerRetained`) integrated into Paper 9, and has
+pinned `skid_buffer` (#70), `prim_fifo_sync` (#115) and `prim_arbiter_ppc`
+(#116) netlist X-shadow modules to Paper 8, the additive Scoped Recovery
+modules (`ScopedLatencyRefines`, `ScopedSramExclusive`, `ScopedPowerRetained`;
+#112/#113/#114) integrated into Paper 9, and the three additive protocol models
+(`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and has
 not been re-released under a new DOI or tag.
 
 ## What to look at first

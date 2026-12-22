@@ -14,7 +14,7 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 5 | [`mx-scale-gap/`](mx-scale-gap/) | DAC / ICCAD (short) | The E8M0 step bound is not an error bound: a verified unbounded step-vs-error family, a 240k-block evaluation, and design guidance for MX scale selection | 10 (reused) |
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array, and an external OpenTitan `prim_fifo_sync` through a pinned commit, a documented shim and a Yosys 0.71 image) plus the exact AXI4-Lite write cost and WCET | 269 |
-| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, and a width-generalised stateful detector | 52 |
+| 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, a width-generalised stateful detector, and three pinned Yosys netlist cell-level X-shadows (32-cell `skid_buffer` images, 49-cell `prim_fifo_sync` reset-less storage, 18-cell `prim_arbiter_ppc` mask `$adff`) | 81 |
 | 9 | [`silicon-boundary-x/`](silicon-boundary-x/) | FMCAD / ICCAD / DATE | Four-state X at nine silicon boundaries covering all seven taxonomy regions (timing, async reset release, SRAM collision, uninitialised SRAM, power retention, bus arbitration/backpressure, DFT scan, clock gating/glitch, reset synchronizer): kernel-checked state separation, multi-cycle persistence, and sub-unity `LatencyRefines` blind spots, plus protocol-scoped zero-error recovery with clause-wise necessity for three representative boundaries (reset synchronizer, SRAM, power retention) | 194 |
 
 **alphaXiv preprints.**
@@ -35,14 +35,13 @@ assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
 The theorem counts partition the whole corpus by paper ownership:
-`174 + 173 + 233 + 269 + 52 + 194 = 1095`, the sum of the `EXPECTED` per-module
+`174 + 173 + 233 + 269 + 81 + 194 = 1124`, the sum of the `EXPECTED` per-module
 figures in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
 reports 1283 theorems because it also counts 149 `lemma` declarations
-(57 in `rtl-link`, 27 in `silicon-boundary-x`, and 65 in unassigned modules)
-and 39 `theorem` entries in unassigned modules (`ClosureSoundness` 10,
-`PrimArbiterPpcXShadow` 14, `PrimFifoXShadow` 10, `YosysNetlistXShadow` 5);
-it holds 2109 declarations over 102 Lean modules and 87 registry targets.
+(57 in `rtl-link`, 65 in `xfree-semantics`, and 27 in `silicon-boundary-x`)
+and 10 `theorem` entries in unassigned modules (`ClosureSoundness` 10);
+it holds 2109 declarations over 102 Lean modules and 90 registry targets.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 
