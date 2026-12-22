@@ -90,15 +90,21 @@ Lean~4.  Each boundary is a separate state machine with a distinct
 state-separation and persistence mechanism, and each is proved---without
 \texttt{sorry}, \texttt{admit}, or custom axioms---to break
 \texttt{LatencyRefines} for every error budget $\varepsilon < 1$ with an
-explicit observation gap of exactly one cycle.  The 9 modules contribute
-116 theorems among 214 declarations; every task is audited with a compiling
-vacuity witness, killed semantic mutants including independent
-reviewer-authored mutants, an exact-arithmetic cross-check, and a purity
-check.  The nine models cover all seven boundary-taxonomy regions: timing,
-reset, memory, power, bus, DFT, and clock.  The contribution is a
-kernel-checked artifact library and benchmark of boundary-specific blind
-spots (REFORMALIZATION), not a new Verilog semantics or a mathematical
-novelty claim.
+explicit observation gap of exactly one cycle.  For three representative
+boundaries (reset-synchronizer clean release, SRAM read/write exclusion with
+known write data, and power-domain retention with known data) we add positive
+zero-error protocol-scoped recovery theorems together with kernel-checked
+clause-wise necessity witnesses.  The 12 modules contribute 194 theorems
+among 335 declarations; every task is audited with a compiling vacuity
+witness, killed semantic mutants including independent reviewer-authored
+mutants, an exact-arithmetic cross-check, and a purity check.  The nine
+obstruction models cover all seven boundary-taxonomy regions: timing, reset,
+memory, power, bus, DFT, and clock.  The frozen observer \texttt{xTopObs}
+tests \texttt{.top} absence, not equality of known $0/1$ data values.  The
+contribution is a kernel-checked artifact library and benchmark of
+boundary-specific blind spots plus scoped recovery conditions
+(REFORMALIZATION), not a new Verilog semantics or a mathematical novelty
+claim.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -137,7 +143,13 @@ memory each contribute two distinct mechanisms (sticky injection versus
 reset-seeded release, reset-seeded register versus reset synchronizer, and
 collision versus uninitialised storage).  The resulting artifact is a
 collection of self-contained, independently audited proofs rather than a
-paper-and-pencil analogy.
+paper-and-pencil analogy.  We then integrate an additive Scoped Recovery
+track for three representative boundaries---reset-synchronizer clean
+release, SRAM read/write exclusion with known write data, and power-domain
+retained-only operation with known data---which turns selected impossibility
+results into positive zero-error latency recovery under explicit input
+protocols and proves by counterexample streams that each protocol clause is
+necessary.
 
 \subsection{Contributions}
 \label{sec:contrib}
@@ -191,8 +203,17 @@ paper-and-pencil analogy.
   an $S$-stage chain, and downstream live registers; a pending
   recovery/removal window and unknown release taint known lanes to $X$,
   blocking \lean{resetSync\_blocks\_latencyRefines}.
-\item \textbf{Adversarial audit} (\S\ref{sec:audit}): all nine tasks pass
-  vacuity, kill all 45 implementer and reviewer mutants (14 authored by an
+\item \textbf{Scoped Recovery} (\S\ref{sec:scoped}): an additive
+  protocol-scoped latency-refinement interface (conservativity,
+  transport, contravariant protocol monotonicity in the orientation
+  $P \subseteq Q \Rightarrow \text{Scoped } Q \Rightarrow \text{Scoped } P$,
+  and error monotonicity) plus positive zero-error recovery and clause-wise
+  necessity witnesses for the reset-synchronizer, SRAM, and power-retention
+  protocols.  The frozen observer establishes \texttt{.top} absence rather
+  than known $0/1$ data-value equality; the latency index is therefore
+  observationally degenerate under the positive theorems.
+\item \textbf{Adversarial audit} (\S\ref{sec:audit}): all twelve tasks pass
+  vacuity, kill all 75 implementer and reviewer mutants (21 authored by an
   independent reviewer), pass exact-arithmetic cross-checks, and print only
   axioms from the allowed whitelist.
 \end{enumerate}
@@ -208,8 +229,11 @@ no $Z$-strength resolution, multiple-driver resolution, gate or transport
 delay, electrical SRAM timing, UPF parser, power-grid physics, new pin, or
 new cost API.  The witness streams are explicit existential counterexamples,
 and all persistence theorems quantify over the inputs actually modelled.  The
-nine-boundary catalog is a local manuscript update over the existing
-five-boundary preprint and has not been externally republished.
+Scoped Recovery modules are additive REFORMALIZATION extensions of the same
+frozen models; no frozen definition or boundary module is edited.  The
+nine-boundary catalog plus the three scoped-recovery modules is a local
+manuscript update over the existing five-boundary preprint and has not been
+externally republished.
 
 % =====================================================================
 \section{Semantic Substrate and the Obstruction Template}
@@ -717,7 +741,9 @@ forward.  The clock module adds a level-sensitive enable latch, previous
 gated-clock edge history, low-phase masking, and old/new merge on unknown
 edges or glitches.  Their persistence proofs and state separations are
 therefore independent results inside the shared latency framework, spanning
-all seven taxonomy regions.
+all seven taxonomy regions.  Three of these boundaries---reset
+synchronization, SRAM, and power retention---are revisited with positive
+protocol-scoped recovery in \S\ref{sec:scoped}.
 
 \begin{table*}[t]
 \centering
@@ -817,10 +843,242 @@ Reset synchronizer & 33 & 44 & 6/6 & 2/2 & 715 & $W=2,S=2$, clean neighbour \\
 \end{table*}
 
 % =====================================================================
+\section{Scoped Recovery for Three Representative Boundaries}
+\label{sec:scoped}
+
+The nine negative results leave open \emph{which additional assumption makes
+a latency contract sound}.  We therefore integrate three additive modules
+that keep the frozen \lean{LatencyRefines}, \lean{xTopObs}, and all nine
+boundary models unchanged.  The common interface restricts the universal
+input quantifier of \lean{LatencyRefines} to an explicit protocol predicate:
+
+\[
+\begin{aligned}
+&\mathsf{ScopedLatencyRefines}\; P\; \mathrm{obs}\; \varepsilon\; l\; C\; F
+\;\equiv\; \\
+&\qquad \forall\,\mathrm{inp},\; P\,\mathrm{inp} \;\to\; \forall t,\;
+\left|\mathrm{obs}\bigl(C.\mathrm{eval}\,\mathrm{inp}\,(t+l)\bigr)
+- \mathrm{obs}\bigl(F\,\mathrm{inp}\,t\bigr)\right| \le \varepsilon .
+\end{aligned}
+\]
+
+The interface is a conservative extension of the frozen relation.  With
+\lean{UnrestrictedProtocol} defined as $\mathrm{inp}=\mathrm{inp}$,
+\texttt{scopedLatencyRefines\_\allowbreak unrestricted\_\allowbreak iff}
+proves equivalence with frozen \lean{LatencyRefines};
+\lean{latencyRefines\_to\_scopedLatencyRefines} transports any unscoped
+theorem to every protocol; \lean{scopedLatencyRefines\_mono\_protocol}
+proves contravariant protocol monotonicity in the approved orientation:
+if $P \subseteq Q$ and the claim holds under $Q$, it holds under $P$
+(\texttt{Scoped Q -> Scoped P}); and
+\texttt{scopedLatencyRefines\_\allowbreak mono\_\allowbreak error} weakens
+$\varepsilon$ monotonically.  The SRAM and power modules restate the same
+interface under their own names (\texttt{sramScoped\_\allowbreak *} and
+\texttt{powerScoped\_\allowbreak *}), and exhibit kernel-checked
+counterexamples to the reversed orientation
+(\texttt{mem\_\allowbreak scoped\_\allowbreak reversed\_\allowbreak protocol\_\allowbreak
+orientation\_\allowbreak counterexample} and
+\texttt{power\_\allowbreak scoped\_\allowbreak reversed\_\allowbreak protocol\_\allowbreak
+orientation\_\allowbreak counterexample}).
+
+\subsection{Reset-synchronizer clean-release recovery}
+
+\file{ScopedLatencyRefines} defines three protocol clauses over the frozen
+reset-synchronizer input: \lean{ResetSyncArstClean} ($\mathrm{arstN} =
+\texttt{.one}$ on every cycle), \lean{ResetSyncNearEdgeClean}
+($\mathrm{nearEdge} = \textsf{false}$ on every cycle), and
+\lean{ResetSyncDinKnown} (every data lane is \texttt{.zero} or
+\texttt{.one}), with conjunction \lean{ResetSyncCleanProtocol}.
+\texttt{resetSync\_\allowbreak scoped\_\allowbreak clean\_\allowbreak
+release\_\allowbreak latencyRefines} proves positive zero-error recovery for
+every positive width $W$, stage count $S$, lane $j$, and latency shift $l$
+under this protocol.  Omitting any one clause is destroyed by a concrete
+stream:
+\begin{itemize}
+\item \texttt{resetSyncNearEdgeOnlyStream} keeps $\mathrm{arstN}=
+  \texttt{.one}$ and known data on all cycles and violates only
+  $\mathrm{nearEdge}=\textsf{false}$ at the pending-resolution tick (cycle 1);
+  its clauses are proved in
+  \texttt{resetSyncNearEdgeOnlyStream\_\allowbreak clauses}, it is
+  shift-identical to the frozen window stream at $n \mapsto n+1$, and
+  \texttt{resetSync\_\allowbreak drops\_\allowbreak nearEdge\_\allowbreak
+  counterexample} refutes the protocol without the nearEdge clause.
+\item \texttt{resetSyncArstOnlyStream} keeps $\mathrm{nearEdge}=
+  \textsf{false}$ and known data on all cycles and drives $\mathrm{arstN}=
+  \texttt{.x}$ only at cycle 0;
+  \texttt{resetSync\_\allowbreak drops\_\allowbreak arst\_\allowbreak
+  counterexample} refutes the protocol without the arstN clause.
+\item \texttt{resetSyncDinOnlyStream} satisfies both control clauses on all
+  cycles and drives one unknown data bit at cycle $S+1$;
+  \texttt{resetSync\_\allowbreak drops\_\allowbreak din\_\allowbreak
+  counterexample} refutes the protocol without the known-din clause.
+\end{itemize}
+Each counterexample destroys every sub-unity scoped claim
+(\texttt{resetSync\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+if\_\allowbreak admits\_\allowbreak *}), the headline
+\texttt{resetSync\_\allowbreak scoped\_\allowbreak clean\_\allowbreak
+release\_\allowbreak and\_\allowbreak nearEdge\_\allowbreak sharpness}
+conjoins the positive theorem with the nearEdge-only counterexample, and
+\texttt{resetSyncCleanProtocol\_\allowbreak witness},
+\texttt{resetSyncCleanProtocol\_\allowbreak rejects\_\allowbreak window}, and
+\lean{resetSync\_scoped\_nonvacuous} provide concrete non-vacuity and
+window-rejection witnesses.
+
+\subsection{SRAM R/W-exclusive recovery}
+
+\file{ScopedSramExclusive} defines \lean{SramScopedLatencyRefines} with the
+same shape, the clause \lean{SramExclusive}
+($\neg(\mathrm{we}=\texttt{.one} \land \mathrm{re}=\texttt{.one} \land
+\mathrm{raddr}=\mathrm{waddr})$ at every cycle), the clause
+\lean{SramDinKnown} (known write data), and their conjunction
+\lean{SramExclusiveKnownProtocol}.  The multi-cycle invariant
+\texttt{mem\_\allowbreak scoped\_\allowbreak exclusive\_\allowbreak
+run\_\allowbreak invariant} feeds
+\texttt{mem\_\allowbreak scoped\_\allowbreak exclusive\_\allowbreak
+latencyRefines}, giving positive zero-error recovery for every positive
+depth $D$, lane $a$, and shift $l$.  Dropping exclusivity admits the frozen
+collision stream (\texttt{memCollisionStream}; see
+\texttt{memCollisionStream\_\allowbreak clauses} and
+\texttt{mem\_\allowbreak scoped\_\allowbreak drops\_\allowbreak
+exclusivity\_\allowbreak counterexample}), while dropping known write data
+admits \texttt{memUnknownDinStream}, which satisfies exclusivity but writes
+unknown data at cycle 0 (\texttt{memUnknownDinStream\_\allowbreak clauses},
+\texttt{memUnknownDinStream\_\allowbreak reg\_\allowbreak x\_\allowbreak
+at\_\allowbreak eval},
+\texttt{memUnknownDinStream\_\allowbreak spec\_\allowbreak zero}, and
+\texttt{mem\_\allowbreak scoped\_\allowbreak drops\_\allowbreak
+known\_\allowbreak din\_\allowbreak counterexample}).  Any protocol
+admitting either stream blocks every sub-unity claim
+(\texttt{mem\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+if\_\allowbreak admits\_\allowbreak *}), including wider protocols via
+\texttt{mem\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+mono\_\allowbreak wider\_\allowbreak protocol\_\allowbreak *}.  Concrete
+witnesses \texttt{sramExclusiveKnownProtocol\_\allowbreak witness},
+\texttt{sramExclusiveKnownProtocol\_\allowbreak rejects\_\allowbreak *},
+and \lean{mem\_scoped\_nonvacuous} establish non-vacuity.  The frozen
+uninitialised-SRAM circuit is not recovered under the same protocol
+(\texttt{\allowbreak mem\_\allowbreak scoped\_\allowbreak uninit\_\allowbreak
+circuit\_\allowbreak not\_\allowbreak recovered}), keeping the two memory
+boundaries distinct.
+
+\subsection{Power-domain retained-only recovery}
+
+\file{ScopedPowerRetained} defines \lean{PowerScopedLatencyRefines} with
+clauses \lean{PowerDinKnown} (all data cells known at every cycle) and
+\lean{PowerSaveKeeps} (every \texttt{save} retains target cell $j$), with
+conjunction \lean{PowerRetainedReadProtocol}.  The new multi-cycle target
+invariant \lean{PowerTargetInv} feeds
+\texttt{powerScoped\_\allowbreak retained\_\allowbreak run\_\allowbreak invariant}
+and \texttt{power\_\allowbreak scoped\_\allowbreak retained\_\allowbreak
+latencyRefines}, giving positive zero-error recovery for every positive
+width $W$, target cell $j$, and shift $l$.  Dropping the keep clause admits
+\lean{powerLostStream} (known data, but a \texttt{save} with
+$\mathrm{keep}\;j=\textsf{false}$ at cycle 1; see
+\texttt{powerLostStream\_\allowbreak clauses} and
+\texttt{power\_\allowbreak scoped\_\allowbreak drops\_\allowbreak
+keep\_\allowbreak counterexample}); dropping known data admits
+\lean{powerUnknownDinStream} (no \texttt{save} occurs, so the keep clause
+holds vacuously, but target data is unknown at cycle 0; see
+\texttt{powerUnknownDinStream\_\allowbreak clauses},
+\texttt{powerUnknownDinStream\_\allowbreak reg\_\allowbreak x\_\allowbreak
+at\_\allowbreak eval},
+\texttt{powerUnknownDinStream\_\allowbreak spec\_\allowbreak zero}, and
+\texttt{power\_\allowbreak scoped\_\allowbreak drops\_\allowbreak
+known\_\allowbreak din\_\allowbreak counterexample}).  Blocking and wider-
+protocol theorems mirror the SRAM module
+(\texttt{power\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+if\_\allowbreak admits\_\allowbreak lost},
+\texttt{power\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+if\_\allowbreak admits\_\allowbreak unknown\_\allowbreak din}, and
+\texttt{power\_\allowbreak scoped\_\allowbreak blocks\_\allowbreak
+mono\_\allowbreak wider\_\allowbreak protocol\_\allowbreak *}).  The
+multi-phase $W=2$ witness \lean{power\_scoped\_nonvacuous} exercises
+save--off--restore with target cell 0 retained known \texttt{.one} and
+neighbour cell 1 lost to \texttt{.x}, while
+\texttt{powerRetainedReadProtocol\_\allowbreak witness} and
+\texttt{powerRetainedReadProtocol\_\allowbreak rejects\_\allowbreak *}
+provide protocol witnesses.  The frozen reset-seeded circuit is not
+recovered under the same all-known active power stream
+(\texttt{power\_\allowbreak scoped\_\allowbreak reset\_\allowbreak
+sticky\_\allowbreak separation}), keeping the reset-seeded and
+retention-recovery boundaries distinct.
+
+\paragraph{Clause-wise necessity and audit.}
+Table~\ref{tab:scoped} summarizes the positive protocols, omissions, and G4
+evidence.  The three scoped tasks pass vacuity, kill all 30 semantic mutants
+(11, 9, and 10 respectively; 7 are Stage-4 independent reviewer mutants),
+pass stdlib exact-arithmetic cross-checks with 22,126, 560, and 694
+assertions, and stay inside the allowed axiom whitelist.  Together with the
+nine obstruction tasks this yields 33,132 cross-check assertions.  The
+scoped modules contribute raw index counts of 29, 24, and 25
+\texttt{theorem} entries and 43, 36, and 42 declarations respectively; the
+counts include private helper theorems (and for the raw index, one
+pre-existing comment-line regex match in \file{ScopedPowerRetained}), while
+the contracts expose 19, 24, and 24 public theorem statements.
+
+\begin{table*}[t]
+\centering
+\caption{Scoped Recovery on three representative boundaries: protocol
+clauses, positive recovery, clause-wise necessity witnesses, and G4 audit.
+Mutants are killed/total with reviewer-authored independent mutants in
+parentheses.  All clauses are needed: omitting any listed clause admits the
+witness stream and destroys every sub-unity scoped claim.}
+\label{tab:scoped}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.13\textwidth}p{0.20\textwidth}p{0.18\textwidth}%
+p{0.26\textwidth}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Boundary} & \textbf{Protocol clauses} & \textbf{Positive recovery} &
+\textbf{Omission witnesses and counterexamples} & \textbf{G4 audit} \\
+\midrule
+Reset synchronizer &
+\file{ScopedLatencyRefines}: arstN $= \texttt{.one}$, nearEdge
+$=$ false, known din &
+\texttt{resetSync\_\allowbreak scoped\_\allowbreak clean\_\allowbreak
+release\_\allowbreak latencyRefines} &
+nearEdge-only (cycle 1), arstN-only (cycle 0 \texttt{.x}), din-only (cycle
+$S{+}1$ \texttt{.x}) streams &
+11/11 (3/3), 22,126 checks \\
+SRAM &
+\file{ScopedSramExclusive}: R/W exclusive, known din &
+\texttt{mem\_\allowbreak scoped\_\allowbreak exclusive\_\allowbreak
+latencyRefines} &
+frozen \texttt{memCollisionStream}, \texttt{memUnknownDinStream} &
+9/9 (2/2), 560 checks \\
+Power retention &
+\file{ScopedPowerRetained}: save keeps target $j$, known din &
+\texttt{power\_\allowbreak scoped\_\allowbreak retained\_\allowbreak
+latencyRefines} &
+\texttt{powerLostStream}, \texttt{powerUnknownDinStream} &
+10/10 (2/2), 694 checks \\
+\midrule
+\textbf{Total} & \textbf{3 clauses} & \textbf{3 modules} & &
+\textbf{30/30 (7/7), 23,380 checks} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Observer limitation.}
+Frozen \lean{xTopObs} maps only a \texttt{.top} detector verdict to 1 and
+known or flag-clear states to 0; it checks \texttt{.top} absence rather than
+equality of known $0/1$ data values.  Under every positive theorem above
+both sides observe 0, so the latency shift $l$ is arbitrary but
+observationally degenerate.  Concrete witnesses
+\texttt{mem\_\allowbreak scoped\_\allowbreak observer\_\allowbreak value\_\allowbreak mismatch}
+and \texttt{power\_\allowbreak scoped\_\allowbreak observer\_\allowbreak
+value\_\allowbreak mismatch} exhibit a detector disagreement
+(\texttt{.cst false} versus \texttt{.cst true}) with equal \texttt{xTopObs}
+on both sides.  Known-value equality is therefore false under the
+protocols, no data-value observer or frozen-definition change is introduced,
+and no real pipeline latency, cycle-cost equality, analog retention physics,
+or known-bit data-value equality is claimed.
+
+% =====================================================================
 \section{Adversarial Audit and Artifact}
 \label{sec:audit}
 
-Each of the nine tasks follows the same machine-checked pipeline.  The frozen
+Each of the twelve tasks follows the same machine-checked pipeline.  The frozen
 contract records the theorem statement and definition hashes; a skeleton
 type-checks the signatures; the production module builds under
 \file{scripts/verify.sh}; a vacuity witness compiles; every mutant in the
@@ -829,20 +1087,28 @@ independent cross-check reimplements the state transition and sabotage
 variants; and a purity check prints the axioms of the headline and supporting
 theorems.
 
-The nine tasks contribute 116 theorems among 214 declarations in 9 modules.
-Across the artifact, all nine vacuity witnesses compile, all 45 semantic
-mutants are killed (four to seven per task, 14 of them authored at Stage~4 by
-an independent reviewer from the contract alone), and the nine cross-check
-scripts pass checks at 74, 983, 75, 103, 192, 5,544, 1,028, 1,038, and 715
-assertions respectively.  The independent mutants target different bugs from
-the implementer set: an observation-constructor error, a never-clearing reset
-flag, a pointwise write that breaks a clean neighbour, an initialisation-flag
-error, a restore that reloads lost cells, a bus latch that optimistically
-treats unknown as known, a pointer-ignoring scan, a reverse DFT bleed, a
-no-taint unknown scan-enable, an ignored clock glitch, a transparent high
-phase, an unknown-phase no-merge, a reset assertion that keeps the chain, and
-a blanket unknown-release taint.  Each is rejected at the theorem, not by a
-type error.  Axiom audits contain only \texttt{propext},
+The twelve tasks contribute 194 theorems among 335 declarations in 12
+modules: the nine obstruction modules contribute the per-module counts of
+Table~\ref{tab:summary} (summing to 116 indexed \texttt{theorem} entries),
+and the three scoped-recovery modules contribute 29, 24, and 25 indexed
+\texttt{theorem} entries and 43, 36, and 42 declarations respectively.  Across the artifact, all twelve vacuity witnesses compile, all
+75 semantic mutants are killed (45 in the nine obstruction tasks and 30 in
+the three scoped-recovery tasks; 21 in total authored at Stage~4 by an
+independent reviewer from the contract alone), and the twelve cross-check
+scripts pass checks at 74, 983, 75, 103, 192, 5,544, 1,028, 1,038, 715,
+22,126, 560, and 694 assertions respectively, totaling 33,132 assertions.
+The independent mutants target different bugs from the implementer set: an
+observation-constructor error, a never-clearing reset flag, a pointwise write
+that breaks a clean neighbour, an initialisation-flag error, a restore that
+reloads lost cells, a bus latch that optimistically treats unknown as known,
+a pointer-ignoring scan, a reverse DFT bleed, a no-taint unknown scan-enable,
+an ignored clock glitch, a transparent high phase, an unknown-phase no-merge,
+a reset assertion that keeps the chain, a blanket unknown-release taint, and
+for the scoped protocols an unscoped protocol upgrade, a one-cycle-early din
+taint, a nearEdge omission admitting the frozen window, a collision branch
+requiring the same address, a wrong target cell for unknown write data, a
+keep clause checked only at cycle zero, and a save without shadow retention.
+Each is rejected at the theorem, not by a type error.  Axiom audits contain only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}; the trusted proofs contain
 no \texttt{sorry}, \texttt{admit}, \texttt{native\_decide},
 \texttt{bv\_decide}, or external solver.  Finite kernel \texttt{decide} appears
@@ -855,14 +1121,15 @@ are kernel reductions on concrete finite types, not proof oracles.
 
 The modules are additive over the existing artifact.  The total corpus
 snapshot at the time of writing contains 1283 theorems among 2109
-declarations over 102 Lean modules; this paper owns 9 modules and 116
+declarations over 102 Lean modules; this paper owns 12 modules and 194
 theorems.  The frozen \lean{xTopObs}, \lean{xFreeStreamSpec},
 \lean{xTopObs\_reg\_x\_eq\_one}, \lean{SeqCircuit}, and \lean{LatencyRefines}
 declarations are imported verbatim; the SRAM, power, bus, DFT, clock, and
 reset-synchronizer modules transport the ideal specification definitionally
 along explicit input-conversion functions.  No existing theorem or frozen
-definition is weakened.  The nine-boundary catalog is a local artifact
-update; no new arXiv, Zenodo, or alphaXiv version is published with it.
+definition is weakened.  The nine-boundary catalog plus the three scoped
+recovery modules is a local artifact update; no new arXiv, Zenodo, or
+alphaXiv version is published with it.
 
 \subsection{Reproduction}
 
@@ -874,7 +1141,12 @@ python3 scripts/audit_runner.py research/tasks/<id> \
 for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
 \texttt{x-sram-collision}, \texttt{x-sram-uninit},
 \texttt{x-power-retention}, \texttt{x-bus-arbiter}, \texttt{x-dft-scan},
-\texttt{x-clock-gate}, and \texttt{x-reset-sync}.  The consistency checks
+\texttt{x-clock-gate}, \texttt{x-reset-sync}, \texttt{scoped-reset-sync},
+\texttt{scoped-sram-exclusive}, and \texttt{scoped-power-retained}.  The
+three scoped cross-checks also run as
+\texttt{python3 scripts/crosscheck/scoped-reset-sync.py},
+\texttt{scripts/crosscheck/scoped-sram-exclusive.py}, and
+\texttt{scripts/crosscheck/scoped-power-retained.py}.  The consistency checks
 \texttt{python3 papers/check\_papers.py},
 \texttt{python3 scripts/check\_counts.py --strict}, and
 \texttt{python3 scripts/claims.py check} validate the paper, corpus, and
@@ -960,16 +1232,27 @@ proofs.
   crossing masks are prior art for old/new capture, but that model also
   excludes settling time, MTBF and reset release; no claim here is that
   modelling metastability as an arbitrary old/new choice is new.
-\item \textbf{Negative results only.} All nine headline theorems are
-  impossibility statements.  The timing module records the unsatisfiable
-  repair premise instead of claiming a recovery theorem; no general repair
-  or scoped-recovery theorem is claimed here.  Positive recovery (Scoped
-  Recovery) is out of scope for this boundary catalog and is tracked in a
-  separate RFC track, which would require a new Stage~0/1 contract and
-  separate review.
+\item \textbf{Scoped, not general, positive recovery.} All nine boundary
+  catalog headline theorems are impossibility statements; the timing module
+  records the unsatisfiable repair premise instead of claiming a recovery
+  theorem.  The three Scoped Recovery modules add positive zero-error
+  recovery only for three representative boundaries (reset-synchronizer
+  clean release, SRAM R/W-exclusive plus known write data, and power-domain
+  retained-only plus known din) under the explicit protocols of
+  \S\ref{sec:scoped}, together with clause-wise necessity witnesses.  No
+  general repair theorem, recovery for the other six catalog boundaries, or
+  exhaustiveness of the listed protocols is claimed.
+\item \textbf{Observer limitation.} Frozen \lean{xTopObs} maps only a
+  \texttt{.top} detector verdict to 1 and known or flag-clear states to 0; it
+  checks \texttt{.top} absence rather than equality of known $0/1$ data
+  values.  Both sides observe 0 under every positive scoped theorem, so the
+  latency index $l$ is arbitrary but observationally degenerate; concrete
+  value-mismatch witnesses show equal \texttt{xTopObs} with different known
+  values.  No real pipeline latency, cycle-cost equality, or known-bit
+  data-value equality is claimed, and no new observer is introduced.
 \item \textbf{No new novelty claim and taxonomy scope.} The contribution is a
   kernel-checked artifact library and benchmark of boundary-specific blind
-  spots.  The nine models cover all seven regions of the repository's
+  spots.  The nine obstruction models cover all seven regions of the repository's
   boundary taxonomy, but this is not a claim of exhaustive hardware-boundary
   coverage.  Prior art is cited, zero-hit queries are bounded, and no
   mathematical novelty is asserted for the gap-one template.  The results are
@@ -979,9 +1262,10 @@ proofs.
   systems.
 \item \textbf{No external action.} No arXiv, Zenodo, alphaXiv, or new
   manuscript version is published by this artifact; the manuscript is a local
-  nine-boundary catalog update over the earlier five-boundary preprint and
+  twelve-module catalog update over the earlier five-boundary preprint and
   has not been externally republished.  The archived artifact-v1.6 snapshot
-  remains the earlier release.
+  remains the earlier release, and no artifact metadata or release tag is
+  changed by this scoped-recovery integration.
 \end{itemize}
 
 % =====================================================================
@@ -997,10 +1281,17 @@ bus-arbitration backpressure withdrawal, DFT scan-enable and scan-chain
 bleed, ICG gated-clock phase and glitch ambiguity, and reset-synchronizer
 recovery/removal windows.  Each mechanism has its own state separation,
 persistence proof, witness stream, independent mutant, exact cross-check, and
-kernel-checked sub-unity latency obstruction.  The artifact is a reproducible
-benchmark for future refinement and repair work: the next step is to use its
-boundary-specific invariants to state and audit positive recovery theorems in
-a separate RFC track rather than extending the same negative pattern.
+kernel-checked sub-unity latency obstruction.  For three representative
+boundaries---reset-synchronizer clean release, SRAM R/W exclusion with known
+write data, and power-domain retained-only operation with known data---we
+further prove positive zero-error protocol-scoped latency recovery and show
+by kernel-checked counterexample streams that every protocol clause is
+necessary, while stating explicitly that the frozen observer checks
+\texttt{.top} absence rather than known-value equality.  The artifact is a
+reproducible benchmark pairing the nine-boundary obstruction catalog with
+scoped recovery conditions for future refinement and repair work; extending
+scoped recovery to the remaining six boundary mechanisms and to a known-value
+observer requires separate contracts.
 
 \section*{Artifact Availability}
 The Lean development, contracts, blueprints, vacuity witnesses, mutants,

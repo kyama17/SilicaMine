@@ -1,11 +1,13 @@
 # papers/silicon-boundary-x
 
 Paper 9 of 9: four-state X at silicon boundaries, with kernel-checked blind
-spots for two-state latency refinement.
+spots and protocol-scoped recovery conditions for two-state latency
+refinement.
 
 **alphaXiv preprint (five-boundary version):** [Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement).
-The local manuscript is a nine-boundary catalog update covering all seven
-regions of the repository's boundary taxonomy; it has not been externally
+The local manuscript is a twelve-module catalog update covering the nine
+obstruction boundaries across all seven regions of the repository's boundary
+taxonomy plus three Scoped Recovery modules; it has not been externally
 republished.
 
 ## Summary
@@ -72,11 +74,63 @@ All nine are additive artifact extensions classified as **REFORMALIZATION**
 (timing, reset, memory, power, bus, DFT, clock), with timing, reset, and
 memory each represented by two distinct mechanisms.
 
+The same frozen models are extended additively by **Scoped Recovery** for
+three representative boundaries (`ScopedLatencyRefines`,
+`ScopedSramExclusive`, `ScopedPowerRetained`; also **REFORMALIZATION**):
+
+- **Scoped interface** (`ScopedLatencyRefines`): `ScopedLatencyRefines P obs
+  epsilon l C F` restricts the frozen universal input quantifier to protocol
+  streams `P`; conservativity `scopedLatencyRefines_unrestricted_iff`,
+  transport `latencyRefines_to_scopedLatencyRefines`, contravariant protocol
+  monotonicity `scopedLatencyRefines_mono_protocol` (`P subset Q` implies
+  `Scoped Q -> Scoped P`; reversed orientation is refuted by concrete
+  counterexamples in the SRAM and power modules), and error monotonicity
+  `scopedLatencyRefines_mono_error`.
+- **Reset-synchronizer clean release** (`ScopedLatencyRefines`):
+  `resetSync_scoped_clean_release_latencyRefines` gives positive zero-error
+  recovery under `ResetSyncCleanProtocol` (`arstN = .one`, `nearEdge =
+  false`, known `din`); the nearEdge-only, arstN-only, and din-only witness
+  streams give clause-wise necessity
+  (`resetSync_drops_nearEdge_counterexample`,
+  `resetSync_drops_arst_counterexample`,
+  `resetSync_drops_din_counterexample`) and the headline
+  `resetSync_scoped_clean_release_and_nearEdge_sharpness` pairs recovery with
+  nearEdge sharpness.
+- **SRAM R/W-exclusive recovery** (`ScopedSramExclusive`):
+  `mem_scoped_exclusive_latencyRefines` proves positive zero-error recovery
+  under `SramExclusiveKnownProtocol` (no same-address read/write collision and
+  known write data), with multi-cycle invariant
+  `mem_scoped_exclusive_run_invariant`; dropping exclusivity admits the frozen
+  `memCollisionStream` and dropping known data admits `memUnknownDinStream`
+  (`mem_scoped_drops_exclusivity_counterexample`,
+  `mem_scoped_drops_known_din_counterexample`).
+- **Power-retention retained-only recovery** (`ScopedPowerRetained`):
+  `power_scoped_retained_latencyRefines` proves positive zero-error recovery
+  under `PowerRetainedReadProtocol` (`save` keeps target cell `j`, known
+  `din`), with target invariant `PowerTargetInv` and multi-cycle
+  `powerScoped_retained_run_invariant`; dropping the keep clause admits
+  `powerLostStream` and dropping known data admits `powerUnknownDinStream`
+  (`power_scoped_drops_keep_counterexample`,
+  `power_scoped_drops_known_din_counterexample`).
+
+The frozen observer caveat applies to all three: `xTopObs` checks `.top`
+absence (detector `.top` vs known/flag-clear), **not** equality of known 0/1
+data values.  Both sides observe 0 under every positive theorem, so the
+latency shift `l` is arbitrary but observationally degenerate; concrete
+witnesses `mem_scoped_observer_value_mismatch` and
+`power_scoped_observer_value_mismatch` exhibit known-value disagreement with
+both observations 0.
+
 ## Counts and audit
 
-This paper owns **9 modules, 116 theorems and 214 declarations** (plus 21
-helper `lemma` declarations in `XBusArbiter`, for 137 theorem-plus-lemma
-entries in the dashboard):
+This paper owns **12 modules, 194 theorems and 335 declarations** (plus 27
+helper `lemma` declarations: 21 in `XBusArbiter`, 2 in `ScopedSramExclusive`,
+and 4 in `ScopedPowerRetained`).  The raw index theorem count includes 10
+private helper theorem declarations in `ScopedLatencyRefines`, and its 25
+`theorem` entries for `ScopedPowerRetained` include one pre-existing
+block-comment regex match (the contracts expose 24 theorem statements); the
+dashboard parser strips comments and reports 220 theorem-plus-lemma entries
+for this paper:
 
 | Module | Theorems | Lemmas | Declarations |
 | --- | ---: | ---: | ---: |
@@ -89,10 +143,13 @@ entries in the dashboard):
 | `SilicaMine.Spec.XDftScan` | 12 | 0 | 21 |
 | `SilicaMine.Spec.XClockGate` | 15 | 0 | 28 |
 | `SilicaMine.Spec.XResetSync` | 33 | 0 | 44 |
-| **Total** | **116** | **21** | **214** |
+| `SilicaMine.Spec.ScopedLatencyRefines` | 29 | 0 | 43 |
+| `SilicaMine.Spec.ScopedSramExclusive` | 24 | 2 | 36 |
+| `SilicaMine.Spec.ScopedPowerRetained` | 25 | 4 | 42 |
+| **Total** | **194** | **27** | **335** |
 
 The corpus snapshot is **1283 theorems among 2109 declarations over 102 Lean
-modules** (84 registry targets).  `bash scripts/verify.sh` exits 0 with no
+modules** (87 registry targets).  `bash scripts/verify.sh` exits 0 with no
 `sorry`, `admit`, or custom axiom.  Each task's G4 audit compiles a vacuity
 witness, kills all implementer and independent reviewer mutants, passes its
 exact-arithmetic cross-check, and stays inside
@@ -109,7 +166,10 @@ exact-arithmetic cross-check, and stays inside
 | `x-dft-scan` | `XDftScan` | 6/6 | 2/2 | 1,028 checks |
 | `x-clock-gate` | `XClockGate` | 7/7 | 3/3 | 1,038 checks |
 | `x-reset-sync` | `XResetSync` | 6/6 | 2/2 | 715 checks |
-| **Total** | **9 tasks** | **45/45** | **14/14** | **9,752 checks** |
+| `scoped-reset-sync` | `ScopedLatencyRefines` | 11/11 | 3/3 | 22,126 checks |
+| `scoped-sram-exclusive` | `ScopedSramExclusive` | 9/9 | 2/2 | 560 checks |
+| `scoped-power-retained` | `ScopedPowerRetained` | 10/10 | 2/2 | 694 checks |
+| **Total** | **12 tasks** | **75/75** | **21/21** | **33,132 checks** |
 
 ## Consistency check
 
@@ -125,7 +185,7 @@ The checker verifies citations against `references.bib`, cross-reference
 labels, balanced environments, ASCII-only source, absence of placeholders,
 every `\lean{...}` identifier against `research/memory/lemma_index.json`, and
 the per-module theorem counts
-(9 + 7 + 7 + 9 + 15 + 9 + 12 + 15 + 33 = 116).
+(9 + 7 + 7 + 9 + 15 + 9 + 12 + 15 + 33 + 29 + 24 + 25 = 194).
 
 ## Build
 
@@ -148,12 +208,23 @@ make clean          # remove auxiliary files
   UPF/IEEE-1801 parser, leakage, IR drop, or retention-time physics; no bus
   fairness/starvation/liveness, DFT ATPG/compaction, ICG pulse width, or
   analog reset recovery/removal slack.
-- All nine headline results are impossibility statements; no general repair
-  theorem is claimed.  The failed timing repair premise is recorded as
-  unsatisfiable, not as a vacuous theorem.  Positive recovery (Scoped
-  Recovery) is a separate RFC track and is not claimed here.
+- All nine catalog headline results are impossibility statements; no general
+  repair theorem is claimed.  The failed timing repair premise is recorded as
+  unsatisfiable, not as a vacuous theorem.  The three Scoped Recovery modules
+  add positive zero-error recovery only for three representative boundaries
+  (reset-synchronizer clean release, SRAM R/W exclusion with known write
+  data, and power-domain retained-only operation with known data) under their
+  explicit protocols, with clause-wise necessity witnesses; recovery for the
+  other six catalog boundaries is not claimed.
+- The frozen observer `xTopObs` checks `.top` absence rather than equality of
+  known 0/1 data values; no new observer, real pipeline latency equality,
+  cycle-cost equality, or analog retention/timing physics is claimed.
 - R-W collision ownership stays with the collision task; the uninitialised
-  task does not re-claim collision.
-- The nine-boundary catalog is a local update over the five-boundary alphaXiv
+  task does not re-claim collision.  The scoped SRAM and power modules keep the
+  frozen uninitialised-SRAM and reset-seeded boundaries distinct via
+  separation witnesses.
+- The twelve-module catalog (nine obstruction boundaries plus three Scoped
+  Recovery modules) is a local update over the five-boundary alphaXiv
   preprint; no new arXiv/Zenodo/alphaXiv publication, release tag, or DOI is
-  produced by this artifact change.
+  produced by this artifact change.  The archived `artifact-v1.6` snapshot
+  remains the earlier release and its metadata is unchanged.

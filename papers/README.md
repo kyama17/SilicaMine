@@ -15,13 +15,13 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 | 6 | [`sat-tree/`](sat-tree/) | DAC / ICCAD (short) | Saturate once: a verified optimality theorem for a single final clamp over distributed saturation in reduction trees, a strict counterexample, and an 80k-evaluation of tree shapes | 9 (reused) |
 | 7 | [`rtl-link/`](rtl-link/) | FMCAD (tool) / DATE-ICCAD artifact | Machine-checked RTL links (a reusable Mealy-with-invariant template; skid buffer, synchronous FIFO with pointer wrap, a generated Yosys-JSON model and its two width-symbolic lifts, the second with a folded memory array, and an external OpenTitan `prim_fifo_sync` through a pinned commit, a documented shim and a Yosys 0.71 image) plus the exact AXI4-Lite write cost and WCET | 269 |
 | 8 | [`xfree-semantics/`](xfree-semantics/) | CPP / CAV | A scoped four-state to two-state refinement for a one-bit skid buffer: LRM X-masking, an unconditional expression homomorphism, a trace theorem under an X-free predicate, an X-optimism necessity witness, and a width-generalised stateful detector | 52 |
-| 9 | [`silicon-boundary-x/`](silicon-boundary-x/) | FMCAD / ICCAD / DATE | Four-state X at nine silicon boundaries covering all seven taxonomy regions (timing, async reset release, SRAM collision, uninitialised SRAM, power retention, bus arbitration/backpressure, DFT scan, clock gating/glitch, reset synchronizer): kernel-checked state separation, multi-cycle persistence, and sub-unity `LatencyRefines` blind spots | 116 |
+| 9 | [`silicon-boundary-x/`](silicon-boundary-x/) | FMCAD / ICCAD / DATE | Four-state X at nine silicon boundaries covering all seven taxonomy regions (timing, async reset release, SRAM collision, uninitialised SRAM, power retention, bus arbitration/backpressure, DFT scan, clock gating/glitch, reset synchronizer): kernel-checked state separation, multi-cycle persistence, and sub-unity `LatencyRefines` blind spots, plus protocol-scoped zero-error recovery with clause-wise necessity for three representative boundaries (reset synchronizer, SRAM, power retention) | 194 |
 
 **alphaXiv preprints.**
 [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), RTL links;
 [Four-State RTL Scoped Refinement and X-Optimism](https://www.alphaxiv.org/abs/2612.four-state-rtl-scoped-refinement-x-optimism) — Paper 8 (`xfree-semantics/`), four-state/X semantics;
 [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), methodology and audit.
-[Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement) — Paper 9 (`silicon-boundary-x/`), four-state X boundary blind spots (five-boundary preprint version; the local manuscript is the nine-boundary catalog update and has not been externally republished).
+[Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement) — Paper 9 (`silicon-boundary-x/`), four-state X boundary blind spots (five-boundary preprint version; the local manuscript is the twelve-module catalog update with nine obstruction boundaries and three Scoped Recovery modules, and has not been externally republished).
 
 **Where the PDFs are.** Every push that touches `papers/` builds all nine
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
@@ -35,15 +35,14 @@ assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
 The theorem counts partition the whole corpus by paper ownership:
-`174 + 173 + 233 + 269 + 52 + 116 = 1017`, the sum of the `EXPECTED` per-module
+`174 + 173 + 233 + 269 + 52 + 194 = 1095`, the sum of the `EXPECTED` per-module
 figures in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
 reports 1283 theorems because it also counts 149 `lemma` declarations
-(57 in `rtl-link`, 21 in `silicon-boundary-x`, and 71 in unassigned modules)
-and 117 `theorem` entries in unassigned modules (`ClosureSoundness` 10,
-`PrimArbiterPpcXShadow` 14, `PrimFifoXShadow` 10, `ScopedLatencyRefines` 29,
-`ScopedPowerRetained` 25, `ScopedSramExclusive` 24, `YosysNetlistXShadow` 5);
-it holds 2109 declarations over 102 Lean modules and 84 registry targets.
+(57 in `rtl-link`, 27 in `silicon-boundary-x`, and 65 in unassigned modules)
+and 39 `theorem` entries in unassigned modules (`ClosureSoundness` 10,
+`PrimArbiterPpcXShadow` 14, `PrimFifoXShadow` 10, `YosysNetlistXShadow` 5);
+it holds 2109 declarations over 102 Lean modules and 87 registry targets.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 

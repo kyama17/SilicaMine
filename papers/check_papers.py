@@ -128,6 +128,9 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.XDftScan": 12,
         "SilicaMine.Spec.XClockGate": 15,
         "SilicaMine.Spec.XResetSync": 33,
+        "SilicaMine.Spec.ScopedLatencyRefines": 29,
+        "SilicaMine.Spec.ScopedSramExclusive": 24,
+        "SilicaMine.Spec.ScopedPowerRetained": 25,
     },
 }
 
