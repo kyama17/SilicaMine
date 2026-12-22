@@ -689,3 +689,24 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_response_exactly_one
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_response_routes_to_owner
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbar.xbar_witness
+
+-- Scoped Recovery A1: additive ScopedLatencyRefines interface, reset-synchronizer clean-release recovery and clause-wise necessity witnesses (issue #112)
+#print axioms SilicaMine.Spec.resetSync_scoped_clean_release_and_nearEdge_sharpness
+#print axioms SilicaMine.Spec.scopedLatencyRefines_unrestricted_iff
+#print axioms SilicaMine.Spec.latencyRefines_to_scopedLatencyRefines
+#print axioms SilicaMine.Spec.scopedLatencyRefines_mono_protocol
+#print axioms SilicaMine.Spec.scopedLatencyRefines_mono_error
+#print axioms SilicaMine.Spec.resetSync_scoped_clean_release_latencyRefines
+#print axioms SilicaMine.Spec.resetSync_scoped_blocks_if_admits_window
+#print axioms SilicaMine.Spec.resetSyncNearEdgeOnlyStream_clauses
+#print axioms SilicaMine.Spec.resetSync_scoped_blocks_if_admits_nearEdge_only
+#print axioms SilicaMine.Spec.resetSync_drops_nearEdge_counterexample
+#print axioms SilicaMine.Spec.resetSyncArstOnlyStream_clauses
+#print axioms SilicaMine.Spec.resetSync_scoped_blocks_if_admits_arst_only
+#print axioms SilicaMine.Spec.resetSync_drops_arst_counterexample
+#print axioms SilicaMine.Spec.resetSyncDinOnlyStream_clauses
+#print axioms SilicaMine.Spec.resetSync_scoped_blocks_if_admits_din_only
+#print axioms SilicaMine.Spec.resetSync_drops_din_counterexample
+#print axioms SilicaMine.Spec.resetSyncCleanProtocol_witness
+#print axioms SilicaMine.Spec.resetSyncCleanProtocol_rejects_window
+#print axioms SilicaMine.Spec.resetSync_scoped_nonvacuous
