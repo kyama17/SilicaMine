@@ -10,6 +10,7 @@
 - **更新 2026-12-07**: issue #64 の G0 再確認で `[F13]`–`[F14]` の 2 件を arXiv abs + OpenAlex で個別実照合し、§2.1 / §2.5 / §5.7 に追記した（Cumulative 35 件 = 論文 22 + repo 13）。既存セクションの 2026-11-28 / 2026-12-06 時点の記述は維持する。
 - **更新 2026-12-11**: issue #72 の G0 再確認で `[F15]` の 1 件を arXiv abs + HTML + OpenAlex で個別実照合し、§2.1 / §2.2 / §2.6 / §5.8 に追記した（Cumulative 36 件 = 論文 23 + repo 13）。**Diffo は先行研究であり、新規性主張は追加しない**。既存セクションの 2026-11-28 / 2026-12-06 / 2026-12-07 時点の記述は維持する。
 - **更新 2026-12-17**: issue #108 の G0 再確認で `[F16]` VeriTile / `[F17]` Axilicon の 2 件を arXiv abs + PDF 全文 + OpenAlex で個別実照合し、§2.1 / §2.2 / §5.11 に追記した（Cumulative 49 件 = 論文 33 + repo 16）。**両件とも先行研究であり、新規性主張は追加しない**。既存セクションの時点記述は維持する。
+- **更新 2026-12-23**: issue #134 の G0 再確認で `[F18]` Refuto / `[F19]` Adder BDD-Lean の 2 件を arXiv abs + HTML 全文 + PDF + OpenAlex で個別実照合し、§2.1 / §2.2 / §2.7 / §5.12 に追記した（Cumulative 51 件 = 論文 35 + repo 16）。**両件とも先行研究であり、新規性主張は追加しない**。既存セクションの時点記述は維持する。
 
 > **反ハルシネーション方針.** 本稿の論文タイトル・著者・年・会場・arXiv ID・DOI・GitHub repo は、arXiv abs ページの `citation_title` / `citation_author` / `citation_date` / `citation_comment`、Crossref、OpenAlex、GitHub REST API で個別に照合した。会場が確認できないものは「arXiv 年」とだけ記載し、CAV/DAC/NeurIPS などを推測で補っていない。記憶だけに基づく引用は行っていない。
 
@@ -120,6 +121,8 @@
 | F15 | Diffo | arXiv 2026 (2026-12-09, cs.SE; cs.AI; cs.LO; cs.PL) | **transfer problem** を定式化。3 条件で不一致を排除し、証明と不一致が共存する **5 つの網羅的・最小理由**を Lean 机械化。copy-aware pairing、harness の silent agreement に対する **7 checks**、property-based differential testing、定理への不一致分類 | 279 Lean リポジトリ中 20 件（7.2%）が共通入力で両側実行。34 モデルで 148 誤り / 19 リポジトリ（モデル 138・元 10）、144 報告・37 修正・6 確認済み | 「compile ≠ faithful」/ 差分監査 / copy-aware pairing / harness 検証の先行例（新規性主張しない） |
 | F16 | VeriTile / TileProver | arXiv 2026 (2026-12-15, cs.AI) | Triton DSL の Lean 埋め込み＋形式意味論。FP は equivalence modulo rewrite rules（exact は FP32 Lean 証明、approximate は GPU 統計検証＋明示的 assumption）。**reusable lemma library + specialized tactics** を LLM agent に供給し、Lean Comparator ベースの **snapshot 独立 checker** で statement/definitions 不変・sorry/余分な axiom なしを検査 | 518 tasks 中 417 formalized、real correctness 176/177、FP 391/417（364 proved + 27 refuted）、4 LLM/harness 構成で lemma/tactics が 3.4–31 pt 改善 | 補題メモリ / 専用タクティク / LLM proof agent / frozen statement snapshot 独立 checker の先行例（新規性主張しない） |
 | F17 | Axilicon | arXiv 2026 (2026-12-11, cs.AR) | Yosys 0.33 RTL / sky130 gate / routed netlist → Lean 実行モデル。cell 固定規則（未定義値 free input、拒否）、sampled cell differential test、generic refinement（per-event cut）、clock/reset 独立 event と CDC の任意 old/new bit mask（any resolve） | dual-clock FIFO 12 properties、AXI4-Lite crossbar 2,244 FF、2×2 systolic TPU。1 parameter setting ごと、∀W/∀N・cycle cost・abstract protocol transfer なし | RTL→Lean link / 多階層 refinement / any-resolve CDC / 固定 instance FIFO・AXI4-Lite 性質の先行例（Paper 3/7 の広い主張を限定。新規性主張しない） |
+| F18 | Refuto | arXiv 2026 (2026-12-17, cs.PL; cs.AI; cs.LO) | formalization's reading 問題（カーネルは形式文が仮定から従うことのみ検査）を interpretation でテスト。protection proof、Padoa separation、hereditary predicate の canonical candidate、矛盾仮定・自明述語検査、host 規則で固定した goal・隔離 LLM agent・fresh kernel 3 標準公理 replay・body-blind reference | Corrigenda 74/144 検出（50 auto + 24 confirmed leads）、ProofNet 偽命題 60/60 反証、Errata instance-falsifying 37/51・control 自動 false alarm 0、5 公開 repo で 21 defects。数学形式化が対象でハードウェア定量誤差/G4 runner はなし | kernel 受理 ≠ faithful / interpretation・separation・definition mutation・frozen goal + isolated agent + fresh 3-axiom replay の先行例（Paper 4 の手続き新規性を限定。新規性主張しない） |
+| F19 | Adder BDD-Lean | arXiv 2026 (2026-12-18, cs.LO; cs.AI; cs.AR) | reduced ordered BDD の意味モデルと ITE per-call cost `K*||f||*||g||*||h||`（K は仮定）を Lean 4 / Mathlib で形式化。RCA/CoSA/任意 prefix network CLA の全幅機能的正当性・正確な BDD サイズ・多項式検証コストを証明 | Kogge–Stone/LF_r O(n^4)→O(n^3)、CoSA constant 約 8.5x、CUDD n≤1024 と整合。Claude Code (Opus 5.5) が約 5,200 行の Lean proof を人間 guidance 下で執筆し kernel 検査 | 全幅 RCA/prefix adder 正しさ・BDD PFV の Lean 4 証明・AI-written kernel-checked Lean proof の先行例（Paper 2 の adder 新規性を限定。新規性主張しない） |
 
 ### 2.2 各システムの具体的機構
 
@@ -183,6 +186,16 @@
 - **機構.** Lean Chip Engine が Yosys 0.33 の word-level RTL netlist、LibreLane の Yosys 0.62 + ABC による sky130 gate netlist、place-and-route 後の routed netlist を Lean 4 実行モデルへ変換する。セルごとに固定規則を持ち、Yosys の未定義値を free input にし、正確な規則のない cell を拒否する。cell library は Icarus Verilog / Yosys evaluator との sampled differential test を `decide` 定理にする。generic refinement framework は per-event / per-output cut を simulation theorem で全 run へ持ち上げる。clock / async reset を独立 event とし、crossing capture を bit ごとの old/new mask の自由選択（any resolve）として全 choice に量化する。
 - **示唆.** Yosys netlist→Lean、多階層 refinement、cell differential validation、CDC any-resolve、固定 instance の dual-clock FIFO 12 properties と AXI4-Lite crossbar の性質証明は先行研究として記録する。Paper 3 / 7 の広い枠組みの主張は撤回・限定し、残余は ∀W/∀N の parametric protocol library、幅記号化生成 netlist 等式、pinned external shim、抽象 protocol への liveness/starvation transfer、exact cycle cost / WCET、spec mutation loop に絞る。詳細と falsifier は `research/tasks/paper-radar-axilicon-veritile/G0_novelty.md`。
 
+#### [F18] Refuto（arXiv 2026）
+
+- **機構.** カーネルは形式文が仮定から従うことを検査するが、公開主張との一致（formalization's reading）は検査しない。812 定理の graph r-degeneracy モジュールで、r=0 で全グラフを受け入れるよう定義を改変しても全 812 定理が文面不変で通った。原稿転記 reference との同値検査は、証明済み定理との同値が reference の証明に帰着するためギャップを検出しない（Proposition 5）。Refuto は interpretation で記号を証明器内で再解釈し、保持定理の全モデルが reference を満たす **protection proof** と、reference を破る許容 replacement を構成する **Padoa separation** を検査する。hereditary predicate＋monotone constraints では canonical candidate 1 個で任意の許容 replacement が拒否する入力を拒否できる（Theorem 1）。observation-based mutation では分離不能な場合がある（Corollary 6）。3-step audit は (1) 矛盾仮定・自明述語、(2) reference claim の定義検査、(3) 開いた文の反証/証明と証明済み文の refute/prove/separate（proof-preserving definition edit）を行う。ホストが goal を規則で固定し、隔離 LLM agent が探索し、fresh kernel が 3 標準公理（`propext`, `Quot.sound`, `Classical.choice`）上で proof term を再検査する。reference 忠実性・外部事実・prefix の成否は reviewer が判断する（P1–P4 premises）。
+- **数値・示唆.** Corrigenda の実 misformalization 144 件中 74 件を 2 agent union で検出（50 auto + 24 confirmed leads; ProofNet 偽命題 60/60）、Errata は body-blind reference で instance-falsifying 51 件中 37 件（control 自動 false alarm 0）、5 公開 repo で 21 defects の kernel-checked evidence。Direct Codex は self-chosen goal で faithful code に kernel-checked false alarm を出した（control 2/8、10 invalid alarms）が Refuto は 0/8。**「kernel 受理 ≠ faithful」「definition mutation/separation」「host-fixed goal + isolated agent + fresh 3-axiom kernel replay」「自己選択 goal の false alarm」は先行研究として扱う。** Refuto は数学形式化・予想（conjecture）ライブラリが対象で、ハードウェア×定量誤差仕様・contract lint・vacuity witness コンパイル・実装 mutant kill 集計・exact-arithmetic crosscheck を持たない。詳細は `research/tasks/paper-radar-refuto-adder/G0_novelty.md`。
+
+#### [F19] Adder BDD-Lean（arXiv 2026）
+
+- **機構.** Lean 4 / Mathlib で reduced ordered BDD の意味モデル（cofactor から幅・サイズを定義）と ITE コストモデル（1 呼び出し `K*||f||*||g||*||h||`、terminal 2 個を含む、K は仮定）を形式化。変数順序 `c_in, a_0, b_0, ...` 上で RCA、CoSA、任意 prefix network 上の CLA（serial, Brent–Kung, Kogge–Stone, LF_r; CoSA/Brent–Kung/LF_r は `n=2^k`）の全幅機能的正当性、正確な BDD サイズ、多項式検証コストを証明した。Kogge–Stone/LF_r を `O(n^4)` から `O(n^3)` に改善、CoSA leading constant を約 8.5x 縮小。著者が statement/convention を固定し、Claude Code (Claude Opus 5.5) が約 5,200 行の Lean proof を書いた（sorry・独自公理なし、kernel 検査）。CUDD 実測（n≤1024）は bounds と整合。
+- **示唆.** 「Lean 4 で全幅 RCA/prefix adder の機能的正当性を機械証明する」「LLM が書いた Lean proof を kernel が検査する」は先行研究として記録する。Paper 2 の差別化は `ApproxRefines`/`LatencyRefines` の誤差添字計算、truncated multiplier/divider feasible region、anytime/SR deadline、softmax sensitivity、`bv_decide` + width-generic induction の regression-pair bridge 実測に限定する。Adder は近似誤差・逐次回路・latency/deadline・stochastic rounding・softmax・`bv_decide` bridge を持たない。詳細は `research/tasks/paper-radar-refuto-adder/G0_novelty.md`。
+
 ### 2.3 形式証明エージェントの共通スタック
 
 現時点の強い形式証明エージェントは、次の 6 層に分解できる。
@@ -226,6 +239,15 @@ SilicaMine は 1・3 の一部を持っているが、2・4・5・6 が弱い。
 **自前 crosscheck の監査（2026-12-11、スクリプト改変なし）。** `scripts/crosscheck/*.py` 22 本を走査した結果、SHA-256 を pin するのは 5 本（`model-reduce-bench`, `opentitan-fifo`, `prim-arbiter-curiosity`, `yosys-fifo-param`, `yosys-netlist-xshadow`）、うち cell census も併用するのは 4 本。HIGH risk は `curiosity-blindspot.py`（記録済み score 統計の再計算に留まり、上流の copy 誤読を共有し得る; データ SHA 未 pin）と `fifo-depth-harness.py`（3 JSON をパスで読むだけで SHA/census 未 pin、生成 Lean は部分文字列検査、harness の planted-error 感度検査なし）。加えて `prim-arbiter-ppc.py` は `prim-arbiter-curiosity.py` への `runpy` alias であり独立実装ではない。copy-aware pairing と harness validation はどのスクリプトにも無く、既存の `mutants` / `sabotage` はモデルの感度を測るだけである。全 22 本の表・6 ギャップ・推奨アクションは `research/tasks/diffo-transfer-g0/G0_novelty.md` §6 に記録した（別 issue 範囲; 本 G0 では未修正）。**kill criterion**: Diffo は planted mutation に対して ≥95% kill を harness 受理条件とし、自前 crosscheck は README の「sabotage switch が検出されなければ decoration」を最小基準とする。
 
 **決定: マイニングなし（Stage 3 不要）。既知先行研究として記録するのみ。** `docs/novelty_ledger.md` は controller が追記する。
+
+### 2.7 G0 再確認（2026-12-22）: interpretation 監査と AI-written Lean adder proofs も先行研究
+
+`docs/paper_radar.md` の 2026-12-22 追記 A 候補 `[F18]` Refuto（`2612.29792`）と保留候補 `[F19]` Adder BDD-Lean（`2612.30879`、12/22 時点は OpenAlex 未インデックス）を、2026-12-23 JST に arXiv abs + HTML 全文 + PDF + OpenAlex で個別実照合した（書誌と完全なログは §5.12 と `research/tasks/paper-radar-refuto-adder/G0_novelty.md`）。`2612.30879` は再照合で **OpenAlex `W7253820267` に index 済み**であることを確認し、保留理由は解消した。**分類は両件とも「既知先行研究としての記録 / REFORMALIZATION」であり、DUPLICATE ではない。** 新規性主張は追加しない。
+
+- **[F18] Refuto** — カーネルは形式文が仮定から従うことを検査するだけで公開主張との一致（formalization's reading）を検査しない、という問題を定式化。interpretation により、保持定理の全モデルが reference を満たす **protection proof** と、reference を破る許容 replacement を構成する **Padoa separation** を検査する。hereditary predicate＋monotone constraints では canonical candidate 1 個で足りる（Theorem 1）。observation-based mutation の限界（Corollary 6）も示す。実装は矛盾仮定・自明述語の Step 1、reference claim の定義検査の Step 2、開いた文の反証/証明と証明済み文の refute/prove/separate の Step 3 からなる。ホストが goal を規則で固定し、隔離 LLM agent に証明探索をさせ、fresh kernel が 3 標準公理で proof term を再検査する。reference 忠実性・外部事実は reviewer 判断（P1–P4 premises）に残る。Corrigenda 74/144 検出（50 auto + 24 confirmed leads, 2 agent union）、ProofNet 偽命題 60/60 反証、Errata instance-falsifying 37/51（control 自動 false alarm 0）、5 公開 repo で 21 defects。**Paper 4 の「kernel 受理 ≠ faithful」「definition mutation/separation」「矛盾仮定・自明述語検査」「goal 固定＋隔離 agent＋fresh 3-axiom kernel replay」「自己選択 goal の false alarm」は先行研究として撤回し、残るのは hardware × quantitative-error 設定と実行可能 G4 実測（60 tasks / 302 logged mutants all killed / 79 reviewer-authored / 41 exact-arithmetic crosschecks / 853,317 assertions）に限定。** また #74 `ClosureSoundness` の一般 survivor/mutation 診断原理も先行研究化するが、`CostRefines`/`LatencyRefines` への deadline-window witness 接続と `DeadlineWitnessUnique` 下の survivor 分類定理は別物として維持する。
+- **[F19] Adder BDD-Lean** — Lean 4 / Mathlib で BDD サイズと ITE コストの意味モデル（per-call `K*||f||*||g||*||h||`、K は仮定）を形式化し、RCA・CoSA・任意 prefix network 上の CLA（CoSA/Brent–Kung/LF_r は `n=2^k`）の全幅機能的正当性、正確な BDD サイズ、多項式検証コストを証明。Kogge–Stone/LF_r を `O(n^4)`→`O(n^3)`、CoSA leading constant 約 8.5x 改善。Claude Code (Opus 5.5) が人間 guidance 下で約 5,200 行の Lean proof を書き、kernel が sorry・独自公理なしで検査。CUDD 実測（n≤1024）が bounds と整合。**Paper 2 の「全幅 RCA/prefix adder の Lean 4 機能的正当性」「AI-written Lean proof を kernel が検査」は先行研究として撤回し、`ApproxRefines`/`LatencyRefines` 計算、truncated multiplier/divider feasible region、anytime/SR deadline、softmax sensitivity、`bv_decide` + width-generic induction の regression-pair bridge に限定する。** Adder は近似誤差・逐次回路・latency/deadline・SR・softmax・`bv_decide` bridge を持たない。
+
+**この G0 での非採用項目**: マイニング（Stage 3）なし。`contract.json` / `blueprint.md` は作成しない。Refuto / Adder は Paper 4 / Paper 2 の Related Work / Non-Claims / references.bib とサーベイに先行研究として追加するのみで、Paper 4 の数値（60 tasks / 302 logged mutants / 79 reviewer-authored / 41 exact-arithmetic crosschecks / 853,317 assertions）と Paper 2 の定理・数値は撤回・変更しない。Cumulative は **51 件**（論文 35 + repo 16）。
 
 ---
 
@@ -1024,6 +1046,7 @@ https://api.github.com/search/repositories?q=mini-Lean-agent
 - **2026-12-07 追加**: `[F13]`–`[F14]` の 2 件を個別実照合した（§5.7）。累計は **35 件**（論文 22 件 + リポジトリ 13 件）。上の 33 件は 2026-12-06 時点の値として維持する。
 - **2026-12-11 追加**: `[F15]` の 1 件を個別実照合した（§5.8）。累計は **36 件**（論文 23 件 + リポジトリ 13 件）。上の 35 件は 2026-12-07 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
 - **2026-12-17 追加**: `[F16]` VeriTile / `[F17]` Axilicon の 2 件を個別実照合した（§5.11）。累計は **49 件**（論文 33 件 + リポジトリ 16 件）。上の 36 件は 2026-12-11 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
+- **2026-12-23 追加**: `[F18]` Refuto / `[F19]` Adder BDD-Lean の 2 件を個別実照合した（§5.12）。累計は **51 件**（論文 35 件 + リポジトリ 16 件）。上の 49 件は 2026-12-17 時点の値として維持する。新材料は先行研究としてのみ記録し、新規性主張は追加しない。
 
 ### 5.6 追加実照合（2026-12-06, issue #61 G0 再確認）
 
@@ -1164,3 +1187,31 @@ https://api.crossref.org/works/10.48550/arXiv.2612.18767                        
 ```
 
 **この G0 での非採用項目**: マイニング（Stage 3）なし。contract.json / blueprint.md は作成しない。VeriTile / Axilicon は先行研究として各論文の Related Work / Non-Claims とサーベイに追加するのみで、Paper 4 の数値（48 tasks / 198 mutants / 50 reviewer-authored / 29 cross-checks / 724,393 assertions）は撤回・変更しない。Cumulative は **49 件**（論文 33 + repo 16）。
+
+### 5.12 追加実照合（2026-12-23 JST, issue #134 G0 再確認）
+
+> 以下はすべて **2026-12-23 JST（2026-12-22 UTC）にライブ API で照合**した。arXiv abs の `citation_title` / `citation_author` / `citation_date` / `citation_abstract` / Subjects / Submission history / Comments、arXiv HTML 全文と PDF、OpenAlex DOI 解決（`api.openalex.org/works/https://doi.org/...`）の `title` / `publication_date` / `authorships` / `ids` を突き合わせた。記憶ベースのタイトル・著者・会場は記入していない。Crossref は arXiv DOI（DataCite）を収録しないため両件 404 となるが、未検証を意味しない。
+
+- **[F18]** Yifeng He, Xiaoyun Gong, Yinzhe Zhao, Jicheng Wang, Wenbo Chen, Hao Chen（**6 名**）. *Refuto: Testing Formalized Mathematics by Interpretation.* **arXiv:2612.29792 [cs.PL; cs.AI; cs.LO]** — submitted **2026-12-17** (v1, 23:50:55 UTC), 7,225 KB. DOI: https://doi.org/10.48550/arXiv.2612.29792 / OpenAlex `W7253787087` (publication_date 2026-12-17; created 2026-12-21, updated 2026-12-22). https://arxiv.org/abs/2612.29792
+  - 会場は確認できず「arXiv 年」と記載する。abs の Comments に `https://github.com/pae-labs/Refuto` があるが、本 G0 では clone / コード監査 / 再実行をしていない。**先行研究としてのみ記録し、新規性主張は追加しない**。
+- **[F19]** Luca Müller, Rolf Drechsler（**2 名**）. *Machine-Checked Polynomial Formal Verification: Tighter Adder Bounds with AI-Written Lean Proofs.* **arXiv:2612.30879 [cs.LO; cs.AI; cs.AR]** — submitted **2026-12-18** (v1, 14:42:44 UTC), 6 pages, 1 figure, 1 table. DOI: https://doi.org/10.48550/arXiv.2612.30879 / OpenAlex `W7253820267` (publication_date 2026-12-18; created 2026-12-22, updated 2026-12-22). https://arxiv.org/abs/2612.30879
+  - 12/22 radar 時点の OpenAlex 未インデックス（タイトル一致 0.06）は stale。本日の DOI 直接解決と `filter=title.search:Machine-Checked Polynomial Formal Verification` で `W7253820267` を確認した。abs の Comments に Lean proofs `https://github.com/lucamu/pfv-adders-lean` があるが、本 G0 では clone / ビルドしていない。会場は確認できず「arXiv 年」と記載する。**先行研究としてのみ記録し、新規性主張は追加しない**。
+
+**照合クエリログ（2026-12-23 JST）**
+
+```text
+https://arxiv.org/abs/2612.29792                                                  # Refuto abs メタデータ
+https://arxiv.org/html/2612.29792v1                                               # Refuto HTML 全文
+https://arxiv.org/pdf/2612.29792                                                  # Refuto PDF
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.29792          # OpenAlex W7253787087
+https://api.openalex.org/works?search=Refuto%20Testing%20Formalized%20Mathematics%20by%20Interpretation&per-page=5
+https://api.crossref.org/works/10.48550/arXiv.2612.29792                          # 404（DataCite DOI）
+https://arxiv.org/abs/2612.30879                                                  # Adder abs メタデータ
+https://arxiv.org/html/2612.30879v1                                               # Adder HTML 全文
+https://arxiv.org/pdf/2612.30879                                                  # Adder PDF
+https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2612.30879          # OpenAlex W7253820267（recheck: now indexed）
+https://api.openalex.org/works?filter=title.search:Machine-Checked%20Polynomial%20Formal%20Verification&per-page=5
+https://api.crossref.org/works/10.48550/arXiv.2612.30879                          # 404（DataCite DOI）
+```
+
+**この G0 での非採用項目**: マイニング（Stage 3）なし。`contract.json` / `blueprint.md` は作成しない。Refuto / Adder は Paper 4 / Paper 2 の Related Work / Non-Claims / references.bib とサーベイに先行研究として追加するのみで、Paper 4 の数値（60 tasks / 302 logged mutants / 79 reviewer-authored / 41 cross-checks / 853,317 assertions）と Paper 2 の定理・数値は撤回・変更しない。Cumulative は **51 件**（論文 35 + repo 16）。

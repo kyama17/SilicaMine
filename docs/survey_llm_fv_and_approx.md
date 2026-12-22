@@ -4,7 +4,7 @@
 - 調査日: 2026-11-28
 - 対象: SilicaMine（Lean 4 による幅非依存・非有界サイクル形式ハードウェア検証）
 - 調査範囲: DAC / CAV / FMCAD / ITP / CPP / ICCAD / DATE / NeurIPS / arXiv を中心に 2022–2026。基礎文献として 2010–2021 の一部を含む。
-- 検証済み項目数: **76**（論文 67 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャン、2 件は 2026-12-17 の G0 再確認で追加、§9 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
+- 検証済み項目数: **78**（論文 69 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャン、2 件は 2026-12-17 の G0 再確認、2 件は 2026-12-23 の G0 再確認で追加、§9–§11 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
 
 ---
 
@@ -47,10 +47,10 @@
 
 | 区分 | 件数 |
 |---|---|
-| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 34 |
+| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 38 |
 | Topic 2: 量子化・低精度・近似演算の形式検証 | 31 |
 | GitHub リポジトリ | 9 |
-| **合計** | **74** |
+| **合計** | **78** |
 
 ---
 
@@ -487,7 +487,7 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 
 > すべて 2026-11-28 にライブ照合。arXiv は abs ページの `citation_title` / `citation_author` / `citation_date`、DOI は Crossref/OpenAlex、GitHub は REST API または `git ls-remote` で確認。会場が arXiv comments から確認できない場合は「arXiv 年」と記載。
 
-### 7.1 Topic 1（34 件）
+### 7.1 Topic 1（38 件）
 
 - **[P1]** Ziyi Yang, Wenji Fang, Chen Chen, Zhiyao Xie, Hongce Zhang. *CircuitProver: Agentic Lean 4 Theorem Proving with Reusable Circuit Proof Library for Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2607.27259
 - **[P2]** Hongqin Lyu, Junxing Dong, Yonghao Wang, Zhiteng Chao, Tiancheng Wang, Huawei Li. *Rtl2lean: Automated RTL-to-Lean Translation with Hierarchical Theorem Generation and Lemma Reuse.* arXiv 2026. https://arxiv.org/abs/2607.16855
@@ -525,6 +525,8 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 - **[P64]** Daniela Kaufmann, Pedro Saccomani. *Composing SAT and Algebraic Certificates in Lean for End-to-End Circuit Verification.* arXiv 2026. https://arxiv.org/abs/2611.37210
 - **[P66]** Zenan Li, Ziran Yang, Mike He, Zhaoyu Li, Aarti Gupta, Kaiyu Yang. *VeriTile: Machine-Checked Verification of Triton Kernels with LLM Agents.* arXiv 2026. https://arxiv.org/abs/2612.23724
 - **[P67]** Bhuvanesh S Kayarabettu. *Axilicon: Lean 4 Framework for Multi-Level Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2612.18767
+- **[P68]** Yifeng He, Xiaoyun Gong, Yinzhe Zhao, Jicheng Wang, Wenbo Chen, Hao Chen. *Refuto: Testing Formalized Mathematics by Interpretation.* arXiv 2026. https://arxiv.org/abs/2612.29792
+- **[P69]** Luca Müller, Rolf Drechsler. *Machine-Checked Polynomial Formal Verification: Tighter Adder Bounds with AI-Written Lean Proofs.* arXiv 2026. https://arxiv.org/abs/2612.30879
 
 ### 7.2 Topic 2（31 件）
 
@@ -654,3 +656,21 @@ git ls-remote https://github.com/lean-dojo/FloatLib.git HEAD
 - **Paper 3 / 7**: Axilicon は Yosys→Lean link、multi-level refinement、cell differential test、CDC any-resolve、固定 instance の FIFO/crossbar properties を既に所有する。残る差別化は (Paper 3) 任意幅・任意 payload・任意深さの importable protocol theorem library + bounded-gap latency、(Paper 7) `∀ W` の生成 netlist 等式、pinned external OpenTitan shim link と抽象 protocol への liveness/starvation transfer、exact cycle cost / WCET / fixed-shift impossibility、spec-blindspot mutation loop。falsifier は `G0_novelty.md` §6。
 - **Paper 8 / 9**: Axilicon の free input / any-resolve mask は two-state over-approximation であり、four-state persistent X / X-optimism の抽象定理、stateful X detector、boundary-specific `LatencyRefines` 障害を持たない。settling time / MTBF / reset release はモデル外。Paper 8/9 の four-state X 境界の差別化は維持。
 - **判定**: 両件とも **REFORMALIZATION（既知先行研究として記録、新規性主張は追加しない）**、マイニング不要。`docs/novelty_ledger.md` と各論文の Related Work / Non-Claims に反映する。
+
+---
+
+## 11. 日次スキャン追加（2026-12-22, API / HTML 実照合, issue #134 G0）
+
+出典: `docs/paper_radar.md` の 2026-12-22 A 候補 `2612.29792`（Refuto）と保留候補 `2612.30879`（Adder BDD-Lean）を、2026-12-23 JST（2026-12-22 UTC）に arXiv abs + HTML 全文 + PDF + OpenAlex で実照合した。Crossref は両件とも DataCite DOI のため 404（未検証を意味しない）。`2612.30879` は 12/22 時点の OpenAlex 未インデックスが stale で、本日の再照合で **`W7253820267` に index 済み**を確認した。詳細は `research/tasks/paper-radar-refuto-adder/G0_novelty.md`。
+
+| ID | 論文（英語タイトル） | 著者 / 投稿日 | 会場・URL（API 照合） | 本サーベイでの位置づけ |
+| --- | --- | --- | --- | --- |
+| P68 | Refuto: Testing Formalized Mathematics by Interpretation | Yifeng He, Xiaoyun Gong, Yinzhe Zhao, Jicheng Wang, Wenbo Chen, Hao Chen / 2026-12-17 | arXiv:2612.29792, https://arxiv.org/abs/2612.29792; OpenAlex `W7253787087` | カーネルは形式文が仮定から従うことを検査するが公開主張との一致（formalization's reading）を検査しない、という問題を定式化。interpretation により protection proof（保持定理の全モデルが reference を満たす）と Padoa separation（reference を破る許容 replacement）を検査し、hereditary predicate＋monotone constraints では canonical candidate 1 個で足りる（Theorem 1）。観測ベース mutation の限界（Corollary 6）、矛盾仮定・自明述語の Step 1 検査、host 規則で固定した goal・隔離 LLM agent・fresh kernel 3 標準公理 replay・body-blind reference を導入。Corrigenda 74/144 検出（50 auto + 24 confirmed leads）、ProofNet 偽命題 60/60 反証、Errata instance-falsifying 37/51（control 自動 false alarm 0）、5 公開 repo で 21 defects の kernel-checked evidence。→ **Paper 4 の kernel 受理 ≠ faithful / definition mutation separation / frozen goal・isolated agent・fresh 3-axiom replay の先行研究として記録**（ハードウェア×定量誤差仕様・contract lint・vacuity witness コンパイル・実装 mutant kill 集計・exact-arithmetic crosscheck は持たない）。 |
+| P69 | Machine-Checked Polynomial Formal Verification: Tighter Adder Bounds with AI-Written Lean Proofs | Luca Müller, Rolf Drechsler / 2026-12-18 | arXiv:2612.30879, https://arxiv.org/abs/2612.30879; OpenAlex `W7253820267` | reduced ordered BDD の意味モデルと ITE per-call cost `K*||f||*||g||*||h||`（K は仮定、terminal 2 個込み）を Lean 4 / Mathlib で形式化。RCA・CoSA・任意 prefix network 上の CLA（CoSA/Brent–Kung/LF_r は `n=2^k`）の全幅機能的正当性、正確な BDD サイズ、多項式検証コストを証明。Kogge–Stone/LF_r を `O(n^4)`→`O(n^3)`、CoSA leading constant 約 8.5x 改善、XOR operand order 等の暗黙 step を明示。Claude Code (Claude Opus 5.5) が人間 guidance 下で約 5,200 行の Lean proof を書き kernel が sorry・独自公理なしで検査、CUDD n≤1024 実測が bounds と整合。→ **Paper 2 の全幅 RCA/prefix adder Lean 証明と AI-written kernel-checked Lean proof の先行研究として記録**（近似誤差・逐次回路・latency/deadline・SR・softmax・truncated divider・`bv_decide` hybrid bridge なし）。 |
+
+### 11.1 新規性リスク評価（Paper 4 / Paper 2 / Paper 1）
+
+- **Paper 4**: Refuto は「kernel 受理 ≠ faithful」「definition mutation/separation」「矛盾仮定・自明述語検査」「host-fixed goal + isolated LLM agent + fresh 3-axiom kernel replay」「自己選択 goal の false alarm」を先行する。Paper 4 は **hardware × quantitative-error 設定（`∀ W` / `∀ t`, MXFP8 scale/round/saturation）** と **実行可能 G4 監査の実測（60 tasks / 302 logged mutants all killed / 79 reviewer-authored in log / 41 exact-arithmetic crosschecks / 853,317 assertions）** に限定し、数値は変更しない。Refuto は数学形式化・予想（conjecture）ライブラリが対象で、contract lint / vacuity witness 必須コンパイル / 実装 mutant kill / exact crosscheck を持たない。外部 faithfulness は Paper 4 でも未自動化のまま。
+- **Paper 2**: Adder は全幅 RCA/prefix adder の関数正しさと BDD 検証コストを Lean 4 で機械証明し、AI-written Lean proof も先行する。Paper 2 は **`ApproxRefines`/`LatencyRefines` の誤差添字計算**（parallel max/add, serial Lipschitz, accumulation `tε`, feedback `ε/(1−α)`, pipeline）、truncated multiplier/divider feasible region、anytime/SR deadline、softmax ℓ∞→ℓ1 sharp sensitivity、**width-generic induction と固定幅 `bv_decide` leaves の regression-pair hybrid bridge 実測**に限定する。Adder は近似誤差・逐次回路・確率・oracle bridge を持たない。
+- **Paper 1**: Refuto は数値誤差理論ではなく formalization reading の監査、Adder は正確な加算器の BDD 検証コストであり、MXFP8/E8M0/量子化誤差理論・SystolicArray の定量誤差とは重ならない。既存主張は変更しない。
+- **判定**: 両件とも **既知先行研究として記録 / REFORMALIZATION（新規性主張は追加しない）**、マイニング不要。`docs/novelty_ledger.md` と各論文の Related Work / Non-Claims に反映する。
