@@ -80,7 +80,7 @@
     },
     {
       "id": "xfree-semantics",
-      "title": "Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness",
+      "title": "Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows",
       "venue": "CPP / CAV",
       "path": "papers/xfree-semantics"
     },
@@ -2351,6 +2351,95 @@
         "resetSyncFreeStreamSpec_apply",
         "resetSync_nonvacuous",
         "resetSync_blocks_latencyRefines"
+      ]
+    },
+    {
+      "id": "spec_yosys_netlist_xshadow",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Cell-level X-shadow of pinned Yosys skid_buffer images and W=2 control-vs-data taint fan-out",
+      "module": "SilicaMine.Spec.YosysNetlistXShadow",
+      "lean_path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "yosys",
+        "netlist",
+        "x-shadow",
+        "skid buffer",
+        "taint count"
+      ],
+      "expected_theorems": [
+        "netlistXShadow_adff_hold",
+        "xControlFanoutW_w2",
+        "xControlFanoutW_w2_data_single",
+        "netlistXShadow_det_sound_w2",
+        "netlistXShadow_w2_nonvacuous"
+      ]
+    },
+    {
+      "id": "spec_prim_fifo_d2_xshadow",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "lean_path": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "yosys",
+        "prim_fifo_sync",
+        "x-shadow",
+        "reset",
+        "storage"
+      ],
+      "expected_theorems": [
+        "primFifoD2_pin_binding",
+        "primFifoXShadow_reset_keeps_storage_x",
+        "primFifoXShadow_unknown_reset_all_x",
+        "primFifoXShadow_deasserted_underRstX_taints_wptr",
+        "primFifoXShadow_deasserted_no_push_holds_mem",
+        "primFifoXShadow_deasserted_push_writes_lane0",
+        "primFifoXShadow_reset_step_compatible",
+        "primFifoXShadow_deasserted_step_compatible",
+        "primFifoXShadow_known_step_compatible",
+        "primFifoXShadow_nonvacuous"
+      ]
+    },
+    {
+      "id": "spec_prim_arbiter_ppc_xshadow",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "lean_path": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "yosys",
+        "prim_arbiter_ppc",
+        "x-shadow",
+        "reset",
+        "backpressure"
+      ],
+      "expected_theorems": [
+        "ppcN4_pin_binding",
+        "primArbPpcXShadow_reset_clears_mask_x",
+        "primArbPpcXShadow_unknown_reset_all_x",
+        "primArbPpcXShadow_maskNext_backpressure_branch",
+        "primArbPpcXShadow_maskNext_accept_branch",
+        "primArbPpcXShadow_maskNext_idle_branch",
+        "primArbPpcXShadow_reset_witness",
+        "primArbPpcXShadow_backpressure_counterexample",
+        "primArbPpcXShadow_known_maskNext_compatible",
+        "primArbPpcXShadow_known_out_compatible",
+        "primArbPpcXShadow_backpressure_gnt_zero",
+        "primArbPpcXShadow_fanout_x_witness",
+        "primArbPpcXShadow_known_step_compatible",
+        "primArbPpcXShadow_nonvacuous"
       ]
     }
   ],

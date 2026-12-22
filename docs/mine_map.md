@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-23T02:34:58+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-23T05:01:04+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -23,9 +23,9 @@
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 31 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
-| **xfree-semantics**<br/>Two-State from Four-State: A Scoped Refinement for RTL Simulation with an X-Optimism Witness | CPP / CAV | 4 / 4 | 52 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
+| **xfree-semantics**<br/>Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows | CPP / CAV | 7 / 7 | 146 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 9 / 9 | 137 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 19 / 19 | 187 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 16 / 16 | 93 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -206,6 +206,12 @@ flowchart LR
     class T_spec_x_clock_gate verified
     V_Spec --> T_spec_x_reset_sync["Reset-synchronizer recovery/removal X: pending/released flags, stage chain and live taint<br/>[VERIFIED] 33 thm / 0 sorry<br/>paper: silicon-boundary-x"]
     class T_spec_x_reset_sync verified
+    V_Spec --> T_spec_yosys_netlist_xshadow["Cell-level X-shadow of pinned Yosys skid_buffer images and W=2 control-vs-data taint fan-out<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_yosys_netlist_xshadow verified
+    V_Spec --> T_spec_prim_fifo_d2_xshadow["Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility<br/>[VERIFIED] 48 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_prim_fifo_d2_xshadow verified
+    V_Spec --> T_spec_prim_arbiter_ppc_xshadow["Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out<br/>[VERIFIED] 36 thm / 0 sorry<br/>paper: xfree-semantics"]
+    class T_spec_prim_arbiter_ppc_xshadow verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ClosureSoundness_lean["ClosureSoundness<br/>[VERIFIED] 10 thm / 0 sorry"]
@@ -228,10 +234,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_PrimArbiterPpcXShadow_lean["PrimArbiterPpcXShadow<br/>[VERIFIED] 36 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_PrimArbiterPpcXShadow_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_PrimFifoXShadow_lean["PrimFifoXShadow<br/>[VERIFIED] 48 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_PrimFifoXShadow_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean["ScopedLatencyRefines<br/>[VERIFIED] 29 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ScopedPowerRetained_lean["ScopedPowerRetained<br/>[VERIFIED] 28 thm / 0 sorry"]
@@ -240,8 +242,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_ScopedSramExclusive_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean["YosysNetlistXShadow<br/>[VERIFIED] 10 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_YosysNetlistXShadow_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysSkidParam_lean verified
 
@@ -353,6 +353,9 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | DFT scan-boundary X: registered scan-enable mode and scan-chain bleed/persistence | [`SilicaMine/Spec/XDftScan.lean`](../SilicaMine/Spec/XDftScan.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 12 | 0 | `main (SilicaMine/Spec/XDftScan.lean)` |
 | `VERIFIED` | Spec | Clock-gating/glitch boundary X: ICG latch phases, gated-clock merge and persistence | [`SilicaMine/Spec/XClockGate.lean`](../SilicaMine/Spec/XClockGate.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 15 | 0 | `main (SilicaMine/Spec/XClockGate.lean)` |
 | `VERIFIED` | Spec | Reset-synchronizer recovery/removal X: pending/released flags, stage chain and live taint | [`SilicaMine/Spec/XResetSync.lean`](../SilicaMine/Spec/XResetSync.lean) | [`silicon-boundary-x`](../papers/silicon-boundary-x/) | 33 | 0 | `main (SilicaMine/Spec/XResetSync.lean)` |
+| `VERIFIED` | Spec | Cell-level X-shadow of pinned Yosys skid_buffer images and W=2 control-vs-data taint fan-out | [`SilicaMine/Spec/YosysNetlistXShadow.lean`](../SilicaMine/Spec/YosysNetlistXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 10 | 0 | `main (SilicaMine/Spec/YosysNetlistXShadow.lean)` |
+| `VERIFIED` | Spec | Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility | [`SilicaMine/Spec/PrimFifoXShadow.lean`](../SilicaMine/Spec/PrimFifoXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 48 | 0 | `main (SilicaMine/Spec/PrimFifoXShadow.lean)` |
+| `VERIFIED` | Spec | Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out | [`SilicaMine/Spec/PrimArbiterPpcXShadow.lean`](../SilicaMine/Spec/PrimArbiterPpcXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 36 | 0 | `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
 | `VERIFIED` | Spec | ClosureSoundness | [`SilicaMine/Spec/ClosureSoundness.lean`](../SilicaMine/Spec/ClosureSoundness.lean) | - | 10 | 0 | `main (SilicaMine/Spec/ClosureSoundness.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
@@ -364,13 +367,10 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
-| `VERIFIED` | Spec | PrimArbiterPpcXShadow | [`SilicaMine/Spec/PrimArbiterPpcXShadow.lean`](../SilicaMine/Spec/PrimArbiterPpcXShadow.lean) | - | 36 | 0 | `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)` |
-| `VERIFIED` | Spec | PrimFifoXShadow | [`SilicaMine/Spec/PrimFifoXShadow.lean`](../SilicaMine/Spec/PrimFifoXShadow.lean) | - | 48 | 0 | `main (SilicaMine/Spec/PrimFifoXShadow.lean)` |
 | `VERIFIED` | Spec | ScopedLatencyRefines | [`SilicaMine/Spec/ScopedLatencyRefines.lean`](../SilicaMine/Spec/ScopedLatencyRefines.lean) | - | 29 | 0 | `main (SilicaMine/Spec/ScopedLatencyRefines.lean)` |
 | `VERIFIED` | Spec | ScopedPowerRetained | [`SilicaMine/Spec/ScopedPowerRetained.lean`](../SilicaMine/Spec/ScopedPowerRetained.lean) | - | 28 | 0 | `main (SilicaMine/Spec/ScopedPowerRetained.lean)` |
 | `VERIFIED` | Spec | ScopedSramExclusive | [`SilicaMine/Spec/ScopedSramExclusive.lean`](../SilicaMine/Spec/ScopedSramExclusive.lean) | - | 26 | 0 | `main (SilicaMine/Spec/ScopedSramExclusive.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
-| `VERIFIED` | Spec | YosysNetlistXShadow | [`SilicaMine/Spec/YosysNetlistXShadow.lean`](../SilicaMine/Spec/YosysNetlistXShadow.lean) | - | 10 | 0 | `main (SilicaMine/Spec/YosysNetlistXShadow.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
 
 ### 確認済み定理一覧
@@ -1550,54 +1550,17 @@ _現在アクティブな worktree はありません。_
   - `resetSyncFreeStreamSpec_apply` (L880)
   - `resetSync_nonvacuous` (L893)
   - `resetSync_blocks_latencyRefines` (L934)
-- **SilicaMine.Spec.ClosureSoundness** (`VERIFIED` @ `main (SilicaMine/Spec/ClosureSoundness.lean)`)
-  - `costRefines_reveals_mutant` (L85)
-  - `bugClass_revealed_not_refines` (L105)
-  - `survivor_iff_no_witness` (L118)
-  - `closureClass` (L148)
-  - `latencyRefines_reveals_mutant` (L164)
-  - `constOneCircuit_run` (L195)
-  - `constOneCircuit_eval` (L204)
-  - `stepToOneCircuit_eval` (L215)
-  - `closureSound_revealed_nonvacuous` (L235)
-  - `closureSound_window_ambiguous_counterexample` (L258)
-- **SilicaMine.Spec.PrimArbiterPpcXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)`)
-  - `ppcNot4_bool4` (L288)
-  - `ppcAnd4_bool4` (L292)
-  - `ppcOr4_bool4` (L296)
-  - `ppcXor4_bool4` (L300)
-  - `ppcMux4_bool4` (L304)
-  - `ppcBool4_eq_one_decide` (L309)
-  - `ppcXVec4ToBitVec4_emb4` (L319)
-  - `ppcXVec2ToBitVec2_emb2` (L323)
-  - `ppcXVec4ToBitVec4_arst` (L327)
-  - `ppcXVec32ToBitVec32_ones` (L331)
-  - `ppcOfG_dec4_known` (L340)
-  - `ppcReqEqEmb` (L348)
-  - `ppcReadyEqBool` (L353)
-  - `ppcToG_ofG` (L357)
-  - `ppcOfG_toG_known` (L364)
-  - `ppcGState_eq` (L373)
-  - `ppcGOut_eq` (L377)
-  - `ppcMaskNextX_ofG` (L382)
-  - `ppcGntX_ofG` (L389)
-  - `ppcIndexX_ofG` (L396)
-  - `ppcOrAllEmb4` (L403)
-  - `ppcOutXToGOut_ofG` (L407)
-  - `ppcN4_pin_binding` (L426)
-  - `primArbPpcXShadow_reset_clears_mask_x` (L456)
-  - `primArbPpcXShadow_unknown_reset_all_x` (L470)
-  - `primArbPpcXShadow_maskNext_backpressure_branch` (L483)
-  - `primArbPpcXShadow_maskNext_accept_branch` (L493)
-  - `primArbPpcXShadow_maskNext_idle_branch` (L503)
-  - `primArbPpcXShadow_reset_witness` (L513)
-  - `primArbPpcXShadow_backpressure_counterexample` (L529)
-  - `primArbPpcXShadow_known_maskNext_compatible` (L547)
-  - `primArbPpcXShadow_known_out_compatible` (L567)
-  - `primArbPpcXShadow_backpressure_gnt_zero` (L587)
-  - `primArbPpcXShadow_fanout_x_witness` (L594)
-  - `primArbPpcXShadow_known_step_compatible` (L605)
-  - `primArbPpcXShadow_nonvacuous` (L637)
+- **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
+  - `cellShadowedX_dw1_mainValid` (L141)
+  - `netlistPinW2_control_select` (L148)
+  - `fin2_eq_zero_or_one` (L153)
+  - `xTaintCountW_fin2_one` (L164)
+  - `xTaintCountW_fin2_two` (L174)
+  - `netlistXShadow_adff_hold` (L189)
+  - `xControlFanoutW_w2` (L203)
+  - `xControlFanoutW_w2_data_single` (L216)
+  - `netlistXShadow_det_sound_w2` (L233)
+  - `netlistXShadow_w2_nonvacuous` (L241)
 - **SilicaMine.Spec.PrimFifoXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoXShadow.lean)`)
   - `fin2_cases` (L248)
   - `fin8_cases` (L254)
@@ -1647,6 +1610,54 @@ _現在アクティブな worktree はありません。_
   - `primFifoXShadow_deasserted_step_compatible` (L683)
   - `primFifoXShadow_known_step_compatible` (L721)
   - `primFifoXShadow_nonvacuous` (L744)
+- **SilicaMine.Spec.PrimArbiterPpcXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)`)
+  - `ppcNot4_bool4` (L288)
+  - `ppcAnd4_bool4` (L292)
+  - `ppcOr4_bool4` (L296)
+  - `ppcXor4_bool4` (L300)
+  - `ppcMux4_bool4` (L304)
+  - `ppcBool4_eq_one_decide` (L309)
+  - `ppcXVec4ToBitVec4_emb4` (L319)
+  - `ppcXVec2ToBitVec2_emb2` (L323)
+  - `ppcXVec4ToBitVec4_arst` (L327)
+  - `ppcXVec32ToBitVec32_ones` (L331)
+  - `ppcOfG_dec4_known` (L340)
+  - `ppcReqEqEmb` (L348)
+  - `ppcReadyEqBool` (L353)
+  - `ppcToG_ofG` (L357)
+  - `ppcOfG_toG_known` (L364)
+  - `ppcGState_eq` (L373)
+  - `ppcGOut_eq` (L377)
+  - `ppcMaskNextX_ofG` (L382)
+  - `ppcGntX_ofG` (L389)
+  - `ppcIndexX_ofG` (L396)
+  - `ppcOrAllEmb4` (L403)
+  - `ppcOutXToGOut_ofG` (L407)
+  - `ppcN4_pin_binding` (L426)
+  - `primArbPpcXShadow_reset_clears_mask_x` (L456)
+  - `primArbPpcXShadow_unknown_reset_all_x` (L470)
+  - `primArbPpcXShadow_maskNext_backpressure_branch` (L483)
+  - `primArbPpcXShadow_maskNext_accept_branch` (L493)
+  - `primArbPpcXShadow_maskNext_idle_branch` (L503)
+  - `primArbPpcXShadow_reset_witness` (L513)
+  - `primArbPpcXShadow_backpressure_counterexample` (L529)
+  - `primArbPpcXShadow_known_maskNext_compatible` (L547)
+  - `primArbPpcXShadow_known_out_compatible` (L567)
+  - `primArbPpcXShadow_backpressure_gnt_zero` (L587)
+  - `primArbPpcXShadow_fanout_x_witness` (L594)
+  - `primArbPpcXShadow_known_step_compatible` (L605)
+  - `primArbPpcXShadow_nonvacuous` (L637)
+- **SilicaMine.Spec.ClosureSoundness** (`VERIFIED` @ `main (SilicaMine/Spec/ClosureSoundness.lean)`)
+  - `costRefines_reveals_mutant` (L85)
+  - `bugClass_revealed_not_refines` (L105)
+  - `survivor_iff_no_witness` (L118)
+  - `closureClass` (L148)
+  - `latencyRefines_reveals_mutant` (L164)
+  - `constOneCircuit_run` (L195)
+  - `constOneCircuit_eval` (L204)
+  - `stepToOneCircuit_eval` (L215)
+  - `closureSound_revealed_nonvacuous` (L235)
+  - `closureSound_window_ambiguous_counterexample` (L258)
 - **SilicaMine.Spec.ScopedLatencyRefines** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedLatencyRefines.lean)`)
   - `xFreeStreamSpec_xTopObs_zero_general` (L166)
   - `xTopObs_zero_of_known` (L173)
@@ -1733,14 +1744,3 @@ _現在アクティブな worktree はありません。_
   - `mem_scoped_observer_value_mismatch` (L501)
   - `mem_scoped_uninit_circuit_not_recovered` (L536)
   - `mem_scoped_exclusive_recovery_and_clause_necessity` (L568)
-- **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
-  - `cellShadowedX_dw1_mainValid` (L141)
-  - `netlistPinW2_control_select` (L148)
-  - `fin2_eq_zero_or_one` (L153)
-  - `xTaintCountW_fin2_one` (L164)
-  - `xTaintCountW_fin2_two` (L174)
-  - `netlistXShadow_adff_hold` (L189)
-  - `xControlFanoutW_w2` (L203)
-  - `xControlFanoutW_w2_data_single` (L216)
-  - `netlistXShadow_det_sound_w2` (L233)
-  - `netlistXShadow_w2_nonvacuous` (L241)
