@@ -94,6 +94,15 @@ the PDF was not built there; the source passes the consistency checker above.
 - The faithfulness audit (reverse translation + judge, in the spirit of
   claimcheck), generalization smoke tests, and the failure memory are specified
   by the protocol but not automated/populated in this snapshot.
+- Interpretation-based reading tests, protection proofs, Padoa separations,
+  proof-preserving definition mutation, host-fixed proof obligations with
+  isolated search and fresh three-axiom kernel replay, and AI-written
+  kernel-checked Lean proofs are prior art, not claims of this paper: Refuto
+  (arXiv:2612.29792) covers the first cluster for formalized mathematics and
+  Muller-Drechsler (arXiv:2612.30879) reports AI-written Lean adder proofs.
+  The paper retains only the hardware x quantitative-error setting and the
+  executable G4 audit measurements; see the Related Work and Non-claims in
+  main.tex for the narrow boundary.
 - The axiom check lives in `verify.sh`, not in the audit log; the two results
   are reported separately.
 - Only one Miner model was used (`opencode-go/deepseek-v4.1-flash`); this is

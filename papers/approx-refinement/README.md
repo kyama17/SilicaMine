@@ -125,6 +125,14 @@ tables.
 - The underlying inequalities (triangle inequality, geometric series, DC gain
   `1/(1-alpha)`) are standard analysis.  The contribution is their mechanized
   composition over time with explicit side conditions, not new mathematics.
+- All-width Lean~4 functional correctness of the ripple-carry and prefix adders
+  is prior art: Muller-Drechsler (arXiv:2612.30879, 2026-12-18) prove it for
+  every width together with exact BDD sizes, polynomial verification cost and
+  AI-written kernel-checked proofs.  The adders here are textbook instances;
+  the paper claims the approximate-refinement calculus (with truncated
+  multiplier/divider, anytime/stochastic-deadline and softmax instances) and
+  the width-generic induction plus fixed-width `bv_decide` regression bridge,
+  not adder verification or AI-assisted proof writing as novel.
 - The circuit model is deterministic, untimed, and real-observed.  It has no
   clock domains, reset semantics, handshake protocol, probabilistic choice,
   timing model, or energy model.  Stalls can be encoded as stuttering

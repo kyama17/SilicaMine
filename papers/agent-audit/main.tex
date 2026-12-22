@@ -111,9 +111,12 @@ to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
 The library is produced by LLM agents under a written protocol, the object of
-study here: the mathematics is textbook.  What is new is that the protocol has
-gates with machine checks, a durable memory surviving a session, and an audit
-whose output is a JSONL record rather than a human opinion.
+study here: the mathematics is textbook, and the mechanisms of role separation,
+frozen statements, mutation testing, and kernel replay have prior art
+(Related Work).  We present a concrete protocol that ties six gates to files and
+commands, keeps a durable memory across sessions, and records an audit in
+JSONL; what we substantiate is this setting and the measured audit, not the
+individual mechanisms.
 
 \subsection{Contributions}
 
@@ -152,9 +155,15 @@ mutant proves the specification correct.  We do not claim that the RTL
 correspondence is mechanized.  We also do not claim reusable lemma libraries,
 specialized proof tactics for LLM agents, or snapshot-based independent proof
 checking as novel: VeriTile's TileProver provides all three for Triton kernel
-proofs~\cite{veritile2026}.  A planned benchmark of automatic
-quantitative-error specification and mutant adequacy, \texttt{SilicaMineBench},
-is future work and is not evaluated here.
+proofs~\cite{veritile2026}.  We also do not claim interpretation-based reading
+tests, protection proofs, Padoa separations, proof-preserving definition
+mutation, host-fixed proof obligations with isolated search and fresh
+three-axiom kernel replay, or AI-written kernel-checked Lean proofs as novel:
+Refuto provides the first cluster for formalized mathematics~\cite{he2026refuto},
+and M\"uller and Drechsler report AI-written Lean adder proofs checked by the
+kernel with human-fixed statements~\cite{muller2026adder}.  A planned benchmark
+of automatic quantitative-error specification and mutant adequacy,
+\texttt{SilicaMineBench}, is future work and is not evaluated here.
 
 % =====================================================================
 \section{Roles and Separation of Concerns}
@@ -443,7 +452,9 @@ A mutant defines a semantically broken variant of a definition (drop a scale,
 ignore the carry-in, ignore \texttt{ready}) and states the original theorem about
 it.  If the specification distinguishes the bug, the claim is false and Lean
 rejects the file; if the mutant compiles, the specification is too weak, exactly
-the failure a mutation score should expose.
+the failure a mutation score should expose.  Definition-level mutation and
+separation as a specification diagnostic are prior art; here a killed mutant
+measures only whether this frozen contract rejects that implementation bug.
 
 \subsection{Axiom audit}
 
@@ -838,6 +849,54 @@ scale, rounding and saturation) and the executable G4 measurements (60 tasks,
 exact-arithmetic cross-checks adding 853,317 assertions), with the
 internal-versus-external limit unchanged.
 
+\paragraph{Interpretation-based reading audits (2026-12-22 G0 recheck).}
+Refuto~\cite{he2026refuto} formulates the \emph{formalization's reading}
+problem: the kernel checks that a formal statement follows from its assumptions,
+not that it matches the public claim, and even hundreds of proved theorems can
+leave a definition unconstrained.  It reports that weakening an $r$-degeneracy
+definition to accept every graph at $r=0$ preserved all 812 theorem statements
+in the module.  Comparing with a manuscript transcription (a reference) cannot
+expose this because equivalence with a proved theorem reduces to proving the
+reference.  Refuto instead tests readings by interpretation inside the prover:
+a protection proof shows that every model of the retained theorems satisfies
+the reference, and a Padoa separation exhibits an admissible replacement that
+violates it; for hereditary predicates under monotone constraints one canonical
+candidate suffices.  The auditor fixes each proof obligation by host rules,
+delegates proof search to an isolated language-model agent, and replays each
+submitted proof term in a fresh kernel over the three standard axioms, while
+reviewers judge reference fidelity and external facts.  Without references it
+detects 74 of 144 real misformalizations in Corrigenda (50 automatically and 24
+as confirmed leads) across two agents and refutes all 60 false ProofNet
+statements; with body-blind references it catches 37 of 51 instance-falsifying
+edits in Errata with zero automatic alarms on controls, and it yields 21
+kernel-checked defect cases across five public Lean repositories.  Thus
+kernel acceptance versus faithfulness, definition-mutation survival and
+separation, host-fixed obligations with isolated search, fresh three-axiom
+replay and the failure mode of self-chosen goals are prior art, not
+contributions of this paper.  Refuto targets formalized mathematics and
+conjecture libraries; it does not run contract lint, require a vacuity witness
+to compile, kill implementation mutants, or run exact-arithmetic cross-checks
+for hardware quantitative-error contracts.  Paper~4 retains only the
+hardware~$\times$~quantitative-error setting and the executable G4 measurements
+(60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in
+the log, 41 exact-arithmetic cross-checks adding 853,317 assertions), with the
+internal-versus-external limit unchanged.
+
+\paragraph{AI-written Lean proofs for hardware (2026-12-22 G0 recheck).}
+M\"uller and Drechsler~\cite{muller2026adder} formalize a semantic model of
+reduced ordered BDD size and an If-Then-Else (ITE) cost model in Lean~4 and
+Mathlib, and prove exact BDD sizes, functional correctness and polynomial
+verification cost for the ripple-carry adder, the conditional-sum adder and
+carry-lookahead adders over any prefix network for every width (with restricted
+$n=2^k$ cases stated in the paper).  An LLM agent writes the proofs under
+human guidance and the Lean kernel checks all of them without \texttt{sorry} or
+custom axioms; the development is about 5200 lines of Lean.  This is prior art
+for AI-written, kernel-checked Lean proofs with human-fixed statements in
+hardware, and for all-width adder correctness.  That paper reports no
+multi-role protocol, contract lint, vacuity witness, mutant-kill gate, or
+hardware quantitative-error specification, so it does not displace our G4
+measurements; we cite it as prior art for the proof-writing step.
+
 \paragraph{Agent-workflow prior art (2026-12-06 G0 recheck).}
 A first daily paper-radar scan surfaced three systems that remove any claim to novelty
 for the workflow itself.  ProofLoom~\cite{wang2026proofloom} drives definitions, lemmas and
@@ -908,7 +967,12 @@ of a machine record, not a machine-checked classification.  A future runner shou
 require the failure to mention the mutant's theorem name or come from the proof block.
 
 \paragraph{Witness-indexed classification of mutant survival (issue \#74).}
-An additive kernel-checked module classifies a mutant by refinement and gap
+The general idea that a proof-preserving definition edit or a surviving
+mutation can expose a specification gap is prior art: Refuto's surviving-edit
+model and separation theorem~\cite{he2026refuto} and the mutation-testing line
+cited there precede it.  The contribution here is not that general principle
+but only the following kernel-checked witness connection.  An additive module
+classifies a mutant by refinement and gap
 witnesses rather than by enumerating a frozen mutant list.  Under a
 deadline-window witness-uniqueness hypothesis, a reachable gap witness refutes
 the mutant's claim to the golden contract, and survival is equivalent to the
@@ -935,10 +999,12 @@ non-degeneracy checks, not tightness proofs.
 \paragraph{Faithfulness is not automated.}
 Nothing in the runner compares the Lean statement to \texttt{nl\_spec}.  A
 weakened quantifier, a relaxed constant, or a hypothesis added to make the proof
-go through would pass every check reported here.  The only defence is human
-review of the contract and the reverse-translation audit specified by the
-protocol but not implemented.  This is the largest gap between what the paper's
-framing promises and what the artifact establishes.
+go through would pass every check reported here.  Prior work such as
+Refuto~\cite{he2026refuto} tests readings by interpretation and separation, but
+our runner does not; the only defence here is human review of the contract and
+the reverse-translation audit specified by the protocol but not implemented.
+This is the largest gap between what the paper's framing promises and what the
+artifact establishes.
 
 \paragraph{Other protocol checks are outside the log.}
 The axiom audit is in \file{verify.sh}, not the audit runner, so the JSONL record

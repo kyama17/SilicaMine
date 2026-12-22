@@ -219,7 +219,15 @@ connects an AIGER input circuit to the facts established by the solver,
 certifying all 192 AOKI multipliers with 64-bit operands.  Our bridge instead
 uses the fixed-width LRAT check as one leaf oracle; it does not compose two
 certificate systems, and the width-generic induction remains the specification
-of record.  The reference RTL files \file{rtl/rca.sv},
+of record.  The all-width correctness of ripple-carry and prefix adders in
+Lean~4 is not claimed as a novel verification result: M\"uller and
+Drechsler~\cite{muller2026adder} machine-check exact BDD sizes, functional
+correctness and polynomial verification cost for these and further adder
+classes for every width, with AI-written Lean proofs checked by the kernel.
+Our adders are textbook constructions; the contribution is the
+approximate-refinement calculus and the hybrid bridge pattern, not adder
+correctness or AI-assisted proof writing.  The reference RTL files
+\file{rtl/rca.sv},
 \file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv} are parameterized
 counterparts of the Lean arithmetic, related by a manual table, not a proof.
 Section~\ref{sec:limits} discusses each threat.
@@ -1386,6 +1394,28 @@ truncated multiplier of the same flavour; the paper's point is what happens abov
 it.  The development, RTL counterparts, benchmark script, and audit logs are in
 the SilicaMine artifact~\cite{silicamine2026artifact}.
 
+\paragraph{Machine-checked polynomial verification of adders (2026-12-22 G0 recheck).}
+M\"uller and Drechsler~\cite{muller2026adder} formalize a semantic model of
+reduced ordered BDD size and an If-Then-Else (ITE) cost model in Lean~4 and
+Mathlib.  Each ITE call is assumed to cost at most
+$K\,\|f\|\cdot\|g\|\cdot\|h\|$ with terminals counted; the bound is a
+hypothesis, not a proved property of a package.  They prove exact BDD sizes,
+functional correctness and polynomial verification cost for every width for the
+ripple-carry adder, the conditional-sum adder and the carry-lookahead adder
+over any prefix network; the conditional-sum, Brent--Kung and LF$_r$ networks
+are restricted to $n=2^k$.  The formalization tightens Kogge--Stone and LF$_r$
+from $O(n^4)$ to $O(n^3)$, reduces the CoSA leading constant by about
+$8.5\times$, and makes explicit an XOR operand order on which the degree
+depends.  An LLM agent writes the proofs under human guidance and the Lean
+kernel checks them without \texttt{sorry} or custom axioms (about 5200 lines);
+CUDD measurements up to 1024 bits are consistent with the bounds.  The paper
+has no approximate error budget, sequential circuit, latency or deadline index,
+stochastic rounding, softmax sensitivity, truncated multiplier or divider
+region, or \texttt{bv\_decide} bridge.  Its all-width functional correctness of
+RCA and prefix adders in Lean~4 is therefore prior art; ours is a textbook
+instance, and our contribution is the approximate-refinement calculus and the
+hybrid fixed-width/inductive bridge pattern, not the adder verification.
+
 \section{Limitations and Threats to Validity}
 \label{sec:limits}
 
@@ -1451,12 +1481,13 @@ covers two tasks and five mutants, a smoke test rather than a mutation score, an
 says nothing about the false-negative rate of the vacuity witness.
 
 \paragraph{Reformalization, not new mathematics}
-The inequalities are standard analysis; the adders are textbook constructions.
-Our claims are about the mechanized composition over time with explicit side
-conditions, the observation-map formulation that lets bit-vector and
-real-valued stages share one relation, and the hybrid leaf pattern with
-regression pairing.  There is no external adoption and no user study; the
-artifact is a research prototype.
+The inequalities are standard analysis; the adders are textbook constructions,
+and their all-width functional correctness in Lean~4 has been machine-checked
+separately~\cite{muller2026adder}.  Our claims are about the mechanized
+composition over time with explicit side conditions, the observation-map
+formulation that lets bit-vector and real-valued stages share one relation, and
+the hybrid leaf pattern with regression pairing.  There is no external adoption
+and no user study; the artifact is a research prototype.
 
 \section{Conclusion}
 \label{sec:conclusion}
