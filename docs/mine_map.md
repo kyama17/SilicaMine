@@ -1,14 +1,14 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-23T00:14:12+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-23T04:06:51+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
-- **Main 検証済み**: `102 / 102` 坑道
+- **Main 検証済み**: `103 / 103` 坑道
 - **Worktree 採掘完了（未マージ）**: `0` 坑道
 - **現在採掘中**: `0` 坑道
 - **未踏（未着手）**: `0` 坑道
-- **観測された定理総数**: `1252` 件
+- **観測された定理総数**: `1281` 件
 
 ## 2. 論文カバレッジ (Paper Coverage)
 
@@ -25,7 +25,7 @@
 | **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 31 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows | CPP / CAV | 7 / 7 | 146 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 9 / 9 | 137 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 18 / 18 | 117 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 19 / 19 | 146 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -36,7 +36,7 @@ flowchart LR
     Root --> V_Arithmetic["Arithmetic (5/5)"]
     Root --> V_Protocol["Protocol (11/11)"]
     Root --> V_Approx["Approx (17/17)"]
-    Root --> V_Spec["Spec (62/62)"]
+    Root --> V_Spec["Spec (63/63)"]
 
     V_Core --> T_core_tactics["Hardware Simp & Bool/Nat Tactics<br/>[VERIFIED] 3 thm / 0 sorry<br/>paper: approx-refinement"]
     class T_core_tactics verified
@@ -234,6 +234,8 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
+    V_Spec --> T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean["ScopedLatencyRefines<br/>[VERIFIED] 29 thm / 0 sorry"]
+    class T_unregistered_SilicaMine_Spec_ScopedLatencyRefines_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ScopedPowerRetained_lean["ScopedPowerRetained<br/>[VERIFIED] 28 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_ScopedPowerRetained_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_ScopedSramExclusive_lean["ScopedSramExclusive<br/>[VERIFIED] 26 thm / 0 sorry"]
@@ -257,7 +259,7 @@ flowchart LR
 | **Arithmetic** | Theme 1 | 5 / 5 | 0 | 33 | 0 |
 | **Protocol** | Theme 2 & 4 | 11 / 11 | 0 | 211 | 0 |
 | **Approx** | Theme 3 | 17 / 17 | 0 | 246 | 0 |
-| **Spec** | Theme 2 | 62 / 62 | 0 | 712 | 0 |
+| **Spec** | Theme 2 | 63 / 63 | 0 | 741 | 0 |
 
 ## 5. 稼働中マイナー & Worktree
 
@@ -365,6 +367,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
+| `VERIFIED` | Spec | ScopedLatencyRefines | [`SilicaMine/Spec/ScopedLatencyRefines.lean`](../SilicaMine/Spec/ScopedLatencyRefines.lean) | - | 29 | 0 | `main (SilicaMine/Spec/ScopedLatencyRefines.lean)` |
 | `VERIFIED` | Spec | ScopedPowerRetained | [`SilicaMine/Spec/ScopedPowerRetained.lean`](../SilicaMine/Spec/ScopedPowerRetained.lean) | - | 28 | 0 | `main (SilicaMine/Spec/ScopedPowerRetained.lean)` |
 | `VERIFIED` | Spec | ScopedSramExclusive | [`SilicaMine/Spec/ScopedSramExclusive.lean`](../SilicaMine/Spec/ScopedSramExclusive.lean) | - | 26 | 0 | `main (SilicaMine/Spec/ScopedSramExclusive.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
@@ -1655,6 +1658,36 @@ _現在アクティブな worktree はありません。_
   - `stepToOneCircuit_eval` (L215)
   - `closureSound_revealed_nonvacuous` (L235)
   - `closureSound_window_ambiguous_counterexample` (L258)
+- **SilicaMine.Spec.ScopedLatencyRefines** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedLatencyRefines.lean)`)
+  - `xFreeStreamSpec_xTopObs_zero_general` (L166)
+  - `xTopObs_zero_of_known` (L173)
+  - `resetSyncFreeStreamSpec_xTopObs_zero` (L181)
+  - `resetSyncLiveFromRel_flags_local` (L188)
+  - `resetSyncStep_live_flags_local` (L199)
+  - `resetSync_eval_flags` (L206)
+  - `resetSync_released_true_of_arst_one` (L220)
+  - `scopedLatencyRefines_unrestricted_iff` (L244)
+  - `latencyRefines_to_scopedLatencyRefines` (L255)
+  - `scopedLatencyRefines_mono_protocol` (L264)
+  - `scopedLatencyRefines_mono_error` (L274)
+  - `resetSync_scoped_clean_release_latencyRefines` (L290)
+  - `resetSyncCleanProtocol_rejects_window` (L306)
+  - `resetSync_scoped_blocks_if_admits_window` (L315)
+  - `resetSyncNearEdgeOnlyStream_clauses` (L339)
+  - `resetSyncNearEdgeOnlyStream_input_shift` (L364)
+  - `resetSyncNearEdgeOnlyStream_run_shift` (L388)
+  - `resetSync_scoped_blocks_if_admits_nearEdge_only` (L430)
+  - `resetSync_drops_nearEdge_counterexample` (L472)
+  - `resetSyncArstOnlyStream_clauses` (L488)
+  - `resetSync_scoped_blocks_if_admits_arst_only` (L512)
+  - `resetSync_drops_arst_counterexample` (L550)
+  - `resetSyncDinOnlyStream_clauses` (L567)
+  - `resetSyncDinOnlyStream_run_agree` (L587)
+  - `resetSync_scoped_blocks_if_admits_din_only` (L612)
+  - `resetSync_drops_din_counterexample` (L678)
+  - `resetSyncCleanProtocol_witness` (L696)
+  - `resetSync_scoped_nonvacuous` (L705)
+  - `resetSync_scoped_clean_release_and_nearEdge_sharpness` (L736)
 - **SilicaMine.Spec.ScopedPowerRetained** (`VERIFIED` @ `main (SilicaMine/Spec/ScopedPowerRetained.lean)`)
   - `powerScoped_obs_zero_of_known` (L151)
   - `powerFreeStreamSpec_xTopObs_zero` (L160)

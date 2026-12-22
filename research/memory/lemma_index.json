@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T00:01:50+09:00",
-  "total_entries": 2066,
-  "theorem_count": 1254,
-  "def_count": 812,
+  "generated_at": "2026-12-23T04:06:48+09:00",
+  "total_entries": 2109,
+  "theorem_count": 1283,
+  "def_count": 826,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -73,6 +73,7 @@
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
+    "SilicaMine/Spec/ScopedLatencyRefines.lean": "2c09d08b4b428586",
     "SilicaMine/Spec/ScopedPowerRetained.lean": "a4a182986c1c9df9",
     "SilicaMine/Spec/ScopedSramExclusive.lean": "a63acab5f4b1fe86",
     "SilicaMine/Spec/StatefulXDetector.lean": "b596f06cc62618b9",
@@ -11946,6 +11947,350 @@
       "file": "SilicaMine/Spec/RtlSyncFifo.lean",
       "line": 656,
       "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "def",
+      "name": "ScopedLatencyRefines",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 66,
+      "signature": "def ScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "UnrestrictedProtocol",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 75,
+      "signature": "def UnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp"
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncArstClean",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 78,
+      "signature": "def ResetSyncArstClean {W : Nat} (inp : Nat → ResetSyncInput W) : Prop := ∀ t, (inp t).arstN = .one"
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncNearEdgeClean",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 83,
+      "signature": "def ResetSyncNearEdgeClean {W : Nat} (inp : Nat → ResetSyncInput W) : Prop := ∀ t, (inp t).nearEdge = false"
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncDinKnown",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 88,
+      "signature": "def ResetSyncDinKnown {W : Nat} (inp : Nat → ResetSyncInput W) : Prop := ∀ t j, (inp t).din j = .zero ∨ (inp t).din j = .one"
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncCleanProtocol",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 92,
+      "signature": "def ResetSyncCleanProtocol {W : Nat} (inp : Nat → ResetSyncInput W) : Prop := ResetSyncArstClean inp ∧ ResetSyncNearEdgeClean inp ∧ ResetSyncDinKnown inp"
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncProtocolWithoutNearEdge",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 96,
+      "signature": "def ResetSyncProtocolWithoutNearEdge {W : Nat} (inp : Nat → ResetSyncInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncProtocolWithoutArst",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 101,
+      "signature": "def ResetSyncProtocolWithoutArst {W : Nat} (inp : Nat → ResetSyncInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "ResetSyncProtocolWithoutDin",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 106,
+      "signature": "def ResetSyncProtocolWithoutDin {W : Nat} (inp : Nat → ResetSyncInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "resetSyncCleanStream",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 112,
+      "signature": "def resetSyncCleanStream {W : Nat} : Nat → ResetSyncInput W := fun _ => { arstN := .one, nearEdge := false, din := fun _ => .one }"
+    },
+    {
+      "kind": "def",
+      "name": "resetSyncZeroCleanStream",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 117,
+      "signature": "private def resetSyncZeroCleanStream {W : Nat} : Nat → ResetSyncInput W := fun _ => { arstN := .one, nearEdge := false, din := fun _ => .zero }"
+    },
+    {
+      "kind": "def",
+      "name": "resetSyncNearEdgeOnlyStream",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 126,
+      "signature": "def resetSyncNearEdgeOnlyStream {W S : Nat} (j : Fin W) : Nat → ResetSyncInput W :="
+    },
+    {
+      "kind": "def",
+      "name": "resetSyncArstOnlyStream",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 140,
+      "signature": "def resetSyncArstOnlyStream {W : Nat} (j : Fin W) : Nat → ResetSyncInput W :="
+    },
+    {
+      "kind": "def",
+      "name": "resetSyncDinOnlyStream",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 153,
+      "signature": "def resetSyncDinOnlyStream {W S : Nat} (j : Fin W) : Nat → ResetSyncInput W :="
+    },
+    {
+      "kind": "theorem",
+      "name": "xFreeStreamSpec_xTopObs_zero_general",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 166,
+      "signature": "private theorem xFreeStreamSpec_xTopObs_zero_general {W : Nat} (j : Fin W) (d : Bool) (inp : Nat → SkidInput4W W) (t : Nat) : xTopObs j (xFreeStreamSpec j d inp t) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xTopObs_zero_of_known",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 173,
+      "signature": "private theorem xTopObs_zero_of_known {W : Nat} (j : Fin W) (s : XStateW W) (hreg : (s j).reg = .zero ∨ (s j).reg = .one) (hu : (s j).underRst = false) (hm : (s j).muxX = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncFreeStreamSpec_xTopObs_zero",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 181,
+      "signature": "private theorem resetSyncFreeStreamSpec_xTopObs_zero {W : Nat} (j : Fin W) (inp : Nat → ResetSyncInput W) (t : Nat) : xTopObs j (resetSyncFreeStreamSpec j false inp t) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncLiveFromRel_flags_local",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 188,
+      "signature": "private theorem resetSyncLiveFromRel_flags_local {W S : Nat} (s : ResetSyncState W S) (i : ResetSyncInput W) (rel : FourState) (j : Fin W) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncStep_live_flags_local",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 199,
+      "signature": "private theorem resetSyncStep_live_flags_local {W S : Nat} [NeZero S] (s : ResetSyncState W S) (i : ResetSyncInput W) (j : Fin W) : ((resetSyncStep s i).live j).underRst = false ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_eval_flags",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 206,
+      "signature": "private theorem resetSync_eval_flags {W S : Nat} [NeZero S] (inp : Nat → ResetSyncInput W) (n : Nat) (j : Fin W) : (((resetSyncCircuit W S).eval inp n) j).underRst = false ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_released_true_of_arst_one",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 220,
+      "signature": "private theorem resetSync_released_true_of_arst_one {W S : Nat} [NeZero S] (inp : Nat → ResetSyncInput W) (harst : ∀ t, (inp t).arstN = .one) : ∀ n : Nat, 1 ≤ n → ((resetSyncCircuit W S).run inp n).released = true := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "scopedLatencyRefines_unrestricted_iff",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 244,
+      "signature": "theorem scopedLatencyRefines_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "latencyRefines_to_scopedLatencyRefines",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 255,
+      "signature": "theorem latencyRefines_to_scopedLatencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "theorem",
+      "name": "scopedLatencyRefines_mono_protocol",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 264,
+      "signature": "theorem scopedLatencyRefines_mono_protocol {S I O : Type} {P Q : (Nat → I) → Prop} (hPQ : ∀ inp, P inp → Q inp)"
+    },
+    {
+      "kind": "theorem",
+      "name": "scopedLatencyRefines_mono_error",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 274,
+      "signature": "theorem scopedLatencyRefines_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_clean_release_latencyRefines",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 290,
+      "signature": "theorem resetSync_scoped_clean_release_latencyRefines (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) : ScopedLatencyRefines (ResetSyncCleanProtocol (W := W)) (xTopObs j) 0 l"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncCleanProtocol_rejects_window",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 306,
+      "signature": "theorem resetSyncCleanProtocol_rejects_window (W : Nat) (j : Fin W) : ¬ ResetSyncCleanProtocol (W := W)"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_blocks_if_admits_window",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 315,
+      "signature": "theorem resetSync_scoped_blocks_if_admits_window (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncNearEdgeOnlyStream_clauses",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 339,
+      "signature": "theorem resetSyncNearEdgeOnlyStream_clauses (W S : Nat) [NeZero S] (j : Fin W) : ResetSyncArstClean (resetSyncNearEdgeOnlyStream (W := W) (S := S) j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncNearEdgeOnlyStream_input_shift",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 364,
+      "signature": "private theorem resetSyncNearEdgeOnlyStream_input_shift (W S : Nat) [NeZero S] (j : Fin W) (n : Nat) : resetSyncNearEdgeOnlyStream (W := W) (S := S) j n ="
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncNearEdgeOnlyStream_run_shift",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 388,
+      "signature": "private theorem resetSyncNearEdgeOnlyStream_run_shift (W S : Nat) [NeZero S] (j : Fin W) : ∀ n : Nat,"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_blocks_if_admits_nearEdge_only",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 430,
+      "signature": "theorem resetSync_scoped_blocks_if_admits_nearEdge_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_drops_nearEdge_counterexample",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 472,
+      "signature": "theorem resetSync_drops_nearEdge_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncArstOnlyStream_clauses",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 488,
+      "signature": "theorem resetSyncArstOnlyStream_clauses (W : Nat) (j : Fin W) : ResetSyncNearEdgeClean (resetSyncArstOnlyStream (W := W) j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_blocks_if_admits_arst_only",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 512,
+      "signature": "theorem resetSync_scoped_blocks_if_admits_arst_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_drops_arst_counterexample",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 550,
+      "signature": "theorem resetSync_drops_arst_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncDinOnlyStream_clauses",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 567,
+      "signature": "theorem resetSyncDinOnlyStream_clauses (W S : Nat) [NeZero S] (j : Fin W) : ResetSyncArstClean (resetSyncDinOnlyStream (W := W) (S := S) j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncDinOnlyStream_run_agree",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 587,
+      "signature": "private theorem resetSyncDinOnlyStream_run_agree (W S : Nat) [NeZero S] (j : Fin W) : ∀ n : Nat, n ≤ S + 1 →"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_blocks_if_admits_din_only",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 612,
+      "signature": "theorem resetSync_scoped_blocks_if_admits_din_only (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → ResetSyncInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_drops_din_counterexample",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 678,
+      "signature": "theorem resetSync_drops_din_counterexample (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSyncCleanProtocol_witness",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 696,
+      "signature": "theorem resetSyncCleanProtocol_witness (W : Nat) : ResetSyncCleanProtocol (W := W) (resetSyncCleanStream (W := W)) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_nonvacuous",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 705,
+      "signature": "theorem resetSync_scoped_nonvacuous : ResetSyncCleanProtocol (W := 2) (resetSyncCleanStream (W := 2)) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "resetSync_scoped_clean_release_and_nearEdge_sharpness",
+      "module": "SilicaMine.Spec.ScopedLatencyRefines",
+      "file": "SilicaMine/Spec/ScopedLatencyRefines.lean",
+      "line": 736,
+      "signature": "theorem resetSync_scoped_clean_release_and_nearEdge_sharpness (W S : Nat) [NeZero W] [NeZero S] (j : Fin W) (l : Nat) : ScopedLatencyRefines (ResetSyncCleanProtocol (W := W)) (xTopObs j) 0 l"
     },
     {
       "kind": "def",

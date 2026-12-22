@@ -101,7 +101,7 @@ The thirty-three modules own **269 theorems among 523 declarations**:
 | `SilicaMine.Spec.CdcFifoAsync` | 10 | 11 |
 | **Total (33 modules)** | **269** | **523** |
 
-The corpus is 1254 theorems among 2066 declarations over 101 modules
+The corpus is 1283 theorems among 2109 declarations over 102 modules
 (the extra modules include generated `Spec/Gen/` images, which own no paper
 slice; the paper's own 269/523 counts the 33 registry modules).
 

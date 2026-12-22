@@ -38,12 +38,13 @@ The theorem counts partition the whole corpus by paper ownership:
 `174 + 173 + 180 + 269 + 81 + 116 = 993`, the sum of the `EXPECTED` per-module
 figures in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 1254 theorems because it also counts 149 `lemma` declarations
+reports 1283 theorems because it also counts 149 `lemma` declarations
 (including helper lemmas in `XBusArbiter`, `YosysNetlistXShadow`,
-`PrimFifoXShadow` and `PrimArbiterPpcXShadow`) and 112 theorems in unassigned
+`PrimFifoXShadow` and `PrimArbiterPpcXShadow`) and 141 theorems in unassigned
 modules (`AsyncHandshake` 18, `Axi4LiteCrossbar` 12, `I2cArbitration` 23,
-`ScopedPowerRetained` 25, `ScopedSramExclusive` 24 and `ClosureSoundness` 10);
-it holds 2066 declarations over 101 Lean modules and 84 registry targets.
+`ScopedPowerRetained` 25, `ScopedSramExclusive` 24, `ClosureSoundness` 10 and
+`ScopedLatencyRefines` 29); it holds 2109 declarations over 102 Lean modules
+and 84 registry targets.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 
