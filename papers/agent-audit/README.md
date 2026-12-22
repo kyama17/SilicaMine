@@ -22,15 +22,15 @@ plus the separate axiom purity gate).
 Reported results, all from `research/logs/proof_log.jsonl` and
 `research/memory/lemma_index.json`:
 
-- corpus: 1768 declarations = 1062 theorems (979 `theorem` + 83 `lemma`)
-  + 584 defs + 73 structures + 38 abbrevs + 11 inductive types, in 94 Lean modules;
-- 81 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+- corpus: 2066 declarations = 1254 theorems (1105 `theorem` + 149 `lemma`)
+  + 673 defs + 82 structures + 40 abbrevs + 17 inductive types, in 101 Lean modules;
+- 84 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
-- G4: 52/52 vacuity witnesses compiled, 223/223 logged mutants killed across 52
-  tasks (the latest records' `independent_mutants_total` fields sum to 59
-  reviewer-authored mutants), vacuity wall 1.19-423.13 s (2273.3 s total), with
-  33 exact-arithmetic cross-checks adding 732,718 assertions.  The task audit
-  directories contain 62 `indep_` files, three more than the logged count: two
+- G4: 59/59 vacuity witnesses compiled, 291/291 logged mutants killed across 59
+  tasks (the latest records' `independent_mutants_total` fields sum to 76
+  reviewer-authored mutants), vacuity wall 1.19-423.13 s (2452.7 s total), with
+  40 exact-arithmetic cross-checks adding 831,191 assertions.  The task audit
+  directories contain 79 `indep_` files, three more than the logged count: two
   in `stochastic-deadline` whose latest record lists and kills both among its
   five mutants but predates the independent-count field, and one
   (`indep_reveal_drops_delta_nonneg.lean`) in `kernel-closure-soundness` added
@@ -83,7 +83,7 @@ the PDF was not built there; the source passes the consistency checker above.
 
 ## Scope and non-claims
 
-- The audit was run on fifty-two tasks with 223 logged mutants.  This is a smoke
+- The audit was run on fifty-nine tasks with 291 logged mutants.  This is a smoke
   test, not a statistically meaningful mutation score.
 - A killed mutant shows that the specification distinguishes that particular
   bug.  It does not show that the specification matches the natural-language

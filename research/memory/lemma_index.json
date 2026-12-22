@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-17T22:31:28+09:00",
-  "total_entries": 1768,
-  "theorem_count": 1062,
-  "def_count": 706,
+  "generated_at": "2026-12-23T00:01:50+09:00",
+  "total_entries": 2066,
+  "theorem_count": 1254,
+  "def_count": 812,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -33,9 +33,12 @@
     "SilicaMine/Core/LatencyRefinement.lean": "32e8de4cac54f204",
     "SilicaMine/Core/ModelReduce.lean": "7da1963b81a0b834",
     "SilicaMine/Core/Tactics.lean": "82a303ac34da61e3",
+    "SilicaMine/Protocol/AsyncHandshake.lean": "04bbccc844e8030d",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
+    "SilicaMine/Protocol/Axi4LiteCrossbar.lean": "ef28ff0c48f6117c",
     "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
     "SilicaMine/Protocol/CdcLatency.lean": "39e077b92c91538c",
+    "SilicaMine/Protocol/I2cArbitration.lean": "045d9628fd660a63",
     "SilicaMine/Protocol/RoundRobinArbiter.lean": "eabfcaf2970f5283",
     "SilicaMine/Protocol/SkidBuffer.lean": "2c1017abe268fd9f",
     "SilicaMine/Protocol/SyncFifo.lean": "009f7b1cec7dca3d",
@@ -61,13 +64,17 @@
     "SilicaMine/Spec/Gen/SkidDw1.lean": "3317238ac617e1e7",
     "SilicaMine/Spec/OnfiTiming.lean": "7bf28e1c1c768472",
     "SilicaMine/Spec/PpcArbiterGeneric.lean": "9cd9133f0919a470",
+    "SilicaMine/Spec/PrimArbiterPpcXShadow.lean": "3b380233bd015f70",
     "SilicaMine/Spec/PrimFifoAsyncModel.lean": "ba956252a3627830",
     "SilicaMine/Spec/PrimFifoObservables.lean": "233783610a833e24",
+    "SilicaMine/Spec/PrimFifoXShadow.lean": "7cd1e213312d2249",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlArbiter.lean": "7d627448fbd25aaf",
     "SilicaMine/Spec/RtlCost.lean": "47a504e220d5258f",
     "SilicaMine/Spec/RtlSkid.lean": "2f2fa4bef45c0652",
     "SilicaMine/Spec/RtlSyncFifo.lean": "36c798a65dcc5448",
+    "SilicaMine/Spec/ScopedPowerRetained.lean": "a4a182986c1c9df9",
+    "SilicaMine/Spec/ScopedSramExclusive.lean": "a63acab5f4b1fe86",
     "SilicaMine/Spec/StatefulXDetector.lean": "b596f06cc62618b9",
     "SilicaMine/Spec/StatefulXDetectorWidth.lean": "ceb81a30bab85d3e",
     "SilicaMine/Spec/XBusArbiter.lean": "ee14aa24a553886d",
@@ -4037,6 +4044,238 @@
       "signature": "theorem bool_toNat_le_one (b : Bool) : b.toNat ≤ 1 := by cases b <;> decide"
     },
     {
+      "kind": "structure",
+      "name": "HsState",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 24,
+      "signature": "structure HsState where req : Bool ack : Bool"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsEvent",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 32,
+      "signature": "inductive HsEvent where | setData (b : Bool) | raiseReq"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsStep",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 45,
+      "signature": "inductive HsStep : HsState → HsEvent → HsState → Prop | setData {s : HsState} {b : Bool} (hreq : s.req = false) (hack : s.ack = false) : HsStep s (HsEvent.setData b) { s with data := b }"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsTrace",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 58,
+      "signature": "inductive HsTrace : HsState → List HsEvent → HsState → Prop | nil (s : HsState) : HsTrace s [] s | cons {s s' s'' : HsState} {e : HsEvent} {es : List HsEvent} :"
+    },
+    {
+      "kind": "def",
+      "name": "hsInit",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 64,
+      "signature": "def hsInit : HsState := { req := false, ack := false, data := false, rxData := false }"
+    },
+    {
+      "kind": "def",
+      "name": "HsInv",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 69,
+      "signature": "def HsInv (s : HsState) : Prop := s.ack = true → s.rxData = s.data"
+    },
+    {
+      "kind": "def",
+      "name": "HsPhase",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 75,
+      "signature": "def HsPhase (s : HsState) : Nat := if s.req = true then (if s.ack = true then 2 else 1)"
+    },
+    {
+      "kind": "def",
+      "name": "HsPhaseStep",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 84,
+      "signature": "def HsPhaseStep (e : HsEvent) (p q : Nat) : Prop := match e with | HsEvent.setData _ => p = 0 ∧ q = 0"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsActiveTrace",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 94,
+      "signature": "inductive HsActiveTrace : HsState → List HsEvent → HsState → Prop | nil (s : HsState) : HsActiveTrace s [] s | cons {s s' s'' : HsState} {e : HsEvent} {es : List HsEvent} :"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsWeakStep",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 103,
+      "signature": "inductive HsWeakStep : HsState → HsEvent → HsState → Prop | setData {s : HsState} {b : Bool} : HsWeakStep s (HsEvent.setData b) { s with data := b }"
+    },
+    {
+      "kind": "inductive",
+      "name": "HsWeakTrace",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 116,
+      "signature": "inductive HsWeakTrace : HsState → List HsEvent → HsState → Prop | nil (s : HsState) : HsWeakTrace s [] s | cons {s s' s'' : HsState} {e : HsEvent} {es : List HsEvent} :"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_step_inv",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 124,
+      "signature": "theorem hs_step_inv {s s' : HsState} {e : HsEvent} (hs : HsInv s) (hstep : HsStep s e s') : HsInv s' := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_trace_inv",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 144,
+      "signature": "theorem hs_trace_inv {s s' : HsState} {es : List HsEvent} (h : HsTrace s es s') : HsInv s → HsInv s' := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_init_inv",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 155,
+      "signature": "theorem hs_init_inv : HsInv hsInit := by intro h simp [hsInit] at h"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_trace_ack_captured",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 160,
+      "signature": "theorem hs_trace_ack_captured {es : List HsEvent} {s' : HsState} (h : HsTrace hsInit es s') : HsInv s' :="
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_step_payload_stable",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 165,
+      "signature": "theorem hs_step_payload_stable {s s' : HsState} {e : HsEvent} (hstep : HsStep s e s') (hactive : s.req = true ∨ s.ack = true) : s'.data = s.data := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_active_trace_sound",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 187,
+      "signature": "theorem hs_active_trace_sound {s s' : HsState} {es : List HsEvent} (h : HsActiveTrace s es s') : HsTrace s es s' := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_trace_append",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 196,
+      "signature": "theorem hs_trace_append {s s' s'' : HsState} {es es' : List HsEvent} (h1 : HsTrace s es s') (h2 : HsTrace s' es' s'') : HsTrace s (es ++ es') s'' := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_step_phase",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 206,
+      "signature": "theorem hs_step_phase {s s' : HsState} {e : HsEvent} (h : HsStep s e s') : HsPhaseStep e (HsPhase s) (HsPhase s') ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_step_deterministic",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 227,
+      "signature": "theorem hs_step_deterministic {s s1 s2 : HsState} {e : HsEvent} (h1 : HsStep s e s1) (h2 : HsStep s e s2) : s1 = s2 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_stable_trace_data",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 233,
+      "signature": "theorem hs_stable_trace_data {s s' : HsState} {es : List HsEvent} (h : HsActiveTrace s es s') : s'.data = s.data := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_weakened_setData_guard_breaks_capture_safety",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 244,
+      "signature": "theorem hs_weakened_setData_guard_breaks_capture_safety : HsWeakTrace hsInit [HsEvent.raiseReq, HsEvent.capture, HsEvent.setData true]"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_ack_endpoint_witness",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 266,
+      "signature": "theorem hs_ack_endpoint_witness : HsTrace hsInit [HsEvent.setData true, HsEvent.raiseReq, HsEvent.capture]"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_complete_transaction_witness",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 288,
+      "signature": "theorem hs_complete_transaction_witness : ∃ s : HsState, HsTrace hsInit"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_rejects_data_change_during_req",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 309,
+      "signature": "theorem hs_rejects_data_change_during_req (s : HsState) (b : Bool) (hreq : s.req = true) : ¬ ∃ s' : HsState, HsStep s (HsEvent.setData b) s' := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_inv_iff_reachable",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 321,
+      "signature": "theorem hs_inv_iff_reachable (s : HsState) : HsInv s ↔ ∃ es : List HsEvent, HsTrace hsInit es s := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_bad_state_unreachable",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 416,
+      "signature": "theorem hs_bad_state_unreachable : ¬ ∃ es : List HsEvent, HsTrace hsInit es"
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_empty_trace_witness",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 425,
+      "signature": "theorem hs_empty_trace_witness : HsTrace hsInit [] hsInit ∧ hsInit.req = false ∧ hsInit.ack = false ∧ HsInv hsInit :="
+    },
+    {
+      "kind": "theorem",
+      "name": "hs_event_trace_safety_and_guard_adequacy",
+      "module": "SilicaMine.Protocol.AsyncHandshake",
+      "file": "SilicaMine/Protocol/AsyncHandshake.lean",
+      "line": 435,
+      "signature": "theorem hs_event_trace_safety_and_guard_adequacy : (∀ {es : List HsEvent} {s' : HsState}, HsTrace hsInit es s' → HsInv s') ∧"
+    },
+    {
       "kind": "inductive",
       "name": "AxiResp",
       "module": "SilicaMine.Protocol.Axi4Lite",
@@ -4515,6 +4754,174 @@
       "file": "SilicaMine/Protocol/Axi4Lite.lean",
       "line": 586,
       "signature": "theorem axi_slave_write_then_read (AddrW DataW : Nat) (a : BitVec AddrW) (d : BitVec DataW) : ((axi4LiteSlaveCircuit AddrW DataW).eval (writeThenReadStream a d) 2).r.valid = true ∧"
+    },
+    {
+      "kind": "structure",
+      "name": "XbarInput",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 52,
+      "signature": "structure XbarInput where req : Nat → Bool slaveResp : Bool"
+    },
+    {
+      "kind": "structure",
+      "name": "XbarOutput",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 57,
+      "signature": "structure XbarOutput where mresp : Nat → Bool"
+    },
+    {
+      "kind": "structure",
+      "name": "XbarState",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 62,
+      "signature": "structure XbarState where busy : Bool owner : Nat"
+    },
+    {
+      "kind": "def",
+      "name": "xbarInit",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 72,
+      "signature": "def xbarInit : XbarState := { busy := false, owner := 0, ownerReq := false, ptr := 0,"
+    },
+    {
+      "kind": "def",
+      "name": "xbarStep",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 78,
+      "signature": "def xbarStep (N : Nat) (s : XbarState) (inp : XbarInput) : XbarState := if s.busy = true then if inp.slaveResp = true then"
+    },
+    {
+      "kind": "def",
+      "name": "xbarOut",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 92,
+      "signature": "def xbarOut (s : XbarState) : XbarOutput := { mresp := fun i => s.resp && decide (i = s.respOwner) }"
+    },
+    {
+      "kind": "def",
+      "name": "XbarInv",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 98,
+      "signature": "def XbarInv (N : Nat) (s : XbarState) : Prop := s.ptr < N ∧ (s.busy = true → s.owner < N ∧ s.ownerReq = true) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "xbarRun",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 105,
+      "signature": "def xbarRun (N : Nat) (inp : Nat → XbarInput) : Nat → XbarState | 0 => xbarInit | t + 1 => xbarStep N (xbarRun N inp t) (inp t)"
+    },
+    {
+      "kind": "def",
+      "name": "xbar_witness_input",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 112,
+      "signature": "def xbar_witness_input (t : Nat) : XbarInput := if t = 0 then { req := fun i => decide (i = 0), slaveResp := false }"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_init_inv",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 117,
+      "signature": "theorem xbar_init_inv {N : Nat} (hN : 0 < N) : XbarInv N xbarInit := by refine ⟨hN, ?_, ?_, ?_⟩ <;> simp [xbarInit]"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_step_inv",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 120,
+      "signature": "theorem xbar_step_inv {N : Nat} (hN : 0 < N) {s : XbarState} {inp : XbarInput} (hs : XbarInv N s) : XbarInv N (xbarStep N s inp) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_run_inv",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 157,
+      "signature": "theorem xbar_run_inv {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) : ∀ t, XbarInv N (xbarRun N inp t) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_lock_until_resp",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 164,
+      "signature": "theorem xbar_busy_lock_until_resp {N : Nat} (inp : Nat → XbarInput) (t k : Nat) (hbusy : (xbarRun N inp t).busy = true) (hnorsp : ∀ u, u < k → (inp (t + u)).slaveResp = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_resp_is_completed_owner",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 187,
+      "signature": "theorem xbar_resp_is_completed_owner {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) (t : Nat) (hresp : (xbarRun N inp (t + 1)).resp = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_nonpreempt_response_to_locked_owner",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 212,
+      "signature": "theorem xbar_nonpreempt_response_to_locked_owner {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) (t k : Nat) (hbusy : (xbarRun N inp t).busy = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_idle_grant_spec",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 241,
+      "signature": "theorem xbar_idle_grant_spec {N : Nat} (hN : 0 < N) {s : XbarState} {inp : XbarInput} (hbusy : s.busy = false) (hptr : s.ptr < N) (hreq : ∃ i, i < N ∧ inp.req i = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_idle_no_req_stays_idle",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 263,
+      "signature": "theorem xbar_idle_no_req_stays_idle {N : Nat} {s : XbarState} {inp : XbarInput} (hbusy : s.busy = false) (hnone : ∀ i, i < N → inp.req i = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_response_exactly_one",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 287,
+      "signature": "theorem xbar_response_exactly_one {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) (t : Nat) : ((xbarRun N inp t).resp = true →"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_response_routes_to_owner",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 306,
+      "signature": "theorem xbar_response_routes_to_owner {N : Nat} (hN : 0 < N) (inp : Nat → XbarInput) (t : Nat) : (∀ i, (xbarOut (xbarRun N inp t)).mresp i = true →"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_witness",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 325,
+      "signature": "theorem xbar_witness : (xbar_witness_input 1).req 1 = true ∧ (xbar_witness_input 1).slaveResp = false ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_routing_owner_lock_and_grant_spec",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbar",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "line": 343,
+      "signature": "theorem xbar_routing_owner_lock_and_grant_spec {N : Nat} (hN : 0 < N) : XbarInv N xbarInit ∧ (∀ (s : XbarState) (inp : XbarInput),"
     },
     {
       "kind": "def",
@@ -5179,6 +5586,270 @@
       "file": "SilicaMine/Protocol/CdcLatency.lean",
       "line": 722,
       "signature": "theorem no_sync_stage : (cdcRun 1 (blockSched 1) (fun _ => ()) 2).pops.length = 1 ∧ (cdcRun 1 (blockSched 1) (fun _ => ()) 2).pushed.length = 1 := by"
+    },
+    {
+      "kind": "def",
+      "name": "I2cActive",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 42,
+      "signature": "def I2cActive (N : Nat) : Type := Fin N → Prop"
+    },
+    {
+      "kind": "def",
+      "name": "I2cBusHigh",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 44,
+      "signature": "def I2cBusHigh {N : Nat} (active : I2cActive N) (drives : Fin N → Bool) : Prop := ∀ i, active i → drives i = true"
+    },
+    {
+      "kind": "def",
+      "name": "I2cNextActive",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 47,
+      "signature": "def I2cNextActive {N : Nat} (active : I2cActive N) (drives : Fin N → Bool) (i : Fin N) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "I2cActiveRun",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 51,
+      "signature": "def I2cActiveRun {N : Nat} (frame : Fin N → Nat → Bool) : Nat → I2cActive N | 0 => fun _ => True"
+    },
+    {
+      "kind": "def",
+      "name": "I2cWireHigh",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 56,
+      "signature": "def I2cWireHigh {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) : Prop := I2cBusHigh (I2cActiveRun frame t) (fun i => frame i t)"
+    },
+    {
+      "kind": "def",
+      "name": "prefixCode",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 59,
+      "signature": "def prefixCode {N : Nat} (frame : Fin N → Nat → Bool) (i : Fin N) : Nat → Nat | 0 => 0 | t + 1 => 2 * prefixCode frame i t + (if frame i t then 1 else 0)"
+    },
+    {
+      "kind": "def",
+      "name": "PrefixLe",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 63,
+      "signature": "def PrefixLe {N : Nat} (frame : Fin N → Nat → Bool) (i j : Fin N) (t : Nat) : Prop := prefixCode frame i t ≤ prefixCode frame j t"
+    },
+    {
+      "kind": "theorem",
+      "name": "if_bool_le_one",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 68,
+      "signature": "private theorem if_bool_le_one (b : Bool) : (if b then 1 else 0) ≤ 1 := by cases b <;> decide"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixCode_succ",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 71,
+      "signature": "private theorem prefixCode_succ {N : Nat} (frame : Fin N → Nat → Bool) (i : Fin N) (t : Nat) : prefixCode frame i (t + 1) = 2 * prefixCode frame i t + (if frame i t then 1 else 0) := rfl"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixLe_succ_of_lt",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 74,
+      "signature": "private theorem prefixLe_succ_of_lt {N : Nat} {frame : Fin N → Nat → Bool} {i j : Fin N} {t : Nat} (h : prefixCode frame i t < prefixCode frame j t) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixLe_succ_of_left_false",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 85,
+      "signature": "private theorem prefixLe_succ_of_left_false {N : Nat} {frame : Fin N → Nat → Bool} {i j : Fin N} {t : Nat} (h : PrefixLe frame i j t) (hf : frame i t = false) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "prefixLe_of_succ_prefixLe",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 98,
+      "signature": "private theorem prefixLe_of_succ_prefixLe {N : Nat} {frame : Fin N → Nat → Bool} {i j : Fin N} {t : Nat} (h : PrefixLe frame i j (t + 1)) : PrefixLe frame i j t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_active_iff_prefix_le",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 113,
+      "signature": "theorem i2c_active_iff_prefix_le {N : Nat} (frame : Fin N → Nat → Bool) : ∀ (t : Nat) (i : Fin N), I2cActiveRun frame t i ↔ ∀ j : Fin N, PrefixLe frame i j t := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_active_monotone",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 182,
+      "signature": "theorem i2c_active_monotone {N : Nat} (frame : Fin N → Nat → Bool) : ∀ {s t : Nat}, s ≤ t → ∀ i : Fin N, I2cActiveRun frame t i → I2cActiveRun frame s i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_nonempty_active",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 203,
+      "signature": "theorem i2c_nonempty_active {N : Nat} (hN : 0 < N) (frame : Fin N → Nat → Bool) : ∀ t : Nat, ∃ i : Fin N, I2cActiveRun frame t i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_kept_matches_wire",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 232,
+      "signature": "theorem i2c_kept_matches_wire {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) (i : Fin N) (hi : I2cActiveRun frame (t + 1) i) : frame i t = true ↔"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_wire_eq_survivor",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 254,
+      "signature": "theorem i2c_wire_eq_survivor {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) (i : Fin N) (hi : I2cActiveRun frame (t + 1) i) : I2cWireHigh frame t ↔ frame i t = true :="
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_wire_iff_all_survivors_high",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 259,
+      "signature": "theorem i2c_wire_iff_all_survivors_high {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) : I2cWireHigh frame t ↔"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_wire_eq_prefix_min",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 278,
+      "signature": "theorem i2c_wire_eq_prefix_min {N : Nat} (hN : 0 < N) (frame : Fin N → Nat → Bool) (t : Nat) : ∃ i : Fin N,"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_active_agree",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 290,
+      "signature": "theorem i2c_active_agree {N : Nat} (frame : Fin N → Nat → Bool) : ∀ (t : Nat) (i j : Fin N), I2cActiveRun frame t i → I2cActiveRun frame t j → ∀ u, u < t → frame i u = frame j u := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_distinct_loses",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 317,
+      "signature": "theorem i2c_distinct_loses {N : Nat} (frame : Fin N → Nat → Bool) (i j : Fin N) (hdiff : ∃ u, frame i u ≠ frame j u) : ∃ t, ¬ (I2cActiveRun frame t i ∧ I2cActiveRun frame t j) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_unique_survivor",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 327,
+      "signature": "theorem i2c_unique_survivor {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) (i : Fin N) (hmin : ∀ j : Fin N, PrefixLe frame i j t) (huniq : ∀ j : Fin N, (∀ k : Fin N, PrefixLe frame j k t) → j = i) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "le_fin_foldr_max",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 336,
+      "signature": "private theorem le_fin_foldr_max {n : Nat} (g : Fin n → Nat) (x : Nat) (i : Fin n) : g i ≤ Fin.foldr n (fun k acc => max (g k) acc) x := by"
+    },
+    {
+      "kind": "def",
+      "name": "sepBound",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 348,
+      "signature": "private noncomputable def sepBound {N : Nat} (frame : Fin N → Nat → Bool) (hsep : ∀ i j : Fin N, i ≠ j → ∃ u : Nat, frame i u ≠ frame j u) (i j : Fin N) : Nat :="
+    },
+    {
+      "kind": "theorem",
+      "name": "sepBound_spec",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 354,
+      "signature": "private theorem sepBound_spec {N : Nat} {frame : Fin N → Nat → Bool} {hsep : ∀ i j : Fin N, i ≠ j → ∃ u : Nat, frame i u ≠ frame j u} {i j : Fin N} (hij : i ≠ j) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "sepBound_le_total",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 373,
+      "signature": "private theorem sepBound_le_total {N : Nat} (frame : Fin N → Nat → Bool) (hsep : ∀ i j : Fin N, i ≠ j → ∃ u : Nat, frame i u ≠ frame j u) (i j : Fin N) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_eventual_unique_survivor",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 390,
+      "signature": "theorem i2c_eventual_unique_survivor {N : Nat} (hN : 0 < N) (frame : Fin N → Nat → Bool) (hsep : ∀ i j : Fin N, i ≠ j → ∃ u : Nat, frame i u ≠ frame j u) :"
+    },
+    {
+      "kind": "def",
+      "name": "i2cFrameDemo",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 423,
+      "signature": "def i2cFrameDemo (i : Fin 2) (t : Nat) : Bool := if i.val = 1 then (if t = 0 then true else false) else false"
+    },
+    {
+      "kind": "def",
+      "name": "i2cFrameHighDemo",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 426,
+      "signature": "def i2cFrameHighDemo (i : Fin 2) (t : Nat) : Bool := if i.val = 0 then (if t = 0 then true else false) else true"
+    },
+    {
+      "kind": "theorem",
+      "name": "fin2_cases",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 429,
+      "signature": "private theorem fin2_cases (i : Fin 2) : i = 0 ∨ i = 1 := by have h := i.isLt"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_arbitration_witness",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 437,
+      "signature": "theorem i2c_arbitration_witness : (∀ i : Fin 2, I2cActiveRun i2cFrameDemo 1 i ↔ ∀ j : Fin 2, PrefixLe i2cFrameDemo i j 1) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_wire_high_witness",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 461,
+      "signature": "theorem i2c_wire_high_witness : I2cWireHigh i2cFrameHighDemo 0 ∧ I2cActiveRun i2cFrameHighDemo 1 (0 : Fin 2) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "i2c_open_drain_prefix_characterization",
+      "module": "SilicaMine.Protocol.I2cArbitration",
+      "file": "SilicaMine/Protocol/I2cArbitration.lean",
+      "line": 496,
+      "signature": "theorem i2c_open_drain_prefix_characterization {N : Nat} (frame : Fin N → Nat → Bool) (t : Nat) : (∀ i : Fin N, I2cActiveRun frame t i ↔ ∀ j : Fin N, PrefixLe frame i j t) ∧"
     },
     {
       "kind": "structure",
@@ -8813,6 +9484,542 @@
       "signature": "theorem ppc_liveness_transfer (N : Nat) [NeZero N] (req : BitVec N) (i : Fin N) (hi : req.getLsbD i.val = true) : (∃ t : Nat, t ≤ N + 1 ∧"
     },
     {
+      "kind": "abbrev",
+      "name": "PpcCellId",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 53,
+      "signature": "abbrev PpcCellId := String"
+    },
+    {
+      "kind": "structure",
+      "name": "PpcN4Pin",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 57,
+      "signature": "structure PpcN4Pin where jsonPath : String jsonSha256 : String"
+    },
+    {
+      "kind": "def",
+      "name": "ppcN4Pin",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 88,
+      "signature": "def ppcN4Pin : PpcN4Pin := { jsonPath :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcXor4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 121,
+      "signature": "def ppcXor4 (a b : FourState) : FourState := or4 (and4 a (not4 b)) (and4 (not4 a) b)"
+    },
+    {
+      "kind": "def",
+      "name": "ppcOrAll",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 125,
+      "signature": "def ppcOrAll (f : Fin 4 → FourState) : FourState := or4 (or4 (f 0) (f 1)) (or4 (f 2) (f 3))"
+    },
+    {
+      "kind": "def",
+      "name": "ppcPrefixOr",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 129,
+      "signature": "def ppcPrefixOr (f : Fin 4 → FourState) (i : Fin 4) : FourState := if i.val = 0 then f 0 else if i.val = 1 then or4 (f 0) (f 1)"
+    },
+    {
+      "kind": "def",
+      "name": "ppcShiftLeftX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 136,
+      "signature": "def ppcShiftLeftX (p : Fin 4 → FourState) : Fin 4 → FourState := fun i => if i.val = 0 then .zero"
+    },
+    {
+      "kind": "def",
+      "name": "ppcBool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 144,
+      "signature": "def ppcBool4 (b : Bool) : FourState := if b then .one else .zero"
+    },
+    {
+      "kind": "def",
+      "name": "ppcN4MaskArst",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 148,
+      "signature": "def ppcN4MaskArst : Fin 4 → FourState := fun _ => .zero"
+    },
+    {
+      "kind": "structure",
+      "name": "PpcXShadowState",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 152,
+      "signature": "structure PpcXShadowState where mask : Fin 4 → FourState"
+    },
+    {
+      "kind": "def",
+      "name": "ppcArbReqX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 157,
+      "signature": "def ppcArbReqX (s : PpcXShadowState) (req : Fin 4 → FourState) : Fin 4 → FourState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcMaskNextX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 166,
+      "signature": "def ppcMaskNextX (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) : Fin 4 → FourState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcXStep",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 183,
+      "signature": "def ppcXStep (s : PpcXShadowState) (rst_n : FourState) (req : Fin 4 → FourState) (ready : FourState) : PpcXShadowState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcWinnerX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 193,
+      "signature": "def ppcWinnerX (s : PpcXShadowState) (req : Fin 4 → FourState) : Fin 4 → FourState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcIndexX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 203,
+      "signature": "def ppcIndexX (s : PpcXShadowState) (req : Fin 4 → FourState) : Fin 2 → FourState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcGntX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 211,
+      "signature": "def ppcGntX (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) : Fin 4 → FourState :="
+    },
+    {
+      "kind": "structure",
+      "name": "PpcOutX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 216,
+      "signature": "structure PpcOutX where gnt : Fin 4 → FourState idx : Fin 2 → FourState"
+    },
+    {
+      "kind": "def",
+      "name": "ppcOutX",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 223,
+      "signature": "def ppcOutX (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) : PpcOutX :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcXShadowOfGState",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 232,
+      "signature": "def ppcXShadowOfGState (g : Gen.PrimArbiterPpcN4.GState) : PpcXShadowState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcXShadowKnown",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 238,
+      "signature": "def ppcXShadowKnown (s : PpcXShadowState) : Prop := ∀ i : Fin 4, s.mask i = .zero ∨ s.mask i = .one"
+    },
+    {
+      "kind": "def",
+      "name": "ppcReqKnown",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 242,
+      "signature": "def ppcReqKnown (req : Fin 4 → FourState) : Prop := ∀ i : Fin 4, req i = .zero ∨ req i = .one"
+    },
+    {
+      "kind": "def",
+      "name": "ppcReadyKnown",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 246,
+      "signature": "def ppcReadyKnown (ready : FourState) : Prop := ready = .zero ∨ ready = .one"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXBitNat",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 251,
+      "signature": "def ppcXBitNat (v : FourState) : Nat := if v = .one then 1 else 0"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXVec4ToBitVec4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 254,
+      "signature": "def ppcXVec4ToBitVec4 (v : Fin 4 → FourState) : BitVec 4 := BitVec.ofNat 4 (ppcXBitNat (v 0) + 2 * ppcXBitNat (v 1) +"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXVec2ToBitVec2",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 260,
+      "signature": "def ppcXVec2ToBitVec2 (v : Fin 2 → FourState) : BitVec 2 := BitVec.ofNat 2 (ppcXBitNat (v 0) + 2 * ppcXBitNat (v 1))"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXVec32ToBitVec32",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 264,
+      "signature": "def ppcXVec32ToBitVec32 (v : Fin 32 → FourState) : BitVec 32 := BitVec.ofNat 32 ((Finset.univ : Finset (Fin 32)).sum"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXReqToBitVec4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 270,
+      "signature": "def ppcXReqToBitVec4 (req : Fin 4 → FourState) : BitVec 4 := ppcXVec4ToBitVec4 req"
+    },
+    {
+      "kind": "def",
+      "name": "ppcXShadowToGState",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 275,
+      "signature": "def ppcXShadowToGState (s : PpcXShadowState) : Gen.PrimArbiterPpcN4.GState :="
+    },
+    {
+      "kind": "def",
+      "name": "ppcOutXToGOut",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 280,
+      "signature": "def ppcOutXToGOut (o : PpcOutX) : Gen.PrimArbiterPpcN4.PpcOut := { gnt := ppcXVec4ToBitVec4 o.gnt"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcNot4_bool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 288,
+      "signature": "private lemma ppcNot4_bool4 (b : Bool) : not4 (ppcBool4 b) = ppcBool4 (!b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcAnd4_bool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 292,
+      "signature": "private lemma ppcAnd4_bool4 (a b : Bool) : and4 (ppcBool4 a) (ppcBool4 b) = ppcBool4 (a && b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOr4_bool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 296,
+      "signature": "private lemma ppcOr4_bool4 (a b : Bool) : or4 (ppcBool4 a) (ppcBool4 b) = ppcBool4 (a || b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcXor4_bool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 300,
+      "signature": "private lemma ppcXor4_bool4 (a b : Bool) : ppcXor4 (ppcBool4 a) (ppcBool4 b) = ppcBool4 (xor a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMux4_bool4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 304,
+      "signature": "private lemma ppcMux4_bool4 (c t f : Bool) : mux4 (ppcBool4 c) (ppcBool4 t) (ppcBool4 f) = ppcBool4 (if c then t else f) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcBool4_eq_one_decide",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 309,
+      "signature": "private lemma ppcBool4_eq_one_decide (b : Bool) : decide (ppcBool4 b = FourState.one) = b := by"
+    },
+    {
+      "kind": "def",
+      "name": "ppcEmb4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 313,
+      "signature": "private def ppcEmb4 (v : BitVec 4) : Fin 4 → FourState := fun i => ppcBool4 (v.getLsbD i.val)"
+    },
+    {
+      "kind": "def",
+      "name": "ppcEmb2",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 316,
+      "signature": "private def ppcEmb2 (v : BitVec 2) : Fin 2 → FourState := fun k => ppcBool4 (v.getLsbD k.val)"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcXVec4ToBitVec4_emb4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 319,
+      "signature": "private lemma ppcXVec4ToBitVec4_emb4 (v : BitVec 4) : ppcXVec4ToBitVec4 (ppcEmb4 v) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcXVec2ToBitVec2_emb2",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 323,
+      "signature": "private lemma ppcXVec2ToBitVec2_emb2 (v : BitVec 2) : ppcXVec2ToBitVec2 (ppcEmb2 v) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcXVec4ToBitVec4_arst",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 327,
+      "signature": "private lemma ppcXVec4ToBitVec4_arst : ppcXVec4ToBitVec4 ppcN4MaskArst = 0 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcXVec32ToBitVec32_ones",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 331,
+      "signature": "private lemma ppcXVec32ToBitVec32_ones : ppcXVec32ToBitVec32 (fun _ : Fin 32 => FourState.one) = BitVec.ofBoolListLE"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOfG_dec4_known",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 340,
+      "signature": "private lemma ppcOfG_dec4_known (v : Fin 4 → FourState) (hv : ∀ k : Fin 4, v k = .zero ∨ v k = .one) (k : Fin 4) : ppcBool4 ((ppcXVec4ToBitVec4 v).getLsbD k.val) = v k := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcReqEqEmb",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 348,
+      "signature": "private lemma ppcReqEqEmb (req : Fin 4 → FourState) (hreq : ppcReqKnown req) : req = ppcEmb4 (ppcXReqToBitVec4 req) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcReadyEqBool",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 353,
+      "signature": "private lemma ppcReadyEqBool (ready : FourState) (hready : ppcReadyKnown ready) : ready = ppcBool4 (ready = .one) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcToG_ofG",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 357,
+      "signature": "private lemma ppcToG_ofG (g : Gen.PrimArbiterPpcN4.GState) : ppcXShadowToGState (ppcXShadowOfGState g) = g := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOfG_toG_known",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 364,
+      "signature": "private lemma ppcOfG_toG_known (s : PpcXShadowState) (hknown : ppcXShadowKnown s) : ppcXShadowOfGState (ppcXShadowToGState s) = s := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcGState_eq",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 373,
+      "signature": "private lemma ppcGState_eq {a b : Gen.PrimArbiterPpcN4.GState} (h : a.mask = b.mask) : a = b := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcGOut_eq",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 377,
+      "signature": "private lemma ppcGOut_eq {a b : Gen.PrimArbiterPpcN4.PpcOut} (hg : a.gnt = b.gnt) (hi : a.idx = b.idx) (hv : a.valid = b.valid) (hd : a.data = b.data) : a = b := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcMaskNextX_ofG",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 382,
+      "signature": "private lemma ppcMaskNextX_ofG (g : Gen.PrimArbiterPpcN4.GState) (reqG : BitVec 4) (readyB : Bool) : ppcMaskNextX (ppcXShadowOfGState g) (ppcEmb4 reqG) (ppcBool4 readyB) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcGntX_ofG",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 389,
+      "signature": "private lemma ppcGntX_ofG (g : Gen.PrimArbiterPpcN4.GState) (reqG : BitVec 4) (readyB : Bool) : ppcGntX (ppcXShadowOfGState g) (ppcEmb4 reqG) (ppcBool4 readyB) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcIndexX_ofG",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 396,
+      "signature": "private lemma ppcIndexX_ofG (g : Gen.PrimArbiterPpcN4.GState) (reqG : BitVec 4) : ppcIndexX (ppcXShadowOfGState g) (ppcEmb4 reqG) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOrAllEmb4",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 403,
+      "signature": "private lemma ppcOrAllEmb4 (reqG : BitVec 4) : ppcOrAll (ppcEmb4 reqG) = ppcBool4 (reqG != 0) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ppcOutXToGOut_ofG",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 407,
+      "signature": "private lemma ppcOutXToGOut_ofG (g : Gen.PrimArbiterPpcN4.GState) (reqG : BitVec 4) (readyB : Bool) : ppcOutXToGOut (ppcOutX (ppcXShadowOfGState g) (ppcEmb4 reqG) (ppcBool4 readyB))"
+    },
+    {
+      "kind": "theorem",
+      "name": "ppcN4_pin_binding",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 426,
+      "signature": "theorem ppcN4_pin_binding : ppcN4Pin.jsonPath = \"research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json\" ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_reset_clears_mask_x",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 456,
+      "signature": "theorem primArbPpcXShadow_reset_clears_mask_x (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) : (∀ i, (ppcXStep s .zero req ready).mask i = .zero) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_unknown_reset_all_x",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 470,
+      "signature": "theorem primArbPpcXShadow_unknown_reset_all_x (s : PpcXShadowState) (rst_n : FourState) (req : Fin 4 → FourState) (ready : FourState)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_maskNext_backpressure_branch",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 483,
+      "signature": "theorem primArbPpcXShadow_maskNext_backpressure_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .one) (hready : ready = .zero) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_maskNext_accept_branch",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 493,
+      "signature": "theorem primArbPpcXShadow_maskNext_accept_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .one) (hready : ready = .one) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_maskNext_idle_branch",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 503,
+      "signature": "theorem primArbPpcXShadow_maskNext_idle_branch (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hv : ppcOrAll req = .zero) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_reset_witness",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 513,
+      "signature": "theorem primArbPpcXShadow_reset_witness : let s : PpcXShadowState := { mask := fun _ => .x }"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_backpressure_counterexample",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 529,
+      "signature": "theorem primArbPpcXShadow_backpressure_counterexample : let s : PpcXShadowState :="
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_known_maskNext_compatible",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 547,
+      "signature": "theorem primArbPpcXShadow_known_maskNext_compatible (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hknown : ppcXShadowKnown s) (hreq : ppcReqKnown req)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_known_out_compatible",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 567,
+      "signature": "theorem primArbPpcXShadow_known_out_compatible (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState) (hknown : ppcXShadowKnown s) (hreq : ppcReqKnown req)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_backpressure_gnt_zero",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 587,
+      "signature": "theorem primArbPpcXShadow_backpressure_gnt_zero (s : PpcXShadowState) (req : Fin 4 → FourState) (i : Fin 4) : ppcGntX s req .zero i = .zero := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_fanout_x_witness",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 594,
+      "signature": "theorem primArbPpcXShadow_fanout_x_witness : let s : PpcXShadowState := { mask := fun _ => .x }"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_known_step_compatible",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 605,
+      "signature": "theorem primArbPpcXShadow_known_step_compatible (s : PpcXShadowState) (rst_n : FourState) (req : Fin 4 → FourState) (ready : FourState)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primArbPpcXShadow_nonvacuous",
+      "module": "SilicaMine.Spec.PrimArbiterPpcXShadow",
+      "file": "SilicaMine/Spec/PrimArbiterPpcXShadow.lean",
+      "line": 637,
+      "signature": "theorem primArbPpcXShadow_nonvacuous : (∃ (s : PpcXShadowState) (req : Fin 4 → FourState) (ready : FourState), (∀ i : Fin 4, s.mask i = .x) ∧"
+    },
+    {
       "kind": "def",
       "name": "primFifoAsync_bin2gray",
       "module": "SilicaMine.Spec.PrimFifoAsyncModel",
@@ -9035,6 +10242,566 @@
       "file": "SilicaMine/Spec/PrimFifoObservables.lean",
       "line": 58,
       "signature": "theorem primFifo_full_o_iff_abstract_full (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : gFull (gRun inp t) = true ↔"
+    },
+    {
+      "kind": "abbrev",
+      "name": "PrimCellId",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 47,
+      "signature": "abbrev PrimCellId := String"
+    },
+    {
+      "kind": "structure",
+      "name": "PrimFifoPin",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 52,
+      "signature": "structure PrimFifoPin where jsonPath : String jsonSha256 : String"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoD2Pin",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 79,
+      "signature": "def primFifoD2Pin : PrimFifoPin := { jsonPath := \"research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json\""
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXor4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 109,
+      "signature": "def primFifoXor4 (a b : FourState) : FourState := or4 (and4 a (not4 b)) (and4 (not4 a) b)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoEq4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 113,
+      "signature": "def primFifoEq4 (a b : FourState) : FourState := not4 (primFifoXor4 a b)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoBool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 116,
+      "signature": "def primFifoBool4 (b : Bool) : FourState := if b then .one else .zero"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoFin2Bit4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 119,
+      "signature": "def primFifoFin2Bit4 (k : Fin 2) : FourState := if k.val = 0 then .zero else .one"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoInc2Vec",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 124,
+      "signature": "def primFifoInc2Vec (v : Fin 2 → FourState) : Fin 2 → FourState := fun k => if k.val = 0 then not4 (v 0)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoPlusTwoVec",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 130,
+      "signature": "def primFifoPlusTwoVec (v : Fin 2 → FourState) : Fin 2 → FourState := fun k => if k.val = 0 then v 0 else not4 (v 1)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoEq2Vec",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 134,
+      "signature": "def primFifoEq2Vec (a b : Fin 2 → FourState) : FourState := and4 (primFifoEq4 (a 0) (b 0)) (primFifoEq4 (a 1) (b 1))"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoD2WptrArst",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 140,
+      "signature": "def primFifoD2WptrArst : Fin 2 → FourState := fun _ => .zero"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoD2RptrArst",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 141,
+      "signature": "def primFifoD2RptrArst : Fin 2 → FourState := fun _ => .zero"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoD2UnderRstArst",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 142,
+      "signature": "def primFifoD2UnderRstArst : FourState := .one"
+    },
+    {
+      "kind": "structure",
+      "name": "PrimFifoXShadowState",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 148,
+      "signature": "structure PrimFifoXShadowState where wptr : Fin 2 → FourState rptr : Fin 2 → FourState"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXShadowStep",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 169,
+      "signature": "def primFifoXShadowStep (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8)) : PrimFifoXShadowState :="
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXShadowOfGState",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 204,
+      "signature": "def primFifoXShadowOfGState (g : Gen.PrimFifoD2.GState) : PrimFifoXShadowState :="
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXShadowKnown",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 213,
+      "signature": "def primFifoXShadowKnown (s : PrimFifoXShadowState) : Prop := (∀ k : Fin 2, s.wptr k = .zero ∨ s.wptr k = .one) ∧ (∀ k : Fin 2, s.rptr k = .zero ∨ s.rptr k = .one) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBitNat",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 222,
+      "signature": "def primFifoXBitNat (v : FourState) : Nat := if v = .one then 1 else 0"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXVec2ToBitVec2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 225,
+      "signature": "def primFifoXVec2ToBitVec2 (v : Fin 2 → FourState) : BitVec 2 := BitVec.ofNat 2 (primFifoXBitNat (v 0) + 2 * primFifoXBitNat (v 1))"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXWordToBitVec8",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 229,
+      "signature": "def primFifoXWordToBitVec8 (w : Fin 8 → FourState) : BitVec 8 := BitVec.ofNat 8 (primFifoXBitNat (w 0) + 2 * primFifoXBitNat (w 1) +"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXShadowToGState",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 239,
+      "signature": "def primFifoXShadowToGState (s : PrimFifoXShadowState) : Gen.PrimFifoD2.GState :="
+    },
+    {
+      "kind": "lemma",
+      "name": "fin2_cases",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 248,
+      "signature": "private lemma fin2_cases (k : Fin 2) : k = 0 ∨ k = 1 := by have h : k.val = 0 ∨ k.val = 1 := by omega"
+    },
+    {
+      "kind": "lemma",
+      "name": "fin8_cases",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 254,
+      "signature": "private lemma fin8_cases (k : Fin 8) : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bitvec2_cases",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 269,
+      "signature": "private lemma bitvec2_cases (v : BitVec 2) : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "shadowState_eq",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 279,
+      "signature": "private lemma shadowState_eq {a b : PrimFifoXShadowState} (hw : a.wptr = b.wptr) (hr : a.rptr = b.rptr) (hu : a.underRst = b.underRst) (hm : a.mem = b.mem) : a = b := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "not4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 288,
+      "signature": "private lemma not4_bool4 (b : Bool) : not4 (primFifoBool4 b) = primFifoBool4 (!b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "and4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 292,
+      "signature": "private lemma and4_bool4 (a b : Bool) : and4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (a && b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "or4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 296,
+      "signature": "private lemma or4_bool4 (a b : Bool) : or4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (a || b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "xor4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 300,
+      "signature": "private lemma xor4_bool4 (a b : Bool) : primFifoXor4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (xor a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 305,
+      "signature": "private lemma eq4_bool4 (a b : Bool) : primFifoEq4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (decide (a = b)) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 310,
+      "signature": "private lemma mux4_bool4 (c t f : Bool) : mux4 (primFifoBool4 c) (primFifoBool4 t) (primFifoBool4 f) = primFifoBool4 (if c then t else f) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_zero_left",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 315,
+      "signature": "private lemma mux4_zero_left (t f : FourState) : mux4 .zero t f = f := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_one_left",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 316,
+      "signature": "private lemma mux4_one_left (t f : FourState) : mux4 .one t f = t := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_eq_self_left",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 317,
+      "signature": "private lemma mux4_eq_self_left (a t : FourState) : mux4 a t t = t := by cases a <;> simp [mux4]"
+    },
+    {
+      "kind": "lemma",
+      "name": "and4_zero_left",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 320,
+      "signature": "private lemma and4_zero_left (b : FourState) : and4 .zero b = .zero := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "not4_zero",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 321,
+      "signature": "private lemma not4_zero : not4 .zero = .one := rfl"
+    },
+    {
+      "kind": "def",
+      "name": "emb2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 323,
+      "signature": "private def emb2 (v : BitVec 2) : Fin 2 → FourState := fun k => primFifoBool4 (v.getLsbD k.val)"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq2Vec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 326,
+      "signature": "private lemma eq2Vec_emb2 (a b : BitVec 2) : primFifoEq2Vec (emb2 a) (emb2 b) = primFifoBool4 (decide (a = b)) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "inc2Vec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 335,
+      "signature": "private lemma inc2Vec_emb2 (v : BitVec 2) : primFifoInc2Vec (emb2 v) = emb2 (v + 1) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "plusTwoVec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 345,
+      "signature": "private lemma plusTwoVec_emb2 (v : BitVec 2) : primFifoPlusTwoVec (emb2 v) = emb2 (v + 2) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_wptr_eq",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 355,
+      "signature": "private lemma ofG_wptr_eq (g : Gen.PrimFifoD2.GState) : (primFifoXShadowOfGState g).wptr = emb2 g.wptr := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_rptr_eq",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 358,
+      "signature": "private lemma ofG_rptr_eq (g : Gen.PrimFifoD2.GState) : (primFifoXShadowOfGState g).rptr = emb2 g.rptr := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_underRst_eq",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 361,
+      "signature": "private lemma ofG_underRst_eq (g : Gen.PrimFifoD2.GState) : (primFifoXShadowOfGState g).underRst = primFifoBool4 g.underRst := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_mem",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 364,
+      "signature": "private lemma ofG_mem (g : Gen.PrimFifoD2.GState) : (primFifoXShadowOfGState g).mem = fun lane bit => primFifoBool4 ((g.mem lane).getLsbD bit.val) := rfl"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_wptr0_lane",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 368,
+      "signature": "private lemma eq4_wptr0_lane (w : BitVec 2) (lane : Fin 2) : primFifoEq4 (primFifoBool4 (w.getLsbD (0 : Fin 2).val)) (primFifoFin2Bit4 lane) = primFifoBool4"
+    },
+    {
+      "kind": "lemma",
+      "name": "push_ofG",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 375,
+      "signature": "private lemma push_ofG (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : and4 (primFifoBool4 i.inValid) (and4"
+    },
+    {
+      "kind": "lemma",
+      "name": "pop_ofG",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 389,
+      "signature": "private lemma pop_ofG (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : and4 (primFifoBool4 i.outReady) (and4"
+    },
+    {
+      "kind": "lemma",
+      "name": "getLsbD_ite",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 403,
+      "signature": "private lemma getLsbD_ite {w : Nat} (p : Prop) [Decidable p] (x y : BitVec w) (i : Nat) : (if p then x else y).getLsbD i ="
+    },
+    {
+      "kind": "lemma",
+      "name": "bitNat_le_one",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 411,
+      "signature": "private lemma bitNat_le_one (v : FourState) : primFifoXBitNat v ≤ 1 := by unfold primFifoXBitNat split_ifs <;> omega"
+    },
+    {
+      "kind": "lemma",
+      "name": "bitNat_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 415,
+      "signature": "private lemma bitNat_bool4 (b : Bool) : primFifoXBitNat (primFifoBool4 b) = b.toNat := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bool_toNat_decide_mod_two",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 419,
+      "signature": "private lemma bool_toNat_decide_mod_two (n : Nat) : (decide (n % 2 = 1)).toNat = n % 2 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bool4_bitNat_eq",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 423,
+      "signature": "private lemma bool4_bitNat_eq {v : FourState} (hv : v = .zero ∨ v = .one) : primFifoBool4 (decide (primFifoXBitNat v = 1)) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bool4_underRst_decode",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 428,
+      "signature": "private lemma bool4_underRst_decode {v : FourState} (hv : v = .zero ∨ v = .one) : primFifoBool4 (if v = .one then true else false) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "vec2ToBitVec2_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 433,
+      "signature": "private lemma vec2ToBitVec2_emb2 (v : BitVec 2) : primFifoXVec2ToBitVec2 (emb2 v) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bool_toNat_getLsbD",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 437,
+      "signature": "private lemma bool_toNat_getLsbD (w : BitVec 8) (i : Nat) : (w.getLsbD i).toNat = w.toNat / 2 ^ i % 2 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "wordToBitVec8_embWord",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 445,
+      "signature": "private lemma wordToBitVec8_embWord (w : BitVec 8) : primFifoXWordToBitVec8 (fun bit : Fin 8 => primFifoBool4 (w.getLsbD bit.val)) = w := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_dec_wptr_known",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 483,
+      "signature": "private lemma ofG_dec_wptr_known (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, v k = .zero ∨ v k = .one) (k : Fin 2) : primFifoBool4 ((primFifoXVec2ToBitVec2 v).getLsbD k.val) = v k := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_dec_word_known",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 491,
+      "signature": "private lemma ofG_dec_word_known (w : Fin 8 → FourState) (hw : ∀ bit : Fin 8, w bit = .zero ∨ w bit = .one) (bit : Fin 8) : primFifoBool4 ((primFifoXWordToBitVec8 w).getLsbD bit.val) = w bit := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "toG_ofG",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 531,
+      "signature": "private lemma toG_ofG (g : Gen.PrimFifoD2.GState) : primFifoXShadowToGState (primFifoXShadowOfGState g) = g := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "ofG_toG_known",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 543,
+      "signature": "private lemma ofG_toG_known (s : PrimFifoXShadowState) (hknown : primFifoXShadowKnown s) : primFifoXShadowOfGState (primFifoXShadowToGState s) = s := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoD2_pin_binding",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 560,
+      "signature": "theorem primFifoD2_pin_binding : primFifoD2Pin.jsonSha256 = \"7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6\" ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_reset_keeps_storage_x",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 588,
+      "signature": "theorem primFifoXShadow_reset_keeps_storage_x (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (lane : Fin 2) (bit : Fin 8) (hx : s.mem lane bit = .x) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_unknown_reset_all_x",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 606,
+      "signature": "theorem primFifoXShadow_unknown_reset_all_x (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8))"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_deasserted_underRstX_taints_wptr",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 625,
+      "signature": "theorem primFifoXShadow_deasserted_underRstX_taints_wptr (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hunder : s.underRst = .x) (hin : i.inValid = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_deasserted_no_push_holds_mem",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 637,
+      "signature": "theorem primFifoXShadow_deasserted_no_push_holds_mem (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hin : i.inValid = false) (lane : Fin 2) (bit : Fin 8) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_deasserted_push_writes_lane0",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 647,
+      "signature": "theorem primFifoXShadow_deasserted_push_writes_lane0 (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hunder : s.underRst = .zero) (hin : i.inValid = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_reset_step_compatible",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 662,
+      "signature": "theorem primFifoXShadow_reset_step_compatible (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : primFifoXShadowStep (primFifoXShadowOfGState g) .zero i ="
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_deasserted_step_compatible",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 683,
+      "signature": "theorem primFifoXShadow_deasserted_step_compatible (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) : primFifoXShadowStep (primFifoXShadowOfGState g) .one i ="
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_known_step_compatible",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 721,
+      "signature": "theorem primFifoXShadow_known_step_compatible (s : PrimFifoXShadowState) (rst_n : FourState) (i : FifoInput (BitVec 8))"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXShadow_nonvacuous",
+      "module": "SilicaMine.Spec.PrimFifoXShadow",
+      "file": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "line": 744,
+      "signature": "theorem primFifoXShadow_nonvacuous : (∃ (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)), s.mem 0 0 = .x ∧"
     },
     {
       "kind": "structure",
@@ -10179,6 +11946,630 @@
       "file": "SilicaMine/Spec/RtlSyncFifo.lean",
       "line": 656,
       "signature": "theorem rtlFifo_data_integrity [Inhabited α] (N : Nat) (inp : Nat → FifoInput α) (t : Nat) : rtlFifoEmittedTrace N inp t ++ rtlFifoAbs N (rtlFifoRun N inp t) = rtlFifoAcceptedTrace N inp t := by"
+    },
+    {
+      "kind": "def",
+      "name": "PowerScopedLatencyRefines",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 52,
+      "signature": "def PowerScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "PowerUnrestrictedProtocol",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 60,
+      "signature": "def PowerUnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp"
+    },
+    {
+      "kind": "def",
+      "name": "PowerDinKnown",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 64,
+      "signature": "def PowerDinKnown {W : Nat} (inp : Nat → PowerInput W) : Prop := ∀ t k, (inp t).din k = .zero ∨ (inp t).din k = .one"
+    },
+    {
+      "kind": "def",
+      "name": "PowerSaveKeeps",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 69,
+      "signature": "def PowerSaveKeeps {W : Nat} (j : Fin W) (inp : Nat → PowerInput W) : Prop := ∀ t, (inp t).cmd = .save → (inp t).keep j = true"
+    },
+    {
+      "kind": "def",
+      "name": "PowerRetainedReadProtocol",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 73,
+      "signature": "def PowerRetainedReadProtocol {W : Nat} (j : Fin W) (inp : Nat → PowerInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "PowerProtocolWithoutKeep",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 78,
+      "signature": "def PowerProtocolWithoutKeep {W : Nat} (inp : Nat → PowerInput W) : Prop := PowerDinKnown inp"
+    },
+    {
+      "kind": "def",
+      "name": "PowerProtocolWithoutKnownDin",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 82,
+      "signature": "def PowerProtocolWithoutKnownDin {W : Nat} (j : Fin W) (inp : Nat → PowerInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "PowerKnownDinOnlyProtocol",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 88,
+      "signature": "def PowerKnownDinOnlyProtocol {W : Nat} (_j : Fin W) (inp : Nat → PowerInput W) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "powerActiveKnownStream",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 96,
+      "signature": "def powerActiveKnownStream (W : Nat) : Nat → PowerInput W := fun _ => { cmd := .run, keep := fun _ => false, din := fun _ => .one }"
+    },
+    {
+      "kind": "def",
+      "name": "powerUnknownDinStream",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 103,
+      "signature": "def powerUnknownDinStream {W : Nat} (j : Fin W) : Nat → PowerInput W := fun n => if n = 0 then { cmd := .run, keep := fun _ => false,"
+    },
+    {
+      "kind": "def",
+      "name": "powerDataMismatchStream",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 113,
+      "signature": "def powerDataMismatchStream {W : Nat} (j : Fin W) : Nat → PowerInput W := fun n => if n = 0 then { cmd := .run, keep := fun _ => false,"
+    },
+    {
+      "kind": "def",
+      "name": "powerRetainedTargetStream",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 125,
+      "signature": "def powerRetainedTargetStream {W : Nat} (j : Fin W) : Nat → PowerInput W | 0 => { cmd := .run, keep := fun _ => false, din := fun _ => .one }"
+    },
+    {
+      "kind": "def",
+      "name": "PowerTargetInv",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 139,
+      "signature": "def PowerTargetInv {W : Nat} (j : Fin W) (s : PowerState W) : Prop := ((s.live j).reg = .zero ∨ (s.live j).reg = .one) ∧ (s.live j).underRst = false ∧"
+    },
+    {
+      "kind": "lemma",
+      "name": "powerScoped_obs_zero_of_known",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 151,
+      "signature": "private lemma powerScoped_obs_zero_of_known {W : Nat} (j : Fin W) (s : XStateW W) (hreg : (s j).reg = .zero ∨ (s j).reg = .one) (hflags : (s j).underRst = false ∧ (s j).muxX = false) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "powerFreeStreamSpec_xTopObs_zero",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 160,
+      "signature": "private lemma powerFreeStreamSpec_xTopObs_zero {W : Nat} (k j : Fin W) (d : Bool) (inp : Nat → PowerInput W) (t : Nat) : xTopObs k (powerFreeStreamSpec j d inp t) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerScoped_unrestricted_iff",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 183,
+      "signature": "theorem powerScoped_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerScoped_of_latencyRefines",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 194,
+      "signature": "theorem powerScoped_of_latencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerScoped_mono_protocol_contravariant",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 207,
+      "signature": "theorem powerScoped_mono_protocol_contravariant {S I O : Type} {P Q : (Nat → I) → Prop} (hQP : ∀ inp, Q inp → P inp)"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerScoped_mono_error",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 217,
+      "signature": "theorem powerScoped_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "lemma",
+      "name": "powerTargetInv_init",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 228,
+      "signature": "private lemma powerTargetInv_init (W : Nat) (j : Fin W) : PowerTargetInv j (powerInit W) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "powerTargetInv_step",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 232,
+      "signature": "private lemma powerTargetInv_step (W : Nat) (j : Fin W) (s : PowerState W) (i : PowerInput W) (hinv : PowerTargetInv j s) (hdin : ∀ k, i.din k = .zero ∨ i.din k = .one)"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerScoped_retained_run_invariant",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 367,
+      "signature": "theorem powerScoped_retained_run_invariant (W : Nat) [NeZero W] (j : Fin W) (inp : Nat → PowerInput W) (hP : PowerRetainedReadProtocol j inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_retained_latencyRefines",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 384,
+      "signature": "theorem power_scoped_retained_latencyRefines (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerScopedLatencyRefines (PowerRetainedReadProtocol j)"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_blocks_if_admits_lost",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 403,
+      "signature": "theorem power_scoped_blocks_if_admits_lost (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → PowerInput W) → Prop) (hbad : P (powerLostStream j)) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerUnknownDinStream_reg_x_at_eval",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 422,
+      "signature": "theorem powerUnknownDinStream_reg_x_at_eval (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (((powerCircuit W).eval (powerUnknownDinStream j) (1 + l)) j).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerUnknownDinStream_spec_zero",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 432,
+      "signature": "theorem powerUnknownDinStream_spec_zero {W : Nat} (j : Fin W) : xTopObs j (powerFreeStreamSpec j false (powerUnknownDinStream j) 1) = 0 :="
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_blocks_if_admits_unknown_din",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 438,
+      "signature": "theorem power_scoped_blocks_if_admits_unknown_din (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → PowerInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_blocks_mono_wider_protocol",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 459,
+      "signature": "theorem power_scoped_blocks_mono_wider_protocol (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → PowerInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_blocks_mono_wider_protocol_unknown_din",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 470,
+      "signature": "theorem power_scoped_blocks_mono_wider_protocol_unknown_din (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → PowerInput W) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerLostStream_clauses",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 482,
+      "signature": "theorem powerLostStream_clauses {W : Nat} (j : Fin W) : PowerProtocolWithoutKeep (powerLostStream j) ∧ ¬ PowerSaveKeeps j (powerLostStream j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerUnknownDinStream_clauses",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 499,
+      "signature": "theorem powerUnknownDinStream_clauses {W : Nat} (j : Fin W) : PowerSaveKeeps j (powerUnknownDinStream j) ∧ ¬ PowerDinKnown (powerUnknownDinStream j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_drops_keep_counterexample",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 513,
+      "signature": "theorem power_scoped_drops_keep_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : PowerProtocolWithoutKeep (powerLostStream j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_drops_known_din_counterexample",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 525,
+      "signature": "theorem power_scoped_drops_known_din_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) {ε : ℝ} (hε : ε < 1) : PowerProtocolWithoutKnownDin j (powerUnknownDinStream j) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_reversed_protocol_orientation_counterexample",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 538,
+      "signature": "theorem power_scoped_reversed_protocol_orientation_counterexample (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : (∀ inp : Nat → PowerInput W,"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRetainedReadProtocol_witness",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 556,
+      "signature": "theorem powerRetainedReadProtocol_witness (W : Nat) (j : Fin W) : PowerRetainedReadProtocol j (powerActiveKnownStream W) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRetainedReadProtocol_rejects_lost",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 567,
+      "signature": "theorem powerRetainedReadProtocol_rejects_lost (W : Nat) (j : Fin W) : ¬ PowerRetainedReadProtocol j (powerLostStream j) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "powerRetainedReadProtocol_rejects_unknown_din",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 574,
+      "signature": "theorem powerRetainedReadProtocol_rejects_unknown_din (W : Nat) [NeZero W] (j : Fin W) : ¬ PowerRetainedReadProtocol j (powerUnknownDinStream j) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_nonvacuous",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 585,
+      "signature": "theorem power_scoped_nonvacuous : PowerRetainedReadProtocol (0 : Fin 2) (powerRetainedTargetStream (0 : Fin 2)) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "does",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 636,
+      "signature": "theorem does NOT establish known 0/1 data-value equality, and `l` is observationally degenerate. -/"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_observer_value_mismatch",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 638,
+      "signature": "theorem power_scoped_observer_value_mismatch : PowerRetainedReadProtocol (0 : Fin 2) (powerDataMismatchStream (0 : Fin 2)) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_reset_sticky_separation",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 681,
+      "signature": "theorem power_scoped_reset_sticky_separation (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerRetainedReadProtocol j (powerActiveKnownStream W) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "power_scoped_retained_recovery_and_clause_necessity",
+      "module": "SilicaMine.Spec.ScopedPowerRetained",
+      "file": "SilicaMine/Spec/ScopedPowerRetained.lean",
+      "line": 701,
+      "signature": "theorem power_scoped_retained_recovery_and_clause_necessity (W : Nat) [NeZero W] (j : Fin W) (l : Nat) : PowerScopedLatencyRefines (PowerRetainedReadProtocol j)"
+    },
+    {
+      "kind": "def",
+      "name": "SramScopedLatencyRefines",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 50,
+      "signature": "def SramScopedLatencyRefines {S I O : Type} (P : (Nat → I) → Prop) (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "SramUnrestrictedProtocol",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 58,
+      "signature": "def SramUnrestrictedProtocol {I : Type} (inp : Nat → I) : Prop := inp = inp"
+    },
+    {
+      "kind": "def",
+      "name": "SramExclusive",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 62,
+      "signature": "def SramExclusive {D : Nat} (inp : Nat → SRAMInput D) : Prop := ∀ t, ¬ ((inp t).we = .one ∧ (inp t).re = .one ∧ (inp t).raddr = (inp t).waddr)"
+    },
+    {
+      "kind": "def",
+      "name": "SramDinKnown",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 68,
+      "signature": "def SramDinKnown {D : Nat} (inp : Nat → SRAMInput D) : Prop := ∀ t, (inp t).din = .zero ∨ (inp t).din = .one"
+    },
+    {
+      "kind": "def",
+      "name": "SramExclusiveKnownProtocol",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 72,
+      "signature": "def SramExclusiveKnownProtocol {D : Nat} (inp : Nat → SRAMInput D) : Prop := SramExclusive inp ∧ SramDinKnown inp"
+    },
+    {
+      "kind": "def",
+      "name": "SramProtocolWithoutExclusivity",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 76,
+      "signature": "def SramProtocolWithoutExclusivity {D : Nat} (inp : Nat → SRAMInput D) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "SramProtocolWithoutKnownDin",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 81,
+      "signature": "def SramProtocolWithoutKnownDin {D : Nat} (inp : Nat → SRAMInput D) : Prop :="
+    },
+    {
+      "kind": "def",
+      "name": "memExclusiveKnownStream",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 89,
+      "signature": "def memExclusiveKnownStream {D : Nat} (a : Fin D) : Nat → SRAMInput D := fun _ => { waddr := a, raddr := a, we := .one, re := .zero, din := .one }"
+    },
+    {
+      "kind": "def",
+      "name": "memUnknownDinStream",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 96,
+      "signature": "def memUnknownDinStream {D : Nat} (a : Fin D) : Nat → SRAMInput D := fun n => if n = 0 then { waddr := a, raddr := a, we := .one, re := .zero, din := .x }"
+    },
+    {
+      "kind": "def",
+      "name": "memReadOnlyKnownStream",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 104,
+      "signature": "def memReadOnlyKnownStream {D : Nat} (a : Fin D) : Nat → SRAMInput D := fun _ => { waddr := a, raddr := a, we := .zero, re := .one, din := .one }"
+    },
+    {
+      "kind": "lemma",
+      "name": "sramScoped_obs_zero_of_known",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 110,
+      "signature": "private lemma sramScoped_obs_zero_of_known {W : Nat} (j : Fin W) (s : XStateW W) (hreg : (s j).reg = .zero ∨ (s j).reg = .one) (hflags : (s j).underRst = false ∧ (s j).muxX = false) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "sramScoped_freeObs_zero",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 119,
+      "signature": "private lemma sramScoped_freeObs_zero {D : Nat} (a : Fin D) (d : Bool) (inp : Nat → SRAMInput D) (t : Nat) : xTopObs a (memFreeStreamSpec a d inp t) = 0 := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramScoped_unrestricted_iff",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 136,
+      "signature": "theorem sramScoped_unrestricted_iff {S I O : Type} (obs : O → ℝ) (ε : ℝ) (l : Nat) (C : SeqCircuit S I O) (F : StreamSpec I O) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramScoped_of_latencyRefines",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 147,
+      "signature": "theorem sramScoped_of_latencyRefines {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramScoped_mono_protocol_contravariant",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 160,
+      "signature": "theorem sramScoped_mono_protocol_contravariant {S I O : Type} {P Q : (Nat → I) → Prop} (hQP : ∀ inp, Q inp → P inp)"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramScoped_mono_error",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 170,
+      "signature": "theorem sramScoped_mono_error {S I O : Type} {P : (Nat → I) → Prop} (obs : O → ℝ) {ε ε' : ℝ} {l : Nat}"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_exclusive_run_invariant",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 185,
+      "signature": "theorem mem_scoped_exclusive_run_invariant (D : Nat) (inp : Nat → SRAMInput D) (hP : SramExclusiveKnownProtocol inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_exclusive_latencyRefines",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 250,
+      "signature": "theorem mem_scoped_exclusive_latencyRefines (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D))"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_blocks_if_admits_collision",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 269,
+      "signature": "theorem mem_scoped_blocks_if_admits_collision (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → SRAMInput D) → Prop) (hbad : P (memCollisionStream a)) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUnknownDinStream_reg_x_at_eval",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 288,
+      "signature": "theorem memUnknownDinStream_reg_x_at_eval (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (((memCircuit D).eval (memUnknownDinStream a) (1 + l)) a).reg = .x := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUnknownDinStream_spec_zero",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 309,
+      "signature": "theorem memUnknownDinStream_spec_zero {D : Nat} (a : Fin D) : xTopObs a (memFreeStreamSpec a false (memUnknownDinStream a) 1) = 0 :="
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_blocks_if_admits_unknown_din",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 315,
+      "signature": "theorem mem_scoped_blocks_if_admits_unknown_din (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P : (Nat → SRAMInput D) → Prop) (hbad : P (memUnknownDinStream a)) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_blocks_mono_wider_protocol",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 335,
+      "signature": "theorem mem_scoped_blocks_mono_wider_protocol (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → SRAMInput D) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_blocks_mono_wider_protocol_unknown_din",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 346,
+      "signature": "theorem mem_scoped_blocks_mono_wider_protocol_unknown_din (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) (P Q : (Nat → SRAMInput D) → Prop)"
+    },
+    {
+      "kind": "theorem",
+      "name": "memCollisionStream_clauses",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 358,
+      "signature": "theorem memCollisionStream_clauses {D : Nat} (a : Fin D) : SramDinKnown (memCollisionStream a) ∧ ¬ SramExclusive (memCollisionStream a) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "memUnknownDinStream_clauses",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 376,
+      "signature": "theorem memUnknownDinStream_clauses {D : Nat} (a : Fin D) : SramExclusive (memUnknownDinStream a) ∧ ¬ SramDinKnown (memUnknownDinStream a) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_drops_exclusivity_counterexample",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 390,
+      "signature": "theorem mem_scoped_drops_exclusivity_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : SramProtocolWithoutExclusivity (memCollisionStream a) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_drops_known_din_counterexample",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 401,
+      "signature": "theorem mem_scoped_drops_known_din_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) {ε : ℝ} (hε : ε < 1) : SramProtocolWithoutKnownDin (memUnknownDinStream a) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_reversed_protocol_orientation_counterexample",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 414,
+      "signature": "theorem mem_scoped_reversed_protocol_orientation_counterexample (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : (∀ inp : Nat → SRAMInput D,"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramExclusiveKnownProtocol_witness",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 436,
+      "signature": "theorem sramExclusiveKnownProtocol_witness {D : Nat} (a : Fin D) : SramExclusiveKnownProtocol (memExclusiveKnownStream a) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramExclusiveKnownProtocol_rejects_collision",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 447,
+      "signature": "theorem sramExclusiveKnownProtocol_rejects_collision (D : Nat) [NeZero D] (a : Fin D) : ¬ SramExclusiveKnownProtocol (memCollisionStream a) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "sramExclusiveKnownProtocol_rejects_unknown_din",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 455,
+      "signature": "theorem sramExclusiveKnownProtocol_rejects_unknown_din (D : Nat) [NeZero D] (a : Fin D) : ¬ SramExclusiveKnownProtocol (memUnknownDinStream a) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_nonvacuous",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 466,
+      "signature": "theorem mem_scoped_nonvacuous : SramExclusiveKnownProtocol (D := 2) (memExclusiveKnownStream (0 : Fin 2)) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_observer_value_mismatch",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 501,
+      "signature": "theorem mem_scoped_observer_value_mismatch : SramExclusiveKnownProtocol (D := 2)"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_uninit_circuit_not_recovered",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 536,
+      "signature": "theorem mem_scoped_uninit_circuit_not_recovered (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramExclusiveKnownProtocol (D := D) (memUninitStream a) ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "mem_scoped_exclusive_recovery_and_clause_necessity",
+      "module": "SilicaMine.Spec.ScopedSramExclusive",
+      "file": "SilicaMine/Spec/ScopedSramExclusive.lean",
+      "line": 568,
+      "signature": "theorem mem_scoped_exclusive_recovery_and_clause_necessity (D : Nat) [NeZero D] (a : Fin D) (l : Nat) : SramScopedLatencyRefines (SramExclusiveKnownProtocol (D := D))"
     },
     {
       "kind": "structure",

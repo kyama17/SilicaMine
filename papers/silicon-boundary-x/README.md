@@ -91,8 +91,8 @@ entries in the dashboard):
 | `SilicaMine.Spec.XResetSync` | 33 | 0 | 44 |
 | **Total** | **116** | **21** | **214** |
 
-The corpus snapshot is **1062 theorems among 1768 declarations over 94 Lean
-modules** (81 registry targets).  `bash scripts/verify.sh` exits 0 with no
+The corpus snapshot is **1254 theorems among 2066 declarations over 101 Lean
+modules** (84 registry targets).  `bash scripts/verify.sh` exits 0 with no
 `sorry`, `admit`, or custom axiom.  Each task's G4 audit compiles a vacuity
 witness, kills all implementer and independent reviewer mutants, passes its
 exact-arithmetic cross-check, and stays inside

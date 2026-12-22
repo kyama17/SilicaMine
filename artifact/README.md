@@ -1,7 +1,7 @@
 # Artifact
 
-SilicaMine is a Lean 4 / Mathlib development: **1062 theorems over 1768
-declarations in 94 modules**, nine manuscripts under `papers/`, and an
+SilicaMine is a Lean 4 / Mathlib development: **1254 theorems over 2066
+declarations in 101 modules**, nine manuscripts under `papers/`, and an
 adversarial audit for every task under `research/tasks/`.
 
 This directory is the evaluation entry point. It does not contain a copy of the
@@ -53,8 +53,10 @@ This artifact is archived on Zenodo: the `artifact-v1.6` release has DOI
 the repository; `.zenodo.json` supplies the metadata and a later release gets a
 new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
 remains the five-boundary Paper 9 snapshot; the local development tree has
-since added four more boundary modules (#95/#96/#99/#100) to Paper 9 and has
-not been re-released under a new DOI or tag.
+since added four more boundary modules (#95/#96/#99/#100) to Paper 9, the
+pinned `prim_fifo_sync` (#115) and `prim_arbiter_ppc` (#116) netlist X-shadow
+modules, and later artifact extensions, and has not been re-released under a
+new DOI or tag.
 
 ## What to look at first
 

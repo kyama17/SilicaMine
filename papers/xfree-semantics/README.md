@@ -2,7 +2,8 @@
 
 Self-contained IEEEtran conference paper (target: CPP / CAV) on the scoped
 four-state to two-state refinement of the one-bit skid-buffer RTL model, with
-an X-optimism necessity witness and a width-generalised stateful detector.
+an X-optimism necessity witness, a width-generalised stateful detector, and
+cell-level X-shadows of pinned Yosys netlist images.
 
 **alphaXiv preprints:**
 
@@ -27,22 +28,61 @@ two-state.  The paper closes the gap between the two for a single block:
   `rtlSkid_xfree_step` and the trace theorem `rtlSkid_xfree_trace`;
 - the necessity witness `rtlSkid_xfree_necessary`: with `inData = X` under
   `inValid = 1`, the four-state observation at `t = 1` is `none`, while the
-  two collapses `X -> 0` and `X -> 1` emit `some false` and `some true`.
+  two collapses `X -> 0` and `X -> 1` emit `some false` and `some true`;
 - a stateful detector that carries `X` across cycles, marks a
   reset-uninitialized boundary, and conservatively reports a control-mux
   verdict, plus a point-wise lift to a positive word width `W` with a
   component-indexed hold and an aggregate taint count bounded by `W`
   (`xHold_step_width`, `xSticky_until_clear_width`,
-  `xTaintCountW_le_width`).
+  `xTaintCountW_le_width`);
+- three additive cell-level X-shadows of checked-in Yosys netlist images
+  (classification: REFORMALIZATION / artifact-library extension):
+  - `YosysNetlistXShadow` (issue #70): the two 32-cell Yosys 0.33
+    `skid_buffer` images (`skid_dw1.json`, SHA-256
+    `71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d`;
+    `skid_w2.json`, SHA-256
+    `7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a`).
+    An X held in the named main-valid `$adff` cell (`$procdff$58` at DW1,
+    `$procdff$60` at W2) persists across one deasserted-reset shadow step with
+    conservative `.top` verdict (`netlistXShadow_adff_hold`); at W=2 a control
+    mux select X with differing branches taints both data lanes
+    (`xTaintCountW = 2`, `xControlFanoutW_w2`), while a single data-bit X
+    taints one lane (`= 1`, `xControlFanoutW_w2_data_single`).
+  - `PrimFifoXShadow` (issue #115): the 49-cell Yosys 0.71 `prim_fifo_sync`
+    image (Depth=2, Width=8; `research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json`,
+    SHA-256 `7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6`).
+    Its three active-low `$adff` cells reset to ARST values `00`/`00`/`1`
+    while the 16-bit reset-less `$dff` storage cell `$procdff$143` preserves X
+    (`primFifoXShadow_reset_keeps_storage_x`); the full deasserted step has
+    unknown-`under_rst` taint, no-push hold and push lane-0 write leaves, an
+    explicit all-X unknown-reset branch, and known-state compatibility with
+    `Gen.PrimFifoD2.step`.
+  - `PrimArbiterPpcXShadow` (issue #116): the 18-cell Yosys 0.71 adapted
+    OpenTitan `prim_arbiter_ppc` image (N=4, EnDataPort=0;
+    `research/tasks/prim-arbiter-curiosity/data/prim_arbiter_ppc_n4_edp0.json`,
+    SHA-256 `ad9c1233b6296bd85181a036da8058bd309d0471654d6b0d61b3ba35a8064d1c`).
+    Its sole 4-bit mask `$adff` `$procdff$71` clears on asserted reset to the
+    pinned ARST value `0000`, takes an explicit conservative all-X branch for
+    `.x`/`.z` reset, has exact accept/backpressure/idle branch formulas and a
+    backpressure counterexample (`mask=[0,X,0,0]`, `req=[1,0,0,0]`,
+    `ready=.zero` -> all-one next mask), has grant fan-out companions, and
+    known-state compatibility with `Gen.PrimArbiterPpcN4.step`, `maskNext` and
+    `out`.
 
 ## Counts and audit
 
-The module `SilicaMine.Spec.XFreeRefinement` owns **9 theorems among 37
+The module `SilicaMine.Spec.XFreeRefinement` owns **9 public theorems among 37
 declarations**; `SilicaMine.Spec.XOptimismCheck` owns **23 among 49**,
-`SilicaMine.Spec.StatefulXDetector` owns **10 among 16**, and the new
-`SilicaMine.Spec.StatefulXDetectorWidth` owns **10 among 15**.  This paper owns
-**4 modules, 52 theorems and 117 declarations**; the corpus is **1062 theorems
-among 1768 declarations over 94 modules**.
+`SilicaMine.Spec.StatefulXDetector` owns **10 among 16**, and
+`SilicaMine.Spec.StatefulXDetectorWidth` owns **10 among 15**.
+`SilicaMine.Spec.YosysNetlistXShadow` owns **5 public theorems, 5 helper lemmas
+and 22 declarations**; `SilicaMine.Spec.PrimFifoXShadow` owns **10 public
+theorems, 38 helper lemmas and 70 declarations**;
+`SilicaMine.Spec.PrimArbiterPpcXShadow` owns **14 public theorems, 22 helper
+lemmas and 67 declarations**.  This paper owns **7 modules, 81 public theorems
+(146 theorem/lemma entries) and 276 declarations**; the corpus is **1254
+theorems (1105 `theorem` and 149 `lemma`) among 2066 declarations over 101
+modules and 84 registry targets**.
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and
 no custom axiom.  The axiom audit prints `[propext]` for `alpha_eval4`,
@@ -66,15 +106,44 @@ The G4 audit compiles the vacuity witness (1.19 s) and kills 5/5 mutants:
 There is no cross-check script: the content is a semantics relation, not a
 numeric computation.
 
+The three pinned-netlist modules have separate G4 audits (latest logged G4
+records; vacuity wall time, killed mutants with reviewer-authored independent
+mutants in parentheses, and exact-arithmetic cross-check assertions):
+
+| Module | JSON image | Public theorems | Vacuity | Mutants | Cross-check |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `YosysNetlistXShadow` | `skid_dw1.json` / `skid_w2.json` | 5 | 2.91 s | 4/4 (1/1) | 55 checks |
+| `PrimFifoXShadow` | `prim_fifo_d2_w8.json` | 10 | 2.66 s | 6/6 (2/2) | 64 checks |
+| `PrimArbiterPpcXShadow` | `prim_arbiter_ppc_n4_edp0.json` | 14 | 163.18 s | 6/6 (1/1) | 55 checks |
+| **Total** | **3 pinned images** | **29** | **--** | **16/16 (4/4)** | **174 checks** |
+
+All three vacuity files compile concrete instances (named-cell X hold, W=2
+control-vs-data fan-out, W=0 refusal pin; reset-preserved storage X, known and
+unknown reset; mask reset clear, backpressure counterexample, grant fan-out).
+All 16 mutants are killed, and the three Python-standard-library cross-checks
+(`scripts/crosscheck/{yosys-netlist-xshadow,prim-fifo-d2-xshadow,prim-arbiter-ppc-xshadow}.py`)
+verify pinned JSON SHA-256 and cell census, re-implement the exact four-state
+tables and shadow transitions, run sabotage variants, and check exhaustive
+known-state compatibility (including the 262,144-assignment combinational cone
+for the arbiter mask).  Evidence paths are
+`research/tasks/{yosys-netlist-xshadow,prim-fifo-d2-xshadow,prim-arbiter-ppc-xshadow}/`
+(contract, blueprint, G0 note, vacuity witness and mutants) and
+`research/logs/proof_log.jsonl`.  All audited axioms are inside
+`[propext, Classical.choice, Quot.sound]`; no frozen definition or theorem was
+edited.
+
 ## Section-to-module table
 
-| Section | Module | Theorems | Declarations |
-| --- | --- | ---: | ---: |
-| II (semantics) | `Spec/XFreeRefinement.lean` | 9 | 37 |
-| II (checker) | `Spec/XOptimismCheck.lean` | 23 | 49 |
-| II (stateful detector) | `Spec/StatefulXDetector.lean` | 10 | 16 |
-| II (width lift) | `Spec/StatefulXDetectorWidth.lean` | 10 | 15 |
-| **Total** | **4 modules** | **52** | **117** |
+| Section | Module | Public theorems | Helper lemmas | Declarations |
+| --- | --- | ---: | ---: | ---: |
+| II (semantics) | `Spec/XFreeRefinement.lean` | 9 | 0 | 37 |
+| II (checker) | `Spec/XOptimismCheck.lean` | 23 | 0 | 49 |
+| II (stateful detector) | `Spec/StatefulXDetector.lean` | 10 | 0 | 16 |
+| II (width lift) | `Spec/StatefulXDetectorWidth.lean` | 10 | 0 | 15 |
+| Pinned netlist (skid) | `Spec/YosysNetlistXShadow.lean` | 5 | 5 | 22 |
+| Pinned netlist (FIFO) | `Spec/PrimFifoXShadow.lean` | 10 | 38 | 70 |
+| Pinned netlist (arbiter) | `Spec/PrimArbiterPpcXShadow.lean` | 14 | 22 | 67 |
+| **Total** | **7 modules** | **81** | **65** | **276** |
 
 The modules import the frozen `Spec/RtlSkid.lean` and
 `Protocol/SkidBuffer.lean`; those modules belong to paper 3 and are not counted
@@ -92,7 +161,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed per-module theorem counts
-(9 + 23 + 10 + 10) match the index.
+(9 + 23 + 10 + 10 + 5 + 10 + 14 = 81) match the index.
 
 ## Build
 
@@ -127,9 +196,19 @@ shell escape, TikZ, or external figure is required.
   novelty.
 - The width extension is point-wise plus an aggregate count: no full Verilog X
   semantics (`Z` strength, tri-state resolution, gate or transport delays), no
-  synthesis or timing claim, and no Yosys/pono dependency.  The forty-two
-  pre-existing results of this paper are unchanged, alphaXiv v1 stays as
-  published, and no new arXiv version is made without explicit user approval.
+  synthesis or timing claim, and no Yosys/pono dependency.
+- The pinned-netlist modules are fixed-instance cell-level four-state shadows
+  of checked-in Yosys 0.33/0.71 JSON snapshots (32-cell `skid_buffer`, 49-cell
+  `prim_fifo_sync`, 18-cell `prim_arbiter_ppc`): no new pin, no Yosys re-run,
+  no parser or emitter, no full Verilog X/Z/multiple-driver/delay/event
+  semantics, no synthesis/timing/X-optimism-removal claim, no symbolic width/N
+  claim and no mathematical novelty beyond the artifact-library extension
+  (`REFORMALIZATION`).  Axilicon (`2612.18767`) is two-state/free-input prior
+  art for fixed netlist instances, not a persistent four-state cell-level
+  shadow; the pinned-netlist results are distinct.
+- The original 42-theorem baseline is unchanged, `artifact-v1.6`/Zenodo/alphaXiv
+  metadata is untouched, alphaXiv v1 stays as published, and no new arXiv,
+  alphaXiv or Zenodo version is made without explicit user approval.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.
