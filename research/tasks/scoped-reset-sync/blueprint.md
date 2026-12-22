@@ -271,8 +271,8 @@ theorem scopedLatencyRefines_mono_protocol
     (hPQ : ∀ inp, P inp → Q inp)
     (obs : O → ℝ) {ε : ℝ} {l : Nat}
     {C : SeqCircuit S I O} {F : StreamSpec I O}
-    (h : ScopedLatencyRefines P obs ε l C F) :
-    ScopedLatencyRefines Q obs ε l C F
+    (h : ScopedLatencyRefines Q obs ε l C F) :
+    ScopedLatencyRefines P obs ε l C F
 
 theorem scopedLatencyRefines_mono_error
     {S I O : Type} {P : (Nat → I) → Prop}
