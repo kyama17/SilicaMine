@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Independent Verifier cross-check for `yosys-netlist-xshadow` (issue #70).
+"""Independent Verifier cross-check for `yosys-netlist-xshadow` (issue #70;
+erratum #137 Option A1: W=2 main-valid cell identity is `$procdff$58`).
 
 Re-implemented from the frozen contract's `nl_spec` / acceptance section, NOT
 from the Lean proof.  Standard library only; no Lean import, no external tool.
@@ -40,7 +41,8 @@ W0_SHA = "2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d"
 YOSYS_VERSION = "0.33"
 YOSYS_SHA1 = "2584903a060"
 DW1_MAIN_CELL = "$procdff$58"
-W2_MAIN_CELL = "$procdff$60"
+W2_MAIN_CELL = "$procdff$58"
+W2_DATA_CELLS = ("$procdff$60", "$procdff$61")
 ADFF_CELLS = ("$procdff$58", "$procdff$59", "$procdff$60", "$procdff$61")
 EXPECTED_INVENTORY = {"$adff": 4, "$mux": 14, "$pmux": 3, "$eq": 7,
                       "$not": 1, "$logic_not": 3}
@@ -157,14 +159,22 @@ def main() -> int:
                 f"{label} carries the four named $procdff cells")
     p1 = m1["cells"][DW1_MAIN_CELL]["parameters"]
     p2 = m2["cells"][W2_MAIN_CELL]["parameters"]
+    p2_data = {cell: m2["cells"][cell]["parameters"] for cell in W2_DATA_CELLS}
     c.equal(DW1_MAIN_CELL, "$procdff$58", "DW1 mainValidCell identity")
-    c.equal(W2_MAIN_CELL, "$procdff$60", "W2 mainValidCell identity")
+    c.equal(W2_MAIN_CELL, "$procdff$58", "W2 mainValidCell identity")
+    c.equal(m1["cells"][DW1_MAIN_CELL]["type"], "$adff",
+            "DW1 mainValidCell is an $adff cell")
+    c.equal(m2["cells"][W2_MAIN_CELL]["type"], "$adff",
+            "W2 mainValidCell is an $adff cell")
     c.equal(int_param(p1["ARST_POLARITY"]), 0, "DW1 main $adff ARST_POLARITY=0")
     c.equal(int_param(p1["ARST_VALUE"]), 0, "DW1 main $adff ARST_VALUE=0")
     c.equal(int_param(p1["WIDTH"]), 1, "DW1 main $adff WIDTH=1")
-    c.equal(int_param(p2["WIDTH"]), 2, "W2 main $adff WIDTH=2")
-    c.equal(int_param(m2["cells"]["$procdff$61"]["parameters"]["WIDTH"]), 2,
-            "W2 $procdff$61 WIDTH=2")
+    c.equal(int_param(p2["ARST_POLARITY"]), 0, "W2 main $adff ARST_POLARITY=0")
+    c.equal(int_param(p2["ARST_VALUE"]), 0, "W2 main $adff ARST_VALUE=0")
+    c.equal(int_param(p2["WIDTH"]), 1, "W2 main $adff WIDTH=1")
+    for cell, params in p2_data.items():
+        c.equal(m2["cells"][cell]["type"], "$adff", f"W2 {cell} data cell is $adff")
+        c.equal(int_param(params["WIDTH"]), 2, f"W2 {cell} data cell WIDTH=2")
     c.equal(manifest["refusal_witness"]["sha256"], W0_SHA,
             "manifest pins the W=0 refusal witness hash")
     c.check(0 not in manifest["accepted_widths"]
@@ -264,6 +274,11 @@ def main() -> int:
 
     c.check(not (w0_widths == [1, 1]),
             "sabotage: accepting W=0 as a normal width is detected")
+
+    bad_w2_main_cell = "$procdff$60"  # the old metadata error: 2-bit data cell
+    c.check(not (bad_w2_main_cell == W2_MAIN_CELL
+                 and int_param(m2["cells"][bad_w2_main_cell]["parameters"]["WIDTH"]) == 1),
+            "sabotage: naming 2-bit $procdff$60 as W2 main-valid is detected")
 
     return c.finish()
 

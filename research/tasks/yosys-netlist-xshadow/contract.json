@@ -5,12 +5,18 @@
   "issue": 70,
   "source": "https://github.com/kyama17/SilicaMine/issues/70",
   "date": "2026-12-10",
+  "erratum": {
+    "issue": 137,
+    "option": "A1",
+    "approved": "2026-12-23",
+    "summary": "Minimal metadata erratum (Option A1, human-approved): netlistPinW2.mainValidCell corrected from \"$procdff$60\" (2-bit main_data_q) to \"$procdff$58\" (1-bit main_valid_q in both images); netCellCarrier remains a coarse main-valid-vs-rest predicate with W=2 data cells modeled separately by NetShadowState.mainData/skidData. Theorem names, statements and proofs unchanged."
+  },
   "toolchain": {
     "lean": "leanprover/lean4:v4.36.0",
     "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
     "external_tools": []
   },
-  "nl_spec": "Additively extend the already-verified 2-state Yosys link and Paper 8's frozen four-state X-detector library with a cell-level X-shadow of the two checked-in 32-cell skid_buffer netlist images: DATA_W = 1 (JSON sha256 71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d) and DATA_W = 2 (JSON sha256 7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a), both from Yosys 0.33 (git sha1 2584903a060). Introduce, in a new module only, frozen pin records that name the actual $adff cells ($procdff$58 at DW1, $procdff$60 at W2) and a shadow state/input layer built from the frozen FourState / and4 / or4 / not4 / mux4 / XState / xStep / xDet / xTaintCountW API. Prove the enabling bridge netlistXShadow_adff_hold: a cell-level X held in the pinned main-valid $adff persists across one shadow step with the asynchronous reset deasserted and the detector verdict is .top (a conservative upper bound, never an optimistic known value). Prove the novelty-core xControlFanoutW_w2: for the W = 2 image, an X on the control mux select (i.inValid) with differing data/register branches taints both data lanes, so xTaintCountW of the shadow output data equals 2; the companion xControlFanoutW_w2_data_single shows an X on data bit 0 alone gives count 1 and leaves bit 1 known. Include concrete W = 2 non-vacuity witnesses and a W = 0 refusal witness (data/skid_w0_refused.json, sha256 2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d). All new declarations are additive: no frozen definition, theorem statement or proof of the 42 Paper 8 theorems (XFreeRefinement 9 + XOptimismCheck 23 + StatefulXDetector 10), the Yosys link theorems, or the width-detector theorems is edited or weakened. This is a REFORMALIZATION / artifact-library extension of spec_yosys_skid; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new parser/emitter/pin, no bv_decide/native_decide, no synthesis/timing claim, and no mathematical arbitration or agent-procedure novelty. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval.",
+  "nl_spec": "Additively extend the already-verified 2-state Yosys link and Paper 8's frozen four-state X-detector library with a cell-level X-shadow of the two checked-in 32-cell skid_buffer netlist images: DATA_W = 1 (JSON sha256 71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d) and DATA_W = 2 (JSON sha256 7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a), both from Yosys 0.33 (git sha1 2584903a060). Introduce, in a new module only, frozen pin records that name the actual $adff cells ($procdff$58 as main-valid at both DW1 and W2; $procdff$60/$61 are the WIDTH=2 data cells at W2) and a shadow state/input layer built from the frozen FourState / and4 / or4 / not4 / mux4 / XState / xStep / xDet / xTaintCountW API. Prove the enabling bridge netlistXShadow_adff_hold: a cell-level X held in the pinned main-valid $adff persists across one shadow step with the asynchronous reset deasserted and the detector verdict is .top (a conservative upper bound, never an optimistic known value). Prove the novelty-core xControlFanoutW_w2: for the W = 2 image, an X on the control mux select (i.inValid) with differing data/register branches taints both data lanes, so xTaintCountW of the shadow output data equals 2; the companion xControlFanoutW_w2_data_single shows an X on data bit 0 alone gives count 1 and leaves bit 1 known. Include concrete W = 2 non-vacuity witnesses and a W = 0 refusal witness (data/skid_w0_refused.json, sha256 2f6fc131ecd1e54b2ee37e807e841b006c60a74f57d852ee346415fcf19e797d). All new declarations are additive: no frozen definition, theorem statement or proof of the 42 Paper 8 theorems (XFreeRefinement 9 + XOptimismCheck 23 + StatefulXDetector 10), the Yosys link theorems, or the width-detector theorems is edited or weakened. This is a REFORMALIZATION / artifact-library extension of spec_yosys_skid; there is no full Verilog X semantics (no Z strength, tri-state resolution, multiple drivers, gate/transport delay, event scheduling or IEEE-1800 conformance), no new parser/emitter/pin, no bv_decide/native_decide, no synthesis/timing claim, and no mathematical arbitration or agent-procedure novelty. Publication of any new arXiv or Zenodo version is prohibited without explicit user approval. Erratum #137 (Option A1, approved 2026-12-23) corrects netlistPinW2.mainValidCell from $procdff$60 to $procdff$58 and syncs the associated contract/blueprint/Skeleton/vacuity/crosscheck metadata; theorem names, statements and proofs are unchanged, and netCellCarrier remains a coarse main-valid-vs-rest predicate.",
   "formal": {
     "module": "SilicaMine.Spec.YosysNetlistXShadow",
     "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
@@ -44,7 +50,7 @@
     "structure NetShadowState (W : Nat) where mainValid : XState; mainData : Fin W -> XState; skidValid : XState; skidData : Fin W -> XState (new module only; each field is one pinned $adff Q shadow)",
     "structure NetShadowInput (W : Nat) where inValid : XState; inData : Fin W -> XState; outReady : XState (new module only; shadow of the sampled netlist ports)",
     "def netlistPinDw1 : NetPin (new module only; json sha256 71ebba82..., cells = 32, yosys = 0.33/2584903a060, mainValidCell = \"$procdff$58\")",
-    "def netlistPinW2 : NetPin (new module only; json sha256 7d871c15..., cells = 32, yosys = 0.33/2584903a060, mainValidCell = \"$procdff$60\")",
+    "def netlistPinW2 : NetPin (new module only; json sha256 7d871c15..., cells = 32, yosys = 0.33/2584903a060, mainValidCell = \"$procdff$58\"; $procdff$60/$61 are WIDTH=2 data cells; erratum #137 Option A1)",
     "def cellShadowedX {W : Nat} (s : NetShadowState W) (c : NetCellId) : Prop (new module only; hypothesis that a named pinned cell's carrier is .x)",
     "def netShadowStep {W : Nat} (s : NetShadowState W) (rst_n : FourState) (i : NetShadowInput W) : NetShadowState W (new module only; 4-state shadow of the pinned image's D-cones built from frozen and4/or4/not4/mux4/xStep; .one is reset deasserted)",
     "def netShadowOutData {W : Nat} (s : NetShadowState W) : Fin W -> XState := s.mainData (new module only; the W data lanes whose xTaintCountW is counted)",
@@ -125,7 +131,7 @@
     {
       "path": "SilicaMine/Spec/YosysNetlistXShadow.lean",
       "sha256": null,
-      "note": "new module, created in Stage 3; hash must be recorded in research/logs/proof_log.jsonl at G5"
+      "note": "new module, created in Stage 3; metadata erratum #137 (Option A1) 2026-12-23; hash must be recorded in research/logs/proof_log.jsonl at G5"
     }
   ],
   "acceptance": {

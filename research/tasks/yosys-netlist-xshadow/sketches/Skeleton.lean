@@ -56,7 +56,7 @@ def netlistPinW2 : NetPin :=
     yosysSha1 := "2584903a060"
     cells := 32
     dataWidth := 2
-    mainValidCell := "$procdff$60"
+    mainValidCell := "$procdff$58"
     adffCells := ["$procdff$58", "$procdff$59", "$procdff$60", "$procdff$61"] }
 
 structure NetShadowState (W : Nat) where

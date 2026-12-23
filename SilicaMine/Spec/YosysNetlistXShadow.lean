@@ -24,6 +24,11 @@ IEEE-1800 conformance), no new pin/parser/emitter, no external tool, no
 `bv_decide`/`native_decide`, and no synthesis or mathematical-novelty claim.
 Classification: `REFORMALIZATION` / artifact-library extension of
 `spec_yosys_skid`.
+
+Erratum (#137, Option A1, 2026-12-23): `netlistPinW2.mainValidCell` is
+corrected from `$procdff$60` (2-bit `main_data_q`) to `$procdff$58` (1-bit
+`main_valid_q` in both images).  Metadata and documentation only; theorem
+names, signatures and proofs are unchanged.
 -/
 
 set_option autoImplicit false
@@ -61,14 +66,15 @@ def netlistPinDw1 : NetPin :=
     adffCells := ["$procdff$58", "$procdff$59", "$procdff$60", "$procdff$61"] }
 
 /-- Pin of `research/tasks/yosys-param/data/skid_w2.json`: 32 cells, four
-`$adff`, with `$procdff$60/$61` at `WIDTH = 2` (14 `$mux`, 3 `$pmux`). -/
+`$adff`, main-valid `$procdff$58` at `WIDTH = 1` (as in the DW1 image) and
+`$procdff$60/$61` at `WIDTH = 2` (14 `$mux`, 3 `$pmux`). -/
 def netlistPinW2 : NetPin :=
   { jsonSha256 := "7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a"
     yosysVersion := "0.33"
     yosysSha1 := "2584903a060"
     cells := 32
     dataWidth := 2
-    mainValidCell := "$procdff$60"
+    mainValidCell := "$procdff$58"
     adffCells := ["$procdff$58", "$procdff$59", "$procdff$60", "$procdff$61"] }
 
 /-- The shadow of the pinned image's register carriers, one `XState` per
@@ -85,9 +91,12 @@ structure NetShadowInput (W : Nat) where
   inData : Fin W → XState
   outReady : XState
 
-/-- Carrier of a named pinned cell inside a shadow state.  The two pinned
-main-valid cells (`$procdff$58` at DW1, `$procdff$60` at W2) alias the
-`mainValid` register; the remaining register cells alias `skidValid`. -/
+/-- Carrier of a named pinned cell inside a shadow state.  `$procdff$58` is
+the 1-bit main-valid `$adff` in both pinned images (DW1 and W2), so it aliases
+the `mainValid` register; every other register cell name aliases `skidValid`.
+This is only a coarse main-valid-vs-rest predicate, not a faithful cell map:
+the W = 2 data cells (`$procdff$60/$61`) are modeled separately by
+`NetShadowState.mainData` / `skidData` and are not faithfully aliased here. -/
 def netCellCarrier {W : Nat} (s : NetShadowState W) (c : NetCellId) : FourState :=
   if c = netlistPinDw1.mainValidCell ∨ c = netlistPinW2.mainValidCell then s.mainValid.reg
   else s.skidValid.reg
