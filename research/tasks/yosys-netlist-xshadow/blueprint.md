@@ -24,7 +24,7 @@ are in `contract.json`. The two pinned JSONs are checked in already:
 | Pin | JSON | SHA-256 (first 8) | Cells | Relevant cells |
 | --- | --- | --- | --- | --- |
 | `netlistPinDw1` | `research/tasks/yosys-translator/data/skid_dw1.json` | `71ebba82…` | 32 | `$adff` ×4 (`$procdff$58..61`), ARST_POLARITY `0`, ARST_VALUE `0` |
-| `netlistPinW2` | `research/tasks/yosys-param/data/skid_w2.json` | `7d871c15…` | 32 | `$procdff$60/$61` are `WIDTH = 2`; 14 `$mux`, 3 `$pmux` |
+| `netlistPinW2` | `research/tasks/yosys-param/data/skid_w2.json` | `7d871c15…` | 32 | main-valid `$procdff$58` (`WIDTH = 1`); `$procdff$60/$61` are `WIDTH = 2` data cells; 14 `$mux`, 3 `$pmux` |
 | refusal | `research/tasks/yosys-param/data/skid_w0_refused.json` | `2f6fc131…` | — | `DATA_W = 0` payload becomes 2 bits; width law fails |
 
 Names `netlistXShadow_*` / `xControlFanoutW_*` are deliberate: the legacy
@@ -68,7 +68,7 @@ structure NetShadowInput (W : Nat) where
   outReady : XState
 
 def netlistPinDw1 : NetPin  -- sha 71ebba82..., 32 cells, mainValidCell "$procdff$58"
-def netlistPinW2  : NetPin  -- sha 7d871c15..., 32 cells, mainValidCell "$procdff$60"
+def netlistPinW2  : NetPin  -- sha 7d871c15..., 32 cells, mainValidCell "$procdff$58" ($60/$61 are W=2 data; erratum #137 Option A1)
 
 def cellShadowedX {W : Nat} (s : NetShadowState W) (c : NetCellId) : Prop
 
@@ -80,6 +80,13 @@ def netShadowStep {W : Nat} (s : NetShadowState W) (rst_n : FourState)
 
 def netShadowOutData {W : Nat} (s : NetShadowState W) : Fin W → XState := s.mainData
 ```
+
+Erratum (#137, Option A1, approved 2026-12-23): the W=2 `mainValidCell` is
+`$procdff$58` (the 1-bit `main_valid_q` present in both pinned images), not
+`$procdff$60` (a 2-bit data cell). `netCellCarrier` is only a coarse
+main-valid-vs-rest predicate; W=2 data cells are modeled separately by
+`NetShadowState.mainData` / `skidData`. Theorem names, statements and proofs
+are unchanged by the erratum.
 
 Modelling choice: the shadow is an **assumption/injection**, not a claimed
 Verilog 4-state semantics. It is justified *only* on the two pinned images and

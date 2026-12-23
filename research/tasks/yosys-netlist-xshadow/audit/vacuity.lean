@@ -90,8 +90,9 @@ example : netlistPinW2.jsonSha256 =
     "7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a" := rfl
 
 example : netlistPinDw1.mainValidCell = "$procdff$58" ∧
-    netlistPinW2.mainValidCell = "$procdff$60" ∧
-    netlistPinDw1.cells = 32 ∧ netlistPinW2.cells = 32 := by
+    netlistPinW2.mainValidCell = "$procdff$58" ∧
+    netlistPinDw1.cells = 32 ∧ netlistPinW2.cells = 32 ∧
+    netlistPinDw1.dataWidth = 1 ∧ netlistPinW2.dataWidth = 2 := by
   simp [netlistPinDw1, netlistPinW2]
 
 end Vacuity

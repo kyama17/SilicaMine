@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-23T05:58:57+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-23T23:33:12+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -1637,16 +1637,16 @@ _現在アクティブな worktree はありません。_
   - `power_scoped_reset_sticky_separation` (L681)
   - `power_scoped_retained_recovery_and_clause_necessity` (L701)
 - **SilicaMine.Spec.YosysNetlistXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/YosysNetlistXShadow.lean)`)
-  - `cellShadowedX_dw1_mainValid` (L141)
-  - `netlistPinW2_control_select` (L148)
-  - `fin2_eq_zero_or_one` (L153)
-  - `xTaintCountW_fin2_one` (L164)
-  - `xTaintCountW_fin2_two` (L174)
-  - `netlistXShadow_adff_hold` (L189)
-  - `xControlFanoutW_w2` (L203)
-  - `xControlFanoutW_w2_data_single` (L216)
-  - `netlistXShadow_det_sound_w2` (L233)
-  - `netlistXShadow_w2_nonvacuous` (L241)
+  - `cellShadowedX_dw1_mainValid` (L150)
+  - `netlistPinW2_control_select` (L157)
+  - `fin2_eq_zero_or_one` (L162)
+  - `xTaintCountW_fin2_one` (L173)
+  - `xTaintCountW_fin2_two` (L183)
+  - `netlistXShadow_adff_hold` (L198)
+  - `xControlFanoutW_w2` (L212)
+  - `xControlFanoutW_w2_data_single` (L225)
+  - `netlistXShadow_det_sound_w2` (L242)
+  - `netlistXShadow_w2_nonvacuous` (L250)
 - **SilicaMine.Spec.PrimFifoXShadow** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoXShadow.lean)`)
   - `fin2_cases` (L248)
   - `fin8_cases` (L254)

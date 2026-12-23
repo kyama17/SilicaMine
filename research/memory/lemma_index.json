@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T05:59:22+09:00",
+  "generated_at": "2026-12-23T23:17:04+09:00",
   "total_entries": 2109,
   "theorem_count": 1283,
   "def_count": 826,
@@ -92,7 +92,7 @@
     "SilicaMine/Spec/YosysArbiter.lean": "f482be08ec955e4c",
     "SilicaMine/Spec/YosysFifoParam.lean": "19294d6a7c20365f",
     "SilicaMine/Spec/YosysFifoParamLink.lean": "868f5d93b3e8f1d6",
-    "SilicaMine/Spec/YosysNetlistXShadow.lean": "73f344a337491c52",
+    "SilicaMine/Spec/YosysNetlistXShadow.lean": "f6859cc793ca8aaf",
     "SilicaMine/Spec/YosysPrimArbiterPpc.lean": "5916349f1ea97b2d",
     "SilicaMine/Spec/YosysPrimArbiterPpcEdp1Link.lean": "4f8f8c67ac1841cb",
     "SilicaMine/Spec/YosysPrimArbiterPpcLarge.lean": "6869a3075c3d471f",
@@ -15929,7 +15929,7 @@
       "name": "NetCellId",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 39,
+      "line": 44,
       "signature": "abbrev NetCellId := String"
     },
     {
@@ -15937,7 +15937,7 @@
       "name": "NetPin",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 43,
+      "line": 48,
       "signature": "structure NetPin where jsonSha256 : String yosysVersion : String"
     },
     {
@@ -15945,7 +15945,7 @@
       "name": "netlistPinDw1",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 54,
+      "line": 59,
       "signature": "def netlistPinDw1 : NetPin := { jsonSha256 := \"71ebba827987aab0ef981bc3529be53a1c1946fcf00474cd402b996d6f26265d\""
     },
     {
@@ -15953,7 +15953,7 @@
       "name": "netlistPinW2",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 65,
+      "line": 71,
       "signature": "def netlistPinW2 : NetPin := { jsonSha256 := \"7d871c15c276c08f297b3f8705c4a948a6fee5fd020bfe1094994d86c568829a\""
     },
     {
@@ -15961,7 +15961,7 @@
       "name": "NetShadowState",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 76,
+      "line": 82,
       "signature": "structure NetShadowState (W : Nat) where mainValid : XState mainData : Fin W → XState"
     },
     {
@@ -15969,7 +15969,7 @@
       "name": "NetShadowInput",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 83,
+      "line": 89,
       "signature": "structure NetShadowInput (W : Nat) where inValid : XState inData : Fin W → XState"
     },
     {
@@ -15977,7 +15977,7 @@
       "name": "netCellCarrier",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 91,
+      "line": 100,
       "signature": "def netCellCarrier {W : Nat} (s : NetShadowState W) (c : NetCellId) : FourState := if c = netlistPinDw1.mainValidCell ∨ c = netlistPinW2.mainValidCell then s.mainValid.reg else s.skidValid.reg"
     },
     {
@@ -15985,7 +15985,7 @@
       "name": "cellShadowedX",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 96,
+      "line": 105,
       "signature": "def cellShadowedX {W : Nat} (s : NetShadowState W) (c : NetCellId) : Prop := netCellCarrier s c = .x"
     },
     {
@@ -15993,7 +15993,7 @@
       "name": "netSelect",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 102,
+      "line": 111,
       "signature": "def netSelect {W : Nat} (rst_n : FourState) (i : NetShadowInput W) : FourState := and4 rst_n (i.inValid).reg"
     },
     {
@@ -16001,7 +16001,7 @@
       "name": "netShadowLaneData",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 107,
+      "line": 116,
       "signature": "def netShadowLaneData {W : Nat} (i : NetShadowInput W) : FourState := if h : W = 0 then .zero else (i.inData ⟨0, Nat.pos_of_ne_zero h⟩).reg"
     },
     {
@@ -16009,7 +16009,7 @@
       "name": "netShadowStep",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 115,
+      "line": 124,
       "signature": "def netShadowStep {W : Nat} (s : NetShadowState W) (rst_n : FourState) (i : NetShadowInput W) : NetShadowState W where mainValid := xStep s.mainValid"
     },
     {
@@ -16017,7 +16017,7 @@
       "name": "netShadowOutData",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 135,
+      "line": 144,
       "signature": "def netShadowOutData {W : Nat} (s : NetShadowState W) : Fin W → XState := s.mainData"
     },
     {
@@ -16025,7 +16025,7 @@
       "name": "cellShadowedX_dw1_mainValid",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 141,
+      "line": 150,
       "signature": "lemma cellShadowedX_dw1_mainValid (s : NetShadowState 1) (h : cellShadowedX s netlistPinDw1.mainValidCell) : s.mainValid.reg = .x := by"
     },
     {
@@ -16033,7 +16033,7 @@
       "name": "netlistPinW2_control_select",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 148,
+      "line": 157,
       "signature": "lemma netlistPinW2_control_select (i : NetShadowInput 2) : netSelect .one i = (i.inValid).reg := by"
     },
     {
@@ -16041,7 +16041,7 @@
       "name": "fin2_eq_zero_or_one",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 153,
+      "line": 162,
       "signature": "lemma fin2_eq_zero_or_one (j : Fin 2) : j = 0 ∨ j = 1 := by have hle : j.val ≤ 1 := Nat.le_of_lt_succ j.2"
     },
     {
@@ -16049,7 +16049,7 @@
       "name": "xTaintCountW_fin2_one",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 164,
+      "line": 173,
       "signature": "lemma xTaintCountW_fin2_one (f : Fin 2 → XState) (h0 : xDet (f 0) = .top) (h1 : xDet (f 1) ≠ .top) : xTaintCountW f = 1 := by"
     },
     {
@@ -16057,7 +16057,7 @@
       "name": "xTaintCountW_fin2_two",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 174,
+      "line": 183,
       "signature": "lemma xTaintCountW_fin2_two (f : Fin 2 → XState) (h0 : xDet (f 0) = .top) (h1 : xDet (f 1) = .top) : xTaintCountW f = 2 := by"
     },
     {
@@ -16065,7 +16065,7 @@
       "name": "netlistXShadow_adff_hold",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 189,
+      "line": 198,
       "signature": "theorem netlistXShadow_adff_hold (s : NetShadowState 1) (i : NetShadowInput 1) (hcell : cellShadowedX s netlistPinDw1.mainValidCell) : (netShadowStep s .one i).mainValid.reg = .x ∧"
     },
     {
@@ -16073,7 +16073,7 @@
       "name": "xControlFanoutW_w2",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 203,
+      "line": 212,
       "signature": "theorem xControlFanoutW_w2 (s : NetShadowState 2) (i : NetShadowInput 2) (hsel : (i.inValid).reg = .x) (hbr : ∀ j : Fin 2, (i.inData j).reg ≠ (s.mainData j).reg) :"
     },
     {
@@ -16081,7 +16081,7 @@
       "name": "xControlFanoutW_w2_data_single",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 216,
+      "line": 225,
       "signature": "theorem xControlFanoutW_w2_data_single (s : NetShadowState 2) (i : NetShadowInput 2) (hsel : (i.inValid).reg = .one) (hd0 : (i.inData 0).reg = .x) (hd1 : (i.inData 1).reg = .one) :"
     },
     {
@@ -16089,7 +16089,7 @@
       "name": "netlistXShadow_det_sound_w2",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 233,
+      "line": 242,
       "signature": "theorem netlistXShadow_det_sound_w2 (s : NetShadowState 2) : ∀ j : Fin 2, Dom.gamma (xDet ((netShadowOutData s) j)) ((netShadowOutData s j).reg) := by"
     },
     {
@@ -16097,7 +16097,7 @@
       "name": "netlistXShadow_w2_nonvacuous",
       "module": "SilicaMine.Spec.YosysNetlistXShadow",
       "file": "SilicaMine/Spec/YosysNetlistXShadow.lean",
-      "line": 241,
+      "line": 250,
       "signature": "theorem netlistXShadow_w2_nonvacuous : ∃ (s : NetShadowState 2) (i : NetShadowInput 2), (i.inValid).reg = .x ∧ (∀ j : Fin 2, (i.inData j).reg ≠ (s.mainData j).reg) ∧ xTaintCountW (netShadowOutData (netShadowStep s .one i)) = 2 := by"
     },
     {
