@@ -57,7 +57,7 @@ three hundred and two logged mutants are killed, seventy-nine counted as
 reviewer-authored in the log (three further \texttt{indep\_} files on disk are
 disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.2--423\,s (the long ones are
 finite-state \texttt{decide} tables), and the forty-one independent cross-checks
-add 853,317 exact-arithmetic assertions.  The artifact contains 2109 declarations
+add 853,325 exact-arithmetic assertions.  The artifact contains 2109 declarations
 (1283 kernel-checked theorems, 826 other declarations) in 102 Lean modules, covering
 all 90 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
@@ -126,8 +126,11 @@ individual mechanisms.
 selection, contract and blueprint authoring, proof mining, auditing, and
 bookkeeping.  Six gates G0--G5 are each tied to a file and, where possible, to a
 command.  The separation is the one argued for by the research-agent
-literature~\cite{yamada2025aiscientistv2,gottweis2026coscientist}, instantiated
-with the Lean kernel as judge.
+literature~\cite{yamada2025aiscientistv2,gottweis2026coscientist} and by AFTD's
+split between cheap models, frontier agents and deterministic code~\cite{wang2026aftd},
+instantiated with the Lean kernel as judge; the architecture itself is prior
+art, and what we substantiate is its file-backed instantiation and the G4
+measurements.
 \item \textbf{An adversarial audit cheap enough to run every time}
 (Section~\ref{sec:audit}).  \file{scripts/audit\_runner.py} lints the contract,
 compiles a vacuity witness, and requires every semantic mutant to fail.  It
@@ -139,8 +142,10 @@ semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
 tree, a searchable index of 2109 declarations, an append-only audit log, and a
-failure memory.  The index and log are populated; the failure memory is
-specified but not yet populated.
+failure memory.  Long-lived attempt memory, provenance labels and dependency
+graphs are prior art~\cite{wang2026aftd}; what is recorded here is the concrete
+G0--G5 file layout and its snapshot sizes.  The index and log are populated;
+the failure memory is specified but not yet populated.
 \item \textbf{A candid boundary} (Section~\ref{sec:threats}).  The audit does
 not establish faithfulness, the runner cannot tell a semantic kill from an
 import error, the contracts do not yet hash their frozen definitions, and the
@@ -155,7 +160,18 @@ mutant proves the specification correct.  We do not claim that the RTL
 correspondence is mechanized.  We also do not claim reusable lemma libraries,
 specialized proof tactics for LLM agents, or snapshot-based independent proof
 checking as novel: VeriTile's TileProver provides all three for Triton kernel
-proofs~\cite{veritile2026}.  We also do not claim interpretation-based reading
+proofs~\cite{veritile2026}.  We also do not claim autonomous discovery and long-running formalization, Lean as the
+arbiter of proof status, campaign progress, or self-edits to a prover policy,
+blind two-way faithfulness round trips, or durable memory, provenance and
+dependency graphs as novel: AFTD runs these at scale over a mathematical
+library~\cite{wang2026aftd}.  We also do not claim LLM-written Lean refinements
+of RTL models, generated per-clock SVA suites, a reusable bridge theorem that
+composes model-checking obligations into a block-level guarantee, or
+mutation/formal-core sign-off metrics as novel: AssertALL reports that flow on a
+14-module production tensor-engine block~\cite{zeng2026assertall}.  Our G4
+audit is narrower: contract lint, a compiled vacuity witness, semantic mutant
+rejection, and exact-arithmetic cross-checks on hardware quantitative-error
+tasks.  We also do not claim interpretation-based reading
 tests, protection proofs, Padoa separations, proof-preserving definition
 mutation, host-fixed proof obligations with isolated search and fresh
 three-axiom kernel replay, or AI-written kernel-checked Lean proofs as novel:
@@ -627,11 +643,11 @@ enumerated in the text.}
 \texttt{xoptimism-check} & 2.15 & 5/5 & 2/2 & -- \\
 \texttt{yosys-arbiter} & 78.56 & 5/5 & 2/2 & -- \\
 \texttt{yosys-fifo-param} & 108.80 & 5/5 & 2/2 & 967 \\
-\texttt{yosys-netlist-xshadow} & 2.91 & 4/4 & 1/1 & 55 \\
+\texttt{yosys-netlist-xshadow} & 2.91 & 4/4 & 1/1 & 63 \\
 \texttt{yosys-param} & 1.79 & 5/5 & 2/2 & 9,823 \\
 \texttt{yosys-translator} & 1.53 & 5/5 & 2/2 & 543 \\
 \midrule
-\textbf{Total} & \textbf{2539.7} & \textbf{302} & \textbf{79} & \textbf{853,317} \\
+\textbf{Total} & \textbf{2539.7} & \textbf{302} & \textbf{79} & \textbf{853,325} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -846,7 +862,7 @@ contribution of this paper.  Paper~4 therefore retains only the
 hardware~$\times$~quantitative-error setting ($\forall W$ / $\forall t$, MXFP8
 scale, rounding and saturation) and the executable G4 measurements (60 tasks,
 302 logged mutants all killed, 79 reviewer-authored in the log, 41
-exact-arithmetic cross-checks adding 853,317 assertions), with the
+exact-arithmetic cross-checks adding 853,325 assertions), with the
 internal-versus-external limit unchanged.
 
 \paragraph{Interpretation-based reading audits (2026-12-22 G0 recheck).}
@@ -879,7 +895,7 @@ to compile, kill implementation mutants, or run exact-arithmetic cross-checks
 for hardware quantitative-error contracts.  Paper~4 retains only the
 hardware~$\times$~quantitative-error setting and the executable G4 measurements
 (60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in
-the log, 41 exact-arithmetic cross-checks adding 853,317 assertions), with the
+the log, 41 exact-arithmetic cross-checks adding 853,325 assertions), with the
 internal-versus-external limit unchanged.
 
 \paragraph{AI-written Lean proofs for hardware (2026-12-22 G0 recheck).}
@@ -896,6 +912,69 @@ hardware, and for all-width adder correctness.  That paper reports no
 multi-role protocol, contract lint, vacuity witness, mutant-kill gate, or
 hardware quantitative-error specification, so it does not displace our G4
 measurements; we cite it as prior art for the proof-writing step.
+
+\paragraph{Autonomous formalization with Lean as process arbiter (2026-12-24 G0 recheck).}
+AFTD~\cite{wang2026aftd} runs a continuous agent over mostly theoretical
+computer-science and economics papers: it lists open problems, poses its own
+questions, states them in Lean~4, proves what it can and publishes what Lean
+accepts.  Its stated rule is that no model report decides what a proof
+assistant can decide: Lean rules on proof or refutation, on whether a long
+campaign is advancing (the named bottleneck statement must be proved), and on
+whether an edit to the system's own prover policy is kept (a frozen benchmark,
+replayed in time, must prove more under Lean and not lose on a held-out half).
+Every writer passes one write path with a clean offline Lean build (128
+proofs accepted by the interactive check were refused there), the three
+standard axioms, dependency edges read from Lean rather than proof text, and
+labelled provenance.  A blind two-way Lean/English round trip checks that a
+statement matches its English, sends mismatched or vacuous statements back
+(1,762 mismatched, 50 vacuous), and uses a Lean equivalence probe with a
+control where it can; 10,036 comparisons were recorded, Lean settled 3,803,
+and a model decided nearly all the rest.  The library reports 10,754 theorems
+accepted from 4 to 15 December 2026, 24,113 proved declarations on 16
+December, 69 paper-posed and 48 self-posed open problems settled, and 215
+approved short papers.  AFTD explicitly states that Lean settles correctness
+only and that whether a statement means what its source means is checked, not
+proved; its own limitations note that the round trip compares the Lean
+statement with the agent's English rather than the source and that field
+researchers have not judged results blind.  Thus autonomous formalization,
+Lean as the arbiter of process decisions, two-way faithfulness rounds, and
+long-lived provenance and dependency memory are prior art, not contributions
+of this paper.  AFTD targets mathematical formalization, not hardware or
+quantitative-error contracts, and it does not run contract lint, require a
+compiled vacuity witness per contract, kill implementation mutants, or run
+exact-arithmetic cross-checks.  Paper~4 retains only the hardware~$\times$~quantitative-error
+setting and the executable G4 measurements (60 tasks, 302 logged mutants all
+killed, 79 counted as reviewer-authored in the log, 41 exact-arithmetic
+cross-checks adding 853,325 assertions), with the internal-versus-external
+limit unchanged.
+
+\paragraph{Compositional RTL verification with a Lean bridge and model checking (2026-12-24 G0 recheck).}
+AssertALL~\cite{zeng2026assertall} builds a flow in which an LLM agent (Claude
+Code with Claude Opus~5.5) writes, in Lean, a functional specification, a
+design-faithful model that follows the RTL, and a proof that the model meets
+the specification; a design-independent generator turns the proved model into
+per-clock SVAs, which a commercial model checker proves on the shipping RTL.
+A machine-checked bridge theorem states that if every generated SVA holds,
+then the RTL's port behaviour is allowed by the specification, composing the
+local model-checking obligations into one block-level guarantee.  On a
+14-module data-routing block of a production tensor engine, the generated
+suite (182 assertions) has 65\% of functional registers in its formal core
+against 53\% for the mature hand-written suite (482 assertions), detects
+91.8\% of 2,143 injected faults against 89.3\%, and catches 23 of 24 historical
+bugs; 128 bridge obligations are 63 proved, 19 by construction, 46 bounded and
+0 failed, and the paper's limitations list bounded proofs, a specification
+with no independent source in six places, a hand-authored signal map, a
+generator validated on 6,000 vectors but not proved, a trusted model checker,
+assumed inputs and a single reset at time~0.  This is prior art for
+LLM-written Lean refinement proofs of RTL models, SVA suites generated from a
+proved model, a reusable bridge theorem that turns local model-checking
+results into a block guarantee, and mutation/formal-core sign-off metrics.
+Our G4 audit is a different check: it lints a frozen contract, requires a
+compiled vacuity witness, and requires every semantic mutant to fail Lean,
+measured over 60 quantitative-error tasks; AssertALL does not run compiled
+vacuity witnesses or Lean implementation-mutant rejection.  We cite it as
+prior art for the SVA/bridge and mutation-sign-off side, not as a contract
+audit.
 
 \paragraph{Agent-workflow prior art (2026-12-06 G0 recheck).}
 A first daily paper-radar scan surfaced three systems that remove any claim to novelty
@@ -916,12 +995,12 @@ with quantitative-error specifications, universally quantified in width and cycl
 the executable G4 audit: a contract lint, a vacuity witness that must compile, and
 semantic mutants that must all fail.  We report 60 tasks, 302 logged mutants (all killed), 79 of
 them counted as reviewer-authored in the log, and 41 exact-arithmetic cross-checks
-adding 853,317 assertions.  As stated in Section~\ref{sec:threats}, a killed mutant shows
+adding 853,325 assertions.  As stated in Section~\ref{sec:threats}, a killed mutant shows
 that the specification distinguishes that bug, not that it matches the natural-language
 requirement; we keep that limitation in view rather than withdrawing the measurements.
 
 \paragraph{Autoresearch audits and specification obligations (2026-12-07 G0 recheck).}
-Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in the log, 41 exact-arithmetic cross-checks adding 853,317 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.  Diffo~\cite{he2026diffo} sharpens that limit in 2026-12-11: even a proved and author-tested model can diverge from the original at an unpaired copy, so these measurements remain evidence about our specifications, not about the shipped RTL.
+Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in the log, 41 exact-arithmetic cross-checks adding 853,325 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.  Diffo~\cite{he2026diffo} sharpens that limit in 2026-12-11: even a proved and author-tested model can diverge from the original at an unpaired copy, so these measurements remain evidence about our specifications, not about the shipped RTL.
 
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls
@@ -1000,9 +1079,13 @@ non-degeneracy checks, not tightness proofs.
 Nothing in the runner compares the Lean statement to \texttt{nl\_spec}.  A
 weakened quantifier, a relaxed constant, or a hypothesis added to make the proof
 go through would pass every check reported here.  Prior work such as
-Refuto~\cite{he2026refuto} tests readings by interpretation and separation, but
-our runner does not; the only defence here is human review of the contract and
-the reverse-translation audit specified by the protocol but not implemented.
+Refuto~\cite{he2026refuto} tests readings by interpretation and separation and
+AFTD~\cite{wang2026aftd} runs a blind two-way Lean/English round trip with a
+Lean equivalence probe, but our runner does none of this; AFTD itself reports
+that Lean settled only 3,803 of 10,036 recorded comparisons and that the pass
+compares the Lean statement with the agent's English, not with the source.  The
+only defence here is human review of the contract and the reverse-translation
+audit specified by the protocol but not implemented.
 This is the largest gap between what the paper's framing promises and what the
 artifact establishes.
 

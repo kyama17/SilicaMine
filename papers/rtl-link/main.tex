@@ -213,6 +213,18 @@ transfers properties into a reusable parametric protocol library, nor attaches a
 cycle cost to that interface, nor observes X propagation; the Related Work
 section spells out the four boundaries.
 
+A second close neighbour is AssertALL~\cite{zeng2026assertall}, which in a
+production tensor-engine block has an LLM agent write a Lean specification, a
+design-faithful model and a refinement proof, generates per-clock SVAs from the
+proved model, checks them on the RTL with a commercial model checker, and uses
+a machine-checked bridge theorem to compose those local checks into a
+block-level guarantee.  Its specification and signal map are human-reviewed,
+its generator is validated rather than proved, and it reports no abstraction
+into a reusable protocol library, no width-symbolic Lean linking, no pinned
+external RTL and no cycle cost.  Our links are Lean-native shallow transition
+systems connected to actual RTL by transcription or generated netlists and
+priced in cycles.
+
 \subsection{Scope}
 \label{sec:scope}
 
@@ -1316,8 +1328,10 @@ documented \texttt{w = r+3} region for \lean{gDepth} (96/96); the remaining
 \lean{primFifo\_depth\_o\_eq\_count},
 \lean{primFifo\_depth\_o\_eq\_count} and
 \lean{primFifo\_full\_o\_iff\_abstract\_full}, and the mutated ports are killed by
-the new statements.  The contribution is the closed loop with the Lean kernel
-as acceptance criterion, not new mathematics: the mutation operators and the
+the new statements.  AssertALL's mutation-sign-off study also injects faults to
+expose property-suite gaps~\cite{zeng2026assertall}; the contribution here is
+not mutation-based evaluation in general but the closed loop with the Lean
+kernel as acceptance criterion: the mutation operators and the
 theorem templates are human-pinned, the search is finite, and no model output
 is trusted without a proof.  No claim of completeness, synthesis or timing is
 made, and the Yosys front end and the bit-accurate evaluator remain trusted.
@@ -1755,6 +1769,36 @@ primarily provides certification.  A kernel certificate establishes only
 $R \sqsubseteq S$ for the frozen $S$, which is exactly why we do not stop at a
 passing build: the specification itself must be attacked.  Diffo~\cite{he2026diffo} is external differential auditing rather than a kernel refinement proof: a proved, even differentially tested, model can still diverge from the original at an unpaired copy, so our passage from $R \sqsubseteq S$ to a claim about the shipped RTL still rests on the transcription and the documented shim.
 
+\paragraph{LLM-written Lean refinement with generated SVAs and a bridge theorem (2026-12-24 G0 recheck).}
+AssertALL~\cite{zeng2026assertall} presents a compositional RTL verification
+flow in which an LLM agent (Claude Code with Claude Opus~5.5) writes, in Lean,
+a pure functional specification of a block, a design-faithful model with one
+module per RTL submodule and RTL register names, and a proof that the model
+refines the specification.  A design-independent generator emits per-clock
+SVAs and covers from the proved model; a commercial model checker (VC Formal)
+proves the SVAs on the shipping RTL, and a Lean bridge theorem states that if
+all generated SVAs hold, the RTL's port behaviour is allowed by the
+specification, composing the local model-checking obligations into one
+block-level guarantee.  The case study is a 14-module data-routing block of a
+production tensor engine: the generated suite has 182 assertions against 482
+hand-written, reaches 65\% formal core against 53\%, detects 91.8\% of 2,143
+injected faults against 89.3\%, catches 23 of 24 historical bugs, and leaves
+63 of 128 bridge obligations proved, 19 by construction, 46 bounded and none
+failed.  The paper lists the trusted parts plainly: a specification with no
+independent source in six places, a hand-authored signal map, a generator
+validated on 6,000 vectors but not proved, a trusted model checker, assumed
+inputs, bounded proofs and a single reset at time~0; its RTL liveness checks
+caught a hang bug while the model-side liveness proof was still in progress.
+AssertALL is therefore prior art for LLM-written Lean RTL specification and
+refinement proofs, per-clock SVA generation from a proved model, a reusable
+bridge theorem that turns local model-checking results into a block guarantee,
+and mutation/formal-core sign-off metrics.  It does not link the RTL itself
+into Lean: it trusts a signal map, a validated generator and commercial model
+checking.  It has no reusable parametric protocol library, no
+width-symbolic lift, no pinned external RTL shims, no cycle cost or WCET, no
+four-state X observation and no mutation-to-new-kernel-theorem loop.  Those
+remain the boundaries of our contribution.
+
 \paragraph{Agentic end-to-end RTL proofs.}
 QiMeng-TheoremV~\cite{qimeng2026} builds Lean~4 proofs of end-to-end
 functional refinement from RTL to a golden reference using speculated IRs and
@@ -1819,7 +1863,10 @@ depends on a documented three-line shim (flat storage and two bit-selects), a
 same \texttt{vbits} stub and \texttt{EnDataPort = 0}; the async-FIFO block uses a packed-data shim, the
 \texttt{vbits} stub and a two-stage synchroniser with the explicit Cummings
 resolve abstraction.  The assertion macros are not part of any of the three models.  A bug in any of those survives the proof.  This is the
-largest open gap.
+largest open gap.  AssertALL~\cite{zeng2026assertall} instead composes
+commercial model-checking obligations on the RTL through a human-authored
+signal map, a validated generator and a Lean bridge theorem; that flow is
+prior art and is not claimed here.
 
 \paragraph{One bit, one clock, two states}
 The first generated equality is at \texttt{DATA\_W = 1}; the width-symbolic

@@ -4,7 +4,7 @@
 - 調査日: 2026-11-28
 - 対象: SilicaMine（Lean 4 による幅非依存・非有界サイクル形式ハードウェア検証）
 - 調査範囲: DAC / CAV / FMCAD / ITP / CPP / ICCAD / DATE / NeurIPS / arXiv を中心に 2022–2026。基礎文献として 2010–2021 の一部を含む。
-- 検証済み項目数: **78**（論文 69 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャン、2 件は 2026-12-17 の G0 再確認、2 件は 2026-12-23 の G0 再確認で追加、§9–§11 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
+- 検証済み項目数: **80**（論文 71 件 + GitHub リポジトリ 9 件。内 3 件は 2026-12-06 の日次スキャン、2 件は 2026-12-17 の G0 再確認、2 件は 2026-12-23 の G0 再確認、2 件は 2026-12-24 の G0 再確認で追加、§9–§11.3 参照）。本文中の `[P#]` は論文、`[R#]` はリポジトリを指す。すべて arXiv abs ページ、DOI 解決、OpenAlex、Crossref、GitHub REST API、`git ls-remote` のいずれかでタイトル・著者・年・リンクを実照合した。
 
 ---
 
@@ -47,10 +47,10 @@
 
 | 区分 | 件数 |
 |---|---|
-| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 38 |
+| Topic 1: LLM×形式ハードウェア検証・自動形式化 | 40 |
 | Topic 2: 量子化・低精度・近似演算の形式検証 | 31 |
 | GitHub リポジトリ | 9 |
-| **合計** | **78** |
+| **合計** | **80** |
 
 ---
 
@@ -487,7 +487,7 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 
 > すべて 2026-11-28 にライブ照合。arXiv は abs ページの `citation_title` / `citation_author` / `citation_date`、DOI は Crossref/OpenAlex、GitHub は REST API または `git ls-remote` で確認。会場が arXiv comments から確認できない場合は「arXiv 年」と記載。
 
-### 7.1 Topic 1（38 件）
+### 7.1 Topic 1（40 件）
 
 - **[P1]** Ziyi Yang, Wenji Fang, Chen Chen, Zhiyao Xie, Hongce Zhang. *CircuitProver: Agentic Lean 4 Theorem Proving with Reusable Circuit Proof Library for Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2607.27259
 - **[P2]** Hongqin Lyu, Junxing Dong, Yonghao Wang, Zhiteng Chao, Tiancheng Wang, Huawei Li. *Rtl2lean: Automated RTL-to-Lean Translation with Hierarchical Theorem Generation and Lemma Reuse.* arXiv 2026. https://arxiv.org/abs/2607.16855
@@ -527,6 +527,8 @@ theorem satAcc_stall_invariance ... : satAccWithStall W T stall x = satAcc W T x
 - **[P67]** Bhuvanesh S Kayarabettu. *Axilicon: Lean 4 Framework for Multi-Level Hardware Verification.* arXiv 2026. https://arxiv.org/abs/2612.18767
 - **[P68]** Yifeng He, Xiaoyun Gong, Yinzhe Zhao, Jicheng Wang, Wenbo Chen, Hao Chen. *Refuto: Testing Formalized Mathematics by Interpretation.* arXiv 2026. https://arxiv.org/abs/2612.29792
 - **[P69]** Luca Müller, Rolf Drechsler. *Machine-Checked Polynomial Formal Verification: Tighter Adder Bounds with AI-Written Lean Proofs.* arXiv 2026. https://arxiv.org/abs/2612.30879
+- **[P70]** Xinrun Wang, Chang Yang, Shiji Xing, Runsheng Yu, Bo Li. *AFTD: An Open Programme for Auto-Formalizing Theoretical Domains.* arXiv 2026. https://arxiv.org/abs/2612.25922
+- **[P71]** Yu Zeng, Todd Swanson. *Compositional RTL Verification with Theorem Proving and Model Checking.* arXiv 2026 (DVCon U.S. 2027). https://arxiv.org/abs/2612.32439
 
 ### 7.2 Topic 2（31 件）
 
@@ -673,4 +675,23 @@ git ls-remote https://github.com/lean-dojo/FloatLib.git HEAD
 - **Paper 4**: Refuto は「kernel 受理 ≠ faithful」「definition mutation/separation」「矛盾仮定・自明述語検査」「host-fixed goal + isolated LLM agent + fresh 3-axiom kernel replay」「自己選択 goal の false alarm」を先行する。Paper 4 は **hardware × quantitative-error 設定（`∀ W` / `∀ t`, MXFP8 scale/round/saturation）** と **実行可能 G4 監査の実測（60 tasks / 302 logged mutants all killed / 79 reviewer-authored in log / 41 exact-arithmetic crosschecks / 853,317 assertions）** に限定し、数値は変更しない。Refuto は数学形式化・予想（conjecture）ライブラリが対象で、contract lint / vacuity witness 必須コンパイル / 実装 mutant kill / exact crosscheck を持たない。外部 faithfulness は Paper 4 でも未自動化のまま。
 - **Paper 2**: Adder は全幅 RCA/prefix adder の関数正しさと BDD 検証コストを Lean 4 で機械証明し、AI-written Lean proof も先行する。Paper 2 は **`ApproxRefines`/`LatencyRefines` の誤差添字計算**（parallel max/add, serial Lipschitz, accumulation `tε`, feedback `ε/(1−α)`, pipeline）、truncated multiplier/divider feasible region、anytime/SR deadline、softmax ℓ∞→ℓ1 sharp sensitivity、**width-generic induction と固定幅 `bv_decide` leaves の regression-pair hybrid bridge 実測**に限定する。Adder は近似誤差・逐次回路・確率・oracle bridge を持たない。
 - **Paper 1**: Refuto は数値誤差理論ではなく formalization reading の監査、Adder は正確な加算器の BDD 検証コストであり、MXFP8/E8M0/量子化誤差理論・SystolicArray の定量誤差とは重ならない。既存主張は変更しない。
+- **判定**: 両件とも **既知先行研究として記録 / REFORMALIZATION（新規性主張は追加しない）**、マイニング不要。`docs/novelty_ledger.md` と各論文の Related Work / Non-Claims に反映する。
+
+---
+
+## 11.2 日次スキャン追加（2026-12-24, API / HTML・PDF 実照合, issue #141 G0）
+
+出典: `docs/paper_radar.md` の 2026-12-22〜24 A 候補 `2612.25922`（AFTD）と `2612.32439`（AssertALL）を、2026-12-24 JST に arXiv abs + HTML/PDF 全文 + OpenAlex + DataCite で実照合した。AssertALL の arXiv HTML は 404 のため PDF 全文（8 pages）で確認。Crossref は両件とも DataCite DOI のため 404（未検証を意味しない）。AssertALL の radar 保留理由「OpenAlex タイトル一致 0.44」は現在の DOI 直接解決・DOI filter・exact-title filter（count 1）で再現せず、`W7253982760` は now indexed（created 2026-12-23）。詳細は `research/tasks/paper-radar-aftd-assertall/G0_novelty.md`。
+
+| ID | 論文（英語タイトル） | 著者 / 投稿日 | 会場・URL（API 照合） | 本サーベイでの位置づけ |
+| --- | --- | --- | --- | --- |
+| P70 | AFTD: An Open Programme for Auto-Formalizing Theoretical Domains | Xinrun Wang, Chang Yang, Shiji Xing, Runsheng Yu, Bo Li / 2026-12-16 | arXiv:2612.25922, https://arxiv.org/abs/2612.25922; OpenAlex `W7252632365` | 毎日論文を読み open problem と自問を Lean 4 で述べ証明する継続自律エージェント。**no model's report decides what a proof assistant can decide** を掲げ、Lean が proof/refutation、campaign bottleneck 進捗、prover policy 自己編集（凍結 150 文 bench time-travel replay + held-out split）を裁定。clean offline build（interactive 受理 128 証明を拒否）+ 3 標準公理 axiom check + Lean 報告依存グラフ + provenance/commit pin/memory。blind 双方向 Lean↔English faithfulness round trip + Lean equivalence probe（control 付き）で 1,762 mismatch / 50 vacuous を差し戻し、round trip 10,036 件中 Lean 判定 3,803・残りほぼモデル判定。73 reading days で 10,754 定理受理、2026-12-16 に 24,113 proved declarations（17,052 stated here、11,142 theorems）、open problem 69（論文由来）+48（自問）決着、approved papers 215（81/129/5）、errata 11 件で 7 論文反証。→ **Paper 4 の自律形式化パイプライン / Lean process gate / blind faithfulness round trip / 矛盾・自明・重複検査 / 長期 memory・provenance・DAG / 二層役割分離の先行研究として記録**（数学形式化対象でハードウェア RTL・定量誤差仕様・contract lint・コンパイル必須 vacuity witness・実装 mutant kill・exact-arithmetic crosscheck なし；round trip は source 忠実性ではなく Lean と agent English の一致）。 |
+| P71 | Compositional RTL Verification with Theorem Proving and Model Checking | Yu Zeng, Todd Swanson / 2026-12-19 (DVCon U.S. 2027 accepted) | arXiv:2612.32439, https://arxiv.org/abs/2612.32439; OpenAlex `W7253982760` | LLM agent（Claude Code Opus 5.5）が Lean で functional spec・design-faithful model・model refines spec 証明を書き、design-independent generator が per-clock SVA + covers を生成、commercial model checker（VC Formal）が shipping RTL 上で SVA を証明、Lean bridge theorem が「全生成 SVA が成り立てば RTL port behavior は spec に許される」を述べ局所 obligation を block guarantee に合成。14-module production tensor engine data-routing block で hand 482 vs generated 182 assertions、formal core 65% vs 53%、FTA 2,143 faults 91.8% vs 89.3%（radar の 92/89 は四捨五入）、historical bug 23/24、bridge 128 obligations（63 proven / 19 by construction / 46 bounded / 0 failed）。spec 6 箇所は独立 source なし・signal map 人手・generator は 6,000 vectors で validated only・model checker/input assumptions/reset time 0・liveness model 側証明 in progress、公開 artifact URL / Lean 定理文なし。→ **Paper 7 の LLM-written Lean RTL refinement / 生成 SVA + bridge theorem 合成 / mutation・formal-core sign-off、Paper 4 の mutation・coverage による property suite 評価の先行研究として記録**（RTL を Lean に翻訳せず protocol library / ∀W / cost / pinned external RTL / four-state X なし）。 |
+
+### 11.3 新規性リスク評価（Paper 4 / Paper 7 / Paper 3 / Paper 1 / Paper 2）
+
+- **Paper 4**: AFTD は自律形式化、Lean を process の裁定者にする設計、blind 双方向 faithfulness round trip + Lean equivalence probe、矛盾・自明・重複検査、長期 memory / provenance / DAG、二層役割分離を先行する。AssertALL は mutation / fault detection と formal-core coverage による property suite 評価、SVA 網 completeness の bridge 担保を先行する。Paper 4 は **hardware × quantitative-error 設定（`∀ W` / `∀ t`, MXFP8 scale/round/saturation）** と **実行可能 G4 監査の実測（60 tasks / 60/60 vacuity witness / 302 logged mutants all killed / 79 reviewer-authored in log / 41 exact-arithmetic crosschecks / 853,325 assertions）** に限定し、数値は変更しない。一般手法（mutation、coverage、vacuity/triviality、faithfulness round trip、role separation、memory）の新規性は主張しない。外部 faithfulness は Paper 4 でも未自動化のまま（AFTD も Lean と agent English の一致に留まり、Lean 判定は 10,036 件中 3,803 件、blind field 評価なし）。
+- **Paper 7**: AssertALL は LLM が書く Lean spec/model/refinement proof、proved model からの per-clock SVA 生成、machine-checked bridge theorem による局所 model-checking の block-level 合成、mutation/formal-core sign-off を先行する。Paper 7 の残る差別化は **Lean-native shallow RTL transition system と transcription / Yosys 生成 / pinned external OpenTitan shim link、∀W/∀N の幅・パラメータ汎用、抽象 protocol library への transfer + liveness/starvation、exact cycle cost / WCET / fixed-shift impossibility、mutation survivor → 新規 kernel-checked protocol theorem の閉ループ**。AssertALL は signal map + validated generator + model checker を信頼し RTL を Lean に翻訳せず、protocol library / width-symbolic / pinned external RTL / cost / WCET / four-state X を持たない。
+- **Paper 3**: AssertALL の spec は block ごとの pure function で、柔軟な `∀ N` / `∀ AddrW DataW` protocol library・bounded-gap latency・CDC・four-state X ではない。Paper 3 の主張は変更しない。
+- **Paper 1 / Paper 2 / Paper 5**: AFTD は数学形式化、AssertALL は RTL functional SVA/bridge であり、MXFP8/量子化誤差理論・近似回路の誤差界・softmax/divider とは重ならない。既存主張は変更しない。
 - **判定**: 両件とも **既知先行研究として記録 / REFORMALIZATION（新規性主張は追加しない）**、マイニング不要。`docs/novelty_ledger.md` と各論文の Related Work / Non-Claims に反映する。

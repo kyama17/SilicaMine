@@ -29,7 +29,7 @@ Reported results, all from `research/logs/proof_log.jsonl` and
 - G4: 60/60 vacuity witnesses compiled, 302/302 logged mutants killed across 60
   tasks (the latest records' `independent_mutants_total` fields sum to 79
   reviewer-authored mutants), vacuity wall 1.19-423.13 s (2539.7 s total), with
-  41 exact-arithmetic cross-checks adding 853,317 assertions.  The task audit
+  41 exact-arithmetic cross-checks adding 853,325 assertions.  The task audit
   directories contain 82 `indep_` files, three more than the logged count: two
   in `stochastic-deadline` whose latest record lists and kills both among its
   five mutants but predates the independent-count field, and one
@@ -100,9 +100,20 @@ the PDF was not built there; the source passes the consistency checker above.
   kernel-checked Lean proofs are prior art, not claims of this paper: Refuto
   (arXiv:2612.29792) covers the first cluster for formalized mathematics and
   Muller-Drechsler (arXiv:2612.30879) reports AI-written Lean adder proofs.
-  The paper retains only the hardware x quantitative-error setting and the
-  executable G4 audit measurements; see the Related Work and Non-claims in
-  main.tex for the narrow boundary.
+  Autonomous formalization, Lean as the arbiter of proof status, campaign
+  progress and prover-policy self-edits, blind two-way Lean/English
+  faithfulness round trips, and long-lived memory/provenance/dependency graphs
+  are prior art from AFTD (arXiv:2612.25922; 10,754 theorems accepted from
+  4-15 December 2026 and 24,113 proved declarations on 16 December). LLM-written
+  Lean RTL specification/refinement proofs, generated per-clock SVA suites, a
+  reusable bridge theorem composing model-checking obligations into a
+  block-level guarantee, and mutation/formal-core sign-off metrics are prior
+  art from AssertALL (arXiv:2612.32439, DVCon U.S. 2027; 182 generated vs 482
+  hand-written assertions, 91.8% vs 89.3% fault detection, 65% vs 53% formal
+  core on a 14-module production tensor-engine block). The paper retains only
+  the hardware x quantitative-error setting and the executable G4 audit
+  measurements; see the Related Work and Non-claims in main.tex for the narrow
+  boundary.
 - The axiom check lives in `verify.sh`, not in the audit log; the two results
   are reported separately.
 - Only one Miner model was used (`opencode-go/deepseek-v4.1-flash`); this is

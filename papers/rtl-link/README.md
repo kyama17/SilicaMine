@@ -179,3 +179,13 @@ shell escape, TikZ, or external figure is required.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.
+- AssertALL (arXiv:2612.32439, DVCon U.S. 2027) is prior art for LLM-written
+  Lean specification/model/refinement proofs, generated per-clock SVA suites
+  checked by a commercial model checker, a Lean bridge theorem composing those
+  model-checking obligations into a block-level guarantee, and
+  mutation/formal-core sign-off metrics. It does not link the RTL itself into
+  Lean (it trusts a signal map, a validated generator on 6,000 vectors, a model
+  checker and assumed inputs), and it has no reusable parametric protocol
+  library, width-symbolic lift, pinned external RTL shims, cycle cost/WCET,
+  four-state X observation or mutation-to-new-kernel-theorem loop. Those remain
+  the boundaries of this paper; see Related Work and Limitations in main.tex.
