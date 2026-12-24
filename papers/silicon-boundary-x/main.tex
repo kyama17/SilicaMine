@@ -19,6 +19,8 @@
 \usepackage{listings}
 
 \setlength{\emergencystretch}{3em}
+% Allow line breaks after underscores inside long Lean identifiers.
+\renewcommand{\_}{\textunderscore\allowbreak}
 
 % ---------------------------------------------------------------------
 % Macros
@@ -557,7 +559,9 @@ scan-enable mode \texttt{seQ : FourState} from the scan-chain data registers
 \texttt{chain : XStateW W}.  The transition \lean{dftStep} registers
 \texttt{seQ := i.scanEn}; each chain cell holds \texttt{.x} if it was already
 \texttt{.x}, and otherwise takes
-$\texttt{mux4}\ \texttt{s.seQ}\ (\texttt{dftShiftSource}\ W\ s\ i\ j)\ (\texttt{i.din}\ j)$.
+\[
+\texttt{mux4}\ \texttt{s.seQ}\ (\texttt{dftShiftSource}\ W\ s\ i\ j)\ (\texttt{i.din}\ j).
+\]
 Known zero mode samples functional \texttt{din}, known one mode shifts the
 chain predecessor (including serial \texttt{sin} at cell $0$), and an unknown
 mode merges the two known branches with frozen \texttt{mux4}.  Thus an unknown
@@ -709,7 +713,7 @@ downstream merge.
 \section{Comparison Across Boundaries}
 \label{sec:comparison}
 
-Table~\ref{tab:states} contrasts the state-separation structures of all
+Table~\ref{tab:states} in the appendix contrasts the state-separation structures of all
 nine models, and Table~\ref{tab:summary} collects their theorem counts and
 audit evidence.  They are not one unfolded template with renamed variables.
 The timing and reset-seeded modules use the frozen absorbing pointwise step
@@ -732,70 +736,6 @@ protocol-scoped recovery in \S\ref{sec:scoped}.
 
 \begin{table}[t]
 \centering
-\caption{State-separation structures across the nine boundary models.  Each
-row names the independent state groups and the known-to-$X$ transition that
-the frozen absorbing step cannot generate, together with its persistence
-mechanism.}
-\label{tab:states}
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}p{0.12\textwidth}p{0.15\textwidth}p{0.25\textwidth}%
-p{0.23\textwidth}p{0.17\textwidth}@{}}
-\toprule
-\textbf{Boundary} & \textbf{Module} & \textbf{State-variable groups} &
-\textbf{Known-to-$X$ / taint mechanism} & \textbf{Persistence invariant} \\
-\midrule
-Timing &
-\file{XStickyLatency} &
-width \texttt{XStateW} vector &
-cycle-0 injected $X$; frozen absorbing step &
-frozen \texttt{xStepW} hold; inject stream at $1+l$ \\
-Reset release &
-\file{XResetSticky} &
-reset flag \texttt{underRst} vs \texttt{reg} &
-reset-seeded \texttt{.x}; flag clears after one step &
-forall-input induction at $1+k$ \\
-SRAM collision &
-\file{XSramCollision} &
-sparse array of \texttt{XState} cells &
-same-address R/W forces target cell to \texttt{.x} &
-target-only taint; any-access \texttt{xHold\_step} \\
-SRAM uninitialised &
-\file{XSramUninit} &
-per-cell \texttt{underRst} flag vs \texttt{reg} &
-reads never clear; sparse target write clears flag &
-unwritten-cell persistence; monotone flag \\
-Power retention &
-\file{XPowerRetention} &
-mode, mask, shadow, live cells, valid flag &
-multi-step off taints known non-retained cells &
-16-branch mode invariant and shadow restore \\
-Bus arbitration &
-\file{XBusArbiter} &
-\texttt{reqLatch}, \texttt{grant}, \texttt{inFlight}, \texttt{ptr} &
-stalled withdrawal taints known \texttt{.one} grant &
-\texttt{stickyInv}: $X$ grant implies in flight \\
-DFT scan &
-\file{XDftScan} &
-registered \texttt{seQ} mode vs \texttt{chain} &
-unknown mode \texttt{mux4} merge; shift-chain bleed &
-cell hold plus $k$ induction; mode separation \\
-Clock gate &
-\file{XClockGate} &
-\texttt{enQ} latch, \texttt{clkQ} history, \texttt{data} &
-unknown phase or glitch old/new \texttt{mux4} merge &
-step hold plus $k$ induction; low-phase mask \\
-Reset synchronizer &
-\file{XResetSync} &
-pending/released flags, $S$-stage \texttt{sync}, \texttt{live} &
-pending-window merge; unknown release merge &
-live $X$ hold across assert/release; $k$ induction \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering
 \caption{Boundary models, theorem counts, and audit evidence.  Mutants are
 listed as killed/total; ``indep.'' is the reviewer-authored subset.  The
 theorem column counts indexed \texttt{theorem} declarations (including
@@ -806,6 +746,7 @@ allowed whitelist.}
 \label{tab:summary}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrlr@{}}
 \toprule
 \textbf{Boundary} & \textbf{Theorems} & \textbf{Decls.} & \textbf{Mutants} &
@@ -825,6 +766,7 @@ Reset synchronizer & 33 & 44 & 6/6 & 2/2 & 715 & $W=2,S=2$, clean neighbour \\
 \textbf{9,752} & \textbf{9 tasks} \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 % =====================================================================
@@ -991,7 +933,7 @@ sticky\_\allowbreak separation}), keeping the reset-seeded and
 retention-recovery boundaries distinct.
 
 \paragraph{Clause-wise necessity and audit.}
-Table~\ref{tab:scoped} summarizes the positive protocols, omissions, and G4
+Table~\ref{tab:scoped} in the appendix summarizes the positive protocols, omissions, and G4
 evidence.  The three scoped tasks pass vacuity, kill all 30 semantic mutants
 (11, 9, and 10 respectively; 7 are Stage-4 independent reviewer mutants),
 pass stdlib exact-arithmetic cross-checks with 22,126, 560, and 694
@@ -1002,49 +944,6 @@ scoped modules contribute raw index counts of 29, 24, and 25
 counts include private helper theorems (and for the raw index, one
 pre-existing comment-line regex match in \file{ScopedPowerRetained}), while
 the contracts expose 19, 24, and 24 public theorem statements.
-
-\begin{table}[t]
-\centering
-\caption{Scoped Recovery on three representative boundaries: protocol
-clauses, positive recovery, clause-wise necessity witnesses, and G4 audit.
-Mutants are killed/total with reviewer-authored independent mutants in
-parentheses.  All clauses are needed: omitting any listed clause admits the
-witness stream and destroys every sub-unity scoped claim.}
-\label{tab:scoped}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{0.13\textwidth}p{0.20\textwidth}p{0.18\textwidth}%
-p{0.26\textwidth}p{0.15\textwidth}@{}}
-\toprule
-\textbf{Boundary} & \textbf{Protocol clauses} & \textbf{Positive recovery} &
-\textbf{Omission witnesses and counterexamples} & \textbf{G4 audit} \\
-\midrule
-Reset synchronizer &
-\file{ScopedLatencyRefines}: arstN $= \texttt{.one}$, nearEdge
-$=$ false, known din &
-\texttt{resetSync\_\allowbreak scoped\_\allowbreak clean\_\allowbreak
-release\_\allowbreak latencyRefines} &
-nearEdge-only (cycle 1), arstN-only (cycle 0 \texttt{.x}), din-only (cycle
-$S{+}1$ \texttt{.x}) streams &
-11/11 (3/3), 22,126 checks \\
-SRAM &
-\file{ScopedSramExclusive}: R/W exclusive, known din &
-\texttt{mem\_\allowbreak scoped\_\allowbreak exclusive\_\allowbreak
-latencyRefines} &
-frozen \texttt{memCollisionStream}, \texttt{memUnknownDinStream} &
-9/9 (2/2), 560 checks \\
-Power retention &
-\file{ScopedPowerRetained}: save keeps target $j$, known din &
-\texttt{power\_\allowbreak scoped\_\allowbreak retained\_\allowbreak
-latencyRefines} &
-\texttt{powerLostStream}, \texttt{powerUnknownDinStream} &
-10/10 (2/2), 694 checks \\
-\midrule
-\textbf{Total} & \textbf{7 clauses} & \textbf{3 protocols} & &
-\textbf{30/30 (7/7), 23,380 checks} \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \paragraph{Observer limitation.}
 Frozen \lean{xTopObs} maps only a \texttt{.top} detector verdict to 1 and
@@ -1078,33 +977,24 @@ The twelve tasks contribute 194 theorems among 335 declarations in 12
 modules: the nine obstruction modules contribute the per-module counts of
 Table~\ref{tab:summary} (summing to 116 indexed \texttt{theorem} entries),
 and the three scoped-recovery modules contribute 29, 24, and 25 indexed
-\texttt{theorem} entries and 43, 36, and 42 declarations respectively.  Across the artifact, all twelve vacuity witnesses compile, all
-75 semantic mutants are killed (45 in the nine obstruction tasks and 30 in
-the three scoped-recovery tasks; 21 in total authored at Stage~4 by an
-independent reviewer from the contract alone), and the twelve cross-check
-scripts pass checks at 74, 983, 75, 103, 192, 5,544, 1,028, 1,038, 715,
-22,126, 560, and 694 assertions respectively, totaling 33,132 assertions.
-The independent mutants target different bugs from the implementer set: an
-observation-constructor error, a never-clearing reset flag, a pointwise write
-that breaks a clean neighbour, an initialisation-flag error, a restore that
-reloads lost cells, a bus latch that optimistically treats unknown as known,
-a pointer-ignoring scan, a reverse DFT bleed, a no-taint unknown scan-enable,
-an ignored clock glitch, a transparent high phase, an unknown-phase no-merge,
-a reset assertion that keeps the chain, a blanket unknown-release taint, and
-for the scoped protocols an unscoped protocol upgrade, a one-cycle-early din
-taint, a nearEdge omission admitting the frozen window, a collision branch
-requiring the same address, a wrong target cell for unknown write data, a
-keep clause checked only at cycle zero, and a save without shadow retention.
-Each is rejected at the theorem, not by a type error.  Axiom audits contain only \texttt{propext},
-\texttt{Classical.choice}, and \texttt{Quot.sound}; the trusted proofs contain
-no \texttt{sorry}, \texttt{admit}, \texttt{native\_decide},
-\texttt{bv\_decide}, or external solver.  Finite kernel \texttt{decide} appears
-only as computable Boolean tests in the definitions of
-\lean{powerLostStream} (the retention-mask comparison) and
-\texttt{grantUnknownB} (a finite existential over \texttt{Fin}~$N$), and in
-three fixed-size \texttt{Fin}~2 inequality steps inside the non-vacuity
-witnesses \texttt{bus\_x\_nonvacuous} and \texttt{resetSync\_nonvacuous}.  These
-are kernel reductions on concrete finite types, not proof oracles.
+\texttt{theorem} entries and 43, 36, and 42 declarations respectively.
+Across the artifact, all twelve vacuity witnesses compile, all 75 semantic
+mutants are killed (45 in the nine obstruction tasks and 30 in the three
+scoped-recovery tasks; 21 in total authored at Stage~4 by an independent
+reviewer from the contract alone), and the twelve cross-check scripts pass
+checks at 74, 983, 75, 103, 192, 5,544, 1,028, 1,038, 715, 22,126, 560, and
+694 assertions respectively, totaling 33,132 assertions.  The independent
+mutants target distinct bug classes from the implementer set (Appendix~\ref{app:audit}).
+Axiom audits contain only \texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}; the trusted proofs contain no \texttt{sorry},
+\texttt{admit}, \texttt{native\_decide}, \texttt{bv\_decide}, or external
+solver.  Finite kernel \texttt{decide} appears only as computable Boolean
+tests in the definitions of \lean{powerLostStream} (the retention-mask
+comparison) and \texttt{grantUnknownB} (a finite existential over
+\texttt{Fin}~$N$), and in three fixed-size \texttt{Fin}~2 inequality steps
+inside the non-vacuity witnesses \texttt{bus\_x\_nonvacuous} and
+\texttt{resetSync\_nonvacuous}.  These are kernel reductions on concrete
+finite types, not proof oracles.
 
 The modules are additive over the existing artifact.  The total corpus
 snapshot at the time of writing contains 1283 theorems among 2109
@@ -1118,32 +1008,6 @@ definition is weakened.  The nine-boundary catalog plus the three scoped
 recovery modules is archived as version \texttt{artifact-v1.7}; no new
 external preprint version is published with it.
 
-\subsection{Reproduction}
-
-The audit is replayed from the repository root with
-\begin{lstlisting}
-python3 scripts/audit_runner.py research/tasks/<id> \
-  --require-independent-mutants 1
-\end{lstlisting}
-for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
-\texttt{x-sram-collision}, \texttt{x-sram-uninit},
-\texttt{x-power-retention}, \texttt{x-bus-arbiter}, \texttt{x-dft-scan},
-\texttt{x-clock-gate}, \texttt{x-reset-sync}, \texttt{scoped-reset-sync},
-\texttt{scoped-sram-exclusive}, and \texttt{scoped-power-retained}.  The
-three scoped cross-checks also run as
-\begin{lstlisting}
-python3 scripts/crosscheck/scoped-reset-sync.py
-python3 scripts/crosscheck/scoped-sram-exclusive.py
-python3 scripts/crosscheck/scoped-power-retained.py
-\end{lstlisting}
-and the consistency checks
-\begin{lstlisting}
-python3 papers/check_papers.py
-python3 scripts/check_counts.py --strict
-python3 scripts/claims.py check
-\end{lstlisting}
-validate the paper, corpus, and claim records.
-
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
@@ -1156,8 +1020,7 @@ verifies a compiler for circuit development \cite{loow2021lutsig}.  Rocq's
 revamped Verilog semantics is a two-state foundation \cite{choi2025rocq}.
 Sparkle provides a Lean~4 hardware description language
 \cite{sparkle2026}; LeanHardware and Rtl2lean bring Lean~4 to hardware
-development and RTL-to-Lean translation \cite{leanhardware2026,
-lyu2026rtl2lean}.  Axilicon~\cite{axilicon2026} compiles Yosys RTL, sky130
+development and RTL-to-Lean translation \cite{leanhardware2026,lyu2026rtl2lean}.  Axilicon~\cite{axilicon2026} compiles Yosys RTL, sky130
 gate and routed netlists into Lean~4 models, separates every clock and
 asynchronous reset into its own event, and models clock-domain capture as an
 arbitrary per-bit mix of old and new values (any resolve); it explicitly leaves
@@ -1312,5 +1175,162 @@ submission.
 
 \bibliographystyle{splncs04}
 \bibliography{references}
+
+% =====================================================================
+\appendix
+\section{Detailed Audit, Reproduction, and Comparison Tables}
+\label{app:audit}
+
+\paragraph{Independent mutant coverage.}
+The independent mutants target different bugs from the implementer set: an
+observation-constructor error, a never-clearing reset flag, a pointwise write
+that breaks a clean neighbour, an initialisation-flag error, a restore that
+reloads lost cells, a bus latch that optimistically treats unknown as known,
+a pointer-ignoring scan, a reverse DFT bleed, a no-taint unknown scan-enable,
+an ignored clock glitch, a transparent high phase, an unknown-phase no-merge,
+a reset assertion that keeps the chain, a blanket unknown-release taint, and
+for the scoped protocols an unscoped protocol upgrade, a one-cycle-early din
+taint, a nearEdge omission admitting the frozen window, a collision branch
+requiring the same address, a wrong target cell for unknown write data, a
+keep clause checked only at cycle zero, and a save without shadow retention.
+Each is rejected at the theorem, not by a type error.
+
+\subsection{Reproduction}
+
+The audit is replayed from the repository root with
+\begin{lstlisting}
+python3 scripts/audit_runner.py research/tasks/<id> \
+  --require-independent-mutants 1
+\end{lstlisting}
+for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
+\texttt{x-sram-collision}, \texttt{x-sram-uninit},
+\texttt{x-power-retention}, \texttt{x-bus-arbiter}, \texttt{x-dft-scan},
+\texttt{x-clock-gate}, \texttt{x-reset-sync}, \texttt{scoped-reset-sync},
+\texttt{scoped-sram-exclusive}, and \texttt{scoped-power-retained}.  The
+three scoped cross-checks also run as
+\begin{lstlisting}
+python3 scripts/crosscheck/scoped-reset-sync.py
+python3 scripts/crosscheck/scoped-sram-exclusive.py
+python3 scripts/crosscheck/scoped-power-retained.py
+\end{lstlisting}
+and the consistency checks
+\begin{lstlisting}
+python3 papers/check_papers.py
+python3 scripts/check_counts.py --strict
+python3 scripts/claims.py check
+\end{lstlisting}
+validate the paper, corpus, and claim records.
+
+\begin{table}[htbp]
+\centering
+\caption{State-separation structures across the nine boundary models.  Each
+row names the independent state groups and the known-to-$X$ transition that
+the frozen absorbing step cannot generate, together with its persistence
+mechanism.}
+\label{tab:states}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}p{0.11\textwidth}p{0.20\textwidth}p{0.24\textwidth}%
+p{0.22\textwidth}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Boundary} & \textbf{Module} & \textbf{State-variable groups} &
+\textbf{Known-to-$X$ / taint mechanism} & \textbf{Persistence invariant} \\
+\midrule
+Timing &
+\file{XStickyLatency} &
+width \texttt{XStateW} vector &
+cycle-0 injected $X$; frozen absorbing step &
+frozen \texttt{xStepW} hold; inject stream at $1+l$ \\
+Reset release &
+\file{XResetSticky} &
+reset flag \texttt{underRst} vs \texttt{reg} &
+reset-seeded \texttt{.x}; flag clears after one step &
+forall-input induction at $1+k$ \\
+SRAM collision &
+\file{XSramCollision} &
+sparse array of \texttt{XState} cells &
+same-address R/W forces target cell to \texttt{.x} &
+target-only taint; any-access \texttt{xHold\_step} \\
+SRAM uninitialised &
+\file{XSramUninit} &
+per-cell \texttt{underRst} flag vs \texttt{reg} &
+reads never clear; sparse target write clears flag &
+unwritten-cell persistence; monotone flag \\
+Power retention &
+\file{XPowerRetention} &
+mode, mask, shadow, live cells, valid flag &
+multi-step off taints known non-retained cells &
+16-branch mode invariant and shadow restore \\
+Bus arbitration &
+\file{XBusArbiter} &
+\texttt{reqLatch}, \texttt{grant}, \texttt{inFlight}, \texttt{ptr} &
+stalled withdrawal taints known \texttt{.one} grant &
+\texttt{stickyInv}: $X$ grant implies in flight \\
+DFT scan &
+\file{XDftScan} &
+registered \texttt{seQ} mode vs \texttt{chain} &
+unknown mode \texttt{mux4} merge; shift-chain bleed &
+cell hold plus $k$ induction; mode separation \\
+Clock gate &
+\file{XClockGate} &
+\texttt{enQ} latch, \texttt{clkQ} history, \texttt{data} &
+unknown phase or glitch old/new \texttt{mux4} merge &
+step hold plus $k$ induction; low-phase mask \\
+Reset synchronizer &
+\file{XResetSync} &
+pending/released flags, $S$-stage \texttt{sync}, \texttt{live} &
+pending-window merge; unknown release merge &
+live $X$ hold across assert/release; $k$ induction \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Scoped Recovery on three representative boundaries: protocol
+clauses, positive recovery, clause-wise necessity witnesses, and G4 audit.
+Mutants are killed/total with reviewer-authored independent mutants in
+parentheses.  All clauses are needed: omitting any listed clause admits the
+witness stream and destroys every sub-unity scoped claim.}
+\label{tab:scoped}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}p{0.16\textwidth}p{0.18\textwidth}p{0.18\textwidth}%
+p{0.25\textwidth}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Boundary} & \textbf{Protocol clauses} & \textbf{Positive recovery} &
+\textbf{Omission witnesses and counterexamples} & \textbf{G4 audit} \\
+\midrule
+Reset synchronizer &
+\file{ScopedLatencyRefines}: arstN $= \texttt{.one}$, nearEdge
+$=$ false, known din &
+\texttt{resetSync\_\allowbreak scoped\_\allowbreak clean\_\allowbreak
+release\_\allowbreak latencyRefines} &
+nearEdge-only (cycle 1), arstN-only (cycle 0 \texttt{.x}), din-only (cycle
+$S{+}1$ \texttt{.x}) streams &
+11/11 (3/3), 22,126 checks \\
+SRAM &
+\file{ScopedSramExclusive}: R/W exclusive, known din &
+\texttt{mem\_\allowbreak scoped\_\allowbreak exclusive\_\allowbreak
+latencyRefines} &
+frozen \texttt{memCollisionStream}, \texttt{memUnknownDinStream} &
+9/9 (2/2), 560 checks \\
+Power retention &
+\file{ScopedPowerRetained}: save keeps target $j$, known din &
+\texttt{power\_\allowbreak scoped\_\allowbreak retained\_\allowbreak
+latencyRefines} &
+\texttt{powerLostStream}, \texttt{powerUnknownDinStream} &
+10/10 (2/2), 694 checks \\
+\midrule
+\textbf{Total} & \textbf{7 clauses} & \textbf{3 protocols} & &
+\textbf{30/30 (7/7), 23,380 checks} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
 
 \end{document}
