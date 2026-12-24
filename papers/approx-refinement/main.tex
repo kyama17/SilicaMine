@@ -89,13 +89,15 @@ $2^{-k}$ guarantee is proved to hold exactly on the operands whose shifted
 dividend fits the datapath, and describe a hybrid bridge: width-generic
 structural induction supplies the specification of record, while Lean~4's
 verified bit-blasting tactic \texttt{bv\_decide} discharges independent
-fixed-width leaves.  The paper's 16 modules contain 173 theorems among 231
+fixed-width leaves.  The paper's 17 modules contain 183 theorems among 250
 indexed declarations; the bridge contributes 20 in a four-layer structure with
-explicit induction/SAT regression pairs.  A benchmark shows isolated
+explicit induction/SAT regression pairs, and an additive closure-soundness
+module classifies mutant survival from deadline-window witnesses under a
+uniqueness hypothesis.  A benchmark shows isolated
 \texttt{bv\_decide} cost grows $7.98\times$ from $W{=}4$ to $W{=}64$ while one
 inductive proof covers every width, and an adversarial audit kills two bridge,
-three latency, three anytime, five stochastic-rounding, five divider and five
-policy-crossover mutants.
+three latency, three anytime, five stochastic-rounding, five divider,
+five policy-crossover and four closure-soundness mutants.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -201,6 +203,14 @@ its mutants.  The benchmark is one host and one tactic version, not a general
 performance claim.
 \end{enumerate}
 
+One further additive layer, not a separate novelty claim, is the
+closure-soundness module of \S\ref{sec:closure}.  It uses the frozen
+deadline-indexed cost relation \lean{CostRefines} to show that, under a
+deadline-window witness-uniqueness hypothesis, a reachable gap witness refutes
+the golden contract and mutant survival is equivalent to the absence of a
+zero-tolerance gap witness.  This is a reformalization and artifact extension
+of the refinement calculus, not a new mathematical result.
+
 \subsection{Scope and non-claims}
 \label{sec:scope}
 
@@ -230,7 +240,13 @@ correctness or AI-assisted proof writing.  The reference RTL files
 \file{rtl/rca.sv},
 \file{rtl/prefix\_adder.sv}, and \file{rtl/multiplier.sv} are parameterized
 counterparts of the Lean arithmetic, related by a manual table, not a proof.
-Section~\ref{sec:limits} discusses each threat.
+Section~\ref{sec:limits} discusses each threat.  The closure-soundness layer
+of \S\ref{sec:closure} is an additive reformalization over the frozen
+\lean{CostRefines} relation (defined in the companion RTL-link paper); it adds
+no new refinement rule, uses no 2QBF/SMT solver or \texttt{decide} over a
+frozen mutant list, and makes no external faithfulness claim.  General
+closure-soundness metrics and mutation-based survival diagnostics are prior
+art~\cite{mohan2026closure,he2026refuto}.
 
 \section{The Circuit Model and Temporal Induction}
 \label{sec:model}
@@ -574,6 +590,113 @@ input per cycle, so every design in it has initiation interval one; stall and
 backpressure are handled by the valid/ready protocol theory elsewhere in the
 artifact.  Section~\ref{sec:limits} records the consequences, including the
 constant-$L$ case that is left unproved.
+
+\section{Kernel-Checked Closure Soundness for Deadline Windows}
+\label{sec:closure}
+
+The latency index of \S\ref{sec:latency} uses a single fixed shift.  The
+companion RTL-link paper defines the more general deadline-indexed relation
+\lean{CostRefines}: for an event predicate $\mathit{evt}$ and a goal
+$g:\Nat\to I\to\R$,
+\begin{align*}
+&\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g\\
+&\quad\iff\ \forall\,\mathit{inp}\,t,\ \mathit{evt}\ \mathit{inp}\ t
+ \Rightarrow\ \exists k\le D,\\
+&\qquad\qquad \mathit{obs}\,(C.\mathit{eval}\ \mathit{inp}\ (t+k))
+ =g\ \mathit{inp}\ t .
+\end{align*}
+The existential witness $k$ may depend on the stream and on $t$, so the
+deadline $D$ prices data-dependent latency.  This section records an additive
+module \file{Spec/ClosureSoundness.lean} that uses the frozen relation without
+changing any definition in \file{Core/CostRefinement.lean} or
+\file{Core/LatencyRefinement.lean}, and asks which mutant failures are visible
+inside a certified deadline window.
+
+Let $g$ be the golden goal and $g'$ a mutated goal for the same circuit $C$.
+\emph{Deadline-window witness uniqueness} (\lean{DeadlineWitnessUnique}) says
+that at every reached event $t$, the observation of $C$ inside $[t,t+D]$ does
+not depend on which admissible witness $k\le D$ is chosen.  A \emph{reachable
+gap witness} (\lean{HasGapWitness}) is an input stream and a reached cycle at
+which $|g'\ \mathit{inp}\ t-g\ \mathit{inp}\ t|>\delta$.  The resulting
+classification \lean{BugClass} is a \emph{Prop}-valued, witness-indexed
+inductive type with three constructors: \texttt{revealed} carries a gap
+witness exceeding $\delta$; \texttt{tolerated} carries the absence of such a
+gap together with a reachable point where the goals differ; and
+\texttt{equivalent} carries pointwise agreement at every reached event.
+
+\begin{theorem}[Deadline-window reveal, \lean{costRefines\_reveals\_mutant}]
+\label{thm:closure-reveal}
+Let $0\le\delta$, let $C$ be deadline-window unique at $D$ for $\mathit{evt}$,
+and let $C$ satisfy
+$\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g'$.  If
+$\mathit{evt}$ has a gap witness between $g$ and $g'$ of magnitude
+exceeding $\delta$, then $C$ cannot also satisfy
+$\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g$.
+\end{theorem}
+
+The proof extracts the two existential witnesses for the mutant and golden
+goals, compares their observations through \lean{DeadlineWitnessUnique}, and
+contradicts the strict gap.  A supporting restatement,
+\lean{bugClass\_revealed\_not\_refines}, repeats the same refutation with the
+same hypotheses and conclusion; it introduces no separate class-level
+construction.  The second core theorem classifies the survivor.
+
+\begin{theorem}[Survivor iff no gap witness, \lean{survivor\_iff\_no\_witness}]
+\label{thm:closure-survivor}
+Under the hypotheses of Theorem~\ref{thm:closure-reveal} that $C$ is
+deadline-window unique and satisfies
+$\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g'$, the golden
+refinement holds if and only if there is no reachable zero-tolerance gap
+witness:
+\begin{align*}
+&\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g\\
+&\quad\longleftrightarrow\quad
+\neg\,\mathsf{HasGapWitness}\ \mathit{evt}\ g\ g'\ 0 .
+\end{align*}
+\end{theorem}
+
+The forward direction is Theorem~\ref{thm:closure-reveal} at $\delta=0$; the
+reverse direction reuses the mutant's own existential witness and the absence
+of a gap.  The classifier \lean{closureClass} merely performs classical
+excluded middle on \lean{HasGapWitness} and pointwise equality; it is weak by
+itself and its content is only in combination with
+Theorems~\ref{thm:closure-reveal} and~\ref{thm:closure-survivor}.  It is a
+witness-indexed \emph{Prop}, not a \texttt{decide} over a frozen mutant list.
+
+\paragraph{Boundary witness and necessity.}
+The module also proves \lean{latencyRefines\_reveals\_mutant}, a
+triangle-inequality contrapositive of the frozen \lean{latencyRefines\_weaken}.
+This is recorded only as a boundary witness and is explicitly not the novelty
+core: it has no deadline-window witness object, no existential per-event
+choice, and follows from the same upper-bound composition already used in
+\S\ref{sec:latency}.  The uniqueness hypothesis is not vacuous.  At $D=3$, the
+constant observation $1$ of \lean{constOneCircuit} is window-unique and meets
+the mutated goal $1$ with gap $|1-0|=1>1/2$ at $t=7$, while it provably fails
+the golden goal $0$ (\lean{closureSound\_revealed\_nonvacuous}).  At $D=1$, the
+circuit \lean{stepToOneCircuit} observes $0$ at cycle $0$ and $1$ at cycle $1$,
+so at the single reached event $t=0$ it refines both goals with witnesses $k=0$
+and $k=1$ despite a zero-tolerance gap witness (the $D=1$ window-ambiguity
+counterexample).  The same example shows why
+\lean{DeadlineWitnessUnique} is genuinely necessary; the vacuity
+check also instantiates a non-constant observation that is still window-unique
+at the sampled event, so the hypothesis is not restricted to globally constant
+observations.
+
+\paragraph{Scope and non-claims.}
+This layer is a reformalization and additive artifact extension, not a new
+mathematical theorem.  General closure-soundness notions, revealing-bin
+mutation metrics, and mutation-based survival diagnostics are prior
+art~\cite{mohan2026closure}; interpretation-based faithfulness and
+definition-mutation testing are likewise prior art~\cite{he2026refuto}.  We
+claim only the kernel-checked connection of deadline-window uniqueness and gap
+witnesses to the frozen \lean{CostRefines}/\lean{LatencyRefines} API and the
+survivor classification under \lean{DeadlineWitnessUnique}.  No simulation or
+post-training metric from~\cite{mohan2026closure} is claimed.  The trusted
+computing base adds no 2QBF or SMT solver, no \texttt{bv\_decide},
+\texttt{native\_decide} or MetaM tactic, and no external faithfulness claim;
+\lean{closureClass} is not an enumeration of frozen mutants.  LLM-written Lean
+proofs and auto-formalization or RTL-SVA bridge pipelines are also prior
+art~\cite{wang2026aftd,zeng2026assertall} and are not claimed here.
 
 \section{Deadline-Indexed Anytime Refinement}
 \label{sec:anytime}
@@ -1194,11 +1317,11 @@ transformer.
 
 \subsection{Artifact slice}
 
-Table~\ref{tab:modules} lists the 16 modules this paper owns.  Counts come from
-\file{research/memory/lemma\_index.json}: 173 theorems among 231 indexed
+Table~\ref{tab:modules} lists the 17 modules this paper owns.  Counts come from
+\file{research/memory/lemma\_index.json}: 183 theorems among 250 indexed
 declarations.  The artifact has 2109 declarations (1283 theorems, 826
-non-theorem) over 102 modules and 90 registry targets, all with artifacts; this
-paper covers 11.0\% of the indexed declarations and 13.5\% of the theorems.
+non-theorem) over 102 modules and 91 registry targets, all with artifacts; this
+paper covers 11.9\% of the indexed declarations and 14.3\% of the theorems.
 \file{verify.sh} exits zero with no
 \texttt{sorry}, \texttt{admit}, or hand-written axiom.
 
@@ -1224,18 +1347,21 @@ declaration; ``Thm'' only theorems.}
 \texttt{Arithmetic/Multiplier}   &  8 & 11 \\
 \texttt{Arithmetic/MulRefinement}&  5 &  6 \\
 \texttt{Spec/BVDecideBridge}     & 20 & 20 \\
+\texttt{Spec/ClosureSoundness}   & 10 & 19 \\
 \texttt{Approx/AnytimeRefinement} & 10 & 16 \\
 \texttt{Approx/SoftmaxSensitivity} & 25 & 30 \\
 \texttt{Approx/StochasticDeadline} & 10 & 14 \\
 \texttt{Approx/DeadlinePolicy}   & 19 & 25 \\
 \texttt{Approx/WidthDivider}     &  8 &  9 \\
 \midrule
-\textbf{Total}                   & \textbf{173} & \textbf{231} \\
+\textbf{Total}                   & \textbf{183} & \textbf{250} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The bridge is 20 of 173 theorems but only 20 declarations, being all proof; the
+The bridge is 20 of 183 theorems but only 20 declarations, being all proof; the
+closure-soundness module is 10 theorems among 19 declarations and is an
+additive extension of the frozen cost relation; the
 calculus module is 26 theorems among 36 declarations, the latency module 8
 among 14 and the anytime module 10 among 16 and the stochastic-rounding module 10 among 14,
 with the definitions carrying the
@@ -1302,12 +1428,12 @@ $0\mathrm{xB}$; and $7+9=9+7$.
 
 \begin{table}[t]
 \centering
-\caption{Gate G4 results for the bridge and latency tasks, as logged in
-\file{research/logs/proof\_log.jsonl}.  ``Vac.'' is the wall time of
-\texttt{lake env lean} on \texttt{audit/vacuity.lean}.}
+\caption{Gate G4 results for the bridge, latency and closure-soundness tasks,
+as logged in \file{research/logs/proof\_log.jsonl}.  ``Vac.'' is the wall
+time of \texttt{lake env lean} on \texttt{audit/vacuity.lean}.}
 \label{tab:audit}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrl@{}}
 \toprule
 \textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} & \textbf{Total} &
@@ -1315,6 +1441,8 @@ $0\mathrm{xB}$; and $7+9=9+7$.
 \midrule
 \texttt{bv-decide-bridge} & 2.83 & 2 & 2 & 2.72, 2.67 \\
 \texttt{latency-refinement} & 4.04 & 3 & 3 & 3.61, 3.82, 3.54 \\
+\shortstack[l]{\texttt{kernel-closure-}\\\texttt{soundness}} & 3.91 & 4 & 4 &
+\shortstack{3.46, 3.57\\3.59, 3.78} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1348,10 +1476,21 @@ five mutants are rejected --- the untruncated datapath, the weakened threshold
 at $a\cdot2^k=2^W$, the dropped wrap term, the claim that the $2^{-k}$ bound is
 attained inside the region, and the converse without $b\le2^W$.  The last two
 were written by the reviewer from the frozen contract alone, and the task's own
-exact-rational cross-check passes 131{,}040 cases.  Twenty-three mutants over
-six tasks (the sixth is the policy crossover of \S\ref{sec:policy-crossover},
-five mutants including two written by the reviewer) remain a smoke test, not a
-mutation score.
+exact-rational cross-check passes 131{,}040 cases.
+
+A fourth task (\texttt{kernel-closure-soundness}, \S\ref{sec:closure}) is the
+third row of Table~\ref{tab:audit}.  Its vacuity witness compiles in 3.91\,s
+and exercises the $D=3$ constant-observation reveal, the $D=1$ ambiguous-window
+counterexample, and a non-constant observation that is still window-unique at
+the sampled event.  The logged run kills four of four mutants, one written by
+the reviewer from the contract alone (a further reviewer-authored mutant
+dropping $0\le\delta$ is in the task directory but was added after the logged
+run); the independent exact-arithmetic cross-check passes 79 assertions and
+detects both the flipped gap inequality and the collapsed deadline window.
+Twenty-seven mutants over seven tasks (the sixth is the policy crossover of
+\S\ref{sec:policy-crossover}, five mutants including two written by the
+reviewer, and the seventh is the closure-soundness task) remain a smoke test,
+not a mutation score.
 
 \section{Related Work}
 \label{sec:related}
@@ -1416,6 +1555,21 @@ RCA and prefix adders in Lean~4 is therefore prior art; ours is a textbook
 instance, and our contribution is the approximate-refinement calculus and the
 hybrid fixed-width/inductive bridge pattern, not the adder verification.
 
+\paragraph{Closure soundness, faithfulness and other proof pipelines.}
+Mohan~\cite{mohan2026closure} defines closure soundness as the fraction of
+mutants whose failure a coverage closure reveals and uses 2QBF robust-kill
+partitioning to report 92.3--100\%; this is a simulation/metric formulation,
+not a Lean theorem about a refinement relation.  He et al.~\cite{he2026refuto}
+test formalized mathematics by interpretation, protection proofs and Padoa
+separation, and treat definition mutation and faithfulness as separate
+inspections.  Auto-formalization programmes~\cite{wang2026aftd} and
+LLM-written SVA/bridge RTL flows~\cite{zeng2026assertall} address other
+settings and do not supply the deadline-window witness connection here.  Our
+\S\ref{sec:closure} claims none of those general mechanisms: it only ties the
+existing deadline-window witness vocabulary to the frozen
+\lean{CostRefines}/\lean{LatencyRefines} relation, with
+\lean{DeadlineWitnessUnique} as an explicit local hypothesis.
+
 \section{Limitations and Threats to Validity}
 \label{sec:limits}
 
@@ -1462,7 +1616,7 @@ it is not mechanized here, so the $L\ne1$ pipeline is outside the claim.
 
 \paragraph{Composition is proved but thinly instantiated}
 The rules of \S\ref{sec:parallel}--\S\ref{sec:feedback} are theorems, but the
-worked instances in these 11 modules are a single combinational block composed
+worked instances in these 17 modules are a single combinational block composed
 with another stage and the same 1-Lipschitz stage repeated in the pipeline of
 \S\ref{sec:latency}.  A multi-stage end-to-end composition over different
 operators appears elsewhere in the artifact, not here.  The exact multiplier of
@@ -1477,13 +1631,28 @@ three repeats, and report process-level wall time with a subtracted baseline;
 per-property differences below roughly 0.05\,s are at the noise floor, which is
 why the aggregated suite is the primary signal.  The comparison is not a
 price-per-proof: five widths against proofs that cover all widths.  The audit
-covers two tasks and five mutants, a smoke test rather than a mutation score, and
-says nothing about the false-negative rate of the vacuity witness.
+covers three representative tasks and nine mutants, a smoke test rather than a
+mutation score, and says nothing about the false-negative rate of the vacuity
+witness.
+
+\paragraph{The deadline-window closure layer is partial}
+The closure-soundness results of \S\ref{sec:closure} are conditional on
+\lean{DeadlineWitnessUnique}; the $D=1$ counterexample shows that without it
+the reveal and survivor equivalence fail.  They classify a mutant only relative
+to a fixed golden goal, a fixed mutated goal and a chosen event predicate;
+they do not identify the natural-language requirement or replace a mutation
+campaign.  General closure-soundness metrics and faithfulness/definition
+mutation diagnostics are prior art~\cite{mohan2026closure,he2026refuto}; the
+module's own contribution is bookkeeping of witnesses already present in the
+frozen refinement relations.  The deadline relation \lean{CostRefines} is
+imported from the companion RTL-link paper and was not redefined here.
 
 \paragraph{Reformalization, not new mathematics}
 The inequalities are standard analysis; the adders are textbook constructions,
 and their all-width functional correctness in Lean~4 has been machine-checked
-separately~\cite{muller2026adder}.  Our claims are about the mechanized
+separately~\cite{muller2026adder}.  The closure-soundness layer is likewise a
+reformalization and additive extension, not a new mathematical theorem or a
+general mutation-testing theory.  Our claims are about the mechanized
 composition over time with explicit side conditions, the observation-map
 formulation that lets bit-vector and real-valued stages share one relation, and
 the hybrid leaf pattern with regression pairing.  There is no external adoption
@@ -1503,7 +1672,10 @@ conditions.
 The second half is credibility: a calculus whose leaves are unchecked is a
 specification, not a verification result.  The bridge proves the same
 propositions twice at $W=16$, by induction and by verified bit-blasting, keeping
-both in the build so a regression is visible.
+both in the build so a regression is visible.  An additive closure-soundness
+layer connects the frozen deadline relation to mutant survival under an
+explicit window-uniqueness hypothesis, without claiming general closure
+soundness or new mutation-testing theory.
 The next steps follow: replace the manual RTL table with a machine-checked
 one-step co-simulation obligation; instantiate the calculus on more than one
 multi-stage design and measure the slack of worst-case composition; and connect

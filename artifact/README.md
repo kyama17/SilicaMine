@@ -57,9 +57,10 @@ since added four more boundary modules (#95/#96/#99/#100) to Paper 9, the
 pinned `skid_buffer` (#70), `prim_fifo_sync` (#115) and `prim_arbiter_ppc`
 (#116) netlist X-shadow modules to Paper 8, the additive Scoped Recovery
 modules (`ScopedLatencyRefines`, `ScopedSramExclusive`, `ScopedPowerRetained`;
-#112/#113/#114) integrated into Paper 9, and the three additive protocol models
-(`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and has
-not been re-released under a new DOI or tag.
+#112/#113/#114) integrated into Paper 9, the three additive protocol models
+(`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and the
+additive deadline-window closure-soundness module (`ClosureSoundness`; #74) to
+Paper 2, and has not been re-released under a new DOI or tag.
 
 ## What to look at first
 

@@ -149,7 +149,7 @@ for this paper:
 | **Total** | **194** | **27** | **335** |
 
 The corpus snapshot is **1283 theorems among 2109 declarations over 102 Lean
-modules** (90 registry targets).  `bash scripts/verify.sh` exits 0 with no
+modules** (91 registry targets).  `bash scripts/verify.sh` exits 0 with no
 `sorry`, `admit`, or custom axiom.  Each task's G4 audit compiles a vacuity
 witness, kills all implementer and independent reviewer mutants, passes its
 exact-arithmetic cross-check, and stays inside

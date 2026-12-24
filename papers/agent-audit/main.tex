@@ -59,7 +59,7 @@ disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.2--423\,s (the l
 finite-state \texttt{decide} tables), and the forty-one independent cross-checks
 add 853,325 exact-arithmetic assertions.  The artifact contains 2109 declarations
 (1283 kernel-checked theorems, 826 other declarations) in 102 Lean modules, covering
-all 90 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+all 91 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -106,7 +106,7 @@ skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
 saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 2109
 declarations, 1283 of them theorems, over 102 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 90 targets, all resolving
+Arithmetic, Protocol, Approx, Spec).  The registry has 91 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -1107,7 +1107,7 @@ results are about the artifact, not the model's capability.
 \paragraph{The corpus is not a benchmark sample.}
 The sixty audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 90/90 artifact coverage and the 1283 theorems describe
+sampled at random.  The 91/91 artifact coverage and the 1283 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================

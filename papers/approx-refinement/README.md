@@ -34,6 +34,18 @@ cycle `t`, so a register costs one cycle and no error
 model consumes one input per cycle, and the audit includes a negative control
 showing that dropping the latency shift is unsound.
 
+An additive closure-soundness module (`Spec/ClosureSoundness.lean`, ten
+theorems) uses the frozen deadline-indexed `CostRefines` relation (defined in
+the companion RTL-link paper) without editing it: under
+`DeadlineWitnessUnique`, a reachable gap witness refutes the golden contract
+(`costRefines_reveals_mutant`), mutant survival is equivalent to the absence
+of a zero-tolerance gap witness (`survivor_iff_no_witness`), and the
+witness-indexed `BugClass` classifies `revealed` / `tolerated` / `equivalent`
+cases.  The latency-side reveal (`latencyRefines_reveals_mutant`) is only a
+boundary witness derived from `latencyRefines_weaken`, not the novelty core.
+The layer is a reformalization and additive artifact extension; no general
+closure-soundness or mutation-testing novelty is claimed.
+
 The second half is the verification bridge.  Width-generic structural induction
 over the bit width supplies the specification of record for a ripple-carry and
 a parallel-prefix adder; `bv_decide` (verified bit-blasting, CaDiCaL + LRAT)
@@ -45,10 +57,11 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 `lsb`/`tail`/`snocLsb` into the bit-blasting fragment, generic bit-vector
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
-Counts: this paper owns **15 modules** with **154 theorems among 206 indexed
-declarations**.  The whole artifact has 757 declarations (454 theorems,
-34 modules) over 35 registry targets, all of which have artifacts.  `verify.sh`
-exits 0; the sources contain no `sorry`, no `admit`, and no hand-written axiom.
+Counts: this paper owns **17 modules** with **183 theorems among 250 indexed
+declarations**.  The whole artifact has 2109 declarations (1283 theorems and
+826 non-theorem entries) over 102 modules and 91 registry targets, all of which
+have artifacts.  `verify.sh` exits 0; the sources contain no `sorry`, no
+`admit`, and no hand-written axiom.
 
 The G4 audit for the bridge task (`bv-decide-bridge`) compiles a vacuity
 witness (2.83 s) and kills 2/2 semantic mutants:
@@ -57,7 +70,11 @@ both refuted by a bit-blasting counterexample.  The latency task
 (`latency-refinement`) compiles its vacuity witness (4.04 s) and kills 3/3
 mutants: `mutant_zero_latency` (3.61 s), `mutant_latency_k` (3.82 s), and
 `mutant_first_stage_only` (3.54 s), each an unsolved goal from the intended
-counterexample.
+counterexample.  The closure-soundness task (`kernel-closure-soundness`)
+compiles its vacuity witness in 3.91 s and kills 4/4 logged mutants (1/1
+reviewer-authored in the logged run; a further independent `indep_*` file on
+disk was added after the log), with a 79-assertion exact-arithmetic cross-check
+that also catches the flipped gap inequality and collapsed deadline window.
 
 ## Section-to-module table
 
@@ -74,18 +91,20 @@ counterexample.
 | VIII (width-generic exact multiplier) | `Arithmetic/Multiplier.lean` | 8 | 11 |
 | VIII (approx-to-exact refinement) | `Arithmetic/MulRefinement.lean` | 5 | 6 |
 | IX (fixed-width leaves, regression pairs) | `Spec/BVDecideBridge.lean` | 20 | 20 |
+| VII (deadline-window closure soundness) | `Spec/ClosureSoundness.lean` | 10 | 19 |
 | X (deadline-indexed anytime refinement) | `Approx/AnytimeRefinement.lean` | 10 | 16 |
 | XI (sharp softmax sensitivity, MXFP8 interface) | `Approx/SoftmaxSensitivity.lean` | 25 | 30 |
 | XII (deadline-indexed stochastic rounding) | `Approx/StochasticDeadline.lean` | 10 | 14 |
+| IX (stochastic rounding: deadline-indexed policy crossover) | `Approx/DeadlinePolicy.lean` | 19 | 25 |
 | VIII (W-bit truncated divider feasible region) | `Approx/WidthDivider.lean` | 8 | 9 |
-| **Total** | **15 modules** | **154** | **206** |
+| **Total** | **17 modules** | **183** | **250** |
 
 Reference RTL: `rtl/rca.sv`, `rtl/prefix_adder.sv`, and `rtl/multiplier.sv`.
 The correspondence is a
 manual table in `docs/rtl_correspondence.md`, not a machine-checked refinement;
 no theorem in the paper states that a SystemVerilog module implements the Lean
 model.  The multi-stage systolic composition mentioned in the text lives
-elsewhere in the artifact and is not part of this paper's 11 modules.
+elsewhere in the artifact and is not part of this paper's 17 modules.
 
 ## Consistency check
 
@@ -98,8 +117,8 @@ python3 papers/check_papers.py approx-refinement
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (154 theorems,
-15 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (183 theorems,
+17 modules) match the index.
 
 ## Build
 
@@ -148,13 +167,21 @@ tables.
 - The latency pipeline theorem covers the 1-Lipschitz case only, whose error is
   `sum e_i`.  A constant `L != 1` would give `sum L^i e_i`; that arithmetic is
   standard but not mechanized here.
-- Composition is proved, but the worked instances in these 11 modules are a
+- Composition is proved, but the worked instances in these 17 modules are a
   single combinational block (the truncated multiplier) and the same
   1-Lipschitz stage repeated in the pipeline.  A multi-stage development
   elsewhere in the artifact applies the composition rules over different
   operators; the exact multiplier of `Arithmetic/Multiplier.lean` is connected
   to the approximate one by `truncMul_approxRefines_mul`, a leaf-to-leaf
   refinement rather than a multi-stage composition.
+- The closure-soundness layer is conditional on `DeadlineWitnessUnique` (the
+  `D=1` witness shows the hypothesis is necessary), classifies a mutant only
+  relative to fixed golden/mutated goals and an event predicate, and imports
+  the frozen `CostRefines` relation from Paper 7 without redefining it.  It is
+  a reformalization/artifact extension: general closure-soundness metrics,
+  faithfulness/definition-mutation testing, and LLM-written proof or SVA/bridge
+  pipelines are prior art and are not claimed as new; no 2QBF/SMT solver,
+  `decide` over a frozen mutant list, or external faithfulness claim is added.
 - The 20 bridge theorems are not axiom-free as a module: 15 of them call
   `bv_decide` and carry its generated LRAT trust axiom, and the task whitelist
   includes `Lean.ofReduceBool` and `Lean.trustCompiler` besides `propext`,
@@ -165,9 +192,9 @@ tables.
 - Benchmarks come from one host (4 logical CPUs, Lean 4.36.0), use the minimum
   of three repeats, and report process-level wall time with a subtracted
   baseline; per-property differences below about 0.05 s are at the noise floor.
-- The G4 audit covers two tasks and five mutants.  It is a smoke test, not a
-  mutation score, and says nothing about the false-negative rate of the vacuity
-  witness.
+- The G4 audit table covers three representative tasks and nine mutants, a
+  smoke test rather than a mutation score, and says nothing about the
+  false-negative rate of the vacuity witness.
 - Counts and timings are read from `research/memory/lemma_index.json`,
   `docs/benchmark_scaling.md`, and `research/logs/proof_log.jsonl`; the full
   build was not re-run in the environment where the manuscript was prepared.
