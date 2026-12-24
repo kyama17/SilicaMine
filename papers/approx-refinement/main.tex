@@ -636,9 +636,10 @@ $\mathsf{CostRefines}\ \mathit{obs}\ D\ C\ \mathit{evt}\ g$.
 
 The proof extracts the two existential witnesses for the mutant and golden
 goals, compares their observations through \lean{DeadlineWitnessUnique}, and
-contradicts the strict gap.  A supporting corollary,
-\lean{bugClass\_revealed\_not\_refines}, exposes the same refutation as a
-class-level statement.  The second core theorem classifies the survivor.
+contradicts the strict gap.  A supporting restatement,
+\lean{bugClass\_revealed\_not\_refines}, repeats the same refutation with the
+same hypotheses and conclusion; it introduces no separate class-level
+construction.  The second core theorem classifies the survivor.
 
 \begin{theorem}[Survivor iff no gap witness, \lean{survivor\_iff\_no\_witness}]
 \label{thm:closure-survivor}
@@ -674,9 +675,9 @@ the mutated goal $1$ with gap $|1-0|=1>1/2$ at $t=7$, while it provably fails
 the golden goal $0$ (\lean{closureSound\_revealed\_nonvacuous}).  At $D=1$, the
 circuit \lean{stepToOneCircuit} observes $0$ at cycle $0$ and $1$ at cycle $1$,
 so at the single reached event $t=0$ it refines both goals with witnesses $k=0$
-and $k=1$ despite a zero-tolerance gap witness
-(\lean{closureSound\_window\_ambiguous\_counterexample}).  The same example
-shows why \lean{DeadlineWitnessUnique} is genuinely necessary; the vacuity
+and $k=1$ despite a zero-tolerance gap witness (the $D=1$ window-ambiguity
+counterexample).  The same example shows why
+\lean{DeadlineWitnessUnique} is genuinely necessary; the vacuity
 check also instantiates a non-constant observation that is still window-unique
 at the sampled event, so the hypothesis is not restricted to globally constant
 observations.
@@ -1433,14 +1434,14 @@ time of \texttt{lake env lean} on \texttt{audit/vacuity.lean}.}
 \label{tab:audit}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{0.31\columnwidth}rrrl@{}}
+\begin{tabular}{@{}lrrrl@{}}
 \toprule
 \textbf{Task} & \textbf{Vac. (s)} & \textbf{Killed} & \textbf{Total} &
 \textbf{Mutant wall (s)} \\
 \midrule
 \texttt{bv-decide-bridge} & 2.83 & 2 & 2 & 2.72, 2.67 \\
 \texttt{latency-refinement} & 4.04 & 3 & 3 & 3.61, 3.82, 3.54 \\
-\texttt{kernel-closure-soundness} & 3.91 & 4 & 4 &
+\shortstack[l]{\texttt{kernel-closure-}\\\texttt{soundness}} & 3.91 & 4 & 4 &
 \shortstack{3.46, 3.57\\3.59, 3.78} \\
 \bottomrule
 \end{tabular}

@@ -91,11 +91,11 @@ that also catches the flipped gap inequality and collapsed deadline window.
 | VIII (width-generic exact multiplier) | `Arithmetic/Multiplier.lean` | 8 | 11 |
 | VIII (approx-to-exact refinement) | `Arithmetic/MulRefinement.lean` | 5 | 6 |
 | IX (fixed-width leaves, regression pairs) | `Spec/BVDecideBridge.lean` | 20 | 20 |
-| VI (deadline-window closure soundness) | `Spec/ClosureSoundness.lean` | 10 | 19 |
+| VII (deadline-window closure soundness) | `Spec/ClosureSoundness.lean` | 10 | 19 |
 | X (deadline-indexed anytime refinement) | `Approx/AnytimeRefinement.lean` | 10 | 16 |
 | XI (sharp softmax sensitivity, MXFP8 interface) | `Approx/SoftmaxSensitivity.lean` | 25 | 30 |
 | XII (deadline-indexed stochastic rounding) | `Approx/StochasticDeadline.lean` | 10 | 14 |
-| XIII (deadline-indexed policy crossover) | `Approx/DeadlinePolicy.lean` | 19 | 25 |
+| IX (stochastic rounding: deadline-indexed policy crossover) | `Approx/DeadlinePolicy.lean` | 19 | 25 |
 | VIII (W-bit truncated divider feasible region) | `Approx/WidthDivider.lean` | 8 | 9 |
 | **Total** | **17 modules** | **183** | **250** |
 
