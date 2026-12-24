@@ -1202,11 +1202,14 @@ The audit is replayed from the repository root with
 python3 scripts/audit_runner.py research/tasks/<id> \
   --require-independent-mutants 1
 \end{lstlisting}
-for \texttt{x-timing-latency}, \texttt{x-reset-sticky},
-\texttt{x-sram-collision}, \texttt{x-sram-uninit},
-\texttt{x-power-retention}, \texttt{x-bus-arbiter}, \texttt{x-dft-scan},
-\texttt{x-clock-gate}, \texttt{x-reset-sync}, \texttt{scoped-reset-sync},
-\texttt{scoped-sram-exclusive}, and \texttt{scoped-power-retained}.  The
+\begin{flushleft}\scriptsize
+\texttt{x-timing-latency}, \texttt{x-reset-sticky},
+\texttt{x-sram-collision}, \texttt{x-sram-uninit},\\
+\texttt{x-power-retention}, \texttt{x-bus-arbiter},
+\texttt{x-dft-scan}, \texttt{x-clock-gate},\\
+\texttt{x-reset-sync}, \texttt{scoped-reset-sync},
+\texttt{scoped-sram-exclusive}, \texttt{scoped-power-retained}.
+\end{flushleft}  The
 three scoped cross-checks also run as
 \begin{lstlisting}
 python3 scripts/crosscheck/scoped-reset-sync.py
@@ -1231,8 +1234,8 @@ mechanism.}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}p{0.11\textwidth}p{0.20\textwidth}p{0.24\textwidth}%
-p{0.22\textwidth}p{0.15\textwidth}@{}}
+\begin{tabular}{@{}p{0.14\textwidth}p{0.20\textwidth}p{0.22\textwidth}%
+p{0.21\textwidth}p{0.15\textwidth}@{}}
 \toprule
 \textbf{Boundary} & \textbf{Module} & \textbf{State-variable groups} &
 \textbf{Known-to-$X$ / taint mechanism} & \textbf{Persistence invariant} \\
@@ -1298,8 +1301,8 @@ witness stream and destroys every sub-unity scoped claim.}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}p{0.16\textwidth}p{0.18\textwidth}p{0.18\textwidth}%
-p{0.25\textwidth}p{0.15\textwidth}@{}}
+\begin{tabular}{@{}p{0.27\textwidth}p{0.15\textwidth}p{0.17\textwidth}%
+p{0.21\textwidth}p{0.12\textwidth}@{}}
 \toprule
 \textbf{Boundary} & \textbf{Protocol clauses} & \textbf{Positive recovery} &
 \textbf{Omission witnesses and counterexamples} & \textbf{G4 audit} \\
