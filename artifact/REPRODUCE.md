@@ -9,7 +9,7 @@ faster because it does not swap.
 ```bash
 git clone https://github.com/kyama17/SilicaMine
 cd SilicaMine
-git checkout <artifact-tag>        # e.g. artifact-v1
+git checkout <artifact-tag>        # e.g. artifact-v1.6
 cat lean-toolchain                 # leanprover/lean4:v4.36.0
 python3 - <<'EOF'
 import json
@@ -34,7 +34,7 @@ bash artifact/quick.sh
 Expected last line:
 
 ```
-PASS: quick tier (3 modules, 3 vacuities, 11 cross-checks)
+PASS: quick tier (3 modules, 3 vacuities, 40 cross-checks)
 ```
 
 It fetches the Mathlib cache (`lake exe cache get`, ~7 GB), builds

@@ -21,7 +21,7 @@ FloatLib are pinned in `lake-manifest.json`.
 ## Two tiers
 
 ```bash
-bash artifact/quick.sh     # ~10 min cold: cache, three modules, three audits
+bash artifact/quick.sh     # ~10 min cold: cache, three modules, three vacuities, all cross-checks
 bash artifact/full.sh      # ~30-60 min: the whole library and every check
 ```
 
@@ -53,14 +53,16 @@ This artifact is archived on Zenodo: the `artifact-v1.6` release has DOI
 the repository; `.zenodo.json` supplies the metadata and a later release gets a
 new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
 remains the five-boundary Paper 9 snapshot; the local development tree has
-since added four more boundary modules (#95/#96/#99/#100) to Paper 9, the
-pinned `skid_buffer` (#70), `prim_fifo_sync` (#115) and `prim_arbiter_ppc`
-(#116) netlist X-shadow modules to Paper 8, the additive Scoped Recovery
-modules (`ScopedLatencyRefines`, `ScopedSramExclusive`, `ScopedPowerRetained`;
-#112/#113/#114) integrated into Paper 9, the three additive protocol models
-(`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to Paper 3, and the
-additive deadline-window closure-soundness module (`ClosureSoundness`; #74) to
-Paper 2, and has not been re-released under a new DOI or tag.
+since added four more boundary modules (#95/#96/#99/#100) to Paper 9,
+integrated the pre-existing pinned `skid_buffer` (#70) X-shadow with the new
+`prim_fifo_sync` (#115) and `prim_arbiter_ppc` (#116) modules into Paper 8
+(including the #137 W=2 pin-metadata erratum), integrated the additive Scoped
+Recovery modules (`ScopedLatencyRefines`, `ScopedSramExclusive`,
+`ScopedPowerRetained`; #112/#113/#114) into Paper 9, added the three additive
+protocol models (`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to
+Paper 3, and integrated the additive deadline-window closure-soundness module
+(`ClosureSoundness`; #74) into Paper 2, and has not been re-released under a
+new DOI or tag.
 
 ## What to look at first
 

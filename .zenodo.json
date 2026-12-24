@@ -1,6 +1,6 @@
 {
   "title": "SilicaMine: machine-checked quantitative refinement for hardware datapaths and protocols (Lean 4 artifact)",
-  "description": "Lean 4 / Mathlib artifact accompanying nine manuscripts. It contains 972 theorems over 1629 declarations in 90 modules: quantitative error bounds for low-precision datapaths (FP8 E4M3 including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4 sparsity), a compositional error-indexed refinement calculus with latency, deadline and stochastic-rounding extensions, a protocol library with arbitrary-width handshake and bus models, machine-checked RTL links from SystemVerilog (hand-transcribed and Yosys-generated) to abstract models including cycle costs, and kernel-checked four-state X boundary models for timing, asynchronous reset release, SRAM read/write collision, uninitialised SRAM, and power-domain retention with latency-refinement obstructions. Every task ships a frozen contract, a vacuity witness, mutation adequacy (with reviewer-authored independent mutants), and, where applicable, an independent exact-arithmetic cross-check. Code is MIT; the manuscripts under papers/ are CC BY 4.0.",
+  "description": "Lean 4 / Mathlib artifact accompanying nine manuscripts. It contains 1283 theorems over 2109 declarations in 102 modules: quantitative error bounds for low-precision datapaths (FP8 E4M3 including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4 sparsity), a compositional error-indexed refinement calculus with latency, deadline, stochastic-rounding, and deadline-window closure-soundness extensions, a protocol library with arbitrary-width handshake and bus models (including open-drain arbitration, an asynchronous four-phase handshake, and a parametric AXI4-Lite crossbar), machine-checked RTL links from SystemVerilog (hand-transcribed and Yosys-generated) to abstract models including cycle costs, cell-level four-state X-shadows of pinned Yosys netlist images, and kernel-checked four-state X boundary models for nine silicon boundaries covering timing, asynchronous reset release, SRAM read/write collision, uninitialised SRAM, power-domain retention, bus arbitration/backpressure, DFT scan, clock gating/glitch, and reset synchronisation, with latency-refinement obstructions and three protocol-scoped zero-error recovery modules. Every task ships a frozen contract, a vacuity witness, mutation adequacy (with reviewer-authored independent mutants), and, where applicable, an independent exact-arithmetic cross-check. Code is MIT; the manuscripts under papers/ are CC BY 4.0.",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
@@ -28,7 +28,10 @@
     "X propagation",
     "latency refinement",
     "SRAM",
-    "power domain"
+    "power domain",
+    "closure soundness",
+    "scoped recovery",
+    "netlist X-shadow"
   ],
   "related_identifiers": [
     {
