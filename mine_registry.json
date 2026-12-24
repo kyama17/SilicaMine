@@ -934,6 +934,39 @@
       ]
     },
     {
+      "id": "spec_closure_soundness",
+      "paper": "approx-refinement",
+      "vein": "Spec",
+      "name": "Kernel-Checked Closure Soundness: Deadline-Witness Reveal and Survivor Classification",
+      "module": "SilicaMine.Spec.ClosureSoundness",
+      "lean_path": "SilicaMine/Spec/ClosureSoundness.lean",
+      "rtl_path": null,
+      "keywords": [
+        "closure soundness",
+        "deadline-window witness",
+        "DeadlineWitnessUnique",
+        "HasGapWitness",
+        "BugClass",
+        "CostRefines",
+        "LatencyRefines",
+        "mutant survival",
+        "refinement witness",
+        "artifact extension"
+      ],
+      "expected_theorems": [
+        "costRefines_reveals_mutant",
+        "bugClass_revealed_not_refines",
+        "survivor_iff_no_witness",
+        "closureClass",
+        "latencyRefines_reveals_mutant",
+        "constOneCircuit_run",
+        "constOneCircuit_eval",
+        "stepToOneCircuit_eval",
+        "closureSound_revealed_nonvacuous",
+        "closureSound_window_ambiguous_counterexample"
+      ]
+    },
+    {
       "id": "spec_rtl_correspondence",
       "paper": "rtl-link",
       "vein": "Spec",
