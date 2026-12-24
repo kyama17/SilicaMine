@@ -1,19 +1,22 @@
 % =====================================================================
 % SilicaMine paper 8 --- four-state to two-state RTL refinement
-% First public version (v1): added the width-generic stateful X detector
-% (Fin W per-bit X bundle, 10 additive theorems and a width aggregation
-% witness).  This local update adds three pinned Yosys netlist X-shadow
-% modules (#70/#115/#116; 29 public theorems) to the 52-theorem paper
-% slice, reaching 81 theorems in seven modules without changing the 52.
+% CAV 2027 submission version (anonymous, Springer LNCS).
+% Bundled LNCS class/style: llncs.cls v2.26 and splncs04.bst from CTAN
+% (Springer, 2025, CC BY 4.0).
+% The Lean development has seven modules: 81 public theorems in seven
+% modules, additive over the 52-theorem four-module baseline.
 %
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
 % =====================================================================
-\documentclass[conference]{IEEEtran}
+\documentclass{llncs}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{newtxtext}
+\usepackage[varvw]{newtxmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -21,20 +24,7 @@
 \usepackage{xcolor}
 \usepackage{listings}
 
-\interdisplaylinepenalty=2500
 \setlength{\emergencystretch}{3em}
-
-% ---------------------------------------------------------------------
-% Theorem environments (shared counter)
-% ---------------------------------------------------------------------
-\theoremstyle{plain}
-\newtheorem{theorem}{Theorem}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
 
 % ---------------------------------------------------------------------
 % Macros
@@ -71,13 +61,10 @@
 
 \begin{document}
 
-\title{Two-State from Four-State: Scoped Refinement, X-Optimism,\\
+\title{Two-State from Four-State: Scoped Refinement, X-Optimism,
 and Pinned Yosys Netlist X-Shadows}
-\author{%
-\IEEEauthorblockN{Kensuke Yamamoto}
-\IEEEauthorblockA{SilicaMine Project\\
-Artifact: \url{https://github.com/kyama17/SilicaMine}}
-}
+\author{Anonymous Author(s)}
+\institute{Anonymous Institution}
 \maketitle
 
 % =====================================================================
@@ -111,11 +98,10 @@ All are fixed-instance, additive reformalizations with concrete vacuity
 witnesses, killed mutants, and independent standard-library cross-checks; the
 result is a semantics result for a one-bit subset plus pinned cell-level
 shadows, not an IEEE-conformant Verilog semantics.
-\end{abstract}
 
-\begin{IEEEkeywords}
-four-state simulation, X-optimism, refinement, RTL semantics, Lean~4
-\end{IEEEkeywords}
+\keywords{four-state simulation \and X-optimism \and refinement \and
+RTL semantics \and Lean~4}
+\end{abstract}
 
 % =====================================================================
 \section{Introduction}
@@ -351,8 +337,8 @@ Every theorem is stated for all cycles $t$, not for a bounded unrolling.
 \subsection{The hypothesis is necessary}
 
 The last theorem is a counterexample, not another refinement.
-\lean{rtlSkid\_xfree\_necessary} exhibits a stream and a cycle at which the
-abstraction fails:
+\texttt{rtlSkid\_\allowbreak{}xfree\_\allowbreak{}necessary} exhibits a
+stream and a cycle at which the abstraction fails:
 \[
   \begin{aligned}
     &\exists\, \mathit{inp}\ t,\quad
@@ -583,7 +569,8 @@ The reset boundary and the control-mux verdict are obtained component-wise in
 \lean{xRst\_x\_optimism\_width}, \lean{xMux\_sound\_width} and
 \lean{xMux\_false\_positive\_width}; the last one carries the conservativeness
 witness to any component.  The concrete two-component witness
-\lean{xHold\_step\_width\_w2\_nonvacuous} holds one component at $X$ while a
+\texttt{xHold\_\allowbreak{}step\_\allowbreak{}width\_\allowbreak{}w2\_\allowbreak{}nonvacuous}
+holds one component at $X$ while a
 second takes a distinct known value from its sampled input, so the lift is not
 a vacuous wrapper.  Finally \lean{rtlSkid\_xfree\_trace\_width} reapplies
 \lean{rtlSkid\_xfree\_trace} at a component; it is a point-wise transfer, not a
@@ -604,8 +591,8 @@ earlier modules is weakened.
 
 The three modules of this section are additive artifact-library extensions
 (classification: REFORMALIZATION).  They import the frozen value algebra and
-detector API and claim no mathematical novelty; apart from the approved \#137
-pin-metadata erratum described below, they do not edit any existing definition
+detector API and claim no mathematical novelty; apart from the pin-metadata
+erratum (Option A1) described below, they do not edit any existing definition
 or theorem.  Each binds to a checked-in Yosys JSON snapshot by full
 SHA-256 and a cell census, defines a four-state shadow of the named register
 carriers, and carries its own G4 audit and standard-library cross-check.  Where
@@ -619,10 +606,14 @@ Verilog four-state semantics is added.
 \paragraph{Images and pin binding}
 The two checked-in 32-cell \texttt{skid\_buffer} images were written by Yosys
 0.33 (git sha1 \texttt{2584903a060}).  Their JSON SHA-256 values are
-\texttt{71ebba827987aab0ef981bc3529be53a1c\allowbreak
-1c1946fcf00474cd402b996d6f26265d} for \texttt{skid\_dw1.json} ($W=1$) and
-\texttt{7d871c15c276c08f297b3f8705c4a948\allowbreak
-a6fee5fd020bfe1094994d86c568829a} for \texttt{skid\_w2.json} ($W=2$); each
+\texttt{71ebba827987aab0\allowbreak
+ef981bc3529be53a\allowbreak
+1c1946fcf00474cd\allowbreak
+402b996d6f26265d} for \texttt{skid\_dw1.json} ($W=1$) and
+\texttt{7d871c15c276c08f\allowbreak
+297b3f8705c4a948\allowbreak
+a6fee5fd020bfe10\allowbreak
+94994d86c568829a} for \texttt{skid\_w2.json} ($W=2$); each
 image has 32 cells including four \texttt{\$adff} cells.  In the checked-in
 JSON netlists the 1-bit \texttt{main\_valid\_q} is \texttt{\$procdff\$58}
 in both images; \texttt{\$procdff\$59} is the 1-bit
@@ -634,7 +625,7 @@ record \lean{netlistPinDw1} names \texttt{\$procdff\$58}, the actual DW1
 main-valid cell; the W=2 record \lean{netlistPinW2} names the same
 \texttt{\$procdff\$58} for W=2 \texttt{main\_valid\_q} (while
 \texttt{\$procdff\$60} and \texttt{\$procdff\$61} are the W=2 data cells).
-Erratum \#137 (Option A1) corrected \lean{netlistPinW2}'s
+The pin-metadata erratum (Option A1) corrected \lean{netlistPinW2}'s
 \texttt{mainValidCell} field from \texttt{\$procdff\$60} to
 \texttt{\$procdff\$58} and synced the associated contract, vacuity and
 cross-check metadata; theorem names, statements and proofs are unchanged.
@@ -659,8 +650,10 @@ $1$ at \texttt{.cst true}.  The concrete witness
 \texttt{netlistXShadow\_\allowbreak{}det\_\allowbreak{}sound\_\allowbreak{}w2} gives per-lane detector soundness.  The
 module owns 5 public theorems, 5 helper lemmas, and 22 indexed declarations;
 the checked-in $W=0$ refusal manifest has SHA-256
-\texttt{2f6fc131ecd1e54b2ee37e807e841b00\allowbreak
-6c60a74f57d852ee346415fcf19e797d}.
+\texttt{2f6fc131ecd1e54b\allowbreak
+2ee37e807e841b00\allowbreak
+6c60a74f57d852ee\allowbreak
+346415fcf19e797d}.
 
 \subsection{Pinned \texttt{prim\_fifo\_sync} image: reset-less storage versus \texttt{\$adff} reset}
 
@@ -669,8 +662,10 @@ The 49-cell Yosys 0.71+164 (git sha1 \texttt{9e75a4385}) adapted OpenTitan
 \texttt{prim\_fifo\_sync} image ($\mathit{Depth}=2$, $\mathit{Width}=8$,
 adapted at the pinned commit) is checked in at
 \file{research/tasks/\allowbreak opentitan-fifo/data/\allowbreak prim\_fifo\_d2\_w8.json} with SHA-256
-\texttt{7be1fd1f3ab16d52ac13b35cd8a83d20\allowbreak
-008d99c84f945019eda8b2f3e3da74b6}.  Its three active-low \texttt{\$adff}
+\texttt{7be1fd1f3ab16d52\allowbreak
+ac13b35cd8a83d20\allowbreak
+008d99c84f945019\allowbreak
+eda8b2f3e3da74b6}.  Its three active-low \texttt{\$adff}
 cells are the 2-bit write pointer
 \texttt{\$flatten\textbackslash\allowbreak genblk1.gen\_normal\_fifo.\allowbreak u\_fifo\_cnt.\$procdff\$160}
 (ARST \texttt{00}, polarity 0), the 2-bit read pointer
@@ -710,9 +705,12 @@ declarations.
 The 18-cell Yosys 0.71+164 (git sha1 \texttt{9e75a4385}) adapted OpenTitan
 \texttt{prim\_arbiter\_ppc} image ($N=4$, $\mathit{DW}=32$,
 $\mathit{EnDataPort}=0$) is checked in at
-\file{research/tasks/\allowbreak prim-arbiter-curiosity/data/\allowbreak prim\_arbiter\_ppc\_n4\_edp0.json}
-with SHA-256 \texttt{ad9c1233b6296bd85181a036da8058bd\allowbreak
-309d0471654d6b0d61b3ba35a8064d1c}.  Its cell census is \texttt{\$mux} 7,
+\file{research/tasks/\allowbreak prim-arbiter-curiosity/data/\allowbreak
+prim\_\allowbreak{}arbiter\_\allowbreak{}ppc\_\allowbreak{}n4\_\allowbreak{}edp0.json}
+with SHA-256 \texttt{ad9c1233b6296bd8\allowbreak
+5181a036da8058bd\allowbreak
+309d0471654d6b0d\allowbreak
+61b3ba35a8064d1c}.  Its cell census is \texttt{\$mux} 7,
 \texttt{\$or} 3, \texttt{\$reduce\_or} 2, \texttt{\$logic\_and} 2,
 \texttt{\$xor} 1, \texttt{\$adff} 1, \texttt{\$and} 1 and
 \texttt{\$logic\_not} 1.  Its sole register is the 4-bit mask \texttt{\$adff}
@@ -740,7 +738,7 @@ mask of all \texttt{.one}.  The compatibility leaves
 \texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}maskNext\_\allowbreak{}compatible} and
 \texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}out\_\allowbreak{}compatible} feed the headline
 \texttt{primArbPpcXShadow\_\allowbreak{}known\_\allowbreak{}step\_\allowbreak{}compatible} against
-\texttt{Gen.PrimArbiterPpcN4.step}, and the grant companion adds
+\texttt{Gen.\allowbreak{}PrimArbiterPpcN4.\allowbreak{}step}, and the grant companion adds
 \texttt{primArbPpcXShadow\_\allowbreak{}backpressure\_\allowbreak{}gnt\_\allowbreak{}zero} and
 \texttt{primArbPpcXShadow\_\allowbreak{}fanout\_\allowbreak{}x\_\allowbreak{}witness} (all-$X$ mask and all-one request
 give all grant lanes $X$ at ready $=\texttt{.one}$).  A concrete witness is
@@ -820,7 +818,7 @@ contains 23 theorems among 49 declarations; the detector module contains 10
 theorems among 16 declarations; the width module contains 10 theorems among 15
 declarations.  The pinned-netlist modules add 5, 10 and 14 public theorems
 (plus 5, 38 and 22 helper lemmas) with 22, 70 and 67 declarations.  The four
-baseline modules' 117 indexed declarations are unchanged; Paper~8 spans
+baseline modules' 117 indexed declarations are unchanged; this paper spans
 7 modules and 81 theorems among 276 indexed declarations (146 theorem/lemma
 entries, of which 81 are public theorems and 65 are helper lemmas).  The
 corpus as a whole has 1283 theorems (1134 \texttt{theorem} and 149
@@ -831,12 +829,13 @@ targets.  \texttt{lake build} and
 \texttt{[propext]} for \lean{alpha\_eval4}, \lean{rtlSkidAbs4\_init},
 \lean{rtlSkid\_xfree\_step}, \lean{taint\_sound}, \lean{taint\_conservative}
 and \lean{classification\_counts}, and \texttt{[propext, Quot.sound]} for
-\lean{rtlSkid\_xfree\_trace} and \lean{rtlSkid\_xfree\_necessary}.  No proof
+\texttt{rtlSkid\_\allowbreak{}xfree\_\allowbreak{}trace} and
+\texttt{rtlSkid\_\allowbreak{}xfree\_\allowbreak{}necessary}.  No proof
 uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
 
 The stateful detector of \S\ref{sec:stateful}, its width lift of
 \S\ref{sec:width}, and the pinned-netlist shadows of \S\ref{sec:pinned} are
-additive to this paper: Paper~8 spans \textbf{7 modules and 81 theorems}
+additive to this paper: this paper spans \textbf{7 modules and 81 theorems}
 ($9 + 23 + 10 + 10 + 5 + 10 + 14$).  The corpus-wide totals above are
 reconciled with the current artifact snapshot.  The axiom audit prints
 \texttt{[propext]} for
@@ -858,7 +857,7 @@ The width module of \S\ref{sec:width} has its own G4 audit: a vacuity witness
 compiles, all three mutants are killed (3/3), and the standard-library
 cross-check independently re-implements the component-indexed hold and the
 aggregate count and passes 37 checks.  Its \texttt{\#print axioms} lines are
-collected in \file{scripts/check\_axioms.lean} under the issue \#67 section.
+collected in \file{scripts/check\_axioms.lean}.
 
 The G4 audit runs a vacuity witness and five mutants.  The witness is a file
 of concrete instantiations, not a per-theorem non-vacuity proof; it compiles in
@@ -954,10 +953,11 @@ Mutants killed & 5/5 (100\%, 2 independent) \\
 \label{sec:audit-pinned}
 
 Each pinned module has a concrete vacuity witness in
-\file{research/tasks/<task>/audit/vacuity.lean}, implementer mutants and
+\file{research/tasks/\allowbreak{}<task>/audit/\allowbreak{}vacuity.lean},
+implementer mutants and
 reviewer-authored \texttt{indep\_*.lean} mutants in the task's
 \file{audit/mutants/} directory, and an exact-arithmetic standard-library
-cross-check in \file{scripts/crosscheck/<task>.py}.  Table~\ref{tab:audit-pinned}
+cross-check in \file{scripts/crosscheck/\allowbreak{}<task>.py}.  Table~\ref{tab:audit-pinned}
 summarises the latest logged G4 runs.  The three vacuity files instantiate
 concrete states: the DW1 named cell carrying $X$ with a known sample and the
 $W=2$ control-$X$ count 2 versus data-$X$ count 1, together with the $W=0$
@@ -976,15 +976,15 @@ known-state compatibility and the $4^9 = 262{,}144$ combinational cone for the
 arbiter mask).  The modules build with exit $0$ (G3) and
 \file{scripts/verify.sh} exits $0$ (G5); audited axioms stay inside
 $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$, and no
-imported frozen file is edited (erratum \#137 corrected only the new module's
-pin metadata and cross-check, with theorem names, statements and proofs
-unchanged).  The evidence paths are
-\file{research/tasks/yosys-netlist-xshadow/},
-\file{research/tasks/prim-fifo-d2-xshadow/},
-\file{research/tasks/prim-arbiter-ppc-xshadow/} (contract, blueprint, G0
+imported frozen file is edited (the pin-metadata erratum (Option A1) corrected
+only the new module's pin metadata and cross-check, with theorem names,
+statements and proofs unchanged).  The evidence paths are
+\file{research/tasks/\allowbreak{}yosys-netlist-xshadow/},
+\file{research/tasks/\allowbreak{}prim-fifo-d2-xshadow/},
+\file{research/tasks/\allowbreak{}prim-arbiter-ppc-xshadow/} (contract, blueprint, G0
 note, vacuity file and mutants) and \file{research/logs/proof\_log.jsonl}.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{G4 audit for the three additive pinned-netlist X-shadow modules.
 ``Thm'' counts public theorems; ``Mutants'' lists killed/total with
@@ -1009,7 +1009,7 @@ the artifact host.}
 \textbf{Total} & 3 pinned images & 29 & -- & 16/16 (4/4) & 182 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 % =====================================================================
 \section{Limitations and Non-Claims}
@@ -1069,9 +1069,8 @@ The width extension of \S\ref{sec:width} is a point-wise lift plus an aggregate
 count.  It does not give full Verilog X semantics: no $Z$ strength, tri-state
 resolution, gate or transport delays are modelled.  There is no synthesis or
 timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The 52
-pre-existing results of this paper remain unchanged, the alphaXiv v1 stays as
-published (the local update is archived in \texttt{artifact-v1.7}), and no new
-arXiv or alphaXiv version is made without explicit user approval.
+pre-existing results of this paper remain unchanged; the new results are
+additive over that baseline.
 
 \paragraph{Pinned-netlist X-shadows: additive artifacts and limits}
 The three modules of \S\ref{sec:pinned} are additive artifact-library
@@ -1087,27 +1086,38 @@ IEEE-1800 conformance), no new pin, parser, emitter or Yosys re-run, no
 symbolic width/N or synthesis, timing or X-optimism-removal claim, no external
 tool in the trusted base, and no mathematical novelty beyond the artifact
 extension.  The 52-theorem baseline of this paper (four modules) and the
-Yosys link theorems are unchanged.  The alphaXiv v1 preprint remains as
-published; the local update is archived as \texttt{artifact-v1.7}, and no new
-arXiv or alphaXiv version is made without explicit user approval.
+Yosys link theorems are unchanged; the new results are additive over that
+baseline.
 
 % =====================================================================
-\section*{Artifact Availability}
-The Lean development, task contract, audit files, and proof logs are at
-\url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
-CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  This is the
-\textbf{first public version} of this manuscript: the local development update
-adds the width-generic ($\forall W$) stateful X detector and the three
-additive pinned-netlist X-shadow modules while leaving the original one-bit
-theorems unchanged and the alphaXiv v1 preprint as published.  An archived
-snapshot is tagged \texttt{artifact-v1.7} and archived at
-DOI~\url{https://doi.org/10.5281/zenodo.25613983} (concept DOI
-\url{https://doi.org/10.5281/zenodo.24736256}); the current development counts are read from
-\file{research/memory/lemma\_index.json} and the audit numbers from
-\file{research/logs/proof\_log.jsonl}.  No new arXiv or alphaXiv version is
-published by this update.
+\section*{Data Availability}
+The Lean~4 development, task contracts, audit files, vacuity witnesses,
+mutants, standard-library cross-check scripts, and proof logs described in
+this paper are not linked here in order to preserve double-blind review.
+They are available to the program committee upon request, and a public
+archival release with a persistent DOI will be provided with the
+camera-ready version.  The development consists of the seven modules listed
+in \S\ref{sec:artifact} (81 public theorems among 276 indexed declarations);
+the counts quoted above are read from the artifact's lemma index and proof
+log.
 
-\bibliographystyle{IEEEtran}
+\section*{AI Declaration}
+Generative AI tools were used to develop the Lean~4 proofs, to run the audit
+loops, and to help prepare this manuscript.  The artifact workflow records
+role-separated agents: Antigravity planning agents selected problems, wrote
+contracts, and decomposed lemmas, and isolated OpenCode Go agents using the
+\texttt{deepseek-v4.1-flash} model wrote and iterated Lean proof scripts
+under build-and-retry loops.  The artifact records these roles and models
+but does not pin a snapshot version for the Antigravity planning agents.
+AI tools also assisted with the cross-check scripts and with tables, prose
+editing, and consistency checks in the manuscript.  All Lean proofs were
+checked by the Lean~4 kernel.  The human author(s) set the research
+questions and specifications, reviewed the generated proofs and text,
+checked the reported counts and audit results against the artifact, and take
+full responsibility for the accuracy, integrity, and completeness of the
+paper.
+
+\bibliographystyle{splncs04}
 \bibliography{references}
 
 \end{document}
