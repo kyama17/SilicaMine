@@ -51,12 +51,13 @@ two-state.  The paper closes the gap between the two for a single block:
     `.top` verdict (`netlistXShadow_adff_hold`); at W=2 a control mux select X
     with differing branches taints both data lanes (`xTaintCountW = 2`,
     `xControlFanoutW_w2`), while a single data-bit X taints one lane (`= 1`,
-    `xControlFanoutW_w2_data_single`).  The pre-existing #70 frozen W=2
-    record field `netlistPinW2.mainValidCell` names `$procdff$60` (the 2-bit
-    `main_data_q[1:0]`) instead of W=2 `main_valid_q` (`$procdff$58`); the
-    DW1 headline uses `$procdff$58`, the W=2 fan-out theorems are abstract
-    over the W=2 shadow state/input, and follow-up issue #137 tracks the
-    metadata/cross-check correction without editing frozen Lean proofs.
+    `xControlFanoutW_w2_data_single`).  The W=2 record field
+    `netlistPinW2.mainValidCell` names `$procdff$58` (W=2 `main_valid_q`);
+    erratum #137 (Option A1) corrected it from `$procdff$60` (the 2-bit
+    `main_data_q[1:0]`) and synced the associated contract, vacuity and
+    cross-check metadata, without changing theorem names, statements or
+    proofs.  The DW1 headline uses `$procdff$58`, and the W=2 fan-out
+    theorems are abstract over the W=2 shadow state/input.
   - `PrimFifoXShadow` (issue #115): the 49-cell Yosys 0.71 `prim_fifo_sync`
     image (Depth=2, Width=8; `research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json`,
     SHA-256 `7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6`).
@@ -121,10 +122,10 @@ mutants in parentheses, and exact-arithmetic cross-check assertions):
 
 | Module | JSON image | Public theorems | Vacuity | Mutants | Cross-check |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `YosysNetlistXShadow` | `skid_dw1.json` / `skid_w2.json` | 5 | 2.91 s | 4/4 (1/1) | 55 checks |
+| `YosysNetlistXShadow` | `skid_dw1.json` / `skid_w2.json` | 5 | 2.91 s | 4/4 (1/1) | 63 checks |
 | `PrimFifoXShadow` | `prim_fifo_d2_w8.json` | 10 | 2.66 s | 6/6 (2/2) | 64 checks |
 | `PrimArbiterPpcXShadow` | `prim_arbiter_ppc_n4_edp0.json` | 14 | 163.18 s | 6/6 (1/1) | 55 checks |
-| **Total** | **3 pinned images** | **29** | **--** | **16/16 (4/4)** | **174 checks** |
+| **Total** | **3 pinned images** | **29** | **--** | **16/16 (4/4)** | **182 checks** |
 
 All three vacuity files compile concrete instances (named-cell X hold, W=2
 control-vs-data fan-out, W=0 refusal pin; reset-preserved storage X, known and
@@ -138,8 +139,9 @@ for the arbiter mask).  Evidence paths are
 `research/tasks/{yosys-netlist-xshadow,prim-fifo-d2-xshadow,prim-arbiter-ppc-xshadow}/`
 (contract, blueprint, G0 note, vacuity witness and mutants) and
 `research/logs/proof_log.jsonl`.  All audited axioms are inside
-`[propext, Classical.choice, Quot.sound]`; no frozen definition or theorem was
-edited.
+`[propext, Classical.choice, Quot.sound]`; erratum #137 corrected only the
+pinned metadata and cross-check, with theorem names, statements and proofs
+unchanged.
 
 ## Section-to-module table
 

@@ -27,7 +27,8 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
 is published only on a manual `workflow_dispatch`, because Zenodo archives every
 published release with a new DOI; the artifact DOI is
-[`10.5281/zenodo.24747926`](https://doi.org/10.5281/zenodo.24747926).
+[`10.5281/zenodo.25259275`](https://doi.org/10.5281/zenodo.25259275) (concept
+[`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)).
 
 **Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +
 `Approx/MXScaleGap.lean` and `Approx/SatTree.lean` respectively; the registry

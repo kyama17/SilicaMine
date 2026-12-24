@@ -604,8 +604,9 @@ earlier modules is weakened.
 
 The three modules of this section are additive artifact-library extensions
 (classification: REFORMALIZATION).  They import the frozen value algebra and
-detector API, never edit an existing definition or theorem, and claim no
-mathematical novelty.  Each binds to a checked-in Yosys JSON snapshot by full
+detector API and claim no mathematical novelty; apart from the approved \#137
+pin-metadata erratum described below, they do not edit any existing definition
+or theorem.  Each binds to a checked-in Yosys JSON snapshot by full
 SHA-256 and a cell census, defines a four-state shadow of the named register
 carriers, and carries its own G4 audit and standard-library cross-check.  Where
 a generated two-state model of the same image already exists, the shadow proves
@@ -630,17 +631,19 @@ in both images; \texttt{\$procdff\$59} is the 1-bit
 \texttt{skid\_data\_q} (1 bit wide at $W=1$ and 2 bits wide at $W=2$;
 \texttt{\$procdff\$60} has ARST value \texttt{00} at $W=2$).  The frozen
 record \lean{netlistPinDw1} names \texttt{\$procdff\$58}, the actual DW1
-main-valid cell; the pre-existing W=2 record \lean{netlistPinW2} instead
-stores \texttt{\$procdff\$60} in its \texttt{mainValidCell} field, which
-names the 2-bit data cell rather than W=2 \texttt{main\_valid\_q}
-(\texttt{\$procdff\$58}).  The headline \texttt{netlistXShadow\_\allowbreak{}adff\_\allowbreak{}hold}
+main-valid cell; the W=2 record \lean{netlistPinW2} names the same
+\texttt{\$procdff\$58} for W=2 \texttt{main\_valid\_q} (while
+\texttt{\$procdff\$60} and \texttt{\$procdff\$61} are the W=2 data cells).
+Erratum \#137 (Option A1) corrected \lean{netlistPinW2}'s
+\texttt{mainValidCell} field from \texttt{\$procdff\$60} to
+\texttt{\$procdff\$58} and synced the associated contract, vacuity and
+cross-check metadata; theorem names, statements and proofs are unchanged.
+The headline \texttt{netlistXShadow\_\allowbreak{}adff\_\allowbreak{}hold}
 uses \lean{netlistPinDw1} (DW1), and the W=2 fan-out results quantify over
 \lean{NetShadowState} 2 and \lean{NetShadowInput} 2 rather than a named
-cell; follow-up issue \#137 tracks correcting the \#70 W=2 pin metadata and
-cross-check without editing frozen Lean proofs.  The new module defines
-\lean{NetShadowState}, \lean{NetShadowInput}, \lean{netShadowStep}, and
-\lean{netShadowOutData} over the frozen \lean{XState} and \lean{FourState}
-algebra.
+cell.  The new module defines \lean{NetShadowState}, \lean{NetShadowInput},
+\lean{netShadowStep}, and \lean{netShadowOutData} over the frozen
+\lean{XState} and \lean{FourState} algebra.
 
 \paragraph{Results}
 \texttt{netlistXShadow\_\allowbreak{}adff\_\allowbreak{}hold} states that when the named DW1 pinned
@@ -968,12 +971,14 @@ $[0,X,0,0]$ / $[1,0,0,0]$ / ready $=0$ giving all-one, unknown-reset
 than by a type or import error.  The cross-check scripts verify the pinned
 JSON SHA-256 values and cell census, re-implement the frozen four-state tables
 and shadow transitions in Python exact arithmetic, run sabotage variants that
-must fail, and report 55, 64 and 55 checks respectively (including exhaustive
+must fail, and report 63, 64 and 55 checks respectively (including exhaustive
 known-state compatibility and the $4^9 = 262{,}144$ combinational cone for the
 arbiter mask).  The modules build with exit $0$ (G3) and
 \file{scripts/verify.sh} exits $0$ (G5); audited axioms stay inside
 $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$, and no
-frozen file is edited.  The evidence paths are
+imported frozen file is edited (erratum \#137 corrected only the new module's
+pin metadata and cross-check, with theorem names, statements and proofs
+unchanged).  The evidence paths are
 \file{research/tasks/yosys-netlist-xshadow/},
 \file{research/tasks/prim-fifo-d2-xshadow/},
 \file{research/tasks/prim-arbiter-ppc-xshadow/} (contract, blueprint, G0
@@ -995,13 +1000,13 @@ the artifact host.}
 \textbf{Mutants} & \textbf{Checks} \\
 \midrule
 \file{YosysNetlistXShadow} & \texttt{skid\_dw1/w2} & 5 & 2.91\,s &
-4/4 (1/1) & 55 \\
+4/4 (1/1) & 63 \\
 \file{PrimFifoXShadow} & \texttt{prim\_fifo\_d2\_w8} & 10 & 2.66\,s &
 6/6 (2/2) & 64 \\
 \file{PrimArbiterPpcXShadow} & \texttt{prim\_arbiter\_ppc} & 14 & 163.18\,s &
 6/6 (1/1) & 55 \\
 \midrule
-\textbf{Total} & 3 pinned images & 29 & -- & 16/16 (4/4) & 174 \\
+\textbf{Total} & 3 pinned images & 29 & -- & 16/16 (4/4) & 182 \\
 \bottomrule
 \end{tabular}
 \end{table*}

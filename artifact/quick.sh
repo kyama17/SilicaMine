@@ -29,10 +29,12 @@ do
 done
 
 echo "[4/4] Independent cross-checks"
+checks=0
 for f in scripts/crosscheck/*.py; do
   case "$(basename "$f")" in _*) continue ;; esac
   echo "  $f"
   python3 "$f" >/dev/null
+  checks=$((checks + 1))
 done
 
-echo "PASS: quick tier (3 modules, 3 vacuities, $(ls scripts/crosscheck/*.py | wc -l) cross-checks)"
+echo "PASS: quick tier (3 modules, 3 vacuities, ${checks} cross-checks)"
