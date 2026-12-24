@@ -9,7 +9,7 @@ faster because it does not swap.
 ```bash
 git clone https://github.com/kyama17/SilicaMine
 cd SilicaMine
-git checkout <artifact-tag>        # e.g. artifact-v1.6
+git checkout <artifact-tag>        # e.g. artifact-v1.7
 cat lean-toolchain                 # leanprover/lean4:v4.36.0
 python3 - <<'EOF'
 import json

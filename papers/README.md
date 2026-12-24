@@ -21,13 +21,13 @@ paper, each with its own `main.tex`, `references.bib`, `Makefile`, and
 [From Verilog to Protocols](https://www.alphaxiv.org/abs/2612.machine-checked-rtl-cycle-costs) — Paper 7 (`rtl-link/`), RTL links;
 [Four-State RTL Scoped Refinement and X-Optimism](https://www.alphaxiv.org/abs/2612.four-state-rtl-scoped-refinement-x-optimism) — Paper 8 (`xfree-semantics/`), four-state/X semantics;
 [Lean Hardware Verification Adversarial Audit](https://www.alphaxiv.org/abs/2612.lean-hardware-verification-adversarial-audit) — Paper 4 (`agent-audit/`), methodology and audit.
-[Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement) — Paper 9 (`silicon-boundary-x/`), four-state X boundary blind spots (five-boundary preprint version; the local manuscript is the twelve-module catalog update with nine obstruction boundaries and three Scoped Recovery modules, and has not been externally republished).
+[Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement) — Paper 9 (`silicon-boundary-x/`), four-state X boundary blind spots (five-boundary alphaXiv preprint; the local twelve-module catalog update with nine obstruction boundaries and three Scoped Recovery modules is archived in `artifact-v1.7` and has not been republished on alphaXiv).
 
 **Where the PDFs are.** Every push that touches `papers/` builds all nine
 PDFs and uploads them as workflow artifacts.  The `papers-latest` GitHub release
 is published only on a manual `workflow_dispatch`, because Zenodo archives every
 published release with a new DOI; the artifact DOI is
-[`10.5281/zenodo.25259275`](https://doi.org/10.5281/zenodo.25259275) (concept
+[`10.5281/zenodo.25613983`](https://doi.org/10.5281/zenodo.25613983) (concept
 [`10.5281/zenodo.24736256`](https://doi.org/10.5281/zenodo.24736256)).
 
 **Papers 5 and 6 are companion shorts.** They reuse `Approx/MXScale.lean` +

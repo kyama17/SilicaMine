@@ -7,8 +7,8 @@ refinement.
 **alphaXiv preprint (five-boundary version):** [Four-State Uncertainty at Silicon Boundaries](https://www.alphaxiv.org/abs/2612.four-state-silicon-latency-refinement).
 The local manuscript is a twelve-module catalog update covering the nine
 obstruction boundaries across all seven regions of the repository's boundary
-taxonomy plus three Scoped Recovery modules; it has not been externally
-republished.
+taxonomy plus three Scoped Recovery modules; it is archived in `artifact-v1.7`
+and has not been republished on alphaXiv or arXiv.
 
 ## Summary
 
@@ -224,7 +224,8 @@ make clean          # remove auxiliary files
   frozen uninitialised-SRAM and reset-seeded boundaries distinct via
   separation witnesses.
 - The twelve-module catalog (nine obstruction boundaries plus three Scoped
-  Recovery modules) is a local update over the five-boundary alphaXiv
-  preprint; no new arXiv/Zenodo/alphaXiv publication, release tag, or DOI is
-  produced by this artifact change.  The archived `artifact-v1.6` snapshot
-  remains the earlier release and its metadata is unchanged.
+  Recovery modules) is archived in `artifact-v1.7` (DOI
+  `10.5281/zenodo.25613983`), while the five-boundary alphaXiv preprint
+  remains as published and has not been republished on alphaXiv or arXiv.
+  The archived `artifact-v1.6` snapshot remains the earlier five-boundary
+  release.

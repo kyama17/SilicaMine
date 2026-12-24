@@ -218,9 +218,9 @@ shell escape, TikZ, or external figure is required.
   art for fixed netlist instances, not a persistent four-state cell-level
   shadow; the pinned-netlist results are distinct.
 - The 52-theorem baseline of this paper (four modules: 9 + 23 + 10 + 10) is
-  unchanged, `artifact-v1.6`/Zenodo/alphaXiv metadata is untouched, alphaXiv
-  v1 stays as published, and no new arXiv, alphaXiv or Zenodo version is made
-  without explicit user approval.
+  unchanged; alphaXiv v1 stays as published, the local update is archived as
+  `artifact-v1.7` (DOI `10.5281/zenodo.25613983`), and no new arXiv or
+  alphaXiv version is made without explicit user approval.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.

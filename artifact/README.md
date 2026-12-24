@@ -47,22 +47,23 @@ The image builds the quick tier at image-build time, so `docker run` is fast.
 
 ## DOI
 
-This artifact is archived on Zenodo: the `artifact-v1.6` release has DOI
-[`10.5281/zenodo.25259275`](https://doi.org/10.5281/zenodo.25259275);
-`artifact-v1.6` adds Paper 9 (`silicon-boundary-x`) and its five four-state X boundary modules, the cell-level X shadow of pinned Yosys netlist images, and earlier versions added the `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` / `prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free `model_reduce` tactic, the stateful X detector and the final paper-7 text under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not from
-the repository; `.zenodo.json` supplies the metadata and a later release gets a
-new version DOI under the same concept.  The archived `artifact-v1.6` snapshot
-remains the five-boundary Paper 9 snapshot; the local development tree has
-since added four more boundary modules (#95/#96/#99/#100) to Paper 9,
-integrated the pre-existing pinned `skid_buffer` (#70) X-shadow with the new
-`prim_fifo_sync` (#115) and `prim_arbiter_ppc` (#116) modules into Paper 8
-(including the #137 W=2 pin-metadata erratum), integrated the additive Scoped
-Recovery modules (`ScopedLatencyRefines`, `ScopedSramExclusive`,
-`ScopedPowerRetained`; #112/#113/#114) into Paper 9, added the three additive
-protocol models (`I2cArbitration`, `AsyncHandshake`, `Axi4LiteCrossbar`) to
-Paper 3, and integrated the additive deadline-window closure-soundness module
-(`ClosureSoundness`; #74) into Paper 2, and has not been re-released under a
-new DOI or tag.
+This artifact is archived on Zenodo: the `artifact-v1.7` release has DOI
+[`10.5281/zenodo.25613983`](https://doi.org/10.5281/zenodo.25613983);
+`artifact-v1.7` adds the expanded nine-boundary Paper 9 catalog and three
+Scoped Recovery modules (`ScopedLatencyRefines`, `ScopedSramExclusive`,
+`ScopedPowerRetained`), the pinned Yosys netlist X-shadows (`YosysNetlistXShadow`,
+`PrimFifoXShadow`, `PrimArbiterPpcXShadow`; including the approved #137 W=2
+pin-metadata erratum) to Paper 8, the open-drain/asynchronous-handshake/
+parametric-crossbar protocol models to Paper 3, and the deadline-window
+closure-soundness module to Paper 2.  Earlier versions added the
+`spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` /
+`prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free
+`model_reduce` tactic, the stateful X detector and the final paper-7 text
+under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not
+from the repository; `.zenodo.json` supplies the metadata and a later release
+gets a new version DOI under the same concept.  The archived `artifact-v1.6`
+snapshot remains the five-boundary Paper 9 snapshot (972 theorems over 1629
+declarations in 90 modules).
 
 ## What to look at first
 

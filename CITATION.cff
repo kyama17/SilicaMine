@@ -2,26 +2,29 @@ cff-version: 1.2.0
 message: "If you use this artifact, please cite the release and the paper(s) it accompanies."
 title: "SilicaMine: machine-checked quantitative refinement for hardware datapaths and protocols"
 type: software
-version: "artifact-v1.6"
-date-released: "2026-12-16"
+version: "artifact-v1.7"
+date-released: "2026-12-25"
 license: MIT
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.25259275"
+    value: "10.5281/zenodo.25613983"
 repository-code: "https://github.com/kyama17/SilicaMine"
-url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.6"
+url: "https://github.com/kyama17/SilicaMine/releases/tag/artifact-v1.7"
 abstract: >-
-  Lean 4 / Mathlib development with 972 theorems over 1629 declarations in 90
+  Lean 4 / Mathlib development with 1283 theorems over 2109 declarations in 102
   modules: quantitative error bounds for low-precision datapaths (FP8 E4M3
   including its two NaN codes, MXFP8 block scales, saturating accumulation, 2:4
   sparsity), a compositional error-indexed refinement calculus with latency,
-  deadline and stochastic-rounding extensions, a protocol library, and
+  deadline, stochastic-rounding and deadline-window closure-soundness
+  extensions, a protocol library including open-drain arbitration,
+  asynchronous four-phase handshake and a parametric AXI4-Lite crossbar,
   machine-checked RTL links from SystemVerilog to abstract models including
-  exact cycle costs, plus a cell-level X shadow of pinned Yosys netlist images
-  and kernel-checked four-state X boundary models with latency-refinement
-  obstructions. Every task ships a frozen contract, a vacuity witness,
-  mutation adequacy with reviewer-authored independent mutants, and an
-  independent exact-arithmetic cross-check for its numeric claims.
+  exact cycle costs, cell-level X shadows of pinned Yosys netlist images, and
+  kernel-checked four-state X boundary models with latency-refinement
+  obstructions plus protocol-scoped zero-error recovery. Every task ships a
+  frozen contract, a vacuity witness, mutation adequacy with reviewer-authored
+  independent mutants, and an independent exact-arithmetic cross-check for its
+  numeric claims.
 keywords:
   - Lean 4
   - formal verification

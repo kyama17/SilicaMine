@@ -7,7 +7,7 @@ the evidence is and which command checks it.
 
 | Question | Evidence |
 | --- | --- |
-| Is the artifact public and versioned? | <https://github.com/kyama17/SilicaMine>, tag `artifact-v1.6` (current Zenodo-archived snapshot); `.zenodo.json` for the DOI |
+| Is the artifact public and versioned? | <https://github.com/kyama17/SilicaMine>, tag `artifact-v1.7` (current Zenodo-archived snapshot); `.zenodo.json` for the DOI |
 | Are dependencies pinned? | `lean-toolchain` (Lean v4.36.0), `lake-manifest.json` (Mathlib `fc4f59e5…`, FloatLib `9770340…`), `artifact/manifest.json` |
 | Is the licence clear? | root `LICENSE` (MIT, code), `papers/LICENSE` (CC BY 4.0, manuscripts) |
 | Is the size reasonable? | `.lake` is ~7 GB after the cache; `artifact/.dockerignore` keeps the image context small |
