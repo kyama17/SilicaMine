@@ -2,10 +2,11 @@
 % SilicaMine paper 9 --- four-state X at silicon boundaries
 % Kernel-checked blind spots for two-state latency refinement.
 %
+% CAV 2027 submission version (anonymous LNCS format).
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
 % =====================================================================
-\documentclass[conference]{IEEEtran}
+\documentclass[runningheads]{llncs}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -17,7 +18,6 @@
 \usepackage{xcolor}
 \usepackage{listings}
 
-\interdisplaylinepenalty=2500
 \setlength{\emergencystretch}{3em}
 
 % ---------------------------------------------------------------------
@@ -70,11 +70,10 @@
 
 \title{Four-State Uncertainty at Silicon Boundaries:\\
 Kernel-Checked Blind Spots for Two-State Latency Refinement}
-\author{%
-\IEEEauthorblockN{Kensuke Yamamoto}
-\IEEEauthorblockA{SilicaMine Project\\
-Artifact: \url{https://github.com/kyama17/SilicaMine}}
-}
+\titlerunning{Four-State Uncertainty at Silicon Boundaries}
+\author{Anonymous submission}
+\authorrunning{Anonymous submission}
+\institute{}
 \maketitle
 
 % =====================================================================
@@ -107,10 +106,8 @@ boundary-specific blind spots plus scoped recovery conditions
 claim.
 \end{abstract}
 
-\begin{IEEEkeywords}
-four-state simulation, X propagation, latency refinement, real-time
-refinement, hardware verification, Lean~4
-\end{IEEEkeywords}
+\keywords{four-state simulation, X propagation, latency refinement,
+real-time refinement, hardware verification, Lean~4}
 
 % =====================================================================
 \section{Introduction}
@@ -232,8 +229,8 @@ and all persistence theorems quantify over the inputs actually modelled.  The
 Scoped Recovery modules are additive REFORMALIZATION extensions of the same
 frozen models; no frozen definition or boundary module is edited.  The
 nine-boundary catalog plus the three scoped-recovery modules is a manuscript
-update over the existing five-boundary preprint; it is archived in
-\texttt{artifact-v1.7} and has not been republished on alphaXiv or arXiv.
+update over the existing five-boundary preprint; it is archived as version
+\texttt{artifact-v1.7} and has not been republished as a separate preprint.
 
 % =====================================================================
 \section{Semantic Substrate and the Obstruction Template}
@@ -745,7 +742,7 @@ all seven taxonomy regions.  Three of these boundaries---reset
 synchronization, SRAM, and power retention---are revisited with positive
 protocol-scoped recovery in \S\ref{sec:scoped}.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{State-separation structures across the nine boundary models.  Each
 row names the independent state groups and the known-to-$X$ transition that
@@ -807,9 +804,9 @@ pending-window merge; unknown release merge &
 live $X$ hold across assert/release; $k$ induction \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Boundary models, theorem counts, and audit evidence.  Mutants are
 listed as killed/total; ``indep.'' is the reviewer-authored subset.  The
@@ -840,7 +837,7 @@ Reset synchronizer & 33 & 44 & 6/6 & 2/2 & 715 & $W=2,S=2$, clean neighbour \\
 \textbf{9,752} & \textbf{9 tasks} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 % =====================================================================
 \section{Scoped Recovery for Three Representative Boundaries}
@@ -1018,7 +1015,7 @@ counts include private helper theorems (and for the raw index, one
 pre-existing comment-line regex match in \file{ScopedPowerRetained}), while
 the contracts expose 19, 24, and 24 public theorem statements.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Scoped Recovery on three representative boundaries: protocol
 clauses, positive recovery, clause-wise necessity witnesses, and G4 audit.
@@ -1059,7 +1056,7 @@ latencyRefines} &
 \textbf{30/30 (7/7), 23,380 checks} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \paragraph{Observer limitation.}
 Frozen \lean{xTopObs} maps only a \texttt{.top} detector verdict to 1 and
@@ -1130,8 +1127,8 @@ declarations are imported verbatim; the SRAM, power, bus, DFT, clock, and
 reset-synchronizer modules transport the ideal specification definitionally
 along explicit input-conversion functions.  No existing theorem or frozen
 definition is weakened.  The nine-boundary catalog plus the three scoped
-recovery modules is archived in \texttt{artifact-v1.7}; no new arXiv or
-alphaXiv version is published with it.
+recovery modules is archived as version \texttt{artifact-v1.7}; no new
+external preprint version is published with it.
 
 \subsection{Reproduction}
 
@@ -1269,9 +1266,10 @@ proofs.
   systems.
 \item \textbf{External version scope.}  The manuscript is a twelve-module
   catalog update over the earlier five-boundary preprint and has not been
-  republished on arXiv or alphaXiv.  It is archived in \texttt{artifact-v1.7}
-  (DOI \url{https://doi.org/10.5281/zenodo.25613983}); the earlier
-  \texttt{artifact-v1.6} snapshot remains the five-boundary release.
+  republished as a separate preprint.  It is archived as version
+  \texttt{artifact-v1.7}; identifying archive links are omitted for
+  double-blind review.  The earlier \texttt{artifact-v1.6} snapshot remains
+  the five-boundary release.
 \end{itemize}
 
 % =====================================================================
@@ -1299,18 +1297,32 @@ scoped recovery conditions for future refinement and repair work; extending
 scoped recovery to the remaining six boundary mechanisms and to a known-value
 observer requires separate contracts.
 
-\section*{Artifact Availability}
-The Lean development, contracts, blueprints, vacuity witnesses, mutants,
-cross-checks, and audit log are available at
-\url{https://github.com/kyama17/SilicaMine} under the MIT license for code
-and CC BY 4.0 for the manuscripts~\cite{silicamine2026artifact}.  The
-versioned snapshot is tagged \texttt{artifact-v1.7} and archived at
-DOI~\url{https://doi.org/10.5281/zenodo.25613983} (concept DOI
-\url{https://doi.org/10.5281/zenodo.24736256}).  The counts in this paper are
-read from \file{research/memory/lemma\_index.json} and
+\section*{Data Availability}
+An anonymized supplementary artifact containing the Lean development,
+contracts, blueprints, vacuity witnesses, mutants, cross-checks, and audit
+log is prepared for double-blind review.  Identifying public repository and
+archive locations (including the version tag \texttt{artifact-v1.7} and its
+DOI) are omitted from this submission and will be restored in the
+camera-ready version.  The code is released under the MIT license and the
+manuscripts under CC BY 4.0~\cite{silicamine2026artifact}.  The counts in
+this paper are read from \file{research/memory/lemma\_index.json} and
 \file{research/logs/proof\_log.jsonl}.
 
-\bibliographystyle{IEEEtran}
+\section*{AI Use Declaration}
+Generative AI agents were used in the development of this work and in
+preparing this manuscript.  In the documented workflow for the artifact, the
+Antigravity agent assisted with problem selection, novelty checks, contract
+and blueprint design, and integration review, while OpenCode Go (model
+\texttt{opencode-go/deepseek-v4.1-flash}) assisted with Lean proof
+implementation, build and iteration steps, and audit-artifact preparation;
+generative AI was also used to draft and edit the manuscript.  All
+mathematical claims are checked by the Lean~4 kernel, and the cited
+literature and audit records were verified against the artifact.  The
+author(s) reviewed the generated proofs, audit results, and manuscript, and
+retain full responsibility for the content and correctness of the
+submission.
+
+\bibliographystyle{splncs04}
 \bibliography{references}
 
 \end{document}
