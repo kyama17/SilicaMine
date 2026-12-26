@@ -1138,8 +1138,8 @@ true, with no fixed delay bound:
   &:= \forall t,\\
   &\quad (\mathit{xbarRun}\ N\ \mathit{inp}\ t).\mathit{busy}
         = \mathit{true}\\
-  &\quad\to \exists u \ge t,\; (\mathit{inp}\ u).\mathit{slaveResp}
-        = \mathit{true}.
+  &\quad\to \exists u \ge t,\; (\mathit{inp}\ u).\mathit{slaveResp}\\
+  &\quad\qquad = \mathit{true}.
 \end{align*}
 The persistent-request predicate \lean{XbarPersistentReq} fixes an in-range
 master $i$ and a start time $t_0$, and requires
