@@ -1,7 +1,7 @@
 # Artifact
 
-SilicaMine is a Lean 4 / Mathlib development: **1365 theorems over 2220
-declarations in 105 modules**, nine manuscripts under `papers/`, and an
+SilicaMine is a Lean 4 / Mathlib development: **1283 theorems over 2109
+declarations in 102 modules**, nine manuscripts under `papers/`, and an
 adversarial audit for every task under `research/tasks/`.
 
 This directory is the evaluation entry point. It does not contain a copy of the
@@ -53,8 +53,7 @@ This artifact is archived on Zenodo: the `artifact-v1.7` release has DOI
 Scoped Recovery modules (`ScopedLatencyRefines`, `ScopedSramExclusive`,
 `ScopedPowerRetained`), the pinned Yosys netlist X-shadows (`YosysNetlistXShadow`,
 `PrimFifoXShadow`, `PrimArbiterPpcXShadow`; including the approved #137 W=2
-pin-metadata erratum) and the write-before-read recovery bridge
-(`PrimFifoXBridge`) to Paper 8, the open-drain/asynchronous-handshake/
+pin-metadata erratum) to Paper 8, the open-drain/asynchronous-handshake/
 parametric-crossbar protocol models to Paper 3, and the deadline-window
 closure-soundness module to Paper 2.  Earlier versions added the
 `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` /

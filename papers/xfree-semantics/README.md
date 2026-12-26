@@ -247,9 +247,12 @@ shell escape, TikZ, or external figure is required.
   two-state/free-input prior art for fixed netlist instances, not a persistent
   four-state cell-level shadow; the pinned-netlist results are distinct.
 - The 52-theorem baseline of this paper (four modules: 9 + 23 + 10 + 10) is
-  unchanged; alphaXiv v1 stays as published, the local update is archived as
-  `artifact-v1.7` (DOI `10.5281/zenodo.25613983`), and no new arXiv or
-  alphaXiv version is made without explicit user approval.
+  unchanged and alphaXiv v1 stays as published.  The archived `artifact-v1.7`
+  snapshot (DOI `10.5281/zenodo.25613983`) covers the previous local update
+  (seven modules and 81 public theorems, including the width detector and three
+  pinned-netlist X-shadow modules); the `PrimFifoXBridge` recovery module
+  (#146) is subsequent local development not covered by that snapshot.  No new
+  arXiv or alphaXiv version is made without explicit user approval.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
   environment where the manuscript was prepared.

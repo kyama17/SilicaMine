@@ -1186,9 +1186,13 @@ The width extension of \S\ref{sec:width} is a point-wise lift plus an aggregate
 count.  It does not give full Verilog X semantics: no $Z$ strength, tri-state
 resolution, gate or transport delays are modelled.  There is no synthesis or
 timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The 52
-pre-existing results of this paper remain unchanged, the alphaXiv v1 stays as
-published (the local update is archived in \texttt{artifact-v1.7}), and no new
-arXiv or alphaXiv version is made without explicit user approval.
+pre-existing results of this paper remain unchanged, and the alphaXiv v1 stays
+as published.  The archived \texttt{artifact-v1.7} snapshot covers the previous
+local update (seven modules and 81 public theorems, including the width detector and
+the three pinned-netlist X-shadow modules); the write-before-read recovery
+module of \S\ref{sec:xbridge} (\#146) is subsequent local development not
+covered by that archived snapshot.  No new arXiv or alphaXiv version is made
+without explicit user approval.
 
 \paragraph{Pinned-netlist X-shadows: additive artifacts and limits}
 The four modules of \S\ref{sec:pinned} are additive artifact-library
@@ -1212,23 +1216,29 @@ trajectory after cycle-0 reset, with \texttt{clr\_i} fixed to $0$; a
 mid-stream reset with an active write is the existing \#46 caveat and is
 outside scope.  The 52-theorem baseline of this paper (four modules) and the
 Yosys link theorems are unchanged.  The alphaXiv v1 preprint remains as
-published; the local update is archived as \texttt{artifact-v1.7}, and no new
-arXiv or alphaXiv version is made without explicit user approval.
+published; \texttt{artifact-v1.7} archives the previous local update (seven
+modules and 81 public theorems with the three pinned-netlist X-shadow modules), while
+the write-before-read recovery bridge (\#146) is subsequent local development
+not covered by that archived snapshot.  No new arXiv or alphaXiv version is
+made without explicit user approval.
 
 % =====================================================================
 \section*{Artifact Availability}
 The Lean development, task contract, audit files, and proof logs are at
 \url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
 CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  This is the
-\textbf{first public version} of this manuscript: the local development update
-adds the width-generic ($\forall W$) stateful X detector and the four
-additive pinned-netlist modules (three X-shadow modules and the
-write-before-read recovery bridge) while leaving the original one-bit
-theorems unchanged and the alphaXiv v1 preprint as published.  An archived
-snapshot is tagged \texttt{artifact-v1.7} and archived at
+\textbf{first public version} of this manuscript: the local development state
+adds the width-generic ($\forall W$) stateful X detector, the three pinned
+netlist X-shadow modules, and the subsequent write-before-read recovery bridge
+(\#146), while leaving the original one-bit theorems unchanged and the alphaXiv
+v1 preprint as published.  An archived snapshot is tagged
+\texttt{artifact-v1.7} and archived at
 DOI~\url{https://doi.org/10.5281/zenodo.25613983} (concept DOI
-\url{https://doi.org/10.5281/zenodo.24736256}); the current development counts are read from
-\file{research/memory/lemma\_index.json} and the audit numbers from
+\url{https://doi.org/10.5281/zenodo.24736256}); that snapshot archives the
+previous local update (seven modules and 81 public theorems, with the width detector
+and three pinned-netlist X-shadow modules) and does not include the subsequent
+write-before-read recovery bridge (\#146).  The current development counts are
+read from \file{research/memory/lemma\_index.json} and the audit numbers from
 \file{research/logs/proof\_log.jsonl}.  No new arXiv or alphaXiv version is
 published by this update.
 
