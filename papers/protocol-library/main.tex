@@ -97,8 +97,8 @@ payload types or bit widths and for all cycles.  The original datapath blocks
 instantiate one Moore-style transition-system model, sharing a temporal
 induction principle plus per-block conservation lemmas; the three additive
 protocol models are self-contained Boolean and finite-event developments with
-arbitrary-$N$ or finite-trace quantifiers.  The artifact holds 1283 theorems
-across 102 modules, builds with a clean verification script, and has no
+arbitrary-$N$ or finite-trace quantifiers.  The artifact holds 1365 theorems
+across 105 modules, builds with a clean verification script, and has no
 \texttt{sorry}, no \texttt{admit}, and no hand-written axioms; an adversarial
 audit of the TileLink-UL, two-clock-FIFO, latency, NAND-timing, open-drain,
 asynchronous-handshake and crossbar tasks compiles concrete vacuity witnesses
@@ -1119,8 +1119,8 @@ timing, and full \lean{SeqCircuit} or four-state modeling are not claimed.
 Table~\ref{tab:blocks} lists the twelve modules: 411 declarations, of which 233
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
-artifact has 2109 declarations---1283 theorems over 102 modules---so this paper
-owns 233 of the 1283 theorems and 12 of the 102 modules; all 91 registry
+artifact has 2220 declarations---1365 theorems over 105 modules---so this paper
+owns 233 of the 1365 theorems and 12 of the 105 modules; all 92 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1504,7 +1504,7 @@ slaves, the arbiter's starvation freedom within $N{+}2$ cycles, and three
 additive Boolean or finite-event models extending coverage to open-drain
 prefix characterization, asynchronous handshake safety and transaction-level
 crossbar routing.  The artifact
-has 1283 theorems over 102 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
+has 1365 theorems over 105 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
 adversarial audit of its seven protocol-library tasks passes vacuity checks and
 kills all 51 mutants.
