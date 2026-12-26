@@ -2672,6 +2672,33 @@
         "primFifoXBridge_clean_recovery",
         "primFifoXBridge_unknown_reset_obs_failure"
       ]
+    },
+    {
+      "id": "spec_prim_fifo_secure",
+      "paper": "rtl-link",
+      "vein": "Spec",
+      "name": "OpenTitan prim_fifo_sync Secure=1 external RTL link",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "lean_path": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "rtl_path": null,
+      "keywords": [
+        "opentitan",
+        "prim_fifo_sync",
+        "secure",
+        "prim_count",
+        "redundant counter",
+        "redundant error",
+        "yosys",
+        "pinned json",
+        "shim",
+        "projection"
+      ],
+      "expected_theorems": [
+        "secureFifo_secure_bridge",
+        "primFifoSecure_pin_binding",
+        "secureFifo_err_zero_of_reachable",
+        "secureFifo_one_step_projection"
+      ]
     }
   ],
   "claims": {}

@@ -66,7 +66,7 @@ The paper presents thirteen Lean 4 modules that together own **249 theorems amon
 All statements are quantified over payload types, widths, arbiter counts or
 trace lengths as appropriate. The whole artifact has 2220 declarations (1365
 theorems over 105 modules); this paper owns 249 theorems over 13 modules
-(93 registry targets in the corpus). `verify.sh` exits 0 and the sources
+(94 registry targets in the corpus). `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
 The machine-checked RTL links for the skid buffer and the synchronous FIFO, the

@@ -1,17 +1,31 @@
 {
   "doi": "10.5281/zenodo.25613983",
-  "commit": "45a837a66477368e0f96d76ab58d696e0d6142c6",
-  "described": "artifact-v1.7",
+  "release_status": "local-development-snapshot-after-artifact-v1.7",
+  "doi_scope": "10.5281/zenodo.25613983 identifies the archived artifact-v1.7 snapshot (1283/2109/102/91); counts/hashes below are a later local-development snapshot not archived under that DOI",
+  "archived_release": {
+    "tag": "artifact-v1.7",
+    "doi": "10.5281/zenodo.25613983",
+    "commit": "45a837a66477368e0f96d76ab58d696e0d6142c6",
+    "counts": {
+      "theorems": 1283,
+      "declarations": 2109,
+      "modules": 102,
+      "targets": 91,
+      "tasks": 74
+    }
+  },
+  "commit": "edfee29f97493d8873a697c58f2905512e6bbab6",
+  "described": "artifact-v1.7-12-gedfee29",
   "toolchain": "leanprover/lean4:v4.36.0",
   "dependencies": {
     "floatlib": "977034049972c6d559debd6ba7603b9619ec98df",
     "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
   },
   "counts": {
-    "theorems": 1283,
-    "declarations": 2109,
-    "modules": 102,
-    "targets": 91,
+    "theorems": 1365,
+    "declarations": 2220,
+    "modules": 105,
+    "targets": 94,
     "papers": [
       "mxfp8-accelerator",
       "approx-refinement",
@@ -23,12 +37,12 @@
       "xfree-semantics",
       "silicon-boundary-x"
     ],
-    "tasks": 74
+    "tasks": 80
   },
   "hashes": {
-    "research/memory/lemma_index.json": "a4799ebda8d18528dd414a9171e91f7fc0a15b4b85c92b2b0947d80f461276aa",
-    "research/memory/claims.jsonl": "d5cd8ecf39d20b7f10fd5c6e73d9201e0b24b21407b0082ce0d7e62910bc6c2e",
-    "mine_registry.json": "a8ab0d59fea8ecb971bf049c82e24dced15ee29d63f460d44f014a0614f95447",
+    "research/memory/lemma_index.json": "cd9bc9077bf163e04212201fc19964e686e3215034afed2d7e06013ea2a14446",
+    "research/memory/claims.jsonl": "cae4a347281ebb0190006002b32fe522aab87497df3e72a1ff4608f97985c202",
+    "mine_registry.json": "c395f6ab2dc84717ee949ecbaf830e2c5b6e5564e7bab4bcebde531818c48e21",
     "lake-manifest.json": "21b1275b3d2c9d0aa1ae67397a6ccbf322000ea8287180c967bdffe62e0b1817"
   }
 }

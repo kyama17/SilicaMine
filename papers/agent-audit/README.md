@@ -24,13 +24,13 @@ Reported results, all from `research/logs/proof_log.jsonl` and
 
 - corpus: 2220 declarations = 1365 theorems (1160 `theorem` + 205 `lemma`)
   + 712 defs + 86 structures + 40 abbrevs + 17 inductive types, in 105 Lean modules;
-- 93 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+- 94 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
-- G4: 60/60 vacuity witnesses compiled, 302/302 logged mutants killed across 60
-  tasks (the latest records' `independent_mutants_total` fields sum to 79
-  reviewer-authored mutants), vacuity wall 1.19-423.13 s (2539.7 s total), with
-  41 exact-arithmetic cross-checks adding 853,325 assertions.  The task audit
-  directories contain 82 `indep_` files, three more than the logged count: two
+- G4: 63/63 vacuity witnesses compiled, 327/327 logged mutants killed across 63
+  tasks (the latest records' `independent_mutants_total` fields sum to 87
+  reviewer-authored mutants), vacuity wall 1.19-423.13 s (2548.4 s total), with
+  44 exact-arithmetic cross-checks adding 863,303 assertions.  The task audit
+  directories contain 90 `indep_` files, three more than the logged count: two
   in `stochastic-deadline` whose latest record lists and kills both among its
   five mutants but predates the independent-count field, and one
   (`indep_reveal_drops_delta_nonneg.lean`) in `kernel-closure-soundness` added
@@ -83,7 +83,7 @@ the PDF was not built there; the source passes the consistency checker above.
 
 ## Scope and non-claims
 
-- The audit was run on sixty tasks with 302 logged mutants.  This is a smoke
+- The audit was run on sixty-three tasks with 327 logged mutants.  This is a smoke
   test, not a statistically meaningful mutation score.
 - A killed mutant shows that the specification distinguishes that particular
   bug.  It does not show that the specification matches the natural-language
