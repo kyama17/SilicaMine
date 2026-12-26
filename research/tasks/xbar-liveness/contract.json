@@ -1,0 +1,171 @@
+{
+  "task_id": "xbar-liveness",
+  "title": "Arbitrary-N AXI4-Lite crossbar liveness: fair-slave eventual response and persistent-request eventual service (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 147,
+  "source": "https://github.com/kyama17/SilicaMine/issues/147",
+  "date": "2026-12-26",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend frozen SilicaMine Protocol Axi4LiteCrossbar (issue #126; transaction-level single-slave crossbar safety/routing/owner-lock only) and RoundRobinArbiter in a new module only (SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean, namespace SilicaMine.Protocol.Axi4LiteCrossbarLiveness, unique Xbar*/xbar_* prefix; Gate 1 RFC not needed). Import frozen Axi4LiteCrossbar only; edit no frozen definition, theorem or generated file. Define XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop := ∀ t, (xbarRun N inp t).busy = true → ∃ u, t ≤ u ∧ (inp u).slaveResp = true; XbarPersistentReq inp i := ∀ t, (inp t).req i = true; concrete N=2 fair witness xbarFairWitnessInput (all requests true, slaveResp on odd t) and unfair witness xbarUnfairInput (all requests true, slaveResp always false). Prove first lemma xbar_busy_eventually_response: from busy at t and fair slave, some v ≥ t has resp true (using least slaveResp and frozen xbar_busy_lock_until_resp). Prove headline xbar_persistent_eventually_served: for arbitrary N > 0, in-range master i persistently requesting, under XbarFairSlave inp, there exists t with xbarOut (xbarRun N inp t) mresp i = true (transaction-level induction: each busy transaction completes by Phase 1; idle grant advances round-robin pointer toward i via frozen findGrant/scanFrom specification; at most N transactions). Prove witness theorems xbar_fair_witness_is_fair, xbar_fair_witness_serves_both, xbar_unfair_not_fair, xbar_unfair_slave_no_mresp0. No fixed cycle bound is claimed (slave response delay is unbounded under fairness); N=0 edge remains outside scope; no full AXI4 bursts/IDs/outstanding ordering/interleaving, no address/data channels, no multi-slave, no response data/error, no full backpressure/fairness scheduler, no RTL/Yosys link, no X/four-state, no mathematical novelty, no external publication.",
+  "formal": {
+    "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+    "path": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+    "theorem": "xbar_persistent_eventually_served",
+    "statement": "theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N)\n    (inp : Nat → XbarInput) (i : Nat) (hi : i < N)\n    (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :\n    ∃ t, (xbarOut (xbarRun N inp t)).mresp i = true",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton research/tasks/xbar-liveness/sketches/Skeleton.lean typechecks with lake env lean under set_option autoImplicit false (exit 0; expected sorry warnings only). The headline is not a wrapper of existing arbiter_starvation_free or xbar_nonpreempt_response_to_locked_owner: it requires the fair-slave eventual response induction across busy transaction periods and round-robin transaction progress, and includes N=2 fair/unfair witness theorems. No fixed cycle bound is asserted. No frozen edits; 0 < N essential; N=0 edge documented only.",
+    "supporting_theorems": [
+      {
+        "name": "xbar_busy_eventually_response",
+        "statement": "theorem xbar_busy_eventually_response (N : Nat) (inp : Nat → XbarInput)\n    (hfair : XbarFairSlave N inp) (t : Nat)\n    (hbusy : (xbarRun N inp t).busy = true) :\n    ∃ v, t ≤ v ∧ (xbarRun N inp v).resp = true",
+        "role": "Phase 1 liveness: every busy transaction eventually presents a response under fair slave assumption; uses the least slaveResp time and frozen xbar_busy_lock_until_resp."
+      },
+      {
+        "name": "xbar_fair_witness_is_fair",
+        "statement": "theorem xbar_fair_witness_is_fair :\n    XbarFairSlave 2 xbarFairWitnessInput",
+        "role": "Non-vacuity: concrete N=2 alternating slaveResp stream (all masters request) satisfies the fair-slave assumption."
+      },
+      {
+        "name": "xbar_fair_witness_serves_both",
+        "statement": "theorem xbar_fair_witness_serves_both :\n    (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true) ∧\n      (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true)",
+        "role": "Concrete N=2 witness: both persistent masters are eventually served."
+      },
+      {
+        "name": "xbar_unfair_not_fair",
+        "statement": "theorem xbar_unfair_not_fair :\n    ¬ XbarFairSlave 2 xbarUnfairInput",
+        "role": "Necessity witness: the constant slaveResp=false stream is not fair (busy state at cycle 1 has no future response)."
+      },
+      {
+        "name": "xbar_unfair_slave_no_mresp0",
+        "statement": "theorem xbar_unfair_slave_no_mresp0 :\n    ∀ t, (xbarOut (xbarRun 2 xbarUnfairInput t)).mresp 0 = false",
+        "role": "Unfair counterexample: constant slaveResp=false never returns a response to master 0, so the liveness conclusion fails without fairness."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "def XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop (new module only; every busy state has some later slaveResp true, no fixed bound)",
+    "def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) : Prop (new module only; i requests every cycle)",
+    "def xbarFairWitnessInput (t : Nat) : XbarInput (new module only; N=2 all requests true, slaveResp on odd t)",
+    "def xbarUnfairInput : Nat → XbarInput (new module only; all requests true, slaveResp always false)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
+      "sha256": "ef28ff0c48f6117c31c0e92136dc96264918e469234ac9dbac315e1c7d4b088f",
+      "note": "frozen #126 crossbar safety/routing/owner-lock model (XbarInput, XbarOutput, XbarState, xbarRun, xbarOut, xbarStep, XbarInv); imported only, untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/RoundRobinArbiter.lean",
+      "sha256": "eabfcaf2970f528310afe9e70284c434df9ce8bdd6636e3fa4813ba4eafbf372",
+      "note": "frozen findGrant/scanFrom specification imported transitively; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4Lite.lean",
+      "sha256": "f748d62683524031ab36dee268ac02dab4539aefebfaf118b860016b5a08ed8c",
+      "note": "frozen single-slave liveness reference; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/TileLinkUL.lean",
+      "sha256": "9e44671161d55daa70d93caf0ea5e95a071be0ab05b9304c6bcb516f66b68318",
+      "note": "frozen single-slave protocol; untouched"
+    },
+    {
+      "path": "SilicaMine/Core/Circuit.lean",
+      "sha256": "05160f8a2aa5e8a22b4189ea205ee8167ad7fb90f123f8cc0b270a389596230b",
+      "note": "frozen core circuit; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/ValidReady.lean",
+      "sha256": "e5416a80502432091755385bff7ec2ac25fd635078831cec4544e8cc3da34e5e",
+      "note": "frozen valid/ready dependency; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "68063e42692c2590c49e831aca1360ba4c8145b3434987f3cb7d02b8091c106b",
+      "note": "append-only anchor at Stage 3/G5 only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "9379689232147121bd284322e9778c8bca89d1ae52d1d5fbf50cdf3d35fa5937",
+      "note": "append-only anchor at Stage 3/G5 only"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path; not created at Stage 2"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for xbar_persistent_eventually_served, xbar_busy_eventually_response, xbar_fair_witness_is_fair, xbar_fair_witness_serves_both, xbar_unfair_not_fair, xbar_unfair_slave_no_mresp0; no sorry/admit/custom axiom/native_decide/bv_decide.",
+    "vacuity_witness": "research/tasks/xbar-liveness/audit/vacuity.lean must compile (exit 0) and exhibit concrete non-vacuous witnesses: (a) N=2 xbarFairWitnessInput satisfies XbarFairSlave 2 (busy cycles and explicit slaveResp witnesses); (b) master 0 and master 1 each get mresp true at concrete cycles under xbarFairWitnessInput (e.g. t=2 for master 0, t=4 for master 1); (c) XbarFairSlave 2 xbarUnfairInput is false with explicit busy cycle and absence of any future slaveResp; (d) xbar_unfair_slave_no_mresp0 concrete traces (master 0 never served under constant false slaveResp); (e) N=3/4 concrete fair schedules serve persistent in-range masters; (f) master outside range / no-request idle edge documented; all hypotheses satisfy 0<N, empty/False hypotheses avoided.",
+    "mutants": 5,
+    "mutant_targets": [
+      {
+        "name": "mutant_xbar_busy_no_response",
+        "mutation": "xbarStep busy branch ignores slaveResp (stays busy)",
+        "killed_by": "xbar_busy_eventually_response / xbar_persistent_eventually_served / witness serves_both"
+      },
+      {
+        "name": "mutant_xbar_response_wrong_owner",
+        "mutation": "busy response branch sets respOwner to another master (not locked owner)",
+        "killed_by": "xbar_persistent_eventually_served / xbarNonpreemptResponseToLockedOwner-derived witness (mresp i false when wrong owner)"
+      },
+      {
+        "name": "mutant_xbar_idle_no_ptr_advance",
+        "mutation": "idle grant keeps ptr unchanged instead of (j+1)%N",
+        "killed_by": "xbar_persistent_eventually_served / N=2 fair witness serves both (persistent master starved or same owner repeated)"
+      },
+      {
+        "name": "mutant_xbar_fair_witness_never_resp",
+        "mutation": "xbarFairWitnessInput slaveResp always false",
+        "killed_by": "xbar_fair_witness_is_fair"
+      },
+      {
+        "name": "mutant_xbar_unfair_counts_as_fair",
+        "mutation": "XbarFairSlave drops the busy/slaveResp obligation (e.g. always holds)",
+        "killed_by": "xbar_unfair_not_fair / xbar_persistent_eventually_served under xbarUnfairInput"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (--require-independent-mutants 1); planned independent mutations: mutate fairness predicate orientation/quantification, omit persistent request requirement for another master, alter witness stream parity, or change response routing owner.",
+    "crosscheck": "scripts/crosscheck/xbar-liveness.py (stdlib only, independent of Lean): reimplement xbarInit/xbarStep/xbarOut/xbarRun and RoundRobin scanFrom/findGrant over arbitrary N; test fair-slave schedules for N in {1,2,3,4} with persistent requests and verify eventual mresp; test XbarFairSlave witness/unfair constants; check N=0 edge and no-request idle; run sabotage variants (busy ignores slaveResp, wrong respOwner, pointer not advanced, fairness always true, witness wrong parity) that must fail; Checker.finish() JSON report with checks/failures/pass.",
+    "gates": "G3 lake build SilicaMine.Protocol.Axi4LiteCrossbarLiveness exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles, 100% mutants killed, crosscheck passes with sabotage detection, axioms inside whitelist; G5 bash scripts/verify.sh exit 0; no frozen edits.",
+    "faithfulness": "Independent reverse-translation review must confirm headline depends on fair-slave eventual response and persistent request eventual service across crossbar busy transactions (not merely existing arbiter_starvation_free / single xbar_nonpreempt statement), keeps fairness visible and unfixed cycle bound non-claim, and includes N=2 fair/unfair witness theorems."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken frozen signatures"
+  },
+  "publish_prohibition": "No new arXiv version, Zenodo deposit, external posting, or artifact/alphaXiv metadata changes without explicit user approval.",
+  "non_claims": [
+    "No fixed cycle upper bound; fair-slave response delay is arbitrary finite via existential future u.",
+    "No full AXI4 bursts/IDs/outstanding ordering/interleaving, address/data channels, multi-slave, response data/error, full backpressure/fairness scheduler.",
+    "No RTL/Yosys netlist link, no SeqCircuit/Tick/X/four-state refinement, no mathematical novelty (REFORMALIZATION/artifact extension only).",
+    "N=0 is outside the non-vacuous scope (headline requires 0 < N).",
+    "No frozen definition/theorem edit; no publication/metadata changes."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean, namespace SilicaMine.Protocol.Axi4LiteCrossbarLiveness, unique Xbar*/xbar_* declarations; imports frozen Axi4LiteCrossbar only; frozen files untouched; append-only anchors at Stage 3/G5 only; unrelated dirty files untouched; no worktree/branch creation at Stage 2.",
+  "stage1_record": "Issue #147 Stage 1 survey (2026-12-26) and research/tasks/team-direction-2026-12-26/STAGE0_PROPOSAL.md §4 XL; G0 read research/tasks/xbar-liveness/G0_novelty.md.",
+  "falsifier": {
+    "F1_direct_duplicate": "Live search finds arbitrary-N Lean 4 AXI4-Lite crossbar liveness with fair-slave eventual response + persistent-request eventual service -> DUPLICATE/KILL.",
+    "F2_vacuous_or_direct_fairness": "XbarFairSlave assumes a specific future response time / directly contains conclusion, or fairness is unsatisfiable/trivial -> vacuous/wrapper KILL.",
+    "F3_reskin": "Proof reduces to direct application of existing arbiter_starvation_free or xbar_nonpreempt_response_to_locked_owner with no crossbar busy-transaction induction and no genuine N-parametric progress -> re-skin KILL.",
+    "F4_unfair_counterexample_or_fixed_N": "Unfair stream does not kill liveness, or proof only works for fixed N=2 decide/finite enumeration -> KILL.",
+    "F5_scope_TCB": "Requires full AXI4 burst/ID/multi-slave/backpressure/X model, frozen edit, native_decide/custom axiom/sorry -> scope/TCB KILL or split.",
+    "F6_audit": "vacuity/mutants/crosscheck/axiom gate failure -> KILL/fix."
+  }
+}

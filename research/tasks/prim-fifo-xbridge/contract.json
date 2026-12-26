@@ -1,0 +1,189 @@
+{
+  "task_id": "prim-fifo-xbridge",
+  "title": "Pinned OpenTitan prim_fifo_sync X-shadow: write-before-read scoped recovery and X-aware bridge (Artifact Library Extension)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 146,
+  "source": "https://github.com/kyama17/SilicaMine/issues/146",
+  "date": "2026-12-26",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": []
+  },
+  "nl_spec": "Additively extend the frozen 49-cell OpenTitan prim_fifo_sync four-state shadow (SilicaMine/Spec/PrimFifoXShadow.lean, #115) and the generated two-state model (SilicaMine/Spec/Gen/PrimFifoD2.lean, #46) in a new module only (SilicaMine/Spec/PrimFifoXBridge.lean, namespace SilicaMine.Spec, unique prefix primFifoXBridge*/PrimFifoXBridge*; Gate 1 RFC not needed). Import frozen PrimFifoXShadow, Protocol.SyncFifo and Core.LatencyRefinement only; edit no frozen definition, theorem, generated file or checked-in JSON. Define PrimFifoXBridgeInput (rst_n : FourState, inp : FifoInput (BitVec 8)), PrimFifoXBridgeOut (outValid/outData[Fin 8]/inReady : FourState), primFifoXBridgeRun from arbitrary initial shadow state s0, primFifoXBridgeReadBit / primFifoXBridgeOutput using frozen mux4/primFifoEq4/primFifoEq2Vec/primFifoPlusTwoVec/and4/not4, primFifoXBridgeOutKnown, noncomputable primFifoXBridgeObs (0 if output known else 1), PrimFifoXBridgeCleanProtocol (cycle-0 reset .zero and all reset ports in {.zero,.one}), primFifoXBridgePointersKnown, primFifoXBridgeOccupied (empty / one lane / full over 2-entry FIFO), primFifoXBridgeValidPtrs, and write-before-read PrimFifoXBridgeCleanInv (known control fields, valid pointer deltas, and every occupied lane has known storage bits while unoccupied initially-.x lanes may stay .x). Prove headline primFifoXBridge_clean_recovery: from any s0 (including arbitrary all-.x storage) under the clean protocol, for every t >= 1 outputs are known and the decoded output equals Gen.PrimFifoD2.out of the total shadow-to-generated decode. Supporting lemmas freeze clean_inv_after_reset, clean_inv_step, clean_reset_output_known, clean_out_compatible, and unknown_reset_obs_failure. Scope is the adapted 49-cell image at Depth=2, Width=8, Secure=0 with clr_i fixed to 0; projection is restricted to the reset-deasserted trajectory after cycle-0 reset (mid-stream reset with active write is explicitly outside scope, matching #46); there is no full Verilog X semantics, no physical fault model, no synthesis/timing claim, no mathematical novelty claim, and no external publication.",
+  "formal": {
+    "module": "SilicaMine.Spec.PrimFifoXBridge",
+    "path": "SilicaMine/Spec/PrimFifoXBridge.lean",
+    "theorem": "primFifoXBridge_clean_recovery",
+    "statement": "theorem primFifoXBridge_clean_recovery\n    (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput)\n    (hclean : PrimFifoXBridgeCleanProtocol inp) :\n    (∀ t, 1 ≤ t →\n      primFifoXBridgeOutKnown\n        (primFifoXBridgeOutput (primFifoXBridgeRun s0 inp t))) ∧\n    (∀ t, 1 ≤ t →\n      primFifoXBridgeOutToFifo\n          (primFifoXBridgeOutput (primFifoXBridgeRun s0 inp t)) =\n        Gen.PrimFifoD2.out\n          (primFifoXShadowToGState (primFifoXBridgeRun s0 inp t)))",
+    "statement_note": [
+      "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton research/tasks/prim-fifo-xbridge/sketches/Skeleton.lean typechecks with lake env lean under set_option autoImplicit false (exit 0; expected sorry warnings only). The theorem is deliberately not a definitional wrapper: it starts from arbitrary initial storage (all-.x allowed), establishes the write-before-read PrimFifoXBridgeCleanInv through cycle-0 reset, and recovers known data values and Gen.PrimFifoD2.out compatibility. Mid-stream reset write caveat and clr_i=0 are explicit non-claims. Stage 3 production module will be created only after Stage 2 freeze."
+    ],
+    "supporting_theorems": [
+      {
+        "name": "primFifoXBridge_clean_inv_after_reset",
+        "statement": "theorem primFifoXBridge_clean_inv_after_reset\n    (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput)\n    (h0 : (inp 0).rst_n = .zero) :\n    PrimFifoXBridgeCleanInv (primFifoXBridgeRun s0 inp 1)",
+        "role": "Reset branch establishes the write-before-read invariant after cycle-0 asserted reset from arbitrary initial storage (including all .x), because occupied lanes are empty while the reset-less storage is held."
+      },
+      {
+        "name": "primFifoXBridge_clean_inv_step",
+        "statement": "theorem primFifoXBridge_clean_inv_step\n    (s : PrimFifoXShadowState) (i : PrimFifoXBridgeInput)\n    (hs : PrimFifoXBridgeCleanInv s)\n    (hreset : i.rst_n = .zero ∨ i.rst_n = .one) :\n    PrimFifoXBridgeCleanInv (primFifoXShadowStep s i.rst_n i.inp)",
+        "role": "Key write-before-read invariant step: known reset/input ports preserve known control fields and occupied-lane knownness; a push writes known two-state input data to the target lane; unoccupied initially-.x lanes may stay .x."
+      },
+      {
+        "name": "primFifoXBridge_clean_reset_output_known",
+        "statement": "theorem primFifoXBridge_clean_reset_output_known\n    (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput)\n    (hclean : PrimFifoXBridgeCleanProtocol inp) :\n    ∀ t, 1 ≤ t →\n      primFifoXBridgeOutKnown\n        (primFifoXBridgeOutput (primFifoXBridgeRun s0 inp t))",
+        "role": "First output lemma: under cycle-0 reset + all known reset ports, every t ≥ 1 output is known (outValid/outData/inReady)."
+      },
+      {
+        "name": "primFifoXBridge_clean_out_compatible",
+        "statement": "theorem primFifoXBridge_clean_out_compatible\n    (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput)\n    (hclean : PrimFifoXBridgeCleanProtocol inp) :\n    ∀ t, 1 ≤ t →\n      primFifoXBridgeOutToFifo\n          (primFifoXBridgeOutput (primFifoXBridgeRun s0 inp t)) =\n        Gen.PrimFifoD2.out\n          (primFifoXShadowToGState (primFifoXBridgeRun s0 inp t))",
+        "role": "Data-value recovery: under the clean protocol the four-state output decodes to the frozen generated two-state output, not merely an unknownness indicator."
+      },
+      {
+        "name": "primFifoXBridge_unknown_reset_obs_failure",
+        "statement": "theorem primFifoXBridge_unknown_reset_obs_failure\n    (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput)\n    (hbad : (inp 0).rst_n = .x) :\n    primFifoXBridgeObs\n      (primFifoXBridgeOutput (primFifoXBridgeRun s0 inp 1)) = 1",
+        "role": "Necessity witness: unknown reset port .x at cycle 0 leaves output observation unknown (observer = 1), refuting a reset-unrestricted 2-state bridge for this pinned image."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure PrimFifoXBridgeInput where rst_n : FourState; inp : FifoInput (BitVec 8) (new module only)",
+    "structure PrimFifoXBridgeOut where outValid : FourState; outData : Fin 8 → FourState; inReady : FourState (new module only)",
+    "def primFifoXBridgeFourKnown (v : FourState) : Prop := v = .zero ∨ v = .one (new module only)",
+    "def primFifoXBridgeRun (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) : Nat → PrimFifoXShadowState (new module only; arbitrary initial shadow state and reset/FIFO input stream)",
+    "def primFifoXBridgeReadBit (s : PrimFifoXShadowState) (bit : Fin 8) : FourState (new module only; four-state read-lane mux using frozen mux4/primFifoEq4/primFifoFin2Bit4)",
+    "def primFifoXBridgeOutput (s : PrimFifoXShadowState) : PrimFifoXBridgeOut (new module only; four-state outValid/outData/inReady over pinned shadow state)",
+    "def primFifoXBridgeOutKnown (o : PrimFifoXBridgeOut) : Prop (new module only; all outValid/outData/inReady components .zero or .one)",
+    "noncomputable def primFifoXBridgeObs (o : PrimFifoXBridgeOut) : ℝ (new module only; 0 if known, 1 otherwise)",
+    "def PrimFifoXBridgeCleanProtocol (inp : Nat → PrimFifoXBridgeInput) : Prop := (inp 0).rst_n = .zero ∧ ∀ t, (inp t).rst_n = .zero ∨ (inp t).rst_n = .one (new module only)",
+    "def primFifoXBridgePointersKnown (s : PrimFifoXShadowState) : Prop (new module only; wptr/rptr/underRst components known)",
+    "def primFifoXBridgeOccupied (g : Gen.PrimFifoD2.GState) (lane : Fin 2) : Prop (new module only; empty/one/full occupancy from pointer delta)",
+    "def primFifoXBridgeValidPtrs (g : Gen.PrimFifoD2.GState) : Prop (new module only; wptr = rptr, rptr+1, or rptr+2 mod 4)",
+    "def PrimFifoXBridgeCleanInv (s : PrimFifoXShadowState) : Prop (new module only; pointers known, valid pointer deltas, occupied lanes known; unoccupied initially-.x lanes allowed)",
+    "def primFifoXBridgeBitBool (v : FourState) : Bool (new module only; v = .one)",
+    "def primFifoXBridgeOutToFifo (o : PrimFifoXBridgeOut) : FifoOutput (BitVec 8) (new module only; decode outValid/outData/inReady to the frozen generated output type)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/PrimFifoXShadow.lean",
+      "sha256": "7cd1e213312d2249c48bda57ad8bfaed76f8d365e49c1108112767c42aa8965b",
+      "note": "frozen #115 49-cell four-state shadow (PrimFifoXShadowState, primFifoXShadowStep, primFifoXShadowToGState, primFifoXWordToBitVec8, primFifoXShadowKnown); imported only, untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/Gen/PrimFifoD2.lean",
+      "sha256": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
+      "note": "generated pinned two-state model; imported only, untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/XFreeRefinement.lean",
+      "sha256": "a1667ac4e87ce921312975710b28eb5b270c2a412f1ee8be2a24e6f586f3390a",
+      "note": "frozen FourState/and4/or4/not4/mux4 layer; imported only"
+    },
+    {
+      "path": "SilicaMine/Spec/YosysPrimFifo.lean",
+      "sha256": "8f6e31c98b04c8aea1325e92d74f176245f3e1b7f2bdab92510f972db40e11b0",
+      "note": "#46 two-state external RTL link; untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "FifoInput/FifoOutput definitions; untouched"
+    },
+    {
+      "path": "SilicaMine/Core/LatencyRefinement.lean",
+      "sha256": "32e8de4cac54f204f689f0b2107a1109d21fc081e72745b7d7fda1e9cfed18d0",
+      "note": "Real observation type dependency; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "68063e42692c2590c49e831aca1360ba4c8145b3434987f3cb7d02b8091c106b",
+      "note": "fixed append-only anchor; Stage 3/G5 adds one import line only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "9379689232147121bd284322e9778c8bca89d1ae52d1d5fbf50cdf3d35fa5937",
+      "note": "fixed append-only anchor; Stage 3/G5 appends #print axioms only"
+    },
+    {
+      "path": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+      "sha256": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+      "note": "pinned 49-cell JSON image; read-only, not edited"
+    },
+    {
+      "path": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path; not created at Stage 2"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for primFifoXBridge_clean_recovery and all frozen supporting theorems; no sorry/admit/custom axiom/native_decide/bv_decide.",
+    "vacuity_witness": "research/tasks/prim-fifo-xbridge/audit/vacuity.lean must compile (exit 0) and exhibit concrete non-vacuous witnesses: (a) s0 with all mem lanes .x and clean protocol starting with .zero reset, followed by a known push, gives PrimFifoXBridgeCleanInv and known output data equal to the pushed word (write-before-read recovery even with initial .x storage); (b) a state where unoccupied lane remains .x while valid output lane is known, confirming the invariant is not full-state knownness; (c) unknown reset .x at cycle 0 yields primFifoXBridgeObs = 1 at t=1 (primFifoXBridge_unknown_reset_obs_failure); (d) concrete t with all-known state and output compatibility to Gen.PrimFifoD2.out; (e) mid-stream reset write caveat is documented/checked as outside scope and not asserted as theorem. All hypotheses concrete and satisfiable; no empty/False assumptions.",
+    "mutants": 5,
+    "mutant_targets": [
+      {
+        "name": "mutant_prim_fifo_xbridge_reset_wptr_x",
+        "mutation": "reset branch sets wptr to .x instead of pinned ARST 00",
+        "killed_by": "primFifoXBridge_clean_inv_after_reset / primFifoXBridge_clean_reset_output_known"
+      },
+      {
+        "name": "mutant_prim_fifo_xbridge_push_no_lane_write",
+        "mutation": "deasserted push branch holds mem instead of writing known inData to selected lane",
+        "killed_by": "primFifoXBridge_clean_inv_step / primFifoXBridge_clean_reset_output_known (unknown occupied lane remains)"
+      },
+      {
+        "name": "mutant_prim_fifo_xbridge_read_always_x",
+        "mutation": "primFifoXBridgeReadBit returns .x for every bit/state",
+        "killed_by": "primFifoXBridge_clean_reset_output_known / primFifoXBridge_clean_out_compatible"
+      },
+      {
+        "name": "mutant_prim_fifo_xbridge_unknown_reset_as_deasserted",
+        "mutation": "primFifoXShadowStep unknown reset .x/.z takes deasserted branch instead of conservative all-.x branch",
+        "killed_by": "primFifoXBridge_unknown_reset_obs_failure"
+      },
+      {
+        "name": "mutant_prim_fifo_xbridge_output_zero_always",
+        "mutation": "primFifoXBridgeOutput outValid/inReady forced .zero instead of pinned empty/full/underRst formula",
+        "killed_by": "primFifoXBridge_clean_out_compatible (generated output differs on concrete nonempty/full states)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (--require-independent-mutants 1); planned independent mutations: break write-before-read invariant by dropping occupied-lane requirement, break read-lane select, or alter output decode/gating while preserving type signature.",
+    "crosscheck": "scripts/crosscheck/prim-fifo-xbridge.py (stdlib only; exact finite four-state evaluator independent of Lean): verify pinned JSON SHA-256 7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6, 49-cell census and 3 $adff + reset-less 16-bit $dff pins; reimplement FourState/and4/or4/not4/mux4/equality, PrimFifoXShadowStep/BridgeRun/Output/ReadBit/OutKnown/OutToFifo, and Gen.PrimFifoD2 step/out; exhaustively/randomly check clean protocol from all-.x initial storage gives known output and decoded output equality for multiple cycles and concrete push/pop streams; check unknown-reset observer=1 witness; check unoccupied-.x invariant witness; run sabotage variants (wrong lane select, reset clears/breaks ptr, output zero/always X, wrong decode) that must fail; Checker.finish() emits JSON report with checks/failures/pass.",
+    "gates": "G3 lake build SilicaMine.Spec.PrimFifoXBridge exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles, 100% mutants killed, crosscheck pass with sabotage detection, axioms inside whitelist; G5 bash scripts/verify.sh exit 0; no frozen edits.",
+    "faithfulness": "Independent reverse-translation review must confirm headline starts from arbitrary initial storage, uses pinned reset-less storage / pointer shadow behavior and write-before-read invariant (not merely known-step compatibility wrapper), keeps mid-stream reset caveat and clr_i=0 explicit, and does not claim mathematical novelty / full Verilog semantics / physical fault detection."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken frozen signatures"
+  },
+  "publish_prohibition": "No new arXiv version, Zenodo deposit, external posting, or artifact/alphaXiv metadata changes without explicit user approval.",
+  "non_claims": [
+    "Adapted 49-cell image only; not byte-identical upstream compilation, no semantics outside this instance.",
+    "No mid-stream reset projection: reset-deasserted trajectory after cycle-0 reset only; storage write during asserted reset is an explicit #46 caveat and out of scope.",
+    "clr_i = 0 fixed by the model convention; no clr_i behavior claim.",
+    "No full Verilog X/Z semantics, tri-state resolution, delays, or synthesis/timing.",
+    "No physical fault model, no security/fault-injection completeness claim.",
+    "No mathematical novelty; no change to existing frozen X/Scoped modules; no publication."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Spec/PrimFifoXBridge.lean, namespace SilicaMine.Spec, unique primFifoXBridge*/PrimFifoXBridge* prefix; imports only frozen PrimFifoXShadow/Protocol.SyncFifo/Core.LatencyRefinement; frozen files untouched; append-only anchors SilicaMine.lean and scripts/check_axioms.lean at Stage 3/G5 only; unrelated dirty files (docs/paper_radar.md, research/seeds.jsonl, research/logs/seed_digest.md, research/logs/auto_refill.jsonl, research/paper_drafts/silicon-boundary-x-motif-saturation.md, PDFs) untouched; #148 unprotected.",
+  "stage1_record": "Issue #146 Stage 1 survey (2026-12-26) and research/tasks/team-direction-2026-12-26/STAGE0_PROPOSAL.md §2 FB; G0 read research/tasks/prim-fifo-xbridge/G0_novelty.md.",
+  "falsifier": {
+    "F1_direct_duplicate": "Live Stage 1/2 search finds an existing Lean 4 pinned prim_fifo_sync X-shadow write-before-read scoped recovery or equivalent 2-state bridge -> DUPLICATE/KILL.",
+    "F2_definitional_wrapper": "Headline reduces to known-state wrap of primFifoXShadow_known_step_compatible, ignores arbitrary initial .x storage or write-before-read invariant, or observer degenerates to xTopObs 0/1 without data compatibility -> wrapper/re-skin KILL.",
+    "F3_pinned_dependence": "Statement/witness does not depend on pinned JSON reset-less 16-bit $dff storage / 3 $adff ARST cells and works for arbitrary FourState arrays -> abstract FSM re-skin KILL.",
+    "F4_scope_or_TCB": "mid-stream reset storage write or clr_i nonzero required, frozen edits needed, native_decide/custom axiom/sorry, or physical/full-Verilog claim -> KILL/fix.",
+    "F5_audit": "vacuity fails/vacuous, mutants not all killed/independent mutant missing, crosscheck/sabotage fails, or axioms outside whitelist -> KILL/fix."
+  }
+}
