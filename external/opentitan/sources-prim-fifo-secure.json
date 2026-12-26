@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "upstream": "lowRISC/opentitan",
+  "upstream_url": "https://github.com/lowRISC/opentitan",
+  "commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+  "pin_kind": "commit",
+  "pin_note": "The immutable commit pinned by issue #148 (same commit as issues #46/#50/#58). The base Secure=0 closure is sources.json; this manifest adds the three upstream files reached only when Secure=1 and pins the documented Yosys 0.71 representation-only shims. No upstream file is modified on disk; the prim_fifo_sync.sv storage flattening is the existing #46 patch applied at build time.",
+  "license": "Apache-2.0",
+  "license_path": "LICENSE",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "raw_url": "https://raw.githubusercontent.com/lowRISC/opentitan/d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+  "base_manifest": "sources.json",
+  "base_patch": "patches/prim_fifo_sync.patch",
+  "files": [
+    {
+      "path": "hw/ip/prim/rtl/prim_count.sv",
+      "sha256": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+      "bytes": 12206,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim/rtl/prim_count_pkg.sv",
+      "sha256": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+      "bytes": 595,
+      "modified_by": null
+    },
+    {
+      "path": "hw/ip/prim_generic/rtl/prim_generic_flop.sv",
+      "sha256": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+      "bytes": 620,
+      "modified_by": null
+    }
+  ],
+  "shim": [
+    {
+      "path": "shim/prim-fifo-secure/prim_count_pkg.sv",
+      "sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "upstream": "hw/ip/prim/rtl/prim_count_pkg.sv",
+      "transform": "representations-only: enum typedef action_e replaced by the identical 4-bit localparam values Clr=4'h1, Set=4'h2, Incr=4'h4, Decr=4'h8 (widths/values unchanged); action_mask_t typedef preserved; action_e is unused in the closure"
+    },
+    {
+      "path": "shim/prim-fifo-secure/prim_flop.sv",
+      "sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "upstream": "hw/ip/prim_generic/rtl/prim_generic_flop.sv",
+      "transform": "representations-only: module name prim_generic_flop renamed to prim_flop, RTL body byte-identical (the pinned commit has no prim/rtl/prim_flop.sv)"
+    },
+    {
+      "path": "shim/prim-fifo-secure/prim_count.sv",
+      "sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "upstream": "hw/ip/prim/rtl/prim_count.sv",
+      "transform": "representations-only: remove module-header import prim_count_pkg::* (active code uses no package constant; assertions are preprocessed out because INC_ASSERT is undefined), parameter action_mask_t PossibleActions -> logic [3:0] PossibleActions = 4'hF (same 4-bit all-ones default), and flatten 2-D packed arrays ResetValues/cnt_d/cnt_d_committed/cnt_q/fpv_force to flat vectors with indexed part-selects (ResetValueK = k==0 ? ResetValue : {Width{1'b1}} - ResetValue); no active logic constant or expression changed"
+    },
+    {
+      "path": "shim/prim_util_pkg.sv",
+      "sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "upstream": "hw/ip/prim/rtl/prim_util_pkg.sv",
+      "transform": "existing #46 vbits assignment-form shim reused unchanged (sources.json)"
+    }
+  ],
+  "instance": {
+    "module": "prim_fifo_sync",
+    "parameters": {
+      "Depth": 2,
+      "Width": 8,
+      "Pass": 0,
+      "OutputZeroIfEmpty": 1,
+      "Secure": 1,
+      "NeverClears": 0
+    },
+    "shim_directory": "shim",
+    "json_path": "research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json",
+    "json_sha256": "83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20",
+    "cell_count": 140,
+    "adff_cells": 7,
+    "dff_cells": 1,
+    "storage_width": 16
+  },
+  "pipeline": "read_verilog -sv -I upstream -I shim shim/prim_util_pkg.sv shim/prim_count_pkg.sv shim/prim_flop.sv shim/prim_count.sv upstream/prim_fifo_sync_cnt.sv prim_fifo_sync.sv; chparam -set Depth 2 -set Width 8 -set Pass 0 -set OutputZeroIfEmpty 1 -set Secure 1 -set NeverClears 0 prim_fifo_sync; hierarchy -top prim_fifo_sync; proc; opt_clean; flatten; delete t:$scopeinfo; opt_clean; write_json <out>.json",
+  "yosys": "Yosys 0.71+164 (git sha1 9e75a4385)"
+}

@@ -90,3 +90,4 @@ import SilicaMine.Protocol.Axi4LiteCrossbar
 import SilicaMine.Spec.ScopedLatencyRefines
 import SilicaMine.Spec.PrimFifoXBridge
 import SilicaMine.Protocol.Axi4LiteCrossbarLiveness
+import SilicaMine.Spec.PrimFifoSecure
