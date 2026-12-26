@@ -57,8 +57,8 @@ three hundred and two logged mutants are killed, seventy-nine counted as
 reviewer-authored in the log (three further \texttt{indep\_} files on disk are
 disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.2--423\,s (the long ones are
 finite-state \texttt{decide} tables), and the forty-one independent cross-checks
-add 853,325 exact-arithmetic assertions.  The artifact contains 2109 declarations
-(1283 kernel-checked theorems, 826 other declarations) in 102 Lean modules, covering
+add 853,325 exact-arithmetic assertions.  The artifact contains 2220 declarations
+(1365 kernel-checked theorems, 855 other declarations) in 105 Lean modules, covering
 all 91 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
@@ -104,8 +104,8 @@ SilicaMine is a Lean~4 library of width-generic ($\forall W$) and
 unbounded-cycle ($\forall t$) theorems for parameterized hardware: adders, a
 skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
-saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 2109
-declarations, 1283 of them theorems, over 102 modules and five ``veins'' (Core,
+saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 2220
+declarations, 1365 of them theorems, over 105 modules and five ``veins'' (Core,
 Arithmetic, Protocol, Approx, Spec).  The registry has 91 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
@@ -141,7 +141,7 @@ sixty of sixty vacuity witnesses compiled, with wall times and failure diagnosti
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
-tree, a searchable index of 2109 declarations, an append-only audit log, and a
+tree, a searchable index of 2220 declarations, an append-only audit log, and a
 failure memory.  Long-lived attempt memory, provenance labels and dependency
 graphs are prior art~\cite{wang2026aftd}; what is recorded here is the concrete
 G0--G5 file layout and its snapshot sizes.  The index and log are populated;
@@ -340,7 +340,7 @@ entries in the snapshot.}
 \file{Skeleton.lean} & frozen signatures, typechecked outside tree &
 48 retained \\
 \file{lemma\_index.json} & kind, name, module, signature, hash &
-2109 entries \\
+2220 entries \\
 \file{proof\_log.jsonl} & one JSON audit record per run & 149 records \\
 \file{failures.jsonl} & recurring Lean error and fix & not populated \\
 \bottomrule
@@ -387,9 +387,9 @@ The snapshot retains sixty blueprints, forty-eight skeletons, and the audit file
 \texttt{abbrev}, including modifiers such as \texttt{noncomputable}.  Per
 declaration it stores kind, fully qualified name, module, file, line, up to three
 signature lines, and a 16-hex-character SHA-256 prefix of the file.  The snapshot
-has 2109 entries: 1283 theorems (1134 \texttt{theorem} and 149 \texttt{lemma}),
-687 definitions, 82 structures, 40 abbreviations, and seventeen inductive types,
-over 102 modules.
+has 2220 entries: 1365 theorems (1160 \texttt{theorem} and 205 \texttt{lemma}),
+712 definitions, 86 structures, 40 abbreviations, and seventeen inductive types,
+over 105 modules.
 
 Search is lexical, not learned: a query scores an exact substring match in the
 name ($+10$), an exact match anywhere in name, module, or signature ($+4$), and
@@ -513,14 +513,14 @@ invocation was the 423.13\,s vacuity witness of \texttt{top2-mask}.
 
 \subsection{Corpus}
 
-Table~\ref{tab:corpus} breaks the 1283 theorems down by vein, from
-\file{research/memory/lemma\_index.json}.  Approx and Spec account for 989
-theorems, or 77\%, and the artifact has 102 modules across five veins.
+Table~\ref{tab:corpus} breaks the 1365 theorems down by vein, from
+\file{research/memory/lemma\_index.json}.  Approx and Spec account for 1055
+theorems, or 77\%, and the artifact has 105 modules across five veins.
 
 \begin{table}[t]
 \centering
 \caption{Corpus by vein, from \file{research/memory/lemma\_index.json}.  The
-1283 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 826
+1365 theorems are the \texttt{theorem}/\texttt{lemma} entries; the remaining 855
 declarations (definitions, structures, abbreviations, inductive types) are not
 counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \label{tab:corpus}
@@ -531,12 +531,12 @@ counted here.  Shares are rounded and may not sum to exactly 100\%.}
 \textbf{Vein} & \textbf{Modules} & \textbf{Theorems} & \textbf{Share} \\
 \midrule
 Core       &  7 &  50 &  4\% \\
-Arithmetic &  5 &  33 &  3\% \\
-Protocol   & 11 & 211 & 16\% \\
-Approx     & 17 & 246 & 19\% \\
-Spec       & 62 & 743 & 58\% \\
+Arithmetic &  5 &  33 &  2\% \\
+Protocol   & 12 & 227 & 17\% \\
+Approx     & 17 & 246 & 18\% \\
+Spec       & 64 & 809 & 59\% \\
 \midrule
-\textbf{Total} & \textbf{102} & \textbf{1283} & 100\% \\
+\textbf{Total} & \textbf{105} & \textbf{1365} & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1107,7 +1107,7 @@ results are about the artifact, not the model's capability.
 \paragraph{The corpus is not a benchmark sample.}
 The sixty audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 91/91 artifact coverage and the 1283 theorems describe
+sampled at random.  The 91/91 artifact coverage and the 1365 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================

@@ -38,11 +38,16 @@ private def xbarRunMut (N : Nat) (inp : Nat → XbarInput) : Nat → XbarState
 private def xbarOutMut (s : XbarState) : XbarOutput :=
   { mresp := fun i => s.resp && decide (i = s.respOwner) }
 
-/-- The kill: with a frozen pointer at 0 and all requests true, every grant
-goes to master 0, so master 1 is never served; the contract witness
-`xbar_fair_witness_serves_both` requires `mresp 1 = true` at cycle 4. -/
+/-- The kill: with the frozen pointer at 0 and all requests true from `t0 = 0`
+onward, every grant goes to master 0, so master 1 is never served; the
+contract witness `xbar_fair_witness_serves_both` requires `mresp 1 = true` at
+cycle 4. -/
 theorem mutant_xbar_idle_no_ptr_advance :
-    (xbarOutMut (xbarRunMut 2 xbarFairWitnessInput 4)).mresp 1 = true := by
-  decide
+    XbarPersistentReq xbarFairWitnessInput 1 0 ∧
+      (xbarOutMut (xbarRunMut 2 xbarFairWitnessInput 4)).mresp 1 = true := by
+  constructor
+  · intro t _ht
+    rfl
+  · decide
 
 end SilicaMine.Protocol.Axi4LiteCrossbarLiveness.Mutants

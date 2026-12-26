@@ -9,7 +9,9 @@ Concrete, non-vacuous instantiations of the frozen contract:
   `slaveResp` on odd cycles) is fair, with explicit busy and `slaveResp`
   cycles;
 * (b) concrete service: master 0 receives `mresp` at cycle 2 and master 1 at
-  cycle 4 (and both persistently requesting masters are served);
+  cycle 4 (and both persistently requesting masters are served), including
+  headline instantiations with arbitrary positive start time `t0 = 5` and
+  arbitrary in-range master under the concrete `N = 2` witness;
 * (c) the constant false `slaveResp` stream is busy at cycle 1, has no future
   `slaveResp` at all, is not fair, and never serves master 0;
 * (d) `N = 3` and `N = 4` concrete fair schedules serve every persistent
@@ -85,10 +87,11 @@ example :
       (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true) :=
   xbar_fair_witness_serves_both
 
-/-- The `N = 2` stream is persistently requesting for both masters. -/
-example : XbarPersistentReq xbarFairWitnessInput 0 ∧
-    XbarPersistentReq xbarFairWitnessInput 1 := by
-  constructor <;> intro t <;> rfl
+/-- The `N = 2` stream is persistently requesting for both masters from any
+start time `t0`. -/
+example (t0 : Nat) : XbarPersistentReq xbarFairWitnessInput 0 t0 ∧
+    XbarPersistentReq xbarFairWitnessInput 1 t0 := by
+  constructor <;> intro t _ <;> rfl
 
 /-! ## (c) Unfair constant-false stream: busy, never responds, not fair -/
 
@@ -153,19 +156,23 @@ example : (xbarOut (xbarRun 4 xbarFairWitnessInput 8)).mresp 3 = true := by
   decide
 
 /-- Headline instantiated at `N = 3`: every persistent in-range master is
-eventually served under the concrete fair schedule. -/
+eventually served under the concrete fair schedule from start `t0 = 0`. -/
 example : ∀ i, i < 3 →
     ∃ t, (xbarOut (xbarRun 3 xbarFairWitnessInput t)).mresp i = true := by
   intro i hi
-  exact xbar_persistent_eventually_served 3 (by decide) xbarFairWitnessInput i hi
-    (by intro t; rfl) (xbar_fair_witness_input_fair 3)
+  obtain ⟨t, _ht, hresp⟩ :=
+    xbar_persistent_eventually_served 3 (by decide) xbarFairWitnessInput i hi
+      0 (by intro u _; rfl) (xbar_fair_witness_input_fair 3)
+  exact ⟨t, hresp⟩
 
 /-- Headline instantiated at `N = 4`. -/
 example : ∀ i, i < 4 →
     ∃ t, (xbarOut (xbarRun 4 xbarFairWitnessInput t)).mresp i = true := by
   intro i hi
-  exact xbar_persistent_eventually_served 4 (by decide) xbarFairWitnessInput i hi
-    (by intro t; rfl) (xbar_fair_witness_input_fair 4)
+  obtain ⟨t, _ht, hresp⟩ :=
+    xbar_persistent_eventually_served 4 (by decide) xbarFairWitnessInput i hi
+      0 (by intro u _; rfl) (xbar_fair_witness_input_fair 4)
+  exact ⟨t, hresp⟩
 
 /-! ## (e) Explicit Phase 1 and headline instantiations -/
 
@@ -182,24 +189,59 @@ example : ∃ v, 1 ≤ v ∧ (xbarRun 3 xbarFairWitnessInput v).resp = true :=
   xbar_busy_eventually_response 3 xbarFairWitnessInput
     (xbar_fair_witness_input_fair 3) 1 (by decide)
 
-/-- Headline at `N = 2`, master 0 and master 1. -/
-example : ∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true :=
-  xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput 0
-    (by decide) (by intro t; rfl) xbar_fair_witness_is_fair
+/-- Headline at `N = 2`, master 0 and master 1, from start time `t0 = 0`. -/
+example : ∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true := by
+  obtain ⟨t, _ht, hresp⟩ :=
+    xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput 0
+      (by decide) 0 (by intro u _; rfl) xbar_fair_witness_is_fair
+  exact ⟨t, hresp⟩
 
-example : ∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true :=
+example : ∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true := by
+  obtain ⟨t, _ht, hresp⟩ :=
+    xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput 1
+      (by decide) 0 (by intro u _; rfl) xbar_fair_witness_is_fair
+  exact ⟨t, hresp⟩
+
+/-- Arbitrary positive start time `t0 = 5`: the in-range master 0 persistently
+requests from cycle 5 onward and the headline returns a service cycle `t ≥ 5`. -/
+example : XbarPersistentReq xbarFairWitnessInput 0 5 := by
+  intro t _ht
+  rfl
+
+example : ∃ t, 5 ≤ t ∧
+    (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true :=
+  xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput 0
+    (by decide) 5 (by intro t _ht; rfl) xbar_fair_witness_is_fair
+
+/-- Arbitrary positive start time `t0 = 7` for master 1 (`t ≥ 7`). -/
+example : ∃ t, 7 ≤ t ∧
+    (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true :=
   xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput 1
-    (by decide) (by intro t; rfl) xbar_fair_witness_is_fair
+    (by decide) 7 (by intro t _ht; rfl) xbar_fair_witness_is_fair
+
+/-- `t0` is semantically visible: a request asserted only from cycle 5 onward
+is persistent from `t0 = 5` but not from `t0 = 0`. -/
+private def xbarDelayedReqInput (t : Nat) : XbarInput :=
+  { req := fun i => decide (i = 0 ∧ 5 ≤ t), slaveResp := false }
+
+example : XbarPersistentReq xbarDelayedReqInput 0 5 := by
+  intro t ht
+  simp [xbarDelayedReqInput, ht]
+
+example : ¬ XbarPersistentReq xbarDelayedReqInput 0 0 := by
+  intro h
+  have h0 := h 0 (Nat.le_refl 0)
+  simp [xbarDelayedReqInput] at h0
 
 /-! ## (f) No-request idle, out-of-range, and `N = 0` boundary edges -/
 
 private def xbarNoReqInput (t : Nat) : XbarInput :=
   { req := fun _ => false, slaveResp := decide (t % 2 = 1) }
 
-/-- A no-request stream never satisfies `XbarPersistentReq`. -/
-example (i : Nat) : ¬ XbarPersistentReq xbarNoReqInput i := by
+/-- A no-request stream never satisfies `XbarPersistentReq` (for any `i, t0`). -/
+example (i t0 : Nat) : ¬ XbarPersistentReq xbarNoReqInput i t0 := by
   intro h
-  have h0 := h 0
+  have h0 := h t0 (Nat.le_refl t0)
   simp [xbarNoReqInput] at h0
 
 example : (xbarRun 2 xbarNoReqInput 0).busy = false ∧

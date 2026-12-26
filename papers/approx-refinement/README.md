@@ -58,8 +58,8 @@ error.  The bridge module has four dependency layers: fragment lemmas that put
 identities, the eight adder leaves, and the three concrete-width corollaries.
 
 Counts: this paper owns **17 modules** with **183 theorems among 250 indexed
-declarations**.  The whole artifact has 2109 declarations (1283 theorems and
-826 non-theorem entries) over 102 modules and 91 registry targets, all of which
+declarations**.  The whole artifact has 2220 declarations (1365 theorems and
+855 non-theorem entries) over 105 modules and 91 registry targets, all of which
 have artifacts.  `verify.sh` exits 0; the sources contain no `sorry`, no
 `admit`, and no hand-written axiom.
 

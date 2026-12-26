@@ -148,7 +148,7 @@ for this paper:
 | `SilicaMine.Spec.ScopedPowerRetained` | 25 | 4 | 42 |
 | **Total** | **194** | **27** | **335** |
 
-The corpus snapshot is **1283 theorems among 2109 declarations over 102 Lean
+The corpus snapshot is **1365 theorems among 2220 declarations over 105 Lean
 modules** (91 registry targets).  `bash scripts/verify.sh` exits 0 with no
 `sorry`, `admit`, or custom axiom.  Each task's G4 audit compiles a vacuity
 witness, kills all implementer and independent reviewer mutants, passes its

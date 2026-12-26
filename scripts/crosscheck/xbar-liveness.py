@@ -28,16 +28,21 @@ The script checks:
   * the concrete N = 2 fair witness stream (all requests true, slaveResp on
     odd cycles): fairness, busy cycle 1, master 0 served at cycle 2 and
     master 1 served at cycle 4;
+  * arbitrary start time t0: persistent requests from t0 onward
+    (XbarPersistentReq inp i t0), including streams requesting only from a
+    positive t0 onward, with no service before t0 and eventual mresp at
+    some t >= t0 under fair slaves;
   * the constant-false unfair stream: busy at cycle 1, no slaveResp ever,
     not fair, master 0 never served;
   * fair-slave periodic schedules (alternating, period 3, long period 7) and
     single-persistent-master schedules for N in {1, 2, 3, 4}, verifying
-    that every persistent in-range master eventually receives mresp and that
-    every busy cycle eventually responds;
+    that every persistent in-range master eventually receives mresp at some
+    t >= t0 and that every busy cycle eventually responds;
   * the N = 0 excluded boundary and the no-request idle edge;
   * sabotage variants (busy ignores slaveResp, wrong response owner, pointer
-    not advanced, fairness always true, witness wrong parity) that must fail
-    the claimed property suite and be detected.
+    not advanced, fairness always true, witness wrong parity, delayed
+    request ignores t0 / persists before t0) that must fail the claimed
+    property suite and be detected.
 
 Final line: Checker.finish() -> {"task_id": "xbar-liveness", "checks": ...,
 "failures": [], "pass": true}.
@@ -57,6 +62,7 @@ SABOTAGES = (
     "ptr_not_advanced",
     "fairness_always_true",
     "witness_wrong_parity",
+    "ignore_t0_persistence",
 )
 STEP_SABOTAGES = {
     "busy_ignores_slaveResp",
@@ -169,6 +175,28 @@ def periodic_input(n: int, period: int, offset: int, masters: set[int]):
     return inp
 
 
+def delayed_input(n: int, t0_start: int, period: int, offset: int,
+                  masters: set[int], variant: str | None = None):
+    """Requests appear only from t0_start onward (empty before it).
+
+    If the sabotage `ignore_t0_persistence` is active, the requests are
+    instead asserted from cycle 0, violating the intended t0 semantics.
+    """
+    req = frozenset(masters)
+    effective_t0 = 0 if variant == "ignore_t0_persistence" else t0_start
+
+    def inp(t: int) -> tuple[frozenset[int], bool]:
+        return (req if t >= effective_t0 else frozenset(),
+                (t - offset) % period == 0)
+
+    return inp
+
+
+def persistent_from(inp_fn, i: int, t0: int, horizon: int = 32) -> bool:
+    """Check `XbarPersistentReq inp i t0` over [t0, horizon)."""
+    return all(i in inp_fn(t)[0] for t in range(t0, horizon))
+
+
 def is_fair(n: int, inp_fn, variant: str | None = None,
             horizon: int = 48, search: int = 64) -> bool:
     """XbarFairSlave evaluation over a stream, with optional sabotage."""
@@ -203,7 +231,7 @@ def evaluate_properties(variant: str | None = None) -> tuple[int, list[str]]:
         return witness_input(t, wrong_parity=wrong_parity)
 
     # --- Concrete N = 2 fair witness ---
-    w_states = run_states(2, w_fn, 6, variant)
+    w_states = run_states(2, w_fn, 16, variant)
     check(w_fn(1)[1] is True, "witness cycle1 slaveResp true")
     check(w_fn(2)[1] is False, "witness cycle2 slaveResp false")
     check(w_states[1]["busy"] is True, "witness cycle1 busy true")
@@ -218,6 +246,15 @@ def evaluate_properties(variant: str | None = None) -> tuple[int, list[str]]:
     check(mresp(w_states[4], 1), "witness cycle4 mresp 1 true")
     check(not mresp(w_states[4], 0), "witness cycle4 mresp 0 false")
     check(is_fair(2, w_fn, variant), "N=2 fair witness satisfies XbarFairSlave")
+
+    # --- Arbitrary start time t0 on the concrete N = 2 fair witness ---
+    for t0 in (0, 1, 3, 5, 7):
+        for i in (0, 1):
+            check(persistent_from(w_fn, i, t0),
+                  f"witness persistent master {i} from t0={t0}")
+            check(any(mresp(w_states[t], i)
+                      for t in range(t0, len(w_states))),
+                  f"witness service master {i} at some t>={t0}")
 
     # --- Concrete N = 2 unfair witness ---
     u_states = run_states(2, unfair_input, 24, variant)
@@ -252,7 +289,8 @@ def evaluate_properties(variant: str | None = None) -> tuple[int, list[str]]:
             check(is_fair(n, inp_fn, variant, horizon=horizon),
                   f"{tag} fair slave stream")
             states = run_states(n, inp_fn, horizon + 10, variant)
-            # Every persistent in-range master is eventually served.
+            # Every persistent in-range master is eventually served at some
+            # cycle t >= t0 for arbitrary start times t0.
             for i in sorted(targets):
                 check(i in inp_fn(0)[0] and all(i in inp_fn(t)[0]
                       for t in range(min(horizon, 10))),
@@ -260,6 +298,12 @@ def evaluate_properties(variant: str | None = None) -> tuple[int, list[str]]:
                 served = any(mresp(states[t], i)
                              for t in range(len(states)))
                 check(served, f"{tag} eventual mresp for master {i}")
+                for t0 in (0, 1, 5):
+                    check(persistent_from(inp_fn, i, t0),
+                          f"{tag} persistent master {i} from t0={t0}")
+                    check(any(mresp(states[t], i)
+                              for t in range(t0, len(states))),
+                          f"{tag} eventual mresp for master {i} at t>={t0}")
             # Busy transactions eventually respond within the finite window.
             busy_seen = False
             for t in range(horizon + 1):
@@ -278,6 +322,35 @@ def evaluate_properties(variant: str | None = None) -> tuple[int, list[str]]:
             t = 2 * (i + 1)
             check(mresp(alt_states[t], i),
                   f"N={n} alternating master {i} served at t={t}")
+
+        # Requests that only appear from a positive start time t0 onward:
+        # not persistent before t0, idle before t0, persistent from t0 and
+        # every in-range master is eventually served at some t >= t0.
+        for t0 in (1, 3, 5):
+            for name, masters in (
+                ("delayed_all", all_masters),
+                ("delayed_single", [all_masters[0]]),
+            ):
+                d_inp = delayed_input(n, t0, 2, 1, set(masters), variant)
+                d_horizon = 2 * t0 + 6 * n + 12
+                d_states = run_states(n, d_inp, d_horizon, variant)
+                tag = f"N={n} {name} t0={t0}"
+                check(is_fair(n, d_inp, variant, horizon=d_horizon),
+                      f"{tag} fair")
+                for i in masters:
+                    check(not persistent_from(d_inp, i, 0, horizon=t0),
+                          f"{tag} not persistent before t0 for master {i}")
+                    check(persistent_from(d_inp, i, t0, horizon=d_horizon),
+                          f"{tag} persistent from t0 for master {i}")
+                    check(not any(mresp(d_states[t], i)
+                                  for t in range(t0)),
+                          f"{tag} no mresp before t0 for master {i}")
+                    check(any(mresp(d_states[t], i)
+                              for t in range(t0, len(d_states))),
+                          f"{tag} eventual mresp t>=t0 for master {i}")
+                for t in range(t0):
+                    check(d_states[t]["busy"] is False,
+                          f"{tag} idle before t0 at t={t}")
 
     # --- No-request idle edge ---
     idle_states = run_states(2, no_req_input, 12, variant)

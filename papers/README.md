@@ -35,14 +35,16 @@ published release with a new DOI; the artifact DOI is
 assigns those modules to paper 1, so the companions own no separate target
 slice and their 10 + 9 theorems are already counted in paper 1's 174.
 
-The theorem counts partition the whole corpus by paper ownership:
+The theorem counts partition the paper-owned theorem entries by ownership:
 `174 + 183 + 233 + 269 + 81 + 194 = 1134`, the sum of the `EXPECTED` per-module
 figures in [`check_papers.py`](check_papers.py).  The index
 [`research/memory/lemma_index.json`](../research/memory/lemma_index.json)
-reports 1283 theorems because it also counts 149 `lemma` declarations
-(57 in `rtl-link`, 65 in `xfree-semantics`, and 27 in `silicon-boundary-x`);
-all theorem entries are assigned to a paper slice.  It holds 2109 declarations
-over 102 Lean modules and 91 registry targets.
+reports 1365 theorem/lemma entries because it also counts 205 `lemma`
+declarations (57 in `rtl-link`, 65 in `xfree-semantics`, 27 in
+`silicon-boundary-x`, and 56 in unassigned modules) and 26 `theorem` entries in
+modules not yet assigned to a paper slice (`Axi4LiteCrossbarLiveness` 16,
+`PrimFifoXBridge` 6, and `PrimFifoSecure` 4).  It holds 2220 declarations over
+105 Lean modules and 91 registry targets.
 Paper 4 is the meta-paper and owns no module of its own; it reports on the
 same artifact.
 

@@ -40,11 +40,16 @@ private def xbarRunMut (N : Nat) (inp : Nat → XbarInput) : Nat → XbarState
 private def xbarOutMut (s : XbarState) : XbarOutput :=
   { mresp := fun i => s.resp && decide (i = s.respOwner) }
 
-/-- The kill: the locked owner at cycle 1 is master 0, so the contract's
-eventual-service witness requires `mresp 0 = true` at cycle 2; the mutant
-routes the response to master 1. -/
+/-- The kill: starting from `t0 = 1`, master 0 persistently requests and the
+locked owner at cycle 1 is master 0, so the contract's eventual-service
+witness requires `mresp 0 = true` at cycle 2; the mutant routes the response
+to master 1. -/
 theorem mutant_xbar_response_wrong_owner :
-    (xbarOutMut (xbarRunMut 2 xbarFairWitnessInput 2)).mresp 0 = true := by
-  decide
+    XbarPersistentReq xbarFairWitnessInput 0 1 ∧
+      (xbarOutMut (xbarRunMut 2 xbarFairWitnessInput 2)).mresp 0 = true := by
+  constructor
+  · intro t _ht
+    rfl
+  · decide
 
 end SilicaMine.Protocol.Axi4LiteCrossbarLiveness.Mutants
