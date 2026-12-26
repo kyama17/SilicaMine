@@ -710,3 +710,11 @@ import SilicaMine
 #print axioms SilicaMine.Spec.resetSyncCleanProtocol_witness
 #print axioms SilicaMine.Spec.resetSyncCleanProtocol_rejects_window
 #print axioms SilicaMine.Spec.resetSync_scoped_nonvacuous
+
+-- Parametric AXI4-Lite crossbar liveness: fair-slave eventual response and persistent-request eventual service (issue #147)
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_persistent_eventually_served
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_busy_eventually_response
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_fair_witness_is_fair
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_fair_witness_serves_both
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_unfair_not_fair
+#print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_unfair_slave_no_mresp0
