@@ -10,6 +10,11 @@ Concrete witnesses required by `contract.json#acceptance.vacuity_witness`:
     `PrimFifoXBridgeCleanInv`, a known output and decoded output data equal to
     the pushed word `0xA5` (write-before-read recovery even with initial `.x`
     storage);
+(a0) after cycle-0 reset/empty with all-`.x` storage, pinned
+    `OutputZeroIfEmpty=1` makes `outValid = .zero` and masks `outData` to
+    known `.zero` via `mux4 outValid readBit .zero`, so all output components
+    are known while every storage lane remains `.x` (raw `primFifoXBridgeReadBit`
+    would be `.x`); this is why the mask is essential;
 (b) at that concrete state the unoccupied storage lane 1 remains `.x` while
     the occupied read lane 0 is known and the output is valid/known, confirming
     the invariant is not full-state knownness (`¬ primFifoXShadowKnown`);
@@ -130,6 +135,33 @@ example :
   refine ⟨hinv, hknown, ?_⟩
   rw [hcompat]
   decide
+
+/-- (a0) Reset/empty all-`.x` state exercises the pinned `OutputZeroIfEmpty=1`
+mask: all output components are known `.zero` while every storage lane remains
+`.x`; the raw read bit would be `.x`, showing why `mux4 outValid readBit .zero`
+is essential. -/
+example :
+    let s := primFifoXBridgeRun allXState cleanPushStream 1
+    s.mem 0 0 = .x ∧ s.mem 1 0 = .x ∧
+      (primFifoXBridgeOutput s).outValid = .zero ∧
+      (primFifoXBridgeOutput s).inReady = .zero ∧
+      (primFifoXBridgeOutput s).outData 0 = .zero ∧
+      primFifoXBridgeOutKnown (primFifoXBridgeOutput s) ∧
+      primFifoXBridgeReadBit s 0 = .x := by
+  have hstate : primFifoXBridgeRun allXState cleanPushStream 1 =
+      { wptr := fun _ => .zero
+        rptr := fun _ => .zero
+        underRst := .one
+        mem := fun _ _ => .x } := by
+    change primFifoXShadowStep allXState (cleanPushStream 0).rst_n
+      (cleanPushStream 0).inp = _
+    simp [cleanPushStream, primFifoXShadowStep, primFifoD2UnderRstArst,
+      allXState]
+    refine ⟨rfl, rfl⟩
+  simp [hstate, primFifoXBridgeOutput, primFifoXBridgeOutKnown,
+    primFifoXBridgeFourKnown, primFifoXBridgeReadBit, primFifoEq2Vec,
+    primFifoEq4, primFifoXor4, primFifoPlusTwoVec, primFifoFin2Bit4,
+    and4, or4, not4, mux4]
 
 /-- (b) Unoccupied lane 1 remains `.x` while the valid read lane 0 is known and
 the output is known; the state is therefore not fully known. -/
