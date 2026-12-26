@@ -54,8 +54,7 @@ Scoped Recovery modules (`ScopedLatencyRefines`, `ScopedSramExclusive`,
 `ScopedPowerRetained`), the pinned Yosys netlist X-shadows (`YosysNetlistXShadow`,
 `PrimFifoXShadow`, `PrimArbiterPpcXShadow`; including the approved #137 W=2
 pin-metadata erratum) to Paper 8, the open-drain/asynchronous-handshake/
-parametric-crossbar protocol models and the crossbar liveness companion
-(`Axi4LiteCrossbarLiveness`) to Paper 3, and the deadline-window
+parametric-crossbar protocol models to Paper 3, and the deadline-window
 closure-soundness module to Paper 2.  Earlier versions added the
 `spec_blindspot` mutation loop, the OpenTitan `prim_fifo_sync` /
 `prim_arbiter_ppc` (liveness) / `prim_fifo_async` (CDC) links, the TCB-free

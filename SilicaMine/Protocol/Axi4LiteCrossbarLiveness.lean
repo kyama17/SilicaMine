@@ -15,10 +15,16 @@ The liveness development is two-phased:
   busy cycle has some later cycle (no fixed bound) where `slaveResp` is true.
   `xbar_busy_eventually_response` turns it into eventual response of a busy
   transaction.
-* `XbarPersistentReq inp i` is the persistent-request assumption.  Under both
-  fairness and a persistent in-range master, `xbar_persistent_eventually_served`
-  shows that master eventually receives `mresp`.  Each busy transaction
-  completes by Phase 1, and each idle grant advances the round-robin pointer
+* `XbarPersistentReq inp i t0` is the persistent-request assumption from
+  arbitrary start time `t0` onward.  Under both fairness and a persistent
+  in-range master, `xbar_persistent_eventually_served` shows that master
+  eventually receives `mresp` at some `t ≥ t0`.  If the crossbar is idle at
+  `t0`, the Phase 2 idle-grant induction starts there; if a transaction is
+  already busy at `t0`, it first completes by the busy first-response lemma
+  (which uses frozen `xbar_resp_is_completed_owner`), reaching an idle state
+  after `t0`.  Each busy transaction completes by Phase 1 (a direct
+  `xbarStep` induction over busy cycles driven by the fair-slave assumption;
+  no fixed cycle bound), and each idle grant advances the round-robin pointer
   past the granted requester, decreasing the cyclic distance to `i`; the
   round-robin scan specification bounds this by finitely many transactions.
 
@@ -49,9 +55,9 @@ def XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop :=
   ∀ t, (xbarRun N inp t).busy = true →
     ∃ u, t ≤ u ∧ (inp u).slaveResp = true
 
-/-- A master `i` keeps its request asserted forever. -/
-def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) : Prop :=
-  ∀ t, (inp t).req i = true
+/-- A master `i` keeps its request asserted from start time `t0` onward. -/
+def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) (t0 : Nat) : Prop :=
+  ∀ t, t0 ≤ t → (inp t).req i = true
 
 /-- Concrete fair-slave witness stream for N = 2: all masters request every
 cycle and slaveResp alternates (asserted on odd cycles while busy). -/
@@ -287,18 +293,18 @@ private theorem xbar_busy_owner_eventually_served (N : Nat) (hN : 0 < N)
 pointer to master `i`. -/
 private theorem xbar_eventually_served_idle_aux
     (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N)
-    (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :
-    ∀ D t, (xbarRun N inp t).busy = false →
+    (t0 : Nat) (hreq : XbarPersistentReq inp i t0) (hfair : XbarFairSlave N inp) :
+    ∀ D t, t0 ≤ t → (xbarRun N inp t).busy = false →
       D = (i + N - (xbarRun N inp t).ptr) % N →
       ∃ v, t ≤ v ∧ (xbarOut (xbarRun N inp v)).mresp i = true := by
   intro D
   induction D using Nat.strongRecOn with
   | ind D ih =>
-      intro t hidle hD
+      intro t ht0 hidle hD
       have hp : (xbarRun N inp t).ptr < N :=
         (xbar_run_inv hN inp t).1
       have hreqex : ∃ k, k < N ∧ (inp t).req k = true :=
-        ⟨i, hi, hreq t⟩
+        ⟨i, hi, hreq t ht0⟩
       obtain ⟨j, hfg, hjlt, hbusyStep, hownerStep, hreqj, hownerReq,
         hptrStep, hrespStep, hrespOwnerStep⟩ :=
         xbar_idle_grant_spec (N := N) hN (s := xbarRun N inp t) (inp := inp t)
@@ -332,7 +338,7 @@ private theorem xbar_eventually_served_idle_aux
             rw [hD]
             exact xbar_mod_offset N p i hp hi hN
           rw [hoff]
-          exact hreq t
+          exact hreq t ht0
         obtain ⟨k, hkD, hjk⟩ :=
           scanFrom_first_le (n := N) (req := (inp t).req) p N hscan hpD hreqD
         have hkne : k ≠ D := by
@@ -373,23 +379,33 @@ private theorem xbar_eventually_served_idle_aux
           rw [hD'eq]
           omega
         obtain ⟨v, hwv, hmresp⟩ :=
-          ih D' hD'lt w hbusyw rfl
+          ih D' hD'lt w (by omega) hbusyw rfl
         exact ⟨v, by omega, hmresp⟩
 
 /-- Headline: for arbitrary `N > 0`, an in-range master that persistently
-requests under a fair slave eventually receives `mresp`. -/
+requests from arbitrary start time `t0` onward under a fair slave eventually
+receives `mresp` at some cycle `t ≥ t0`. -/
 theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N)
-    (inp : Nat → XbarInput) (i : Nat) (hi : i < N)
-    (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :
-    ∃ t, (xbarOut (xbarRun N inp t)).mresp i = true := by
-  have hidle : (xbarRun N inp 0).busy = false := rfl
-  have hptr : (xbarRun N inp 0).ptr = 0 := rfl
-  have hD : (i + N - (xbarRun N inp 0).ptr) % N =
-      (i + N - (xbarRun N inp 0).ptr) % N := rfl
-  obtain ⟨v, _hv, hmresp⟩ :=
-    xbar_eventually_served_idle_aux N hN inp i hi hreq hfair
-      ((i + N - (xbarRun N inp 0).ptr) % N) 0 hidle hD
-  exact ⟨v, hmresp⟩
+    (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (t0 : Nat)
+    (hreq : XbarPersistentReq inp i t0) (hfair : XbarFairSlave N inp) :
+    ∃ t, t0 ≤ t ∧ (xbarOut (xbarRun N inp t)).mresp i = true := by
+  cases hbusy : (xbarRun N inp t0).busy with
+  | false =>
+      obtain ⟨v, htv, hmresp⟩ :=
+        xbar_eventually_served_idle_aux N hN inp i hi t0 hreq hfair
+          ((i + N - (xbarRun N inp t0).ptr) % N) t0 (Nat.le_refl t0)
+          hbusy rfl
+      exact ⟨v, htv, hmresp⟩
+  | true =>
+      -- A transaction already busy at `t0` completes first, reaching an idle
+      -- state at `w > t0` while preserving the pointer; then the idle-grant
+      -- induction applies from `w` onward.
+      obtain ⟨w, htw, _hrespw, hbusyw, _hptrw, _hownw⟩ :=
+        xbar_busy_first_resp N hN inp hfair t0 hbusy
+      obtain ⟨v, hwv, hmresp⟩ :=
+        xbar_eventually_served_idle_aux N hN inp i hi t0 hreq hfair
+          ((i + N - (xbarRun N inp w).ptr) % N) w (by omega) hbusyw rfl
+      exact ⟨v, by omega, hmresp⟩
 
 /-! ## Concrete N = 2 witnesses -/
 
@@ -413,10 +429,14 @@ theorem xbar_fair_witness_serves_both :
     (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true) ∧
       (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true) := by
   constructor
-  · exact xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput
-      0 (by decide) (by intro t; rfl) xbar_fair_witness_is_fair
-  · exact xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput
-      1 (by decide) (by intro t; rfl) xbar_fair_witness_is_fair
+  · obtain ⟨t, _ht, hresp⟩ :=
+      xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput
+        0 (by decide) 0 (by intro u _; rfl) xbar_fair_witness_is_fair
+    exact ⟨t, hresp⟩
+  · obtain ⟨t, _ht, hresp⟩ :=
+      xbar_persistent_eventually_served 2 (by decide) xbarFairWitnessInput
+        1 (by decide) 0 (by intro u _; rfl) xbar_fair_witness_is_fair
+    exact ⟨t, hresp⟩
 
 /-- Necessity: the constant false `slaveResp` stream is not fair (it is busy at
 cycle 1 and has no future response). -/

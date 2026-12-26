@@ -21,11 +21,15 @@ private def xbarFairWitnessInputMut (_t : Nat) : XbarInput :=
   { req := fun _ => true, slaveResp := false }
 
 /-- The kill: the frozen contract witness stream asserts `slaveResp` on odd
-cycles (`t = 1`); the always-false mutant fails that concrete witness fact
-and hence cannot satisfy `XbarFairSlave 2` (busy at cycle 1 has no future
-`slaveResp`). -/
+cycles (`t = 1`) and persistently requests master 0 from every `t0` including
+`t0 = 1`; the always-false mutant fails that concrete witness fact and hence
+cannot satisfy `XbarFairSlave 2` (busy at cycle 1 has no future `slaveResp`). -/
 theorem mutant_xbar_fair_witness_never_resp :
-    (xbarFairWitnessInputMut 1).slaveResp = true := by
-  decide
+    XbarPersistentReq xbarFairWitnessInputMut 0 1 ∧
+      (xbarFairWitnessInputMut 1).slaveResp = true := by
+  constructor
+  · intro t _ht
+    rfl
+  · decide
 
 end SilicaMine.Protocol.Axi4LiteCrossbarLiveness.Mutants

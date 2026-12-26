@@ -2,9 +2,9 @@
 % SilicaMine paper 8 --- four-state to two-state RTL refinement
 % First public version (v1): added the width-generic stateful X detector
 % (Fin W per-bit X bundle, 10 additive theorems and a width aggregation
-% witness).  This local update adds three pinned Yosys netlist X-shadow
-% modules (#70/#115/#116; 29 public theorems) to the 52-theorem paper
-% slice, reaching 81 theorems in seven modules without changing the 52.
+% witness).  This local update adds four pinned Yosys netlist modules
+% (#70/#115/#116/#146; 35 public theorems) to the 52-theorem paper
+% slice, reaching 87 theorems in eight modules without changing the 52.
 %
 % Build:  make            (latexmk: pdflatex + bibtex + reruns)
 %         make quick      (one pdflatex pass)
@@ -99,7 +99,7 @@ A stateful extension turns the expression-layer checker into a kernel-checked
 detector that carries $X$ across cycles, marks a reset-uninitialized boundary,
 and conservatively reports a verdict at a control mux even when the mux output
 is X-free.  A point-wise lift carries the detector to a positive word width,
-adding a component-indexed hold invariant and an aggregate taint bound.  Three
+adding a component-indexed hold invariant and an aggregate taint bound.  Four
 additive modules then shadow the register carriers of pinned Yosys netlist
 images: two 32-cell skid-buffer snapshots (Yosys 0.33), a 49-cell
 \texttt{prim\_fifo\_sync} snapshot (Yosys 0.71) whose three active-low
@@ -107,6 +107,12 @@ images: two 32-cell skid-buffer snapshots (Yosys 0.33), a 49-cell
 cell preserves $X$, and an 18-cell \texttt{prim\_arbiter\_ppc} snapshot (Yosys
 0.71) whose sole 4-bit mask \texttt{\$adff} clears on reset and whose
 four-state mask step matches the generated two-state step on known states.
+On the same 49-cell FIFO image, write-before-read recovery starts from
+arbitrary storage (all $X$ allowed): under a clean reset protocol the
+\texttt{OutputZeroIfEmpty=1} mask hides uninitialized storage while occupied
+lanes become known on write, so every output from cycle 1 onward is known and
+decodes to the generated two-state output, with an unknown-reset observer
+witness showing the hypothesis is needed.
 All are fixed-instance, additive reformalizations with concrete vacuity
 witnesses, killed mutants, and independent standard-library cross-checks; the
 result is a semantics result for a one-bit subset plus pinned cell-level
@@ -185,7 +191,7 @@ component-indexed hold invariant, a reset/deassert boundary, a control-mux
 verdict, and an aggregate taint count bounded by $W$.  These results are
 additive over the earlier three modules; no existing signature is weakened.
 \item \textbf{Cell-level X-shadows of pinned Yosys netlists}
-(\S\ref{sec:pinned}): three additive modules bind checked-in Yosys JSON
+(\S\ref{sec:pinned}): four additive modules bind checked-in Yosys JSON
 images by SHA-256 and cell census.  They show a named \texttt{\$adff}
 main-valid carrier in the 32-cell \texttt{skid\_buffer} images holds $X$
 across a deasserted-reset step while a $W=2$ control-select $X$ taints both
@@ -197,9 +203,16 @@ on known states; and that the sole 4-bit mask \texttt{\$adff} of an 18-cell
 \texttt{prim\_arbiter\_ppc} image resets to its pinned ARST value, has
 explicit conservative unknown-reset semantics and exact backpressure
 branches, and decodes to the generated two-state mask, step and output on
-known states.  These 29 public theorems extend the 52-theorem baseline to
-seven modules and 81 theorems; the classification is REFORMALIZATION and
-artifact-library extension, with no full Verilog X semantics claimed.
+known states.  A fourth module on the same 49-cell FIFO image proves
+write-before-read recovery from arbitrary initial storage (including all $X$):
+under the clean protocol of cycle-0 reset and known reset ports, the pinned
+\texttt{OutputZeroIfEmpty=1} mask hides uninitialized storage, occupied lanes
+become known on write while unoccupied lanes may stay $X$, every output from
+cycle $1$ is known and decodes to \texttt{Gen.PrimFifoD2.out}, and an unknown
+reset port yields observation failure at cycle $1$.  These 35 public theorems
+extend the 52-theorem baseline to eight modules and 87 theorems; the
+classification is REFORMALIZATION and artifact-library extension, with no full
+Verilog X semantics claimed.
 \end{enumerate}
 
 \subsection{Scope}
@@ -602,7 +615,7 @@ earlier modules is weakened.
 \section{Pinned Yosys Netlist X-Shadows}
 \label{sec:pinned}
 
-The three modules of this section are additive artifact-library extensions
+The four modules of this section are additive artifact-library extensions
 (classification: REFORMALIZATION).  They import the frozen value algebra and
 detector API and claim no mathematical novelty; apart from the approved \#137
 pin-metadata erratum described below, they do not edit any existing definition
@@ -704,6 +717,98 @@ known-state and unknown-reset witness is \texttt{primFifoXShadow\_\allowbreak{}n
 The module owns 10 public theorems, 38 helper lemmas, and 70 indexed
 declarations.
 
+\subsection{Write-before-read recovery on the pinned \texttt{prim\_fifo\_sync} image}
+\label{sec:xbridge}
+
+\paragraph{Definitions and scope}
+The additive module \texttt{SilicaMine.Spec.\allowbreak PrimFifoXBridge}
+(issue \#146) imports only the frozen 49-cell \texttt{prim\_fifo\_sync}
+shadow, the synchronous FIFO interface and the latency-refinement observation
+type.  It reuses the same adapted image
+\file{research/tasks/\allowbreak opentitan-fifo/data/\allowbreak prim\_fifo\_d2\_w8.json}
+with SHA-256 \texttt{7be1fd1f3ab16d52ac13b35cd8a83d20\allowbreak
+008d99c84f945019eda8b2f3e3da74b6} (Depth $=2$, Width $=8$, Pass $=0$,
+OutputZeroIfEmpty $=1$, Secure $=0$, NeverClears $=0$; OpenTitan pinned
+commit \texttt{d1ab82dcb108f7d3d1cc\allowbreak 9742eee3ab4858a4457e}, Yosys 0.71+164 git
+sha1 \texttt{9e75a4385}), whose three \texttt{\$adff} cells reset to their
+ARST values while the 16-bit reset-less \texttt{\$dff} storage cell is
+preserved.  No new pin, shim, parser, emitter or JSON regeneration is added:
+the module uses the documented \#46 shim (\texttt{prim\_util\_pkg.sv}
+assignment-form \texttt{vbits} stub and a flat-vector/indexed-part-select
+rewrite of the two-dimensional packed storage with \texttt{clr\_i} $=0$ for
+the Yosys 0.71 constraint) and keeps Yosys 0.71 JSON serialization plus that
+shim in the trusted base for the cross-check; the adapted image is not a
+byte-identical compilation of upstream RTL, and the Lean kernel remains the
+sole proof gate.
+
+The input record \texttt{PrimFifoXBridgeInput} carries a four-state reset port
+\texttt{rst\_n} and a known generated FIFO input; the output record
+\texttt{PrimFifoXBridgeOut} carries four-state \texttt{outValid}, eight
+\texttt{outData} bits and \texttt{inReady}.  The run
+\texttt{primFifoXBridgeRun} starts from an arbitrary shadow state \texttt{s0}
+(all storage bits may be \texttt{.x}).  The read lane
+\texttt{primFifoXBridgeReadBit} multiplexes the two storage lanes with the
+frozen \texttt{mux4} and pointer equality tables so unknown pointer bits stay
+conservative.  The output \texttt{primFifoXBridgeOutput} computes
+\texttt{outValid} and \texttt{inReady} from empty/full pointers and
+\texttt{under\_rst}, and masks every data bit as
+$\texttt{mux4}\;\mathit{outValid}\;(\mathit{readBit}\;b)\;\texttt{.zero}$,
+implementing the pinned \texttt{OutputZeroIfEmpty=1} behaviour: when the FIFO
+is empty or under reset, uninitialized storage $X$ is hidden as a known
+\texttt{.zero} rather than leaking through invalid read data.
+\texttt{primFifoXBridgeOutKnown} requires every output component to be
+\texttt{.zero} or \texttt{.one}, and \texttt{primFifoXBridgeObs} is the
+$0/1$ observer that is $0$ exactly when the output is known.  The clean
+protocol \texttt{PrimFifoXBridgeCleanProtocol} asserts reset \texttt{.zero}
+at cycle $0$ and keeps every reset port in $\{\texttt{.zero},
+\texttt{.one}\}$; the invariant \texttt{PrimFifoXBridgeCleanInv} requires
+known pointer and reset fields, valid pointer deltas (empty, one entry or
+full), and known storage bits only on occupied lanes; unoccupied initially
+\texttt{.x} lanes may remain \texttt{.x}.  This is the write-before-read
+invariant, and no full-state knownness (\texttt{primFifoXShadowKnown}) is
+claimed.  \texttt{primFifoXBridgeOutToFifo} decodes the four-state output to
+the frozen \texttt{FifoOutput (BitVec 8)} type.
+
+\paragraph{Results}
+The headline \texttt{primFifoXBridge\_\allowbreak{}clean\_\allowbreak{}recovery}
+states that from arbitrary \texttt{s0}, under the clean protocol, for every
+$t \geq 1$ the output is known and its decode agrees exactly with
+\texttt{Gen.PrimFifoD2.out} of the shadow-to-generated state decode.  The five
+supporting theorems separate the argument:
+\texttt{primFifoXBridge\_\allowbreak{}clean\_\allowbreak{}inv\_\allowbreak{}after\_\allowbreak{}reset}
+establishes the invariant after cycle-0 reset from arbitrary storage (occupied
+lanes are empty while the reset-less storage is held);
+\texttt{primFifoXBridge\_\allowbreak{}clean\_\allowbreak{}inv\_\allowbreak{}step}
+preserves it under a known reset port, writing known two-state input data to
+the target lane on a push while unoccupied initially-\texttt{.x} lanes may
+stay unknown;
+\texttt{primFifoXBridge\_\allowbreak{}clean\_\allowbreak{}reset\_\allowbreak{}output\_\allowbreak{}known}
+and \texttt{primFifoXBridge\_\allowbreak{}clean\_\allowbreak{}out\_\allowbreak{}compatible}
+lift the invariant to output knownness and exact generated-output agreement at
+every $t \geq 1$; and
+\texttt{primFifoXBridge\_\allowbreak{}unknown\_\allowbreak{}reset\_\allowbreak{}obs\_\allowbreak{}failure}
+is the unknown-reset gap-1 observer witness: if the cycle-0 reset port is
+\texttt{.x}, the observer at cycle $1$ is $1$, so a reset-unrestricted bridge
+is false for this pinned image.
+
+The module owns 6 public theorems, 51 helper lemmas, 14 definitions and 2
+structures (73 indexed declarations).  Its G4 audit compiles the vacuity
+witness in 3.58\,s, kills 8/8 mutants (6 implementer and 2 reviewer-authored
+independent mutants), and passes 74 exact-arithmetic checks in
+\file{scripts/\allowbreak crosscheck/\allowbreak prim-fifo-xbridge.py}; all
+audited axioms lie inside
+$\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+
+\paragraph{Non-claims}
+The module adds no new pin, shim, parser, emitter or JSON rerun, and the
+adapted 49-cell image is not claimed to be a byte-identical upstream
+compilation.  The projection is restricted to the reset-deasserted trajectory
+after a cycle-0 reset: a mid-stream reset with an active write is the existing
+\#46 caveat and is outside scope.  \texttt{clr\_i} is fixed to $0$.  No full
+Verilog X/Z semantics, tri-state resolution, delay, synthesis or timing
+behaviour, physical fault or security property, or mathematical novelty is
+claimed.
+
 \subsection{Pinned \texttt{prim\_arbiter\_ppc} image: mask \texttt{\$adff} reset and backpressure}
 
 \paragraph{Images and pin binding}
@@ -784,9 +889,12 @@ the paper does not model persistent four-state $X$, X-optimism, or an abstractio
 from four-state runs.  The pinned-netlist shadows of \S\ref{sec:pinned} are
 therefore distinct from Axilicon's fixed-instance two-state/free-input
 treatment: they are cell-level four-state shadows of named Yosys JSON snapshots,
-with measured reset-value/reset-less asymmetries, per-cell fan-out counts and
-known-state compatibility to existing generated two-state links, and no claim
-of a new Yosys front end or parametric netlist generation.  The published
+with measured reset-value/reset-less asymmetries, per-cell fan-out counts,
+known-state compatibility to existing generated two-state links, and (for the
+49-cell FIFO image) write-before-read recovery from arbitrary all-$X$ storage
+under a clean reset protocol with pinned \texttt{OutputZeroIfEmpty=1}
+masking, and no claim of a new Yosys front end or parametric netlist
+generation.  The published
 LeanHardware description does not mention an $X/Z$ carrier
 (our inference, not a claim of that paper), so X propagation and X-optimism are
 outside the setting it describes: a two-state refinement proof may hold
@@ -808,23 +916,24 @@ stream on which the optimistic branch and the two completions disagree.
 \section{Artifact and Audit}
 \label{sec:artifact}
 
-The development consists of seven modules, written in Lean~4: the four
+The development consists of eight modules, written in Lean~4: the four
 baseline modules \file{Spec/XFreeRefinement.lean},
 \file{Spec/XOptimismCheck.lean}, \file{Spec/StatefulXDetector.lean} and
 \file{Spec/StatefulXDetectorWidth.lean} import the frozen two-state model, and
-the three additive pinned-netlist modules \file{Spec/YosysNetlistXShadow.lean},
-\file{Spec/PrimFifoXShadow.lean} and \file{Spec/PrimArbiterPpcXShadow.lean}
-reuse the frozen value algebra and detector API.  The refinement module
+the four additive pinned-netlist modules \file{Spec/YosysNetlistXShadow.lean},
+\file{Spec/PrimFifoXShadow.lean}, \file{Spec/PrimArbiterPpcXShadow.lean} and
+\file{Spec/PrimFifoXBridge.lean} reuse the frozen value algebra and detector
+API.  The refinement module
 contains 9 theorems among 37 indexed declarations; the checker module
 contains 23 theorems among 49 declarations; the detector module contains 10
 theorems among 16 declarations; the width module contains 10 theorems among 15
-declarations.  The pinned-netlist modules add 5, 10 and 14 public theorems
-(plus 5, 38 and 22 helper lemmas) with 22, 70 and 67 declarations.  The four
-baseline modules' 117 indexed declarations are unchanged; Paper~8 spans
-7 modules and 81 theorems among 276 indexed declarations (146 theorem/lemma
-entries, of which 81 are public theorems and 65 are helper lemmas).  The
-corpus as a whole has 1365 theorems (1160 \texttt{theorem} and 205
-\texttt{lemma}) among 2220 declarations over 105 modules, with 92 registry
+declarations.  The pinned-netlist modules add 5, 10, 14 and 6 public theorems
+(plus 5, 38, 22 and 51 helper lemmas) with 22, 70, 67 and 73 declarations.
+The four baseline modules' 117 indexed declarations are unchanged; Paper~8
+spans 8 modules and 87 theorems among 349 indexed declarations (203
+theorem/lemma entries, of which 87 are public theorems and 116 are helper
+lemmas).  The corpus as a whole has 1365 theorems (1160 \texttt{theorem} and
+205 \texttt{lemma}) among 2220 declarations over 105 modules, with 93 registry
 targets.  \texttt{lake build} and
 \texttt{bash scripts/verify.sh} exit $0$, with no \texttt{sorry}, no
 \texttt{admit}, and no custom axiom.  The axiom audit prints
@@ -835,9 +944,10 @@ and \lean{classification\_counts}, and \texttt{[propext, Quot.sound]} for
 uses \texttt{bv\_decide}, \texttt{native\_decide}, or an external solver.
 
 The stateful detector of \S\ref{sec:stateful}, its width lift of
-\S\ref{sec:width}, and the pinned-netlist shadows of \S\ref{sec:pinned} are
-additive to this paper: Paper~8 spans \textbf{7 modules and 81 theorems}
-($9 + 23 + 10 + 10 + 5 + 10 + 14$).  The corpus-wide totals above are
+\S\ref{sec:width}, and the pinned-netlist shadows and recovery module of
+\S\ref{sec:pinned} are additive to this paper: Paper~8 spans
+\textbf{8 modules and 87 theorems}
+($9 + 23 + 10 + 10 + 5 + 10 + 14 + 6$).  The corpus-wide totals above are
 reconciled with the current artifact snapshot.  The axiom audit prints
 \texttt{[propext]} for
 \lean{xHold\_step}, \lean{xRun\_hold}, \lean{xRst\_x\_optimism},
@@ -958,20 +1068,24 @@ Each pinned module has a concrete vacuity witness in
 reviewer-authored \texttt{indep\_*.lean} mutants in the task's
 \file{audit/mutants/} directory, and an exact-arithmetic standard-library
 cross-check in \file{scripts/crosscheck/<task>.py}.  Table~\ref{tab:audit-pinned}
-summarises the latest logged G4 runs.  The three vacuity files instantiate
+summarises the latest logged G4 runs.  The four vacuity files instantiate
 concrete states: the DW1 named cell carrying $X$ with a known sample and the
 $W=2$ control-$X$ count 2 versus data-$X$ count 1, together with the $W=0$
 refusal pin; the reset-less storage lane staying $X$ through reset while the
 three \texttt{\$adff} cells take \texttt{00}/\texttt{00}/\texttt{1},
-known-state reset/deasserted compatibility, and explicit unknown reset; and
-the all-$X$ mask reset clear, the backpressure counterexample
+known-state reset/deasserted compatibility, and explicit unknown reset; the
+all-$X$ mask reset clear, the backpressure counterexample
 $[0,X,0,0]$ / $[1,0,0,0]$ / ready $=0$ giving all-one, unknown-reset
-\texttt{.x}/\texttt{.z} and grant fan-out witnesses.  All 16 mutants are killed
-(12 implementer and 4 reviewer-authored), each at the stated theorem rather
-than by a type or import error.  The cross-check scripts verify the pinned
-JSON SHA-256 values and cell census, re-implement the frozen four-state tables
-and shadow transitions in Python exact arithmetic, run sabotage variants that
-must fail, and report 63, 64 and 55 checks respectively (including exhaustive
+\texttt{.x}/\texttt{.z} and grant fan-out witnesses; and the FIFO recovery
+witnesses (all-$X$ storage with a known push, empty/reset
+\texttt{OutputZeroIfEmpty} masking while storage stays $X$, an unoccupied lane
+remaining $X$ beside a known valid lane, and the unknown-reset observer $=1$
+at $t=1$).  All 24 mutants are killed (18 implementer and 6
+reviewer-authored), each at the stated theorem rather than by a type or
+import error.  The cross-check scripts verify the pinned JSON SHA-256 values
+and cell census, re-implement the frozen four-state tables and shadow
+transitions in Python exact arithmetic, run sabotage variants that must fail,
+and report 63, 64, 55 and 74 checks respectively (including exhaustive
 known-state compatibility and the $4^9 = 262{,}144$ combinational cone for the
 arbiter mask).  The modules build with exit $0$ (G3) and
 \file{scripts/verify.sh} exits $0$ (G5); audited axioms stay inside
@@ -981,12 +1095,13 @@ pin metadata and cross-check, with theorem names, statements and proofs
 unchanged).  The evidence paths are
 \file{research/tasks/yosys-netlist-xshadow/},
 \file{research/tasks/prim-fifo-d2-xshadow/},
-\file{research/tasks/prim-arbiter-ppc-xshadow/} (contract, blueprint, G0
-note, vacuity file and mutants) and \file{research/logs/proof\_log.jsonl}.
+\file{research/tasks/prim-arbiter-ppc-xshadow/} and
+\file{research/tasks/prim-fifo-xbridge/} (contract, blueprint, G0 note,
+vacuity file and mutants) and \file{research/logs/proof\_log.jsonl}.
 
 \begin{table*}[t]
 \centering
-\caption{G4 audit for the three additive pinned-netlist X-shadow modules.
+\caption{G4 audit for the four additive pinned-netlist modules.
 ``Thm'' counts public theorems; ``Mutants'' lists killed/total with
 reviewer-authored independent mutants in parentheses; ``Checks'' is the
 standard-library cross-check assertion count.  Wall times are single runs on
@@ -1003,10 +1118,12 @@ the artifact host.}
 4/4 (1/1) & 63 \\
 \file{PrimFifoXShadow} & \texttt{prim\_fifo\_d2\_w8} & 10 & 2.66\,s &
 6/6 (2/2) & 64 \\
+\file{PrimFifoXBridge} & \texttt{prim\_fifo\_d2\_w8} & 6 & 3.58\,s &
+8/8 (2/2) & 74 \\
 \file{PrimArbiterPpcXShadow} & \texttt{prim\_arbiter\_ppc} & 14 & 163.18\,s &
 6/6 (1/1) & 55 \\
 \midrule
-\textbf{Total} & 3 pinned images & 29 & -- & 16/16 (4/4) & 182 \\
+\textbf{Total} & 4 pinned modules & 35 & -- & 24/24 (6/6) & 256 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1069,41 +1186,59 @@ The width extension of \S\ref{sec:width} is a point-wise lift plus an aggregate
 count.  It does not give full Verilog X semantics: no $Z$ strength, tri-state
 resolution, gate or transport delays are modelled.  There is no synthesis or
 timing claim and no \texttt{Yosys}/\texttt{pono} dependency.  The 52
-pre-existing results of this paper remain unchanged, the alphaXiv v1 stays as
-published (the local update is archived in \texttt{artifact-v1.7}), and no new
-arXiv or alphaXiv version is made without explicit user approval.
+pre-existing results of this paper remain unchanged, and the alphaXiv v1 stays
+as published.  The archived \texttt{artifact-v1.7} snapshot covers the previous
+local update (seven modules and 81 public theorems, including the width detector and
+the three pinned-netlist X-shadow modules); the write-before-read recovery
+module of \S\ref{sec:xbridge} (\#146) is subsequent local development not
+covered by that archived snapshot.  No new arXiv or alphaXiv version is made
+without explicit user approval.
 
 \paragraph{Pinned-netlist X-shadows: additive artifacts and limits}
-The three modules of \S\ref{sec:pinned} are additive artifact-library
+The four modules of \S\ref{sec:pinned} are additive artifact-library
 extensions (REFORMALIZATION) of the two-state Yosys links, the stateful
 detector and the frozen four-state value algebra.  They shadow named register
-carriers of three checked-in Yosys JSON images: the two 32-cell Yosys 0.33
-\texttt{skid\_buffer} snapshots, the 49-cell Yosys 0.71
+carriers of four checked-in Yosys JSON images (three designs): the two 32-cell
+Yosys 0.33 \texttt{skid\_buffer} snapshots, the 49-cell Yosys 0.71
 \texttt{prim\_fifo\_sync} snapshot and the 18-cell Yosys 0.71
-\texttt{prim\_arbiter\_ppc} snapshot.  The results are fixed-instance: there
-is no full Verilog four-state semantics (no $Z$ strength, tri-state
-resolution, multiple drivers, gate or transport delay, event scheduling or
-IEEE-1800 conformance), no new pin, parser, emitter or Yosys re-run, no
-symbolic width/N or synthesis, timing or X-optimism-removal claim, no external
-tool in the trusted base, and no mathematical novelty beyond the artifact
-extension.  The 52-theorem baseline of this paper (four modules) and the
+\texttt{prim\_arbiter\_ppc} snapshot.  The write-before-read recovery module
+of \S\ref{sec:xbridge} reuses the same 49-cell image and the documented \#46
+shim; it adds no new pin, shim, parser, emitter or JSON rerun.  The results
+are fixed-instance: there is no full Verilog four-state semantics (no $Z$
+strength, tri-state resolution, multiple drivers, gate or transport delay,
+event scheduling or IEEE-1800 conformance), no symbolic width/N or synthesis,
+timing or X-optimism-removal claim, no physical fault or security claim, and
+no mathematical novelty beyond the artifact extension.  The documented \#46
+shim and Yosys 0.71 JSON serialization are trusted only as audited
+fixed-instance inputs to the cross-checks; no external solver enters the
+kernel proofs.  The recovery projection covers only the reset-deasserted
+trajectory after cycle-0 reset, with \texttt{clr\_i} fixed to $0$; a
+mid-stream reset with an active write is the existing \#46 caveat and is
+outside scope.  The 52-theorem baseline of this paper (four modules) and the
 Yosys link theorems are unchanged.  The alphaXiv v1 preprint remains as
-published; the local update is archived as \texttt{artifact-v1.7}, and no new
-arXiv or alphaXiv version is made without explicit user approval.
+published; \texttt{artifact-v1.7} archives the previous local update (seven
+modules and 81 public theorems with the three pinned-netlist X-shadow modules), while
+the write-before-read recovery bridge (\#146) is subsequent local development
+not covered by that archived snapshot.  No new arXiv or alphaXiv version is
+made without explicit user approval.
 
 % =====================================================================
 \section*{Artifact Availability}
 The Lean development, task contract, audit files, and proof logs are at
 \url{https://github.com/kyama17/SilicaMine} under the MIT license for code and
 CC BY 4.0 for the manuscript~\cite{silicamine2026artifact}.  This is the
-\textbf{first public version} of this manuscript: the local development update
-adds the width-generic ($\forall W$) stateful X detector and the three
-additive pinned-netlist X-shadow modules while leaving the original one-bit
-theorems unchanged and the alphaXiv v1 preprint as published.  An archived
-snapshot is tagged \texttt{artifact-v1.7} and archived at
+\textbf{first public version} of this manuscript: the local development state
+adds the width-generic ($\forall W$) stateful X detector, the three pinned
+netlist X-shadow modules, and the subsequent write-before-read recovery bridge
+(\#146), while leaving the original one-bit theorems unchanged and the alphaXiv
+v1 preprint as published.  An archived snapshot is tagged
+\texttt{artifact-v1.7} and archived at
 DOI~\url{https://doi.org/10.5281/zenodo.25613983} (concept DOI
-\url{https://doi.org/10.5281/zenodo.24736256}); the current development counts are read from
-\file{research/memory/lemma\_index.json} and the audit numbers from
+\url{https://doi.org/10.5281/zenodo.24736256}); that snapshot archives the
+previous local update (seven modules and 81 public theorems, with the width detector
+and three pinned-netlist X-shadow modules) and does not include the subsequent
+write-before-read recovery bridge (\#146).  The current development counts are
+read from \file{research/memory/lemma\_index.json} and the audit numbers from
 \file{research/logs/proof\_log.jsonl}.  No new arXiv or alphaXiv version is
 published by this update.
 

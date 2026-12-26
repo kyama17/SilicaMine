@@ -51,18 +51,20 @@ The paper presents thirteen Lean 4 modules that together own **249 theorems amon
 - its arbitrary-`N` transaction-level liveness companion (`Axi4LiteCrossbarLiveness`):
   the explicit fair-slave environment assumption `XbarFairSlave` (every busy
   state has a later cycle with `slaveResp` true, with no fixed bound) and
-  persistent-request predicate `XbarPersistentReq`, a two-phase proof of
-  eventual busy-transaction response (`xbar_busy_eventually_response`) and
-  persistent-master eventual service for arbitrary `N > 0` and arbitrary start
-  time `t0` (`xbar_persistent_eventually_served`) via cyclic rank
-  `(i + N - ptr) % N` and frozen `findGrant`/`scanFrom`, `N = 2` fair/unfair
-  witness theorems, and the `N = 0` vacuous-edge caveat; no fixed cycle bound
-  is claimed.
+  persistent-request predicate `XbarPersistentReq inp i t0` (requests from
+  arbitrary start time `t0` onward), a two-phase proof of eventual
+  busy-transaction response (`xbar_busy_eventually_response`, by induction over
+  successive busy cycles via `xbarStep` and
+  `xbar_resp_is_completed_owner`) and persistent-master eventual service for
+  arbitrary `N > 0`, in-range `i`, and arbitrary `t0`
+  (`xbar_persistent_eventually_served`) via cyclic rank `(i + N - ptr) % N`
+  and frozen `findGrant`/`scanFrom`, `N = 2` fair/unfair witness theorems, and
+  the `N = 0` vacuous-edge caveat; no fixed cycle bound is claimed.
 
 All statements are quantified over payload types, widths, arbiter counts or
 trace lengths as appropriate. The whole artifact has 2220 declarations (1365
 theorems over 105 modules); this paper owns 249 theorems over 13 modules
-(92 registry targets in the corpus). `verify.sh` exits 0 and the sources
+(93 registry targets in the corpus). `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
 The machine-checked RTL links for the skid buffer and the synchronous FIFO, the
@@ -88,9 +90,9 @@ implementer + 4 reviewer) and passes a 394-check cross-check; the async
 four-phase task compiles its witness (2.50 s), kills 12/12 mutants (9 + 3) and
 passes a 73-check cross-check; the crossbar task compiles its witness (1.68 s),
 kills 16/16 mutants (13 + 3) and passes a 96,633-check cross-check; the
-crossbar-liveness task compiles its witness (9.51 s), kills 8/8 mutants (5 + 3)
-and passes a 5,307-check cross-check.  Together the eight task audits kill
-59/59 mutants (15 reviewer-authored).
+crossbar-liveness task compiles its witness (1.99 s), kills 9/9 mutants (5 + 4)
+and passes a 9,812-check cross-check.  Together the eight task audits kill
+60/60 mutants (16 reviewer-authored).
 
 ## Section-to-module table
 
@@ -193,7 +195,7 @@ TikZ, or external figure is required.
   essential, `N = 0` vacuous edge).
 - The adversarial audit covers eight of the thirteen modules (TileLink-UL, CDC
   FIFO, CDC latency, NAND timing, open-drain arbitration, async handshake,
-  AXI4-Lite crossbar, crossbar liveness) and 59 mutants (15 reviewer-authored);
+  AXI4-Lite crossbar, crossbar liveness) and 60 mutants (16 reviewer-authored);
   the vacuity witness
   is a file of concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and

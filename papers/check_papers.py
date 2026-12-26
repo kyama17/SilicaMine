@@ -122,6 +122,7 @@ EXPECTED: dict[str, dict[str, int]] = {
         "SilicaMine.Spec.YosysNetlistXShadow": 5,
         "SilicaMine.Spec.PrimFifoXShadow": 10,
         "SilicaMine.Spec.PrimArbiterPpcXShadow": 14,
+        "SilicaMine.Spec.PrimFifoXBridge": 6,
     },
     "silicon-boundary-x": {
         "SilicaMine.Spec.XStickyLatency": 9,

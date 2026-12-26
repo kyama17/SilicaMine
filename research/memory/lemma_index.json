@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T14:38:39+09:00",
+  "generated_at": "2026-12-26T16:53:39+09:00",
   "total_entries": 2220,
   "theorem_count": 1365,
   "def_count": 855,
@@ -36,7 +36,7 @@
     "SilicaMine/Protocol/AsyncHandshake.lean": "04bbccc844e8030d",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
     "SilicaMine/Protocol/Axi4LiteCrossbar.lean": "ef28ff0c48f6117c",
-    "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean": "6497ea354cd777a6",
+    "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean": "cfd26eb12b97a3b9",
     "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
     "SilicaMine/Protocol/CdcLatency.lean": "39e077b92c91538c",
     "SilicaMine/Protocol/I2cArbitration.lean": "045d9628fd660a63",
@@ -4932,7 +4932,7 @@
       "name": "XbarFairSlave",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 48,
+      "line": 54,
       "signature": "def XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop := ∀ t, (xbarRun N inp t).busy = true → ∃ u, t ≤ u ∧ (inp u).slaveResp = true"
     },
     {
@@ -4940,15 +4940,15 @@
       "name": "XbarPersistentReq",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 53,
-      "signature": "def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) : Prop := ∀ t, (inp t).req i = true"
+      "line": 59,
+      "signature": "def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) (t0 : Nat) : Prop := ∀ t, t0 ≤ t → (inp t).req i = true"
     },
     {
       "kind": "def",
       "name": "xbarFairWitnessInput",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 58,
+      "line": 64,
       "signature": "def xbarFairWitnessInput (t : Nat) : XbarInput := { req := fun _ => true, slaveResp := decide (t % 2 = 1) }"
     },
     {
@@ -4956,7 +4956,7 @@
       "name": "xbarUnfairInput",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 63,
+      "line": 69,
       "signature": "def xbarUnfairInput : Nat → XbarInput := fun _ => { req := fun _ => true, slaveResp := false }"
     },
     {
@@ -4964,7 +4964,7 @@
       "name": "xbar_mod_offset",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 70,
+      "line": 76,
       "signature": "private theorem xbar_mod_offset (N p i : Nat) (hp : p < N) (hi : i < N) (_hN : 0 < N) : (p + (i + N - p) % N) % N = i := by"
     },
     {
@@ -4972,7 +4972,7 @@
       "name": "xbar_mod_sub_eq",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 87,
+      "line": 93,
       "signature": "private theorem xbar_mod_sub_eq (N q b i : Nat) (_hN : 0 < N) (hq : q < N) (hb : b < N) (_hi : i < N) (h : (q + b) % N = i) : (i + N - q) % N = b := by"
     },
     {
@@ -4980,7 +4980,7 @@
       "name": "xbar_busy_aux",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 112,
+      "line": 118,
       "signature": "private theorem xbar_busy_aux (N : Nat) (inp : Nat → XbarInput) : ∀ k t, (xbarRun N inp t).busy = true → (∃ u, t ≤ u ∧ u ≤ t + k ∧ (inp u).slaveResp = true) →"
     },
     {
@@ -4988,7 +4988,7 @@
       "name": "xbar_busy_eventually_response",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 149,
+      "line": 155,
       "signature": "theorem xbar_busy_eventually_response (N : Nat) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (t : Nat) (hbusy : (xbarRun N inp t).busy = true) :"
     },
     {
@@ -4996,7 +4996,7 @@
       "name": "xbar_owner_step_invariant",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 163,
+      "line": 169,
       "signature": "private theorem xbar_owner_step_invariant (N : Nat) (inp : Nat → XbarInput) (s k : Nat) (hbusy : (xbarRun N inp s).busy = true)"
     },
     {
@@ -5004,7 +5004,7 @@
       "name": "xbar_busy_first_resp_aux",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 184,
+      "line": 190,
       "signature": "private theorem xbar_busy_first_resp_aux (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (s : Nat) (hbusy : (xbarRun N inp s).busy = true) :"
     },
     {
@@ -5012,7 +5012,7 @@
       "name": "xbar_busy_first_resp",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 260,
+      "line": 266,
       "signature": "private theorem xbar_busy_first_resp (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (s : Nat) (hbusy : (xbarRun N inp s).busy = true) :"
     },
     {
@@ -5020,7 +5020,7 @@
       "name": "xbar_busy_owner_eventually_served",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 272,
+      "line": 278,
       "signature": "private theorem xbar_busy_owner_eventually_served (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (t i : Nat) (hbusy : (xbarRun N inp t).busy = true)"
     },
     {
@@ -5028,23 +5028,23 @@
       "name": "xbar_eventually_served_idle_aux",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 288,
-      "signature": "private theorem xbar_eventually_served_idle_aux (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :"
+      "line": 294,
+      "signature": "private theorem xbar_eventually_served_idle_aux (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (t0 : Nat) (hreq : XbarPersistentReq inp i t0) (hfair : XbarFairSlave N inp) :"
     },
     {
       "kind": "theorem",
       "name": "xbar_persistent_eventually_served",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 381,
-      "signature": "theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :"
+      "line": 388,
+      "signature": "theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (t0 : Nat) (hreq : XbarPersistentReq inp i t0) (hfair : XbarFairSlave N inp) :"
     },
     {
       "kind": "theorem",
       "name": "xbar_fair_witness_is_fair",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 397,
+      "line": 413,
       "signature": "theorem xbar_fair_witness_is_fair : XbarFairSlave 2 xbarFairWitnessInput := by"
     },
     {
@@ -5052,7 +5052,7 @@
       "name": "xbar_fair_witness_serves_both",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 412,
+      "line": 428,
       "signature": "theorem xbar_fair_witness_serves_both : (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true) ∧ (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true) := by"
     },
     {
@@ -5060,7 +5060,7 @@
       "name": "xbar_unfair_not_fair",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 423,
+      "line": 443,
       "signature": "theorem xbar_unfair_not_fair : ¬ XbarFairSlave 2 xbarUnfairInput := by"
     },
     {
@@ -5068,7 +5068,7 @@
       "name": "xbar_step_resp_false_of_slaveResp_false",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 431,
+      "line": 451,
       "signature": "private theorem xbar_step_resp_false_of_slaveResp_false (N : Nat) (s : XbarState) (inp : XbarInput) (h : inp.slaveResp = false) : (xbarStep N s inp).resp = false := by"
     },
     {
@@ -5076,7 +5076,7 @@
       "name": "xbar_unfair_resp_false",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 441,
+      "line": 461,
       "signature": "private theorem xbar_unfair_resp_false : ∀ t, (xbarRun 2 xbarUnfairInput t).resp = false := by"
     },
     {
@@ -5084,7 +5084,7 @@
       "name": "xbar_unfair_slave_no_mresp0",
       "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
       "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
-      "line": 453,
+      "line": 473,
       "signature": "theorem xbar_unfair_slave_no_mresp0 : ∀ t, (xbarOut (xbarRun 2 xbarUnfairInput t)).mresp 0 = false := by"
     },
     {

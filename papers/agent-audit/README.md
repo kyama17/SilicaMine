@@ -24,7 +24,7 @@ Reported results, all from `research/logs/proof_log.jsonl` and
 
 - corpus: 2220 declarations = 1365 theorems (1160 `theorem` + 205 `lemma`)
   + 712 defs + 86 structures + 40 abbrevs + 17 inductive types, in 105 Lean modules;
-- 92 registry targets, all with an artifact; clean `verify.sh` (exit 0),
+- 93 registry targets, all with an artifact; clean `verify.sh` (exit 0),
   0 sorry/admit, 0 custom axioms;
 - G4: 60/60 vacuity witnesses compiled, 302/302 logged mutants killed across 60
   tasks (the latest records' `independent_mutants_total` fields sum to 79

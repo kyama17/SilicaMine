@@ -104,7 +104,7 @@ across 105 modules, builds with a clean verification script, and has no
 \texttt{sorry}, no \texttt{admit}, and no hand-written axioms; an adversarial
 audit of the TileLink-UL, two-clock-FIFO, latency, NAND-timing, open-drain,
 asynchronous-handshake, crossbar and crossbar-liveness tasks compiles concrete
-vacuity witnesses and kills 59 mutants.  The machine-checked RTL links and the exact cycle-cost
+vacuity witnesses and kills 60 mutants.  The machine-checked RTL links and the exact cycle-cost
 layer are developed in the companion paper on Verilog-to-protocol links.  We
 scope every other claim accordingly.
 \end{abstract}
@@ -188,9 +188,9 @@ second reusing the first's structure; the new crossbar composes with the frozen
 round-robin \lean{findGrant} API, and its liveness companion imports only the
 frozen crossbar module.  We report declaration and theorem counts,
 artifact-wide purity, and the eight-task adversarial audit: vacuity witnesses
-at concrete widths and instances, and 59 mutants the specifications kill,
-including 45 in the four additive protocol tasks together with 394, 73, 96,633
-and 5,307 exact-arithmetic cross-check assertions.
+at concrete widths and instances, and 60 mutants the specifications kill,
+including 46 in the four additive protocol tasks together with 394, 73, 96,633
+and 9,812 exact-arithmetic cross-check assertions.
 \end{enumerate}
 
 \subsection{Scope}
@@ -1133,13 +1133,14 @@ crossbar module and changes none of its definitions or theorems.  The
 fair-slave environment assumption \lean{XbarFairSlave} says that every busy
 state at cycle $t$ has some later cycle $u \ge t$ with \texttt{slaveResp}
 true, with no fixed delay bound:
-\[
+\begin{align*}
   \mathit{XbarFairSlave}\ N\ \mathit{inp}
-  := \forall t,\;
-     (\mathit{xbarRun}\ N\ \mathit{inp}\ t).\mathit{busy} = \mathit{true}
-     \to \exists u \ge t,\; (\mathit{inp}\ u).\mathit{slaveResp}
+  &:= \forall t,\\
+  &\quad (\mathit{xbarRun}\ N\ \mathit{inp}\ t).\mathit{busy}
+        = \mathit{true}\\
+  &\quad\to \exists u \ge t,\; (\mathit{inp}\ u).\mathit{slaveResp}
         = \mathit{true}.
-\]
+\end{align*}
 The persistent-request predicate \lean{XbarPersistentReq} fixes an in-range
 master $i$ and a start time $t_0$, and requires
 $(\mathit{inp}\ t).\mathit{req}\ i = \mathit{true}$ for every $t \ge t_0$.
@@ -1153,16 +1154,20 @@ The headline is the arbitrary-start-time eventual-service theorem:
 a persistent request from $t_0$ onward and a fair slave, there exists
 $t \ge t_0$ with
 $(\mathit{xbarOut}\ (\mathit{xbarRun}\ N\ \mathit{inp}\ t)).\mathit{mresp}\
-i = \mathit{true}$.  The proof has two phases.  In Phase~1, a busy
-transaction eventually responds under the fair-slave premise by taking the
-least future \texttt{slaveResp} cycle and combining it with the frozen
-\lean{xbar\_busy\_lock\_until\_resp} (\lean{xbar\_busy\_eventually\_response}).
-In Phase~2, each completed busy transaction is followed by an idle grant that
-advances the round-robin pointer; the cyclic rank
-$(i + N - \mathit{ptr}) \bmod N$ decreases toward $i$ under the frozen
-\lean{findGrant}/\lean{scanFrom} specification, so at most $N$ transactions
-occur before master $i$ is served.  No fixed cycle bound is claimed: the
-fair-slave premise leaves the slave response delay arbitrary finite.
+i = \mathit{true}$.  The proof has two phases.  In Phase~1,
+\lean{xbar\_busy\_eventually\_response} is proved by induction over successive
+busy cycles using \texttt{xbarStep}: while \texttt{slaveResp} is false the
+crossbar stays busy and locked, and when \texttt{slaveResp} is true
+\lean{xbar\_resp\_is\_completed\_owner} produces the response on the following
+cycle; the fair-slave premise supplies a later response without any fixed
+cycle count.  In Phase~2, if the crossbar is busy at $t_0$ that transaction
+completes first by the busy first-response lemma; thereafter each completed
+busy transaction is followed by an idle grant that advances the round-robin
+pointer.  The cyclic rank $(i + N - \mathit{ptr}) \bmod N$ decreases toward
+$i$ under the frozen \lean{findGrant}/\lean{scanFrom} specification, so at
+most $N$ transactions occur before master $i$ is served.  No fixed cycle bound
+is claimed: the fair-slave premise leaves the slave response delay arbitrary
+finite.
 
 Concrete $N = 2$ witnesses check non-vacuity and necessity:
 \lean{xbar\_fair\_witness\_is\_fair} shows the alternating-response stream is
@@ -1191,7 +1196,7 @@ Table~\ref{tab:blocks} lists the thirteen modules: 431 declarations, of which
 249 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
 artifact has 2220 declarations---1365 theorems over 105 modules---so this paper
-owns 249 of the 1365 theorems and 13 of the 105 modules; all 92 registry
+owns 249 of the 1365 theorems and 13 of the 105 modules; all 93 registry
 targets have an artifact.
 
 \begin{table*}[t]
@@ -1262,7 +1267,8 @@ instantiations), the asynchronous witness constructs reachable states and the
 weakened-guard counterexample, the crossbar witness asserts the $N = 2$
 non-preemption trace and the $N = 0$ boundary, and the crossbar-liveness
 witness instantiates the $N = 2$ fair and unfair streams with concrete service
-at cycles 2 and 4, $N = 3/4$ fair schedules, and the $N = 0$ boundary.
+at cycles 2 and 4, arbitrary-$t_0$ delayed-request instances, $N = 3/4$ fair
+schedules, and the $N = 0$ boundary.
 
 \begin{table}[t]
 \centering
@@ -1305,10 +1311,10 @@ Async vacuity (\file{vacuity.lean}) & compiles, exit 0 (2.50\,s) \\
 Async mutants / cross-check & 12/12 killed; 73 checks \\
 Crossbar vacuity (\file{vacuity.lean}) & compiles, exit 0 (1.68\,s) \\
 Crossbar mutants / cross-check & 16/16 killed; 96,633 checks \\
-Xbar-liveness vacuity (\file{vacuity.lean}) & compiles, exit 0 (9.51\,s) \\
-Xbar-liveness mutants / cross-check & 8/8 killed; 5,307 checks \\
+Xbar-liveness vacuity (\file{vacuity.lean}) & compiles, exit 0 (1.99\,s) \\
+Xbar-liveness mutants / cross-check & 9/9 killed; 9,812 checks \\
 \midrule
-Mutants killed & 59/59 (100\%) \\
+Mutants killed & 60/60 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1330,7 +1336,7 @@ timing profile has a witness and three mutants that claim polling adds no
 quantisation, that the retry loop costs $r$ attempts, and that a timeout never
 fires; each is refuted by the corresponding bound theorem.
 
-The four additive protocol tasks contribute 45 of the 59 killed mutants.  The open-drain
+The four additive protocol tasks contribute 46 of the 60 killed mutants.  The open-drain
 task kills 9/9 mutants (five implementer plus four reviewer-authored) that
 invert the wire drive check or dominant/recessive survival, drop survival
 conjuncts, initialize the active set empty, mutate a witness frame bit, reverse
@@ -1351,15 +1357,16 @@ all-false output, pointer modulo or increment errors, owner-range violations
 and witness-input changes; its cross-check exercises $N \in \{1,2,3,4\}$ and
 $N = 0$, deterministic and seeded request/response streams, invariant and
 routing laws, and sabotage variants, and passes 96,633 checks.  The
-crossbar-liveness task kills 8/8 mutants (five implementer plus three
-reviewer-authored) covering a busy transaction that ignores \texttt{slaveResp},
-a fair witness that never responds, an idle grant that does not advance the
-pointer, a response routed to the wrong owner, an unfair stream counted as
-fair, and reviewer-authored parity-flip, wrong-orientation fairness and
-response-without-\texttt{slaveResp} variants; its cross-check exercises
-$N \in \{1,2,3,4\}$ with periodic fair schedules and persistent masters, the
-fair and unfair $N = 2$ witnesses, the $N = 0$ edge, the no-request idle edge
-and sabotage variants, and passes 5,307 checks.  The vacuity and
+crossbar-liveness task kills 9/9 mutants (five implementer updated for $t_0$
+plus four reviewer-authored) covering a busy transaction that ignores
+\texttt{slaveResp}, a fair witness that never responds, an idle grant that does
+not advance the pointer, a response routed to the wrong owner, an unfair stream
+counted as fair, a $t_0$-persistence counterexample, and reviewer-authored
+parity-flip, wrong-orientation fairness and response-without-\texttt{slaveResp}
+variants; its cross-check exercises $N \in \{1,2,3,4\}$ with periodic fair
+schedules and persistent masters, arbitrary positive $t_0$ delayed-request
+instances, the fair and unfair $N = 2$ witnesses, the $N = 0$ edge, the
+no-request idle edge and sabotage variants, and passes 9,812 checks.  The vacuity and
 mutant runs use only the kernel whitelist axioms; no new task introduces
 \texttt{sorry}, \texttt{admit}, or a custom axiom.
 
@@ -1574,7 +1581,7 @@ vacuous edge.
 The adversarial audit covers eight of the thirteen modules (TileLink-UL, the CDC
 FIFO, the CDC latency layer, the NAND timing profile, open-drain arbitration,
 the asynchronous handshake, the crossbar and the crossbar liveness companion)
-and 59 mutants (fifteen of them authored by the reviewer from the contract
+and 60 mutants (sixteen of them authored by the reviewer from the contract
 alone).  The vacuity witnesses are
 files of concrete instantiations, not a mechanized non-vacuity proof for every
 theorem.  The theorem counts are read from the index and the build/audit numbers
@@ -1604,7 +1611,7 @@ crossbar routing and premise-based crossbar liveness.  The artifact
 has 1365 theorems over 105 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
 adversarial audit of its eight protocol-library tasks passes vacuity checks and
-kills all 59 mutants.
+kills all 60 mutants.
 
 The RTL links, the generated Yosys model and the exact write cost live in the
 companion paper on Verilog-to-protocol links, so
