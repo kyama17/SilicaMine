@@ -194,3 +194,66 @@ Yosys: it consumes the checked-in JSON through
 The claim is about the **adapted** netlist, not byte-identical upstream
 compilation: unmodified RTL does not parse in Yosys 0.71.  See
 `research/tasks/prim-arbiter-curiosity/notes.md` for the full Stage 3 record.
+
+---
+
+## `prim_fifo_sync` `Secure=1` multi-module secure-counter closure (issue #148)
+
+A third closure from the same pinned commit, extending the #46 FIFO closure
+with the upstream secure-counter modules reached only when `Secure=1`.
+
+| | |
+| --- | --- |
+| Upstream | [`lowRISC/opentitan`](https://github.com/lowRISC/opentitan) |
+| Pin | commit `d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e` (2025-05-19) |
+| License | **Apache-2.0** (`LICENSE` here) |
+| Instance | `Depth = 2`, `Width = 8`, `Pass = 0`, `OutputZeroIfEmpty = 1`, `Secure = 1`, `NeverClears = 0` |
+| Reference JSON | `research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json` |
+| JSON SHA-256 | `83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20` |
+| Image | 140 cells: seven `$adff` (4 counter flops, 2 error regs, `under_rst`) + one 16-bit reset-less `$dff` storage |
+| Yosys | `0.71+164` (git `9e75a4385`) |
+
+Added unmodified upstream files (also pinned in
+`sources-prim-fifo-secure.json`; the #46 closure and `prim_fifo_sync.patch`
+are reused from `sources.json`):
+
+| Upstream path | SHA-256 | bytes |
+| --- | --- | --- |
+| `hw/ip/prim/rtl/prim_count.sv` | `ca250480…` | 12,206 |
+| `hw/ip/prim/rtl/prim_count_pkg.sv` | `8e465ed2…` | 595 |
+| `hw/ip/prim_generic/rtl/prim_generic_flop.sv` | `aee23ae2…` | 620 |
+
+Representation-only shims under `shim/prim-fifo-secure/` (probe snapshots in
+`research/tasks/prim-fifo-secure/probe/shim/` are identical):
+
+1. `prim_count_pkg.sv` (`aa36f776…`): upstream `action_e` enum typedef is
+   represented by `action_mask_t` plus the same 4-bit localparam values
+   `Clr=4'h1`, `Set=4'h2`, `Incr=4'h4`, `Decr=4'h8` (Yosys 0.71 rejects enum
+   typedef); `action_e` is unused in the closure.
+2. `prim_flop.sv` (`6645d657…`): generic flop module renamed
+   `prim_generic_flop` -> `prim_flop`; reverse renaming reconstructs the
+   upstream `aee23ae2…` byte image (the pinned commit has no
+   `prim/rtl/prim_flop.sv`).
+3. `prim_count.sv` (`c3865b4c…`): module-header `import prim_count_pkg::*;`
+   removed (active code uses no package constant; assertion code is behind
+   undefined `INC_ASSERT`), `PossibleActions` typed
+   `logic [3:0] = 4'hF` (same 4-bit all-ones default), and the 2-D packed
+   arrays flattened to flat vectors with indexed part-selects
+   `[k*Width +: Width]`; active logic constants/expressions are unchanged.
+4. `shim/prim_util_pkg.sv` (`121c9e80…`): existing #46 `vbits` shim reused.
+
+Reproduce with:
+
+```bash
+YOSYS=/path/to/oss-cad-suite/bin/yosys ./external/opentitan/build-prim-fifo-secure.sh
+```
+
+`fetch-prim-fifo-secure.sh` fetches the three added upstream files with SHA
+checks (after `fetch.sh` for the base closure); `build-prim-fifo-secure.sh`
+applies the #46 patch to a copy, reproduces the `work/` layout, runs the
+pinned Yosys pipeline and refuses a JSON whose SHA or 140-cell count differs.
+The claim is about the **adapted** image with `clr_i=0` fixed; the
+mid-stream reset storage-write caveat is outside scope and documented in
+`research/tasks/prim-fifo-secure/notes.md`.  CI does not run Yosys; the
+independent crosscheck `scripts/crosscheck/prim-fifo-secure.py` validates the
+checked-in JSON and shim transform scope.

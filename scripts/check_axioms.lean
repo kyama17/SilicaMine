@@ -726,3 +726,9 @@ import SilicaMine
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_fair_witness_serves_both
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_unfair_not_fair
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_unfair_slave_no_mresp0
+
+-- OpenTitan prim_fifo_sync Secure=1 multi-module secure-counter external RTL link (issue #148)
+#print axioms SilicaMine.Spec.secureFifo_secure_bridge
+#print axioms SilicaMine.Spec.secureFifo_err_zero_of_reachable
+#print axioms SilicaMine.Spec.secureFifo_one_step_projection
+#print axioms SilicaMine.Spec.primFifoSecure_pin_binding
