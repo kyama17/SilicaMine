@@ -52,7 +52,7 @@ physical fault model, no synthesis/timing, no external publication.
 - `PrimFifoXBridgeOut` (`outValid/outData/inReady : FourState`)
 - `primFifoXBridgeRun` (`s0`, stream → trajectory; `run 0 = s0`, successor via `primFifoXShadowStep`)
 - `primFifoXBridgeReadBit` (four-state read-lane mux using `primFifoEq4`/`primFifoFin2Bit4`/`mux4`)
-- `primFifoXBridgeOutput` (pinned `outValid = and4 (not4 empty) (not4 underRst)`, `outData` gated by `mux4 outValid`, `inReady = and4 (not4 full) (not4 underRst)`)
+- `primFifoXBridgeOutput` (pinned `outValid = and4 (not4 empty) (not4 underRst)`, `outData = mux4 outValid readBit .zero` implementing **OutputZeroIfEmpty=1**: empty/reset masks uninitialized storage `.x` to known `.zero`; `inReady = and4 (not4 full) (not4 underRst)`)
 - `primFifoXBridgeOutKnown`, `primFifoXBridgeObs` (`0` known / `1` unknown)
 - `PrimFifoXBridgeCleanProtocol`, `primFifoXBridgePointersKnown`
 - `primFifoXBridgeOccupied`, `primFifoXBridgeValidPtrs`, `PrimFifoXBridgeCleanInv`
@@ -86,12 +86,15 @@ pinned JSON / PrimFifoXShadow (frozen)
   SilicaMine.Spec.PrimFifoXBridge` exit 0.
 - **G4**:
   - `audit/vacuity.lean` exit 0: all-.x initial storage + clean reset + push
-    known word → output known & equals Gen.out; unoccupied lane still `.x`
-    while valid output known; unknown reset observer 1; clean all-known
+    known word → output known & equals Gen.out; empty/reset all-.x state has
+    `mux4 outValid readBit .zero = .zero` (OutputZeroIfEmpty) so output known
+    while all storage remains .x; unoccupied lane still `.x` while valid output
+    known; unknown reset observer 1; clean all-known
     compatibility; explicit mid-stream reset caveat documented (not claimed).
-  - 5 implementer mutants (`audit/mutants/*.lean`) all must FAIL; ≥1 reviewer
+  - 6 implementer mutants (`audit/mutants/*.lean`) all must FAIL; ≥1 reviewer
     `indep_*.lean` (Stage 4) also killed; mutants target reset pointer,
-    push lane write, read lane, unknown reset branch, output formula/decode.
+    push lane write, read lane, unknown reset branch, output formula/decode, and
+    missing OutputZeroIfEmpty mask (raw read `.x` exposed when empty/reset).
   - `scripts/crosscheck/prim-fifo-xbridge.py`: stdlib exact evaluator of pinned
     JSON SHA/census/register cells + FourState tables + `PrimFifoXShadowStep`
     / `BridgeRun` / `BridgeOutput` + `Gen.PrimFifoD2`; exhaustive/random clean
