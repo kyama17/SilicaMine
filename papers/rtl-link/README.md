@@ -13,7 +13,7 @@ cycle costs.
 ## Summary
 
 A protocol theorem is only as good as its link to the RTL.  This paper builds
-the link for five blocks and attaches a cycle cost:
+the links for six reference blocks and attaches a cycle cost:
 
 - the reusable Mealy-with-invariant template `Rtl` (`run`, `obs`, `inv`, the
   temporal induction `Rtl.inv_holds`), with a reachability invariant that the
@@ -44,6 +44,22 @@ the link for five blocks and attaches a cycle cost:
   0.71+164 into a 49-cell image with SHA-256 `7be1fd1f...`, and linked to
   `Protocol.SyncFifo` at `N = 1` by a 48-case invariant-relative table with
   symbolic memory;
+- a Secure=1 secure-counter extension of that OpenTitan FIFO
+  (`Spec/PrimFifoSecure.lean`): an adapted 140-cell Yosys 0.71+164 JSON image
+  (SHA-256 `83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20`,
+  `Depth = 2`, `Width = 8`, `Pass = 0`, `OutputZeroIfEmpty = 1`, `Secure = 1`,
+  `NeverClears = 0`) with seven `$adff` cells (primary/secondary 2-bit counters
+  for each pointer, two error registers, `under_rst`) and one 16-bit reset-less
+  `$dff` storage; added upstream `prim_count.sv` / `prim_count_pkg.sv` /
+  `prim_generic_flop.sv` plus representation-only shims (`prim_count_pkg`
+  enum-to-localparam map, `prim_flop` rename, `prim_count` header/parameter/
+  packed-array flattening, reused `vbits` stub); hand model `SecureFifoState`,
+  `secureFifoErr`, `secureFifoSumInv`, `secureFifoReachableInv`,
+  `secureNextCount`, `secureFifoStep` (`clr_i = 0`), `secureFifoToGState`;
+  pin binding `primFifoSecure_pin_binding`, error-free preservation
+  `secureFifo_err_zero_of_reachable`, one-step projection
+  `secureFifo_one_step_projection`, and headline `secureFifo_secure_bridge`
+  (4 public theorems, 5 helper lemmas, 7 defs, 2 structures = 18 declarations);
 - a sampled-depth harness for the FIFO (`Spec/FifoDepthSchema.lean`,
   `Spec/FifoDepthLink.lean`): a hand theorem for `DEPTH = 2^k` and `decide`
   tables at `DEPTH in {2,3,4}`, with `DEPTH = 3` invariant-relative and
@@ -62,7 +78,7 @@ the link for five blocks and attaches a cycle cost:
 
 ## Counts and audit
 
-The thirty-three modules own **269 theorems among 523 declarations**:
+The thirty-four modules own **273 theorems among 541 declarations**:
 
 | Module | Theorems | Declarations |
 | --- | ---: | ---: |
@@ -99,29 +115,35 @@ The thirty-three modules own **269 theorems among 523 declarations**:
 | `SilicaMine.Spec.Gen.PrimFifoAsyncD4W8` | 0 | 11 |
 | `SilicaMine.Spec.PrimFifoAsyncModel` | 2 | 23 |
 | `SilicaMine.Spec.CdcFifoAsync` | 10 | 11 |
-| **Total (33 modules)** | **269** | **523** |
+| `SilicaMine.Spec.PrimFifoSecure` | 4 | 18 |
+| **Total (34 modules)** | **273** | **541** |
 
 The corpus is 1365 theorems among 2220 declarations over 105 modules
 (the extra modules include generated `Spec/Gen/` images, which own no paper
-slice; the paper's own 269/523 counts the 33 registry modules).
+slice; the paper's own 273/541 counts the 34 registry modules).
 
 `lake build` and `scripts/verify.sh` exit 0, with no `sorry`, no `admit`, and no
 custom axiom; the axiom audit stays within
-`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 8 tasks and
-kills 40/40 mutants:
+`[propext, Classical.choice, Quot.sound]`.  The G4 audit covers 15 tasks and
+kills 72/72 mutants (23 reviewer-authored):
 
 | Task | Vacuity | Mutants | Reviewer-authored | Cross-check |
 | --- | --- | ---: | ---: | --- |
 | `rtl-skid-link` | 1.91 s | 3/3 | 0 | --- |
 | `sync-fifo-rtl` | 2.43 s | 5/5 | 2 | 344333 checks |
-| `rtl-arbiter` | 2.14 s | 3/3 | 0 | 3576 checks |
+| `rtl-arbiter` | 2.14 s | 5/5 | 2 | 3576 checks |
 | `yosys-translator` | 1.53 s | 5/5 | 2 | 543 checks |
 | `yosys-param` | 1.79 s | 5/5 | 2 | 9823 checks |
 | `yosys-fifo-param` | 12.66 s | 5/5 | 2 | 967 checks |
 | `fifo-depth-harness` | 2.45 s | 6/6 | 2 | 52997 checks |
 | `rtl-cost` | 385.3 s | 5/5 | 2 | 733 checks |
-| `opentitan-fifo` | 81.3 s | 3/3 | 0 | --- (reviewer adds `indep_*`) |
-| `prim-arbiter-curiosity` | --- | 3/3 | 0 (reviewer adds 2 `indep_*`) | 740 checks |
+| `opentitan-fifo` | 96.7 s | 5/5 | 2 | 3884 checks |
+| `curiosity-blindspot` | 103.8 s | 4/4 | 1 | 55 checks |
+| `prim-arbiter-curiosity` | 129.1 s | 5/5 | 2 | 740 checks |
+| `cdc-fifo-async` | 10.4 s | 4/4 | 1 | 605 checks |
+| `model-reduce-bench` | 152.8 s | 3/3 | 0 | 62736 checks |
+| `arbiter-liveness` | 65.9 s | 4/4 | 1 | 37562 checks |
+| `prim-fifo-secure` | 3.13 s | 8/8 | 2 | 92 checks |
 
 ## Consistency check
 
@@ -135,7 +157,7 @@ The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
 `research/memory/lemma_index.json`, and the claimed theorem and module counts
-(269 theorems, 33 modules) match the index.
+(273 theorems, 34 modules) match the index.
 
 ## Build
 
@@ -156,13 +178,30 @@ shell escape, TikZ, or external figure is required.
 
 ## Scope / non-claims
 
-- Three of the five links rest on a manual SystemVerilog-to-Lean transcription;
-  co-simulation and the Python cross-checks are evidence, not proof.  The
-  external OpenTitan link is about the *adapted* netlist (checked-in patch plus
-  `vbits` shim), not a byte-identical upstream compile, and `Pass = 1`,
-  `Secure = 1`, `NeverClears = 1`, `clr_i = 1`, symbolic depth or width, the
-  first `under_rst` cycle and the raw `full_o`/`depth_o`/`err_o` outputs are
-  out of scope.
+- Three of the eleven base links rest on a manual SystemVerilog-to-Lean
+  transcription; co-simulation and the Python cross-checks are evidence, not
+  proof.  The external OpenTitan Secure=0 link is about the *adapted* netlist
+  (checked-in patch plus `vbits` shim), not a byte-identical upstream compile,
+  and `Pass = 1`, `Secure = 1` in that 49-cell link, `NeverClears = 1`,
+  `clr_i = 1`, symbolic depth or width, the first `under_rst` cycle and the raw
+  `full_o`/`depth_o`/`err_o` outputs are out of scope.
+- The Secure=1 extension is about one *adapted* 140-cell image
+  (`Depth = 2`, `Width = 8`, `Pass = 0`, `OutputZeroIfEmpty = 1`, `Secure = 1`,
+  `NeverClears = 0`), not a byte-identical upstream compile; Yosys 0.71+164, its
+  JSON serialisation and the documented representation-only shims
+  (`prim_count_pkg`, `prim_flop`, `prim_count`, reused `prim_util_pkg`) are
+  trusted base audited by the independent exact-netlist crosscheck
+  `scripts/crosscheck/prim-fifo-secure.py` (92 checks, including 140-cell
+  census/register pins, shim scope, evaluator-vs-hand-model/`Gen.PrimFifoD2`,
+  500+ step invariant, sabotage variants).  Its hand model is a Lean
+  transcription whose fidelity is checked by that crosscheck, not a kernel
+  proof of Verilog semantics.  `clr_i = 0` is fixed, the projection is scoped
+  to the reset-deasserted trajectory after a cycle-0 reset, and the mid-stream
+  reset storage-write caveat is outside scope.  No physical fault-injection
+  completeness or security guarantee is claimed (`err_o = 0` is fault-free
+  redundant-counter consistency); no general Secure=1 behavior, full
+  Verilog/SystemVerilog semantics, X/four-state extension, synthesis/timing,
+  mathematical novelty, or new publication/metadata is claimed.
 - The generated links trust Yosys 0.33 (and, for the external block, Yosys
   0.71+164), the JSON serialisation, the name map and the emitter's refusal
   rules.  The width-symbolic lift is proved for every

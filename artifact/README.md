@@ -1,8 +1,16 @@
 # Artifact
 
 SilicaMine is a Lean 4 / Mathlib development: **1365 theorems over 2220
-declarations in 105 modules**, nine manuscripts under `papers/`, and an
-adversarial audit for every task under `research/tasks/`.
+declarations in 105 modules and 94 registry targets**, nine manuscripts under
+`papers/`, and an adversarial audit for every task under `research/tasks/`.
+These are counts for the current development tree after #146/#147/#148 (and
+their paper integrations); they are not the contents of the archived
+`artifact-v1.7` snapshot, which remains frozen at 1283 theorems over 2109
+declarations in 102 modules (91 targets, 74 tasks) and predates those modules.
+A future `artifact-v1.8` release and DOI will be required to archive the newer
+modules; `artifact/manifest.json` is explicitly marked as a local-development
+snapshot and records the frozen `artifact-v1.7` metadata under
+`archived_release`.
 
 This directory is the evaluation entry point. It does not contain a copy of the
 code; it contains the two scripts, the container recipe and the checklist that
@@ -63,7 +71,11 @@ under the same concept DOI.  Zenodo mints the DOI from the GitHub release, not
 from the repository; `.zenodo.json` supplies the metadata and a later release
 gets a new version DOI under the same concept.  The archived `artifact-v1.6`
 snapshot remains the five-boundary Paper 9 snapshot (972 theorems over 1629
-declarations in 90 modules).
+declarations in 90 modules).  The current tree's `artifact/manifest.json` is a
+local-development snapshot only: its `release_status`, `doi_scope` and
+`archived_release` fields keep the DOI 10.5281/zenodo.25613983 scoped to the
+frozen 1283/2109/102/91 artifact-v1.7 archive rather than claiming the newer
+counts are archived under that DOI.
 
 ## What to look at first
 

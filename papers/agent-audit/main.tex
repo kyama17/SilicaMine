@@ -51,15 +51,16 @@ than the natural-language requirement.  We describe SilicaMine~v2, a protocol
 that separates five roles (Geologist, Foreman, Miner, Auditor, Scribe) behind
 six mandatory gates, and whose fourth gate is an executable adversarial audit:
 a contract lint, a vacuity witness that must compile, and semantic mutants that
-must \emph{fail} to compile.  We report the audit on sixty hardware tasks: all
-sixty audited contracts lint clean, all sixty vacuity witnesses compile, and all
-three hundred and two logged mutants are killed, seventy-nine counted as
+must \emph{fail} to compile.  We report the audit on sixty-three audited
+hardware tasks: all sixty-three audited contracts lint clean, all sixty-three
+vacuity witnesses compile, and all three hundred and twenty-seven logged mutants
+are killed, eighty-seven counted as
 reviewer-authored in the log (three further \texttt{indep\_} files on disk are
-disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.2--423\,s (the long ones are
-finite-state \texttt{decide} tables), and the forty-one independent cross-checks
-add 853,325 exact-arithmetic assertions.  The artifact contains 2220 declarations
+disclosed in Section~\ref{sec:results}).  Vacuity checks take 1.19--423.13\,s (the long ones are
+finite-state \texttt{decide} tables), and the forty-four exact-arithmetic cross-checks
+add 863,303 assertions.  The artifact contains 2220 declarations
 (1365 kernel-checked theorems, 855 other declarations) in 105 Lean modules, covering
-all 92 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
+all 94 registry targets, with no \texttt{sorry}, \texttt{admit}, or hand-written
 axiom.  We are explicit about
 what this establishes: a killed mutant shows that the specification
 distinguishes \emph{that} bug, not that it matches the natural language; a
@@ -106,7 +107,7 @@ skid buffer, a synchronous FIFO, a round-robin arbiter, AXI4-Lite and
 TileLink-UL slaves, FP8 and MXFP8 quantization, a systolic array, and a
 saturating accumulator.  Table~\ref{tab:corpus} summarizes the snapshot: 2220
 declarations, 1365 of them theorems, over 105 modules and five ``veins'' (Core,
-Arithmetic, Protocol, Approx, Spec).  The registry has 92 targets, all resolving
+Arithmetic, Protocol, Approx, Spec).  The registry has 94 targets, all resolving
 to an artifact; the purity gate reports exit code 0, zero
 \texttt{sorry}/\texttt{admit}, and zero custom axioms.
 
@@ -135,9 +136,9 @@ measurements.
 (Section~\ref{sec:audit}).  \file{scripts/audit\_runner.py} lints the contract,
 compiles a vacuity witness, and requires every semantic mutant to fail.  It
 appends one record per run to \file{research/logs/proof\_log.jsonl}.
-\item \textbf{Audit results on sixty tasks} (Section~\ref{sec:results}).
-Three hundred and two of three hundred and two logged mutants killed,
-sixty of sixty vacuity witnesses compiled, with wall times and failure diagnostics recorded; the mutants are
+\item \textbf{Audit results on sixty-three tasks} (Section~\ref{sec:results}).
+Three hundred and twenty-seven of three hundred and twenty-seven logged mutants killed,
+sixty-three of sixty-three vacuity witnesses compiled, with wall times and failure diagnostics recorded; the mutants are
 semantic, and their Lean errors are ordinary proof failures, not broken imports.
 \item \textbf{A durable-memory design} (Section~\ref{sec:memory}): frozen
 contracts, a leaf-first lemma DAG, a statement skeleton outside the production
@@ -155,8 +156,8 @@ study uses one Miner model without a control condition.
 \subsection{Non-claims}
 
 We do not claim that an LLM discovers mathematics autonomously, that the
-sixty-task audit is a statistically meaningful mutation score, or that a killed
-mutant proves the specification correct.  We do not claim that the RTL
+sixty-three-task audit is a statistically meaningful mutation score, or that a
+killed mutant proves the specification correct.  We do not claim that the RTL
 correspondence is mechanized.  We also do not claim reusable lemma libraries,
 specialized proof tactics for LLM agents, or snapshot-based independent proof
 checking as novel: VeriTile's TileProver provides all three for Triton kernel
@@ -335,13 +336,13 @@ entries in the snapshot.}
 \textbf{Artifact} & \textbf{Content} & \textbf{Size} \\
 \midrule
 \file{contract.json} & spec, statement, frozen files, acceptance, budget &
-62 tasks \\
-\file{blueprint.md} & leaf-first lemma DAG & 60 of 62 tasks \\
+65 tasks \\
+\file{blueprint.md} & leaf-first lemma DAG & 63 of 65 tasks \\
 \file{Skeleton.lean} & frozen signatures, typechecked outside tree &
-48 retained \\
+51 retained \\
 \file{lemma\_index.json} & kind, name, module, signature, hash &
 2220 entries \\
-\file{proof\_log.jsonl} & one JSON audit record per run & 149 records \\
+\file{proof\_log.jsonl} & one JSON audit record per run & 164 records \\
 \file{failures.jsonl} & recurring Lean error and fix & not populated \\
 \bottomrule
 \end{tabular}%
@@ -369,8 +370,8 @@ The blueprint is a leaf-first DAG: definitions, then arithmetic and monotonicity
 lemmas, then the composition theorem.  The Foreman writes it before the Miner
 starts, the subgoal-decomposition discipline of
 DeepSeek-Prover-V2~\cite{ren2025deepseekprov2} and
-CircuitProver~\cite{yang2026circuitprover} in much smaller form.  Sixty of
-the sixty-two tasks carry a committed \file{blueprint.md}; the
+CircuitProver~\cite{yang2026circuitprover} in much smaller form.  Sixty-three of
+the sixty-five tasks carry a committed \file{blueprint.md}; the
 \texttt{arith-mul-refinement} and MXFP8 block-dot tasks do not, and
 Section~\ref{sec:case} reconstructs the latter from the module.
 
@@ -378,7 +379,7 @@ Section~\ref{sec:case} reconstructs the latter from the module.
 The skeleton holds target signatures with bodies left open, outside
 \file{SilicaMine/}, so the production build never contains a placeholder; it is
 the G2 artifact and the natural place to diff a statement against the contract.
-The snapshot retains sixty blueprints, forty-eight skeletons, and the audit files.
+The snapshot retains sixty-three blueprints, fifty-one skeletons, and the audit files.
 
 \paragraph{Lemma index.}
 \file{scripts/lemma\_index.py} scans every \texttt{*.lean} file under
@@ -504,7 +505,7 @@ return 0 if ok else 1
 \end{lstlisting}
 
 There is no per-file timeout: \texttt{max\_wall\_min} is a planning number, not
-an enforced limit.  Across the sixty runs reported here the slowest Lean
+an enforced limit.  Across the sixty-three runs reported here the slowest Lean
 invocation was the 423.13\,s vacuity witness of \texttt{top2-mask}.
 
 % =====================================================================
@@ -544,13 +545,13 @@ Spec       & 64 & 809 & 59\% \\
 \subsection{Gate G4}
 
 Table~\ref{tab:audit} reproduces the latest logged G4 record for each of the
-sixty tasks: every lint passed with an empty error list, every witness
+sixty-three tasks: every lint passed with an empty error list, every witness
 compiled, every mutant was killed.  The runner executes every mutant file
 present, so a task with more mutants than its contract minimum counts all of
-them.  The logged \texttt{independent\_mutants\_total} fields sum to seventy-nine
+them.  The logged \texttt{independent\_mutants\_total} fields sum to eighty-seven
 reviewer-authored mutants, written at Stage~4 by a reviewer who saw only the
 contract, and every one is killed at the theorem rather than by a type error.
-The task audit directories currently contain eighty-two \texttt{indep\_} files,
+The task audit directories currently contain ninety \texttt{indep\_} files,
 three more than that logged total.  Two are the \texttt{indep\_} files of
 \texttt{stochastic-deadline}: its latest record lists and kills both among its
 five mutants, but predates the independent-count field, so its row in
@@ -558,11 +559,11 @@ Table~\ref{tab:audit} shows 0/0 rather than 2/2.  The third is
 \texttt{indep\_reveal\_drops\_delta\_nonneg.lean} in
 \texttt{kernel-closure-soundness}, added after its latest logged G4 run and not
 included in that record's four mutants (the row shows 1/1 for the logged run;
-the directory has two \texttt{indep\_} files).  Thus eighty-one of the 302 logged
+the directory has two \texttt{indep\_} files).  Thus eighty-nine of the 327 logged
 mutant entries have \texttt{indep\_} filenames, while the logged
-independent-count fields (and table total) report seventy-nine.
+independent-count fields (and table total) report eighty-seven.
 
-Vacuity time totals 2539.7\,s, but the distribution is bimodal: forty tasks
+Vacuity time totals 2548.4\,s, but the distribution is bimodal: forty-three tasks
 finish under seven seconds, while eleven spend 100--423\,s in finite-state
 \texttt{decide} tables (\texttt{top2-mask}, \texttt{rtl-cost}, \texttt{softmax-l1},
 \texttt{prim-arbiter-ppc-xshadow}, \texttt{model-reduce-bench},
@@ -614,6 +615,8 @@ enumerated in the text.}
 \texttt{prim-arbiter-ppc-generic-n} & 136.94 & 4/4 & 1/1 & 70,713 \\
 \texttt{prim-arbiter-ppc-xshadow} & 163.18 & 6/6 & 1/1 & 55 \\
 \texttt{prim-fifo-d2-xshadow} & 2.66 & 6/6 & 2/2 & 64 \\
+\texttt{prim-fifo-secure} & 3.13 & 8/8 & 2/2 & 92 \\
+\texttt{prim-fifo-xbridge} & 3.58 & 8/8 & 2/2 & 74 \\
 \texttt{rtl-arbiter} & 2.16 & 5/5 & 2/2 & 3,576 \\
 \texttt{rtl-cost} & 385.25 & 5/5 & 2/2 & 733 \\
 \texttt{rtl-skid-link} & 1.91 & 3/3 & 0/0 & -- \\
@@ -639,6 +642,7 @@ enumerated in the text.}
 \texttt{x-sram-uninit} & 3.90 & 4/4 & 1/1 & 103 \\
 \texttt{x-stateful-width} & 2.80 & 3/3 & 0/0 & 37 \\
 \texttt{x-timing-latency} & 15.59 & 4/4 & 1/1 & 74 \\
+\texttt{xbar-liveness} & 1.99 & 9/9 & 4/4 & 9,812 \\
 \texttt{xfree-refinement} & 1.19 & 5/5 & 2/2 & -- \\
 \texttt{xoptimism-check} & 2.15 & 5/5 & 2/2 & -- \\
 \texttt{yosys-arbiter} & 78.56 & 5/5 & 2/2 & -- \\
@@ -647,7 +651,7 @@ enumerated in the text.}
 \texttt{yosys-param} & 1.79 & 5/5 & 2/2 & 9,823 \\
 \texttt{yosys-translator} & 1.53 & 5/5 & 2/2 & 543 \\
 \midrule
-\textbf{Total} & \textbf{2539.7} & \textbf{302} & \textbf{79} & \textbf{853,325} \\
+\textbf{Total} & \textbf{2548.4} & \textbf{327} & \textbf{87} & \textbf{863,303} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -860,9 +864,9 @@ faithfulness to the program or RTL.  The transfer problem, differential
 auditing, copy-aware pairing and harness validation are prior art, not a
 contribution of this paper.  Paper~4 therefore retains only the
 hardware~$\times$~quantitative-error setting ($\forall W$ / $\forall t$, MXFP8
-scale, rounding and saturation) and the executable G4 measurements (60 tasks,
-302 logged mutants all killed, 79 reviewer-authored in the log, 41
-exact-arithmetic cross-checks adding 853,325 assertions), with the
+scale, rounding and saturation) and the executable G4 measurements (63 tasks,
+327 logged mutants all killed, 87 reviewer-authored in the log, 44
+exact-arithmetic cross-checks adding 863,303 assertions), with the
 internal-versus-external limit unchanged.
 
 \paragraph{Interpretation-based reading audits (2026-12-22 G0 recheck).}
@@ -894,8 +898,8 @@ conjecture libraries; it does not run contract lint, require a vacuity witness
 to compile, kill implementation mutants, or run exact-arithmetic cross-checks
 for hardware quantitative-error contracts.  Paper~4 retains only the
 hardware~$\times$~quantitative-error setting and the executable G4 measurements
-(60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in
-the log, 41 exact-arithmetic cross-checks adding 853,325 assertions), with the
+(63 tasks, 327 logged mutants all killed, 87 counted as reviewer-authored in
+the log, 44 exact-arithmetic cross-checks adding 863,303 assertions), with the
 internal-versus-external limit unchanged.
 
 \paragraph{AI-written Lean proofs for hardware (2026-12-22 G0 recheck).}
@@ -943,9 +947,9 @@ of this paper.  AFTD targets mathematical formalization, not hardware or
 quantitative-error contracts, and it does not run contract lint, require a
 compiled vacuity witness per contract, kill implementation mutants, or run
 exact-arithmetic cross-checks.  Paper~4 retains only the hardware~$\times$~quantitative-error
-setting and the executable G4 measurements (60 tasks, 302 logged mutants all
-killed, 79 counted as reviewer-authored in the log, 41 exact-arithmetic
-cross-checks adding 853,325 assertions), with the internal-versus-external
+setting and the executable G4 measurements (63 tasks, 327 logged mutants all
+killed, 87 counted as reviewer-authored in the log, 44 exact-arithmetic
+cross-checks adding 863,303 assertions), with the internal-versus-external
 limit unchanged.
 
 \paragraph{Compositional RTL verification with a Lean bridge and model checking (2026-12-24 G0 recheck).}
@@ -971,7 +975,7 @@ proved model, a reusable bridge theorem that turns local model-checking
 results into a block guarantee, and mutation/formal-core sign-off metrics.
 Our G4 audit is a different check: it lints a frozen contract, requires a
 compiled vacuity witness, and requires every semantic mutant to fail Lean,
-measured over 60 quantitative-error tasks; AssertALL does not run compiled
+measured over 63 quantitative-error tasks; AssertALL does not run compiled
 vacuity witnesses or Lean implementation-mutant rejection.  We cite it as
 prior art for the SVA/bridge and mutation-sign-off side, not as a contract
 audit.
@@ -993,14 +997,14 @@ contracts, independent judging and lemma memory are therefore prior art, and the
 protocol architecture is not our contribution.  What remains is the setting---hardware
 with quantitative-error specifications, universally quantified in width and cycle---and
 the executable G4 audit: a contract lint, a vacuity witness that must compile, and
-semantic mutants that must all fail.  We report 60 tasks, 302 logged mutants (all killed), 79 of
-them counted as reviewer-authored in the log, and 41 exact-arithmetic cross-checks
-adding 853,325 assertions.  As stated in Section~\ref{sec:threats}, a killed mutant shows
+semantic mutants that must all fail.  We report 63 tasks, 327 logged mutants (all killed), 87 of
+them counted as reviewer-authored in the log, and 44 exact-arithmetic cross-checks
+adding 863,303 assertions.  As stated in Section~\ref{sec:threats}, a killed mutant shows
 that the specification distinguishes that bug, not that it matches the natural-language
 requirement; we keep that limitation in view rather than withdrawing the measurements.
 
 \paragraph{Autoresearch audits and specification obligations (2026-12-07 G0 recheck).}
-Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (60 tasks, 302 logged mutants all killed, 79 counted as reviewer-authored in the log, 41 exact-arithmetic cross-checks adding 853,325 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.  Diffo~\cite{he2026diffo} sharpens that limit in 2026-12-11: even a proved and author-tested model can diverge from the original at an unpaired copy, so these measurements remain evidence about our specifications, not about the shipped RTL.
+Independent AI review, an adversary whose only goal is to break the newest theorem, vacuity auditing and explicit specification-obligation slots are all prior art: LAIF~\cite{senge2026laif} pairs a referee that grades without seeing the intended conclusion, an adversary against the newest theorem and non-vacuity lemmas showing that hypotheses are satisfiable and the conclusion can fail, with every verifier fixed outside the agents' control, while SpecBridge~\cite{zhang2026specbridge} gives soundness, coverage and multiplicity obligations explicit slots in an intermediate formalization plan and uses Lean proofs to accept correct outputs and reject corrupted ones; Paper~4 therefore retains only the hardware~$\times$~quantitative-error setting and the executable G4 audit (63 tasks, 327 logged mutants all killed, 87 counted as reviewer-authored in the log, 44 exact-arithmetic cross-checks adding 863,303 assertions), keeping the internal-versus-external limit of Section~\ref{sec:threats} unchanged.  Diffo~\cite{he2026diffo} sharpens that limit in 2026-12-11: even a proved and author-tested model can diverge from the original at an unpaired copy, so these measurements remain evidence about our specifications, not about the shipped RTL.
 
 \paragraph{Fixed-width automation and approximate hardware.}
 \texttt{bv\_decide}~\cite{boving2025bvdecide} bit-blasts a goal to AIG, calls
@@ -1019,16 +1023,16 @@ mutants could use the runner.
 \label{sec:threats}
 
 \paragraph{The audit is small.}
-Sixty tasks and three hundred and two logged mutants are a smoke test, not a mutation score with
+Sixty-three tasks and three hundred and twenty-seven logged mutants are a smoke test, not a mutation score with
 statistical content.  The contracts ask for one to three mutants per task, the
 runner executes every mutant file present (up to sixteen in one task), and every
-task meets its minimum.  A 302/302 kill rate mostly says
+task meets its minimum.  A 327/327 kill rate mostly says
 that the mutants we wrote are caught by the specifications we wrote.  It does not
 estimate the probability that an unanticipated bug survives.
 
 \paragraph{Independent mutants are still same-project.}
 The protocol separates the Auditor from the Miner; the latest logged G4
-records count seventy-nine reviewer-authored mutants (eighty-two \texttt{indep\_}
+records count eighty-seven reviewer-authored mutants (ninety \texttt{indep\_}
 files exist in the audit directories, as detailed in Section~\ref{sec:results}),
 written at Stage~4 by a reviewer in a fresh context who saw only the contract.
 They were still authored within the same project and by the same human author:
@@ -1039,7 +1043,7 @@ the interaction between handshake control and numeric bounds.
 \paragraph{The runner does not classify failures.}
 Killed is defined as a nonzero exit code.  A broken import, a syntax error, or a
 missing Mathlib cache entry would also be ``killed''.  The log stores the first
-diagnostic line; of the 302 logged mutant records, 289 first lines carry an
+diagnostic line; of the 327 logged mutant records, 314 first lines carry an
 \texttt{error:} diagnostic, eleven open with a warning, and two with a tactic
 suggestion.  None is a missing import.  This is a manual verification
 of a machine record, not a machine-checked classification.  A future runner should
@@ -1070,7 +1074,7 @@ hypothesis must be discharged by the modeler at each reached event.
 A compiling witness shows that one instantiation is non-trivial.  It does not
 show that all hypotheses are jointly satisfiable in the intended regime, and it
 cannot show that the conclusion is strong enough.  The saturating-accumulator
-witness is the strongest of the sixty because it attains the error bound
+witness is the strongest of the sixty-three because it attains the error bound
 with equality on a concrete run (error $1 = 2\cdot\tfrac12 + 0$), which rules out a
 strictly weaker bound being proved by the same statement; the others are
 non-degeneracy checks, not tightness proofs.
@@ -1105,9 +1109,9 @@ the proof throughput to the protocol, the model, or the lemma index.  The audit
 results are about the artifact, not the model's capability.
 
 \paragraph{The corpus is not a benchmark sample.}
-The sixty audited tasks were chosen because they exercise different veins
+The sixty-three audited tasks were chosen because they exercise different veins
 (quantization, systolic control, fixed-width SAT, saturation, bus protocol), not
-sampled at random.  The 92/92 artifact coverage and the 1365 theorems describe
+sampled at random.  The 94/94 artifact coverage and the 1365 theorems describe
 this repository, not hardware verification in general.
 
 % =====================================================================
@@ -1117,7 +1121,7 @@ Kernel acceptance is necessary and cheap; it is not sufficient.  A proof can be
 vacuous, and it can formalize a weaker claim than the one asked for.
 SilicaMine~v2 responds with a written protocol: five roles, six gates, a frozen
 contract, a leaf-first blueprint, a durable lemma index and audit log, and a G4
-audit that compiles a vacuity witness and requires every mutant to fail.  On sixty tasks it passes 60/60 witnesses and kills 302/302 logged mutants, with
+audit that compiles a vacuity witness and requires every mutant to fail.  On sixty-three tasks it passes 63/63 witnesses and kills 327/327 logged mutants, with
 Lean's diagnostics as evidence that the kills are real.
 The reverse direction---starting from a specification and looking for mutants it fails to kill, then repairing the specification with new kernel-checked theorems---is a companion result in the \texttt{rtl-link} preprint; it does not change the scope of this audit protocol.
 The honest summary is narrower: the audit shows each specification distinguishes

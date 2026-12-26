@@ -20,6 +20,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "artifact" / "manifest.json"
 DOI = "10.5281/zenodo.25613983"  # artifact-v1.7 (concept: 10.5281/zenodo.24736256)
+ARCHIVED_RELEASE = {
+    "tag": "artifact-v1.7",
+    "doi": DOI,
+    "commit": "45a837a66477368e0f96d76ab58d696e0d6142c6",
+    "counts": {
+        "theorems": 1283,
+        "declarations": 2109,
+        "modules": 102,
+        "targets": 91,
+        "tasks": 74,
+    },
+}
 
 
 def sha256(path: Path) -> str:
@@ -43,6 +55,15 @@ def build() -> dict:
             deps[name] = p.get("rev")
     return {
         "doi": DOI,
+        "release_status": (
+            "local-development-snapshot-after-artifact-v1.7"
+        ),
+        "doi_scope": (
+            "10.5281/zenodo.25613983 identifies the archived artifact-v1.7 "
+            "snapshot (1283/2109/102/91); counts/hashes below are a later "
+            "local-development snapshot not archived under that DOI"
+        ),
+        "archived_release": ARCHIVED_RELEASE,
         "commit": git("rev-parse", "HEAD"),
         "described": git("describe", "--tags", "--always"),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
@@ -77,7 +98,14 @@ def main(argv: list[str] | None = None) -> int:
         if not OUT.exists():
             print(f"missing {OUT.relative_to(ROOT)}")
             return 1
-        if OUT.read_text(encoding="utf-8") != text:
+        got = json.loads(OUT.read_text(encoding="utf-8"))
+        # The recorded HEAD commit/description may name the tree from which
+        # this manifest was generated (usually the parent of the manifest
+        # commit itself); everything else must match the current tree.
+        def content(d: dict) -> dict:
+            return {k: v for k, v in d.items()
+                    if k not in ("commit", "described")}
+        if content(got) != content(manifest):
             print(f"{OUT.relative_to(ROOT)} is stale; run scripts/artifact_manifest.py")
             return 1
         print(f"artifact manifest is current ({manifest['commit'][:7]})")

@@ -91,20 +91,25 @@ wrap and \texttt{\$clog2} width bounds, and a round-robin arbiter), five
 generated images of those blocks at symbolic widths and sampled depths, and three
 external blocks, OpenTitan's \texttt{prim\_fifo\_sync},
 \texttt{prim\_arbiter\_ppc} and \texttt{prim\_fifo\_async}, linked through documented shims
-from a pinned commit and a pinned Yosys 0.71 image.  Each link proves a one-step simulation and a trace
+from a pinned commit and a pinned Yosys 0.71 image.  A separate adapted
+Secure=1 secure-counter extension of \texttt{prim\_fifo\_sync} adds a two-state
+hand model tied to a pinned 140-cell JSON image and projects step-by-step to the
+frozen Secure=0 generated model, with redundant-counter complement and
+error-free invariants.  Each base link proves a one-step simulation and a trace
 theorem and transfers the abstract interface properties to the RTL.  A
 quantitative layer prices cycles: an AXI4-Lite write whose W beat trails AW by
 $c$ cycles completes in exactly $1+c$, the certified WCET is sharp at two
 cycles, and a deadline-indexed cost relation can state this cost while a
-fixed-shift latency relation provably cannot.  The development contains 269
-theorems among 523 declarations in 33 modules, has no \texttt{sorry}, no
-\texttt{admit} and no custom axiom, and an adversarial audit exercises fourteen
-tasks and kills all 64 mutants, 21 of them written at review time from the
-contracts alone.  Three of the eleven links rest on a manual transcription; eight
-are generated and trust Yosys 0.33 for the older images and 0.71 for the three
-external ones, and those three additionally rest on a pinned commit, checked-in
-shims and a \texttt{vbits} stub.  We state those
-boundaries explicitly.
+fixed-shift latency relation provably cannot.  The development contains 273
+theorems among 541 declarations in 34 modules, has no \texttt{sorry}, no
+\texttt{admit} and no custom axiom, and an adversarial audit exercises fifteen
+tasks and kills all 72 mutants, 23 of them written at review time from the
+contracts alone.  Three of the eleven base links rest on a manual transcription;
+eight are generated and trust Yosys 0.33 for the older images and 0.71 for the
+three external ones, and those three plus the Secure=1 extension additionally
+rest on a pinned commit, checked-in shims and a \texttt{vbits} stub; the
+extension's hand-model fidelity is checked by an independent exact-netlist
+crosscheck.  We state those boundaries explicitly.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -135,7 +140,9 @@ than by truncation, a round-robin arbiter with an unrolled cyclic scan and a
 rotating pointer, a skid buffer obtained from a Yosys-generated netlist rather
 than from a hand transcription, and a block we do not own, OpenTitan's
 \texttt{prim\_fifo\_sync}, adapted by a checked-in shim and pinned by commit
-and by tool version.  The cost layer turns the same
+and by tool version, together with an adapted Secure=1 secure-counter extension
+pinned by a 140-cell JSON image and verified by a hand-model projection to the
+frozen generated model.  The cost layer turns the same
 transition systems into cycle budgets: an exact write cost, a sharp WCET, a
 negative result for fixed-shift latency.
 
@@ -171,7 +178,13 @@ at \texttt{N = 1} (\S\ref{sec:opentitan-fifo}): a pinned commit, a shim of six
 documented items, a Yosys 0.71 image with an exact SHA-256, and a 48-case
 invariant-relative table with symbolic memory.  Each link proves a one-step
 simulation, lifts it to all cycles, and transfers the abstract invariant, output
-function, stability, data-integrity and occupancy statements.
+function, stability, data-integrity and occupancy statements.  The Secure=1
+extension (\S\ref{sec:opentitan-fifo-secure}) adds a two-state secure-counter
+hand model with a primary/secondary complement invariant, an error-free
+reachability theorem, a pin binding for its 140-cell JSON image and a one-step
+projection to the frozen Secure=0 generated step; an independent exact-netlist
+crosscheck audits fidelity to the pinned image and the representation-only shim
+scope.
 \item \textbf{A quantitative layer} (\S\ref{sec:cost}): the
 exact AXI4-Lite write cost \lean{axi\_write\_cost\_eq} (cost $1+c$ for handshake
 skew $c$), the sharp WCET \lean{axi\_write\_wcet}, the negative result
@@ -1053,17 +1066,119 @@ corrected to occupancy one, because \texttt{wready\_o} deasserts when full, so
 this FIFO cannot accept a beat while popping.
 
 The scope is the adapted image, not a byte-identical upstream compile.
-\texttt{Pass = 1}, \texttt{Secure = 1}, \texttt{NeverClears = 1},
+\texttt{Pass = 1}, \texttt{Secure = 1} in this 49-cell link,
+\texttt{NeverClears = 1},
 \texttt{clr\_i = 1}, symbolic depth or width, the first \texttt{under\_rst}
 cycle, the raw \texttt{full\_o}, \texttt{depth\_o} and \texttt{err\_o}
 outputs, and the assertion macros (\texttt{prim\_assert} and the
-\texttt{prim\_fifo\_assert} include) are out of scope; the memory is held on
+\texttt{prim\_fifo\_assert} include) are out of scope; a separate adapted
+Secure=1 140-cell extension is treated in
+\S\ref{sec:opentitan-fifo-secure} without claiming general Secure=1 behavior.
+The memory is held on
 reset by the no-reset
 convention of the storage register; Yosys 0.71, its JSON serialisation, the
 patch and the emitter's recognition rules are trusted; the kernel proves the
 image of the checked-in JSON, not the translator; and there is no synthesis or
 timing claim.  The FIFO mathematics is the same as before: the contribution is
 the external pin, the documented shim and the transfer.
+
+\subsection{A Secure=1 secure-counter extension of the OpenTitan FIFO}
+\label{sec:opentitan-fifo-secure}
+
+The permissive 49-cell link fixes \texttt{Secure = 0}, so the upstream
+\texttt{prim\_count} counters and error registers never enter its image.  We
+add a separate adapted image at \texttt{Depth = 2}, \texttt{Width = 8},
+\texttt{Pass = 0}, \texttt{OutputZeroIfEmpty = 1}, \texttt{Secure = 1} and
+\texttt{NeverClears = 0} from the same pinned OpenTitan commit
+\texttt{d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e} (Apache-2.0).  It adds three
+upstream files to the closure: \texttt{prim\_count.sv} (SHA-256
+\texttt{ca250480197b9558b8159072138eece29}\allowbreak\texttt{0f1a678bcfe6be32e601c44931c898d}),
+\texttt{prim\_count\_pkg.sv}
+(\texttt{8e465ed25b7d59f29faf0f315243a774}\allowbreak\texttt{cf0e50d178ec2068d8c71983cb2f18df})
+and \texttt{prim\_generic\_flop.sv}
+(\texttt{aee23ae22d314f2e9ef672f1d2da4555}\allowbreak\texttt{d29e9a0e0dc2d2b5f8b81f6396a39951}),
+and elaborates under Yosys 0.71+164 (git sha1 \texttt{9e75a4385}) to a
+\textbf{140-cell} JSON image at
+\file{research/tasks/prim-fifo-secure/data/prim\_fifo\_secure\_d2\_w8.json}
+with SHA-256
+\texttt{83308703b02132d655dc5aecdfe0c522}\allowbreak\texttt{047c6e73f44a8bbcca411096be0fdd20}.
+The image contains seven \texttt{\$adff} cells---primary and secondary 2-bit
+counters for each pointer, two 1-bit error registers and a 1-bit
+\texttt{under\_rst} flag---plus one 16-bit reset-less \texttt{\$dff} storage
+register; two clean runs reproduce the JSON byte-identically.
+The adapted closure uses documented shims whose scope is representation-only:
+\texttt{prim\_count\_pkg.sv} replaces an enum typedef by the same four 4-bit
+localparam values (\texttt{Clr = 1}, \texttt{Set = 2}, \texttt{Incr = 4},
+\texttt{Decr = 8}); \texttt{prim\_flop.sv} is a module-name copy of
+\texttt{prim\_generic\_flop.sv}; \texttt{prim\_count.sv} removes a package
+import, writes \texttt{PossibleActions} as a 4-bit parameter and flattens
+packed two-dimensional arrays into vectors with indexed part-selects; and the
+\#46 \texttt{vbits} stub is reused.  We claim only an adapted image, not a
+byte-identical upstream compile.  Yosys 0.71, its JSON serialisation and those
+documented shims are trusted, and the independent crosscheck audits the pins,
+the representation-only transform scope and the hand model's fidelity to the
+pinned netlist.
+
+The hand model \lean{SecureFifoState} has fields \texttt{wptrPri},
+\texttt{wptrSec}, \texttt{rptrPri}, \texttt{rptrSec} of type \texttt{BitVec 2},
+Boolean error registers \texttt{wErr}, \texttt{rErr}, a \texttt{underRst} flag and
+a two-word memory \texttt{mem : Fin 2 -> BitVec 8}; \lean{secureFifoErr}
+returns \texttt{wErr || rErr}.  The invariant \lean{secureFifoSumInv} states that
+each pointer's primary and secondary counter values sum to $2^2 - 1 = 3$, and
+\lean{secureFifoReachableInv} adds \texttt{wErr = false} and
+\texttt{rErr = false}.  The transition \lean{secureNextCount} reproduces
+\texttt{prim\_count}'s Width=2 primary increment with wrap-set and the
+complementary secondary decrement/set update; \lean{secureFifoStep} fixes
+\texttt{clr\_i = 0}, takes the reset branch to \texttt{\$adff} ARST values
+(primary \texttt{00}, secondary \texttt{11}, errors \texttt{0},
+\texttt{under\_rst = 1}) and holds the reset-less storage, and on the
+deasserted branch updates counters, registered error cones, \texttt{underRst}
+and push/pop storage.  The projection \lean{secureFifoToGState} maps the
+primary pointers, \texttt{underRst} and storage to the frozen
+\texttt{Gen.PrimFifoD2.GState}.  The module contributes four public theorems,
+five helper lemmas, seven definitions and two structures (18 declarations).
+\begin{theorem}[Secure=1 secure-counter bridge,
+\lean{secureFifo\_secure\_bridge}]
+For every \lean{SecureFifoState} satisfying
+\lean{secureFifoReachableInv}, every \texttt{rst\_n} and every input,
+\[
+  \begin{aligned}
+    &\mathit{secureFifoToGState}(\mathit{secureFifoStep}\ s\ \mathit{rst\_n}\ i) \\
+    &\quad = \mathit{Gen.PrimFifoD2.step}
+      (\mathit{secureFifoToGState}\ s)\ \mathit{rst\_n}\ i,
+  \end{aligned}
+\]
+\lean{secureFifoErr} of the next state is \texttt{false}, and
+\lean{secureFifoReachableInv} is preserved.  The supporting theorems
+\lean{primFifoSecure\_pin\_binding},
+\lean{secureFifo\_err\_zero\_of\_reachable} and
+\lean{secureFifo\_one\_step\_projection} bind the JSON path/SHA/140-cell
+census/16-bit storage pin, prove error-free invariant preservation, and state
+the unconditional one-step projection respectively.
+\end{theorem}
+
+The G4 audit for this extension compiles its vacuity witness in 3.13\,s and
+kills 8/8 mutants: six implementer mutants (primary no-increment, secondary
+constant, error always true, wrong reset ARST, reset clears storage and wrong
+push lane) and two reviewer mutants written from the contract alone
+(secondary wrap not complement, push gate ignoring \texttt{under\_rst}).  The
+independent stdlib crosscheck \file{scripts/crosscheck/prim-fifo-secure.py}
+runs 92 checks: JSON SHA/census/register pins, shim representation-only scope,
+an exact evaluator of the 140-cell netlist against the hand model and
+\texttt{Gen.PrimFifoD2.step}, a 500-plus-step invariant run and sabotage
+variants.  This is a hand model, not a generated Lean image: its fidelity to
+the pinned JSON is established by that independent crosscheck, not by a kernel
+proof of SystemVerilog semantics.
+
+The scope is the adapted 140-cell Secure=1 image only.  \texttt{clr\_i = 0} is
+fixed and the projection is stated for the reset-deasserted trajectory after a
+cycle-0 reset; the mid-stream reset storage-write caveat is outside scope.  No
+claim is made about general Secure=1 behavior, byte-identical upstream
+compilation, physical fault-injection completeness or a security guarantee
+(\texttt{secureFifoErr = false} is fault-free redundant-counter consistency, not
+coverage of every physical fault), full Verilog/SystemVerilog semantics,
+X/four-state behavior, synthesis or timing, mathematical novelty, or new
+publication or metadata.
 
 \subsection{A stateful external block: OpenTitan \texttt{prim\_arbiter\_ppc}}
 \label{sec:primarb}
@@ -1417,15 +1532,15 @@ extracted from SystemVerilog.
 
 \subsection{Size and composition}
 
-Table~\ref{tab:blocks} lists the thirty-three modules: 523 declarations, of which 269
+Table~\ref{tab:blocks} lists the thirty-four modules: 541 declarations, of which 273
 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth.  The
 whole artifact has 2220 declarations---1365 theorems over 105 modules---so this
-paper owns 269 of the 1365 theorems and 33 of the 105 modules.
+paper owns 273 of the 1365 theorems and 34 of the 105 modules.
 
 \begin{table*}[t]
 \centering
-\caption{The thirty-three RTL-link and cost modules.  ``Decl'' counts every indexed
+\caption{The thirty-four RTL-link and cost modules.  ``Decl'' counts every indexed
 declaration (definition, structure, or theorem); ``Thm'' counts theorems.
 Parameters are universally quantified in every theorem.  Headline names are the
 end-to-end statements; the per-step lemmas are cited in the text.}
@@ -1447,6 +1562,7 @@ Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
 Yosys arbiter    & YosysArbiter   & ptr, grant               & \texttt{N\_REQ}=4      & \lean{genArb\_trace}               & 13 & 21 \\
 OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_trace} & 20 & 26 \\
+Secure=1 FIFO    & PrimFifoSecure & pri/sec 2-bit counters, err flags, underRst & \texttt{Depth}=2, \texttt{Width}=8, 140 cells & \lean{secureFifo\_secure\_bridge} & 4 & 18 \\
 Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_depth\_o\_eq\_count} & 3 & 5 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
@@ -1464,7 +1580,7 @@ Generated async FIFO & Gen.AsyncFifoD4W8 & wptr, rptr, two-stage sync & \texttt{
 Async resolve model & AsyncFifoModel & wptr, rptr, rsync, wsync & 2 clocks, \texttt{hamming}$\le1$, \texttt{stale}$\le2$ & \lean{resolve} & 2 & 23 \\
 CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{PTR\_WIDTH}=3 & \lean{primFifoAsync\_kth\_pop} & 10 & 11 \\
 \midrule
-\textbf{Total}   & 33 modules     &                          &                        &                                    & \textbf{269} & \textbf{523} \\
+\textbf{Total}   & 34 modules     &                          &                        &                                    & \textbf{273} & \textbf{541} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -1472,8 +1588,8 @@ CDC safety link & CdcFifoAsync & Gray, resolve, occ & \texttt{Depth}=4, \texttt{
 Two observations follow.  First, the eleven link and schema modules dominate the
 slice: the skid link, the FIFO link, the arbiter link, the generated link, its
 two width-symbolic lifts, the generated bit-level arbiter, the sampled-\texttt{DEPTH}
-table and the schema account for 197 of the 269 theorems, and the FIFO and
-arbiter links alone carry the pointer arithmetic.  Second, the
+table, the schema and the Secure=1 extension account for 201 of the 273
+theorems, and the FIFO and arbiter links alone carry the pointer arithmetic.  Second, the
 declaration-to-theorem ratio is roughly 1.5 to 1, because every state record,
 abstraction map and step lemma gets a name.  The two cost modules are the
 quantitative entries: their theorems are inequalities or equalities over
@@ -1503,11 +1619,12 @@ removable.
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan,
 and an axiom audit; it exits~0 with no proof holes and no custom axioms.  The
-G4 audit covers fourteen tasks---the skid link, the FIFO
+G4 audit covers fifteen tasks---the skid link, the FIFO
 link, the arbiter link, the Yosys link, the two width-symbolic Yosys links, the
 sampled-depth table, the AXI4-Lite write cost, the three external OpenTitan links
-(sync FIFO, arbiter, async FIFO), the reducer and liveness tasks, and
-the curiosity-driven blind-spot recovery---and kills every mutant in those tasks
+(sync FIFO, arbiter, async FIFO), the Secure=1 secure-counter extension, the
+reducer and liveness tasks, and the curiosity-driven blind-spot recovery---and
+kills every mutant in those tasks
 (Table~\ref{tab:audit}).  The FIFO, Yosys and symbolic FIFO tasks also pass
 independent cross-check scripts that re-implement the numeric content without
 importing Lean; the symbolic FIFO cross-check interprets every family member
@@ -1615,8 +1732,17 @@ Arbiter-liveness vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (65.9\
 \texttt{mut\_rotation\_dropped}    & killed (6.7\,s) \\
 \texttt{mut\_winner\_lost\_backpressure} & killed (6.0\,s) \\
 \texttt{indep\_grant\_suppressed}  & killed (51.1\,s, reviewer) \\
+Secure=1 FIFO vacuity witness (\file{vacuity.lean}) & compiles, exit 0 (3.13\,s) \\
+\texttt{mutant\_secure\_fifo\_err\_always\_true} & killed (2.39\,s) \\
+\texttt{mutant\_secure\_fifo\_primary\_no\_incr} & killed (2.65\,s) \\
+\texttt{mutant\_secure\_fifo\_push\_wrong\_lane} & killed (2.40\,s) \\
+\texttt{mutant\_secure\_fifo\_reset\_clears\_storage} & killed (2.32\,s) \\
+\texttt{mutant\_secure\_fifo\_reset\_wrong\_arst} & killed (2.41\,s) \\
+\texttt{mutant\_secure\_fifo\_secondary\_constant} & killed (2.75\,s) \\
+\texttt{indep\_secure\_fifo\_push\_gate\_ignores\_under\_rst} & killed (2.58\,s, reviewer) \\
+\texttt{indep\_secure\_fifo\_secondary\_wrap\_not\_complement} & killed (2.40\,s, reviewer) \\
 \midrule
-Mutants killed & 64/64 (100\%) \\
+Mutants killed & 72/72 (100\%) \\
 \bottomrule
 \end{tabular}%
 }
@@ -1656,7 +1782,14 @@ deepest invariant-free row is checked independently of the
 \texttt{rtlFifoInv} hypothesis.  In the cost task, the
 implementer mutants claim a constant cost one cycle after AW, a zero-error shift
 of one, and a one-cycle WCET; the two reviewer mutants were written from the
-contract alone and fail the same exact-cost statements.
+contract alone and fail the same exact-cost statements.  In the Secure=1 FIFO
+extension, the six implementer mutants drop the primary increment, hold the
+secondary counter constant, force the error output true, use wrong reset ARST
+values, clear storage on reset, or write the wrong lane on a push; the two
+reviewer mutants, written from the contract alone, ignore \texttt{under\_rst}
+in the push gate and replace the secondary complement rule by a wrap that is
+not a complement, so the sum invariant or one-step projection fails at a
+concrete state.
 
 A surviving mutant would mean a specification too weak to distinguish the bug.
 The vacuity witnesses are files of concrete instantiations, not per-theorem
@@ -1824,6 +1957,18 @@ engine bounds.  Its properties overlap with the abstract interface theorems our
 links transfer, but ours are quantified over all widths and cycles and checked
 by the Lean kernel.
 
+\paragraph{Secure counters and redundant fault-tolerant RTL}
+OpenTitan's \texttt{prim\_count}/\texttt{prim\_fifo\_sync} Secure mode uses
+primary/secondary redundant counters and registered error cones as a
+fault-detection mechanism.  The adapted 140-cell Secure=1 extension of
+\S\ref{sec:opentitan-fifo-secure} links that closure to a two-state
+complement-sum invariant, an error-free preservation theorem and a one-step
+projection to the frozen Secure=0 generated model, with a pin binding to the
+JSON image and an independent exact-netlist crosscheck.  This is an
+artifact-level correspondence for one adapted image, not a claim of physical
+fault-injection completeness or a general security guarantee, and no prior
+Lean link pinning that Secure=1 closure was found in our bounded search.
+
 \paragraph{Cost and timing models}
 Timing-model derivation from HDL by abstract interpretation and
 worst-case-execution-time extraction from HLS IR produce quantitative models
@@ -1859,7 +2004,10 @@ Yosys 0.71 for the three external ones.  It also trusts the JSON serialisations,
 the name map and the emitter's refusal rules.  The FIFO block additionally
 depends on a documented three-line shim (flat storage and two bit-selects), a
 \texttt{vbits} stub, and the decision to set \texttt{Secure = 0} and
-\texttt{NeverClears = 0}; the arbiter block depends on a packed-data shim, the
+\texttt{NeverClears = 0}; the Secure=1 extension additionally depends on its
+140-cell adapted image, three added upstream files, representation-only shims, a
+hand-model transcription and an independent exact-netlist crosscheck; the
+arbiter block depends on a packed-data shim, the
 same \texttt{vbits} stub and \texttt{EnDataPort = 0}; the async-FIFO block uses a packed-data shim, the
 \texttt{vbits} stub and a two-stage synchroniser with the explicit Cummings
 resolve abstraction.  The assertion macros are not part of any of the three models.  A bug in any of those survives the proof.  This is the
@@ -1887,6 +2035,17 @@ generated equality, the pinned external blocks and shims, transfer to the
 parametric protocol library, and the cost layer.  A full Verilog semantics is
 follow-up work, not part of this contract.
 
+\paragraph{Secure=1 extension scope}
+The Secure=1 extension is an adapted 140-cell image with \texttt{clr\_i = 0}
+fixed, not a byte-identical upstream compile.  Its hand model is a two-state
+transcription whose fidelity to the pinned JSON is checked by an independent
+exact-netlist crosscheck, not by a kernel proof of SystemVerilog semantics.
+The projection is stated for the reset-deasserted trajectory after a cycle-0
+reset; the mid-stream reset storage-write caveat is outside scope.  The
+error-free theorem is fault-free redundant-counter consistency, not a physical
+fault-injection completeness or security guarantee, and general Secure=1
+behavior, X/four-state semantics, synthesis and timing are not claimed.
+
 \paragraph{No synthesis or timing closure}
 The transition systems are clocked and discrete.  They say nothing about
 synthesis, placement, glitches, metastability or timing closure.  The pointer
@@ -1903,7 +2062,7 @@ multi-outstanding writes, ordering and backpressure on B are outside the cost
 contract.
 
 \paragraph{Audit and count scope}
-The audit covers fourteen tasks and 64 mutants, twenty-one of
+The audit covers fifteen tasks and 72 mutants, twenty-three of
 them authored by the reviewer from the contract alone.  The vacuity witness is a file of
 concrete instantiations, not a mechanized non-vacuity proof for every theorem.
 The theorem counts are read from the index and the build/audit numbers from the
@@ -1922,13 +2081,14 @@ blocks, OpenTitan's \texttt{prim\_fifo\_sync}, \texttt{prim\_arbiter\_ppc} and
 linked through documented shims---together with a quantitative layer for the same transition systems.  The
 skid, synchronous-FIFO, round-robin arbiter and OpenTitan FIFO links each prove
 a one-step simulation, lift it to all cycles, and transfer the interface
-properties; the generated images are lifted once more, from \texttt{BitVec 1} to
+properties; the adapted Secure=1 extension adds a hand-model complement/error
+invariant and a projection to the frozen Secure=0 generated step; the generated images are lifted once more, from \texttt{BitVec 1} to
 every \texttt{BitVec W}, from a checked width law over families of six
 netlists, first without and then with a folded memory array, a counter and
 multi-bit control.  The cost layer proves an exact $1+c$ write cost, a sharp
 two-cycle WCET and the impossibility of a constant shift.  The slice contains
-269 theorems among 523 declarations in 33 modules, has no proof holes and no
-custom axioms, and kills all 64 mutants across fourteen audited tasks.
+273 theorems among 541 declarations in 34 modules, has no proof holes and no
+custom axioms, and kills all 72 mutants across fifteen audited tasks.
 
 The limitations point to the next steps: replace the three remaining manual
 transcriptions with generated models or a real Verilog semantics, and lift the
