@@ -88,3 +88,4 @@ import SilicaMine.Spec.ScopedPowerRetained
 import SilicaMine.Protocol.AsyncHandshake
 import SilicaMine.Protocol.Axi4LiteCrossbar
 import SilicaMine.Spec.ScopedLatencyRefines
+import SilicaMine.Spec.PrimFifoXBridge
