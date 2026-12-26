@@ -12,8 +12,10 @@ Additive liveness extension of frozen `SilicaMine.Protocol.Axi4LiteCrossbar`
 (scan/findGrant).  No frozen definition, theorem or generated file is edited.
 Scope is arbitrary N > 0 transaction-level single-slave crossbar liveness under
 an explicit fair-slave assumption: busy transactions eventually respond, and a
-persistently requesting in-range master eventually receives `mresp`.  Fixed
-cycle bounds are not claimed (slave response delay is unbounded under
+master persistently requesting from arbitrary start time t0 eventually receives
+`mresp` at some time >= t0.  The headline is arbitrarily-start-time strengthened
+(not only t=0), with cyclic rank (i + N - ptr) % N as progress intuition.
+Fixed cycle bounds are not claimed (slave response delay is unbounded under
 fairness); full AXI4 bursts/IDs/multi-slave/backpressure/X/RTL link and
 mathematical novelty are non-claims.
 -/
@@ -33,9 +35,9 @@ def XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop :=
   ∀ t, (xbarRun N inp t).busy = true →
     ∃ u, t ≤ u ∧ (inp u).slaveResp = true
 
-/-- A master `i` keeps its request asserted forever. -/
-def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) : Prop :=
-  ∀ t, (inp t).req i = true
+/-- A master `i` keeps its request asserted from start time `t0` onward. -/
+def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) (t0 : Nat) : Prop :=
+  ∀ t, t0 ≤ t → (inp t).req i = true
 
 /-- Concrete fair-slave witness stream for N = 2: all masters request every
 cycle and slaveResp alternates (asserted on odd cycles while busy). -/
@@ -54,9 +56,9 @@ theorem xbar_busy_eventually_response (N : Nat) (inp : Nat → XbarInput)
   sorry
 
 theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N)
-    (inp : Nat → XbarInput) (i : Nat) (hi : i < N)
-    (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :
-    ∃ t, (xbarOut (xbarRun N inp t)).mresp i = true := by
+    (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (t0 : Nat)
+    (hreq : XbarPersistentReq inp i t0) (hfair : XbarFairSlave N inp) :
+    ∃ t, t0 ≤ t ∧ (xbarOut (xbarRun N inp t)).mresp i = true := by
   sorry
 
 theorem xbar_fair_witness_is_fair :

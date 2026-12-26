@@ -13,12 +13,14 @@ For arbitrary `N > 0`, transaction-level single-slave AXI4-Lite crossbar
 
 - `XbarFairSlave N inp := ∀ t, (xbarRun N inp t).busy = true → ∃ u, t ≤ u ∧
   (inp u).slaveResp = true` (fair slave; no fixed cycle bound).
-- `XbarPersistentReq inp i := ∀ t, (inp t).req i = true`.
+- `XbarPersistentReq inp i t0 := ∀ t, t0 ≤ t → (inp t).req i = true`.
 - First lemma `xbar_busy_eventually_response`: from `busy` at `t` and
   `XbarFairSlave`, there exists `v ≥ t` with `(xbarRun N inp v).resp = true`.
-- Headline `xbar_persistent_eventually_served`: for `0 < N`, `i < N`,
-  persistent request and fair slave, there exists `t` with
-  `(xbarOut (xbarRun N inp t)).mresp i = true`.
+- Headline `xbar_persistent_eventually_served`: for `0 < N`, `i < N`, arbitrary
+  start time `t0`, persistent request from `t0` onward and fair slave, there
+  exists `t ≥ t0` with `(xbarOut (xbarRun N inp t)).mresp i = true`
+  (arbitrarily-start-time strengthened; cyclic rank `(i + N - ptr) % N`
+  guides progress).
 - Concrete witnesses: `N=2` fair stream (all requests true, `slaveResp` on
   odd cycles) is fair and serves both masters; constant `slaveResp=false`
   unfair stream is not fair and never returns `mresp 0`.
@@ -55,9 +57,9 @@ Axi4LiteCrossbar (frozen) + RoundRobinArbiter (frozen)
   ├─ L1 definitions (XbarFairSlave, XbarPersistentReq, witness/unfair streams)
   ├─ L2 Phase 1: xbar_busy_eventually_response
   │     uses least slaveResp time + frozen xbar_busy_lock_until_resp
-  ├─ L3 Phase 2: xbar_persistent_eventually_served
-  │     each transaction completes by L2; idle grant advances ptr toward i
-  │     via findGrant/scanFrom specification; finite cyclic progress ≤ N
+  ├─ L3 Phase 2: xbar_persistent_eventually_served (arbitrary start t0)
+  │     each transaction completes by L2; idle grant advances cyclic rank
+  │     (i + N - ptr) % N via findGrant/scanFrom; finite progress ≤ N
   ├─ L4 witnesses: fair_witness_is_fair, fair_witness_serves_both,
   │     unfair_not_fair, unfair_slave_no_mresp0
   └─ L5 G4 vacuity + 5 mutants + ≥1 independent mutant + stdlib crosscheck
