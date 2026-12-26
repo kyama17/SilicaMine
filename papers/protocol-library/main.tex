@@ -83,7 +83,7 @@ Handshake and on-chip bus bugs---a beat dropped under backpressure, a response
 without a request, a requester that never wins arbitration, a read that returns
 stale data---are safety or liveness properties of sequential circuits over
 unbounded cycles, at widths that are parameters rather than constants.  We
-present a Lean~4 library that proves such properties uniformly: twelve
+present a Lean~4 library that proves such properties uniformly: thirteen
 modules---valid/ready primitives, a two-entry skid buffer, an arbitrary-depth
 synchronous FIFO, a two-clock FIFO with Gray-coded pointers and a bounded-gap
 end-to-end latency layer for it, an $(N{+}1)$-way round-robin arbiter, a
@@ -91,18 +91,20 @@ single-outstanding AXI4-Lite register-file slave, a TileLink-UL register-file
 slave, a datasheet-parameterised ONFI~6.0 NAND timing profile, an open-drain
 multi-master wired-AND arbiter, an asynchronous four-phase bundled-data
 handshake model, and a parametric AXI4-Lite single-slave crossbar routing
-model---contain 233 theorems among 411 declarations,
-all stated for arbitrary
+model with its transaction-level liveness companion---contain 249 theorems
+among 431 declarations, all stated for arbitrary
 payload types or bit widths and for all cycles.  The original datapath blocks
 instantiate one Moore-style transition-system model, sharing a temporal
 induction principle plus per-block conservation lemmas; the three additive
 protocol models are self-contained Boolean and finite-event developments with
-arbitrary-$N$ or finite-trace quantifiers.  The artifact holds 1365 theorems
+arbitrary-$N$ or finite-trace quantifiers, and the crossbar liveness companion
+states a premise-based eventual-service result under an explicit fair-slave
+assumption.  The artifact holds 1365 theorems
 across 105 modules, builds with a clean verification script, and has no
 \texttt{sorry}, no \texttt{admit}, and no hand-written axioms; an adversarial
 audit of the TileLink-UL, two-clock-FIFO, latency, NAND-timing, open-drain,
-asynchronous-handshake and crossbar tasks compiles concrete vacuity witnesses
-and kills 51 mutants.  The machine-checked RTL links and the exact cycle-cost
+asynchronous-handshake, crossbar and crossbar-liveness tasks compiles concrete
+vacuity witnesses and kills 60 mutants.  The machine-checked RTL links and the exact cycle-cost
 layer are developed in the companion paper on Verilog-to-protocol links.  We
 scope every other claim accordingly.
 \end{abstract}
@@ -110,8 +112,8 @@ scope every other claim accordingly.
 \begin{IEEEkeywords}
 formal verification, Lean~4, handshake protocols, valid/ready, AXI4-Lite,
 TileLink, round-robin arbitration, open-drain arbitration, asynchronous
-handshake, crossbar routing, unbounded-time proofs, theorem libraries,
-NAND timing
+handshake, crossbar routing and liveness, unbounded-time proofs, theorem
+libraries, NAND timing
 \end{IEEEkeywords}
 
 % =====================================================================
@@ -140,7 +142,8 @@ none provides reusable width- or payload-parametric protocol statements;
 This paper fills a small part of that gap: an importable Lean~4 theorem library
 for handshake and bus blocks.  We claim no new protocol mathematics; what is new
 is the packaging: nine parameterized protocol blocks, the first six instances of
-one circuit type and three additive Boolean or finite-event models, with
+one circuit type, three additive Boolean or finite-event models, and a
+premise-based liveness companion, with
 statements quantifying over payload type, width or arbiter count and over every
 cycle or finite trace, proved in a kernel-checked development a design team can
 import, plus one datasheet-parameterised timing profile for the NAND device a
@@ -164,8 +167,9 @@ $(N{+}1)$-way
 round-robin arbiter (21), an AXI4-Lite slave (22), a TileLink-UL slave (24), and
 an ONFI~6.0 timing profile (22),
 plus handshake primitives (1), an open-drain multi-master wired-AND arbiter
-(23), an asynchronous four-phase bundled-data handshake (18), and a parametric
-AXI4-Lite crossbar routing model (12), for exactly 233 theorems over 12 modules.
+(23), an asynchronous four-phase bundled-data handshake (18), a parametric
+AXI4-Lite crossbar routing model (12), and its arbitrary-$N$ liveness companion
+(16), for exactly 249 theorems over 13 modules.
 Properties include
 no-loss/no-duplication trace equalities, bounded occupancy, backpressure
 stability, one-hot grants, work conservation, starvation freedom within $N{+}2$
@@ -174,16 +178,19 @@ consistency, poll, timer, timeout and retry bounds for page read, page
 program and block erase, open-drain prefix-minimal survivor and wire
 correspondence, exact 12-of-16 asynchronous handshake reachability with phase
 and payload-stability laws, and arbitrary-$N$ crossbar owner lock,
-non-preemption and response routing tied to the frozen grant function.
+non-preemption and response routing tied to the frozen grant function, plus
+premise-based eventual response and persistent-master service under a fair
+slave with concrete $N = 2$ fair and unfair witnesses and no fixed cycle bound.
 \item \textbf{Reuse evidence, not just a case study} (\S\ref{sec:eval}): the
 original nine modules share one invariant principle and one stability predicate,
 and the two deep blocks (AXI4-Lite, TileLink-UL) share a proof pattern, the
 second reusing the first's structure; the new crossbar composes with the frozen
-round-robin \lean{findGrant} API.  We report declaration and theorem counts,
-artifact-wide purity, and the seven-task adversarial audit: vacuity witnesses
-at concrete widths and instances, and 51 mutants the specifications kill,
-including 37 in the three additive protocol tasks together with 394, 73 and
-96,633 exact-arithmetic cross-check assertions.
+round-robin \lean{findGrant} API, and its liveness companion imports only the
+frozen crossbar module.  We report declaration and theorem counts,
+artifact-wide purity, and the eight-task adversarial audit: vacuity witnesses
+at concrete widths and instances, and 60 mutants the specifications kill,
+including 46 in the four additive protocol tasks together with 394, 73, 96,633
+and 9,812 exact-arithmetic cross-check assertions.
 \end{enumerate}
 
 \subsection{Scope}
@@ -195,12 +202,15 @@ per-bit mask.  TileLink is uncached lightweight with Channels~A and~D only, no
 coherence or denial.  The model is Moore-style, so no output depends
 combinationally on an input in the same cycle; all protocol mathematics is
 textbook, and the contribution is reusable, width- and time-generic packaging,
-as \S\ref{sec:limits} details.  The three additive protocol models of
+as \S\ref{sec:limits} details.  The four additive protocol modules of
 \S\ref{sec:extra} are deliberately narrow: the open-drain model is Boolean
 wired-AND without analog electrical or timing behaviour; the asynchronous
 handshake is a finite-trace safety model without liveness, fairness or
-metastability; and the AXI4-Lite crossbar is a transaction-level single-slave
-safety-routing slice without bursts, IDs, multi-slave fabric or RTL.  The RTL
+metastability; the AXI4-Lite crossbar is a transaction-level single-slave
+safety-routing slice without bursts, IDs, multi-slave fabric or RTL; and its
+separate liveness companion adds only premise-based eventual response and
+service under an explicit fair-slave assumption, with no fixed cycle bound and
+no physical-slave fairness guarantee.  The RTL
 links, the generated Yosys model and the exact write cost are developed in the
 companion paper on Verilog-to-protocol links and cycle costs; they are not
 counted here.  The ONFI timing profile in \S\ref{sec:onfi} is a datasheet-level
@@ -966,16 +976,17 @@ a future RTL can be connected by one-step co-simulation without changing these
 statements.  The module contributes 22 theorems.
 
 % =====================================================================
-\section{Three Additive Protocol Models}
+\section{Four Additive Protocol Modules}
 \label{sec:extra}
 
-The last three modules extend the library in directions the synchronous
+The last four modules extend the library in directions the synchronous
 Moore-style blocks do not cover: open-drain wired-AND arbitration, a
-clock-free four-phase bundled-data handshake, and transaction-level crossbar
-routing.  All three are additive REFORMALIZATION extensions: no frozen
-definition or theorem is changed, and each is a self-contained Boolean or
-finite-event development rather than a new instance of the Moore-style circuit
-type.  They claim no new protocol mathematics.
+clock-free four-phase bundled-data handshake, transaction-level crossbar
+routing, and its premise-based liveness companion.  All four are additive
+REFORMALIZATION extensions: no frozen definition or theorem is changed; the
+open-drain, asynchronous-handshake and crossbar modules are self-contained
+Boolean or finite-event developments, and the liveness companion imports only
+the frozen crossbar module.  They claim no new protocol mathematics.
 
 \subsection{Open-drain multi-master wired-AND arbitration}
 \label{sec:i2c}
@@ -1104,11 +1115,80 @@ requesting at cycle~1 while master~0's transaction is busy, the cycle-2 state
 busy with owner~0, and the cycle-3 one-hot response to owner~0.  The bound
 $0 < N$ is essential: \lean{XbarInv} fails for $N = 0$ at \lean{xbarInit}, and
 \lean{findGrant} returns no grant; $N = 0$ is documented only as a vacuous
-edge.  Scope is the transaction-level single-slave safety-routing slice: full
+edge.  This safety module itself does not claim liveness,
+starvation-freedom, or fairness; its separate liveness companion below states
+premise-based eventual response and service under an explicit fair-slave
+assumption, without a fixed cycle bound.  The remaining scope is the
+transaction-level single-slave safety-routing slice: full
 AXI4 bursts, IDs, outstanding ordering, address/data/byte-strobe channels,
-multi-slave interconnect, response data/error codes, liveness,
-starvation-freedom, fairness, RTL or Yosys netlists, synthesis, physical
-timing, and full \lean{SeqCircuit} or four-state modeling are not claimed.
+multi-slave interconnect, response data/error codes, backpressure scheduling,
+RTL or Yosys netlists, synthesis, physical timing, and full
+\lean{SeqCircuit} or four-state modeling are not claimed.
+
+\subsection{Liveness of the parametric AXI4-Lite crossbar}
+\label{sec:crossbar-liveness}
+
+\file{Protocol/Axi4LiteCrossbarLiveness.lean} imports only the frozen
+crossbar module and changes none of its definitions or theorems.  The
+fair-slave environment assumption \lean{XbarFairSlave} says that every busy
+state at cycle $t$ has some later cycle $u \ge t$ with \texttt{slaveResp}
+true, with no fixed delay bound:
+\begin{align*}
+  \mathit{XbarFairSlave}\ N\ \mathit{inp}
+  &:= \forall t,\\
+  &\quad (\mathit{xbarRun}\ N\ \mathit{inp}\ t).\mathit{busy}
+        = \mathit{true}\\
+  &\quad\to \exists u \ge t,\; (\mathit{inp}\ u).\mathit{slaveResp}\\
+  &\quad\qquad = \mathit{true}.
+\end{align*}
+The persistent-request predicate \lean{XbarPersistentReq} fixes an in-range
+master $i$ and a start time $t_0$, and requires
+$(\mathit{inp}\ t).\mathit{req}\ i = \mathit{true}$ for every $t \ge t_0$.
+The headline is the arbitrary-start-time eventual-service theorem:
+
+\begin{center}\footnotesize
+\lean{xbar\_persistent\_eventually\_served}
+\end{center}
+
+\noindent For arbitrary $N > 0$, an in-range master $i < N$, any $t_0$,
+a persistent request from $t_0$ onward and a fair slave, there exists
+$t \ge t_0$ with
+$(\mathit{xbarOut}\ (\mathit{xbarRun}\ N\ \mathit{inp}\ t)).\mathit{mresp}\
+i = \mathit{true}$.  The proof has two phases.  In Phase~1,
+\lean{xbar\_busy\_eventually\_response} is proved by direct induction over
+successive busy cycles using \texttt{xbarStep} (through \texttt{xbar\_busy\_aux}):
+while \texttt{slaveResp} is false the crossbar stays busy and locked, and when
+\texttt{slaveResp} is true the following \texttt{xbarStep} presents the
+response; the fair-slave premise supplies a later response without any fixed
+cycle count.  The frozen owner-identification lemma
+\lean{xbar\_resp\_is\_completed\_owner} is used in Phase~2's busy
+first-response completion to identify the locked owner's response; it assumes
+that \texttt{resp} is already true and does not produce the response.  In
+Phase~2, if the crossbar is busy at $t_0$ that transaction
+completes first by the busy first-response lemma; thereafter each completed
+busy transaction is followed by an idle grant that advances the round-robin
+pointer.  The cyclic rank $(i + N - \mathit{ptr}) \bmod N$ decreases toward
+$i$ under the frozen \lean{findGrant}/\lean{scanFrom} specification, so at
+most $N$ transactions occur before master $i$ is served.  No fixed cycle bound
+is claimed: the fair-slave premise leaves the slave response delay arbitrary
+finite.
+
+Concrete $N = 2$ witnesses check non-vacuity and necessity:
+\lean{xbar\_fair\_witness\_is\_fair} shows the alternating-response stream is
+fair, \lean{xbar\_fair\_witness\_serves\_both} shows both persistently
+requesting masters are eventually served, \lean{xbar\_unfair\_not\_fair}
+shows the constant \texttt{slaveResp} $= \mathit{false}$ stream is not fair,
+and \lean{xbar\_unfair\_slave\_no\_mresp0} shows that stream never returns a
+response to master~0.  The hypothesis $0 < N$ is essential for the
+non-vacuous statement; $N = 0$ remains a vacuous edge outside the non-vacuous
+scope.  \lean{XbarFairSlave} is a modeling premise on input streams, not a
+guarantee about a physical slave.  We do not claim a fixed cycle bound, full
+AXI4 bursts, IDs, outstanding ordering or interleaving, address/data channels,
+multi-slave interconnect, response data or error codes, a backpressure or
+fairness scheduler, RTL/Yosys links, synthesis, physical timing, or
+\lean{SeqCircuit}/four-state refinement.  The liveness result is an
+assumption-conditioned companion to the safety model above; it does not alter
+the safety module's non-claim of liveness or fairness.
 
 % =====================================================================
 \section{Evaluation}
@@ -1116,16 +1196,16 @@ timing, and full \lean{SeqCircuit} or four-state modeling are not claimed.
 
 \subsection{Size and composition of the library}
 
-Table~\ref{tab:blocks} lists the twelve modules: 411 declarations, of which 233
-are theorems.  The counts are read from
+Table~\ref{tab:blocks} lists the thirteen modules: 431 declarations, of which
+249 are theorems.  The counts are read from
 \file{research/memory/lemma\_index.json}, the single source of truth; the whole
 artifact has 2220 declarations---1365 theorems over 105 modules---so this paper
-owns 233 of the 1365 theorems and 12 of the 105 modules; all 92 registry
+owns 249 of the 1365 theorems and 13 of the 105 modules; all 94 registry
 targets have an artifact.
 
 \begin{table*}[t]
 \centering
-\caption{The twelve protocol and timing modules.  ``Decl'' counts every indexed declaration
+\caption{The thirteen protocol and timing modules.  ``Decl'' counts every indexed declaration
 (definition, structure, or theorem); ``Thm'' counts theorems.  Parameters are
 universally quantified in every theorem.  Headline or key theorem names are the
 end-to-end statements or principal characterizations; the per-step lemmas are
@@ -1151,31 +1231,33 @@ ONFI timing      & OnfiTiming        & (timing profile)       & poll, $t_R$, $t_
 Open-drain       & I2cArbitration    & active, frame          & $N$                  & \lean{i2c\_wire\_eq\_prefix\_min}  & 23 & 33 \\
 Async 4-phase    & AsyncHandshake    & 4 Boolean fields       & Bool events          & \lean{hs\_inv\_iff\_reachable}     & 18 & 29 \\
 AXI4-Lite xbar   & Axi4LiteCrossbar  & 6 control fields       & $N$, req             & \lean{xbar\_busy\_lock\_until\_resp} & 12 & 21 \\
+Xbar liveness    & \shortstack[l]{Axi4Lite\\CrossbarLiveness} & (imports xbar)  & $N$, req, $t_0$       & \texttt{xbar\_\allowbreak persistent\_\allowbreak eventually\_\allowbreak served} & 16 & 20 \\
 \midrule
-\textbf{Total}   & 12 modules        &                        &                      &                                    & \textbf{233} & \textbf{411} \\
+\textbf{Total}   & 13 modules        &                        &                      &                                    & \textbf{249} & \textbf{431} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Three observations follow.  First, 67 of the 233 theorems are in the two bus
+Three observations follow.  First, 67 of the 249 theorems are in the two bus
 slaves and the original round-robin arbiter, the CDC FIFO contributes 39, its
 latency layer 28 and the NAND timing profile 22, while the open-drain,
-asynchronous-handshake and crossbar models add 53.  Second, the
+asynchronous-handshake, crossbar and crossbar-liveness models add 69.  Second, the
 declaration-to-theorem ratio is roughly 2 to 1, because every record and
 helper gets a name.  Third, the handshake module is tiny (one theorem, three
-definitions) yet imported by every original protocol block; the three additive
-protocol models are independent of it and of the Moore-style core, and the
-crossbar composes with the frozen \lean{findGrant} API.  The two-clock FIFO
+definitions) yet imported by every original protocol block; the four additive
+protocol modules are independent of it and of the Moore-style core, and the
+crossbar composes with the frozen \lean{findGrant} API while its liveness
+companion imports only the crossbar module.  The two-clock FIFO
 and its latency layer remain the deepest entries: their theorems are relations
-over schedules and cycles, while the new models add finite-trace and
-arbitrary-$N$ prefix/routing characterizations.
+over schedules and cycles, while the new models add finite-trace,
+premise-based liveness and arbitrary-$N$ prefix/routing characterizations.
 
 \subsection{What was actually checked}
 
 The verification script runs the build, a \texttt{sorry}/\texttt{admit} scan, and
 an axiom audit; it exits~0 with no proof holes and no custom axioms.
-The G4 audit covers seven tasks---TileLink-UL, the CDC FIFO, the CDC latency
-layer, the NAND timing profile, and the three additive protocol tasks
+The G4 audit covers eight tasks---TileLink-UL, the CDC FIFO, the CDC latency
+layer, the NAND timing profile, and the four additive protocol tasks
 (Table~\ref{tab:audit}).  For the original four tasks the vacuity witness
 instantiates the main theorems at $A = 8$, $D = 32$, $S = 4$: it writes
 \texttt{0xDEADBEEF} to address \texttt{0x10} with source \texttt{0x3}, reads it
@@ -1183,15 +1265,18 @@ back, and checks that cycle~3 returns the word under \texttt{AccessAckData}; it
 also confirms that writing \texttt{0xAB} with mask \texttt{0x0F} into a zero
 word yields \texttt{0x0B}, preserving the high nibble.  The file compiles in
 1.97\,s, ruling out unsatisfiable hypotheses but not proving non-vacuity for
-every theorem.  The three new witnesses are concrete as well: the open-drain
+every theorem.  The four additive witnesses are concrete as well: the open-drain
 witness exercises both $N = 2$ frames (including headline and prefix-min
 instantiations), the asynchronous witness constructs reachable states and the
-weakened-guard counterexample, and the crossbar witness asserts the $N = 2$
-non-preemption trace and the $N = 0$ boundary.
+weakened-guard counterexample, the crossbar witness asserts the $N = 2$
+non-preemption trace and the $N = 0$ boundary, and the crossbar-liveness
+witness instantiates the $N = 2$ fair and unfair streams with concrete service
+at cycles 2 and 4, arbitrary-$t_0$ delayed-request instances, $N = 3/4$ fair
+schedules, and the $N = 0$ boundary.
 
 \begin{table}[t]
 \centering
-\caption{G4 audit for the seven protocol-library tasks.  A mutant is a
+\caption{G4 audit for the eight protocol-library tasks.  A mutant is a
 semantically broken implementation paired with the original claim; it is
 \emph{killed} when Lean rejects the file.  Wall times are single runs on the
 artifact host.}
@@ -1230,8 +1315,10 @@ Async vacuity (\file{vacuity.lean}) & compiles, exit 0 (2.50\,s) \\
 Async mutants / cross-check & 12/12 killed; 73 checks \\
 Crossbar vacuity (\file{vacuity.lean}) & compiles, exit 0 (1.68\,s) \\
 Crossbar mutants / cross-check & 16/16 killed; 96,633 checks \\
+Xbar-liveness vacuity (\file{vacuity.lean}) & compiles, exit 0 (1.99\,s) \\
+Xbar-liveness mutants / cross-check & 9/9 killed; 9,812 checks \\
 \midrule
-Mutants killed & 51/51 (100\%) \\
+Mutants killed & 60/60 (100\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1253,7 +1340,7 @@ timing profile has a witness and three mutants that claim polling adds no
 quantisation, that the retry loop costs $r$ attempts, and that a timeout never
 fires; each is refuted by the corresponding bound theorem.
 
-The three new tasks contribute 37 of the 51 killed mutants.  The open-drain
+The four additive protocol tasks contribute 46 of the 60 killed mutants.  The open-drain
 task kills 9/9 mutants (five implementer plus four reviewer-authored) that
 invert the wire drive check or dominant/recessive survival, drop survival
 conjuncts, initialize the active set empty, mutate a witness frame bit, reverse
@@ -1273,7 +1360,17 @@ grant owner or ownerReq, idle progress without a request, response broadcast or
 all-false output, pointer modulo or increment errors, owner-range violations
 and witness-input changes; its cross-check exercises $N \in \{1,2,3,4\}$ and
 $N = 0$, deterministic and seeded request/response streams, invariant and
-routing laws, and sabotage variants, and passes 96,633 checks.  The vacuity and
+routing laws, and sabotage variants, and passes 96,633 checks.  The
+crossbar-liveness task kills 9/9 mutants (five implementer updated for $t_0$
+plus four reviewer-authored) covering a busy transaction that ignores
+\texttt{slaveResp}, a fair witness that never responds, an idle grant that does
+not advance the pointer, a response routed to the wrong owner, an unfair stream
+counted as fair, a $t_0$-persistence counterexample, and reviewer-authored
+parity-flip, wrong-orientation fairness and response-without-\texttt{slaveResp}
+variants; its cross-check exercises $N \in \{1,2,3,4\}$ with periodic fair
+schedules and persistent masters, arbitrary positive $t_0$ delayed-request
+instances, the fair and unfair $N = 2$ witnesses, the $N = 0$ edge, the
+no-request idle edge and sabotage variants, and passes 9,812 checks.  The vacuity and
 mutant runs use only the kernel whitelist axioms; no new task introduces
 \texttt{sorry}, \texttt{admit}, or a custom axiom.
 
@@ -1285,12 +1382,12 @@ Each of the six original datapath blocks has a reference SystemVerilog implement
 \file{rtl/axi4\_lite\_slave.sv}, \file{rtl/tilelink\_ul\_slave.sv} and
 \file{rtl/cdc\_fifo.sv}.  The skid buffer and AXI4-Lite slave have a manual
 signal/state/transition table in \file{docs/rtl\_correspondence.md}; the others
-have no table.  The three additive protocol models are abstract Boolean or
-transaction-level developments with no committed reference RTL and no RTL
-correspondence claim.  The machine-checked links to the skid buffer and the
-synchronous FIFO, the generated Yosys-JSON model, and the transferred interface
-theorems are developed in the companion paper on Verilog-to-protocol links;
-this paper makes no RTL-equivalence claim for its blocks.
+have no table.  The four additive protocol modules have no committed reference
+RTL and make no RTL-correspondence claim.  The machine-checked links to the
+skid buffer and the synchronous FIFO, the generated Yosys-JSON model, and the
+transferred interface theorems are developed in the companion paper on
+Verilog-to-protocol links; this paper makes no RTL-equivalence claim for its
+blocks.
 
 \subsection{Reuse and proof engineering}
 
@@ -1299,11 +1396,12 @@ Lemma~\ref{lem:inv}; the skid buffer and FIFO share
 \lean{StableUnderBackpressure} and the trace-equality pattern; the AXI and TL
 slaves share a four-step template (invariant, next-valid characterization,
 response stability, one-step liveness), which is why the TL development fits 24
-theorems in a module of comparable size.  The three additive modules use the
+theorems in a module of comparable size.  The four additive modules use the
 kernel directly: the open-drain and asynchronous models have no imports beyond
-the Lean prelude, and the crossbar imports only the frozen round-robin module
-to state its grant specification; their proofs use case analysis, rewriting,
-induction and the frozen scan lemmas, with no new trusted base.
+the Lean prelude, the crossbar imports only the frozen round-robin module to
+state its grant specification, and the liveness companion imports only the
+frozen crossbar module; their proofs use case analysis, rewriting, induction
+and the frozen scan lemmas, with no new trusted base.
 The proofs are low-tech---case analysis, rewriting, \texttt{omega}, and
 induction---which keeps the trust base small and failures local at a named step
 lemma; each new block still needs its own invariant and conservation lemma.
@@ -1340,7 +1438,9 @@ Those are design-local, fixed-parameter instance proofs, not a reusable
 width- or payload-parametric protocol library, and they attach no cycle cost.
 By contrast, our crossbar result is an arbitrary-$N$ transaction-level
 response-routing and owner-lock specification tied to the frozen
-\lean{findGrant}, the open-drain result characterizes arbitrary-$N$
+\lean{findGrant}, with a separate companion proving premise-based eventual
+response and persistent-master service under an explicit fair-slave assumption;
+the open-drain result characterizes arbitrary-$N$
 prefix-minimal survivors and wire correspondence, and the asynchronous
 handshake result covers finite event traces; these are reusable library APIs
 over Boolean/finite-state models, not fixed-size netlist verification and not
@@ -1455,7 +1555,7 @@ $i<N+1$; this is convenient for proofs but is not a hardware vector type.  Both
 choices trade implementation fidelity for proof economy.
 
 \paragraph{Scope of the additive protocol models}
-The three new models are deliberately abstract and are not full protocol
+The four additive modules are deliberately abstract and are not full protocol
 standards.  The open-drain model uses Boolean frames and a wired-AND rule, with
 all masters active from bit~0: it excludes analog rise/fall delay, four-state
 X/Z, clock stretching/synchronization, START/STOP and address/ACK/byte framing,
@@ -1468,17 +1568,25 @@ bundled-data timing margins and analog/electrical or RTL behaviour are
 out of scope.  The crossbar model is a transaction-level single-slave
 safety-routing slice over the frozen grant function: full AXI4 bursts, IDs,
 outstanding ordering/interleaving, address/data/byte-strobe channels,
-multi-slave interconnect, response data/error codes, liveness/fairness/
-backpressure, physical timing, RTL/Yosys links, synthesis and full
-\texttt{SeqCircuit}/four-state modeling are not claimed.  For this model
-$0 < N$ is essential: the invariant does not hold at $N = 0$ and the grant
-function returns no grant; $N = 0$ is a documented vacuous boundary.
+multi-slave interconnect, response data/error codes, backpressure, physical
+timing, RTL/Yosys links, synthesis and full \texttt{SeqCircuit}/four-state
+modeling are not claimed, and the safety module itself does not claim
+liveness or fairness.  For this safety model $0 < N$ is essential: the
+invariant does not hold at $N = 0$ and the grant function returns no grant;
+$N = 0$ is a documented vacuous boundary.  Its liveness companion adds only
+premise-based eventual response and persistent-master service under the
+explicit \lean{XbarFairSlave} assumption: the assumption is not a guarantee
+about a physical slave, no fixed cycle bound is claimed, and the same
+protocol, channel, multi-slave, scheduler, RTL/Yosys and four-state
+limitations apply; $0 < N$ is essential there too and $N = 0$ remains a
+vacuous edge.
 
 \paragraph{Audit and count scope}
-The adversarial audit covers seven of the twelve modules (TileLink-UL, the CDC
+The adversarial audit covers eight of the thirteen modules (TileLink-UL, the CDC
 FIFO, the CDC latency layer, the NAND timing profile, open-drain arbitration,
-the asynchronous handshake and the crossbar) and 51 mutants (twelve of them
-authored by the reviewer from the contract alone).  The vacuity witnesses are
+the asynchronous handshake, the crossbar and the crossbar liveness companion)
+and 60 mutants (sixteen of them authored by the reviewer from the contract
+alone).  The vacuity witnesses are
 files of concrete instantiations, not a mechanized non-vacuity proof for every
 theorem.  The theorem counts are read from the index and the build/audit numbers
 from the artifact logs; we did not re-run the full build in the environment
@@ -1491,23 +1599,23 @@ no external adoption or user study.
 \section{Conclusion}
 \label{sec:conclusion}
 
-We have presented a Lean~4 library of twelve modules---a valid/ready contract,
+We have presented a Lean~4 library of thirteen modules---a valid/ready contract,
 a skid buffer, an arbitrary-depth FIFO, a two-clock Gray-pointer FIFO with its
 bounded-gap latency layer, a round-robin arbiter, an AXI4-Lite slave, a
 TileLink-UL slave, an ONFI~6.0 timing profile, an open-drain wired-AND arbiter,
-an asynchronous four-phase handshake and a parametric AXI4-Lite crossbar---with
-233 theorems among 411 declarations, all quantified
+an asynchronous four-phase handshake, a parametric AXI4-Lite crossbar and its
+liveness companion---with 249 theorems among 431 declarations, all quantified
 over payload type, width or arbiter count and over every cycle or finite trace.
 The contributions of \S\ref{sec:contrib} are modest: one circuit model
 and one temporal induction principle, a proof template shared by the two bus
-slaves, the arbiter's starvation freedom within $N{+}2$ cycles, and three
-additive Boolean or finite-event models extending coverage to open-drain
-prefix characterization, asynchronous handshake safety and transaction-level
-crossbar routing.  The artifact
+slaves, the arbiter's starvation freedom within $N{+}2$ cycles, and four
+additive modules extending coverage to open-drain
+prefix characterization, asynchronous handshake safety, transaction-level
+crossbar routing and premise-based crossbar liveness.  The artifact
 has 1365 theorems over 105 modules, builds cleanly under \file{verify.sh}, is free of proof holes and
 custom axioms (checked by the axiom audit and \file{verify.sh}), and an
-adversarial audit of its seven protocol-library tasks passes vacuity checks and
-kills all 51 mutants.
+adversarial audit of its eight protocol-library tasks passes vacuity checks and
+kills all 60 mutants.
 
 The RTL links, the generated Yosys model and the exact write cost live in the
 companion paper on Verilog-to-protocol links, so

@@ -1,6 +1,6 @@
 # SilicaMine 採掘状況マップ (Mining Map)
 
-> Generated at `2026-12-26T16:16:52+09:00` by `scripts/mine_map.py render`
+> Generated at `2026-12-26T18:02:41+09:00` by `scripts/mine_map.py render`
 
 ## 1. 全体サマリー
 
@@ -18,14 +18,14 @@
 | --- | --- | :---: | :---: | --- |
 | **mxfp8-accelerator**<br/>Block-Scale Error Verification for Low-Precision AI-Accelerator Datapaths | DAC / ICCAD | 12 / 12 | 174 | [`papers/mxfp8-accelerator/`](../papers/mxfp8-accelerator/) |
 | **approx-refinement**<br/>A Compositional Approximate-Refinement Calculus with a Fixed-Width/Width-Generic Bridge | CPP / FMCAD / ITP | 17 / 17 | 183 | [`papers/approx-refinement/`](../papers/approx-refinement/) |
-| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 12 / 12 | 233 | [`papers/protocol-library/`](../papers/protocol-library/) |
+| **protocol-library**<br/>Unbounded-Cycle Handshake and Bus Protocols in Lean 4 | FMCAD / CAV (tool track) | 13 / 13 | 249 | [`papers/protocol-library/`](../papers/protocol-library/) |
 | **agent-audit**<br/>Kernel Acceptance Is Not Enough: Adversarial Vacuity and Mutation Auditing | CAV / NeurIPS D&B | _meta-paper_ | 0 | [`papers/agent-audit/`](../papers/agent-audit/) |
 | **mx-scale-gap**<br/>The E8M0 Step Bound Is Not an Error Bound | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/mx-scale-gap/`](../papers/mx-scale-gap/) |
 | **sat-tree**<br/>Saturate Once: Verified Optimality of a Single Final Clamp | DAC / ICCAD (short) | _companion of mxfp8-accelerator_ | 0 | [`papers/sat-tree/`](../papers/sat-tree/) |
-| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 31 / 31 | 325 | [`papers/rtl-link/`](../papers/rtl-link/) |
+| **rtl-link**<br/>From Verilog to Protocols: Machine-Checked RTL Links, Pointer Arithmetic, and Cycle Costs | FMCAD (tool) / DATE-ICCAD artifact | 32 / 32 | 334 | [`papers/rtl-link/`](../papers/rtl-link/) |
 | **xfree-semantics**<br/>Two-State from Four-State: Scoped Refinement, X-Optimism, and Pinned Yosys Netlist X-Shadows | CPP / CAV | 8 / 8 | 203 | [`papers/xfree-semantics/`](../papers/xfree-semantics/) |
 | **silicon-boundary-x**<br/>Four-State Uncertainty at Silicon Boundaries: Kernel-Checked Blind Spots for Two-State Latency Refinement | FMCAD / ICCAD / DATE | 12 / 12 | 220 | [`papers/silicon-boundary-x/`](../papers/silicon-boundary-x/) |
-| **(unassigned)**<br/>Targets without a paper assignment | - | 14 / 14 | 25 | - |
+| **(unassigned)**<br/>Targets without a paper assignment | - | 12 / 12 | 0 | - |
 
 ## 3. 鉱脈マップ (Mermaid)
 
@@ -76,6 +76,8 @@ flowchart LR
     class T_proto_async_handshake verified
     V_Protocol --> T_proto_axi4lite_crossbar["Parametric AXI4-Lite Crossbar Response Routing<br/>[VERIFIED] 12 thm / 0 sorry<br/>paper: protocol-library"]
     class T_proto_axi4lite_crossbar verified
+    V_Protocol --> T_proto_axi4lite_crossbar_liveness["Arbitrary-N AXI4-Lite Crossbar Liveness<br/>[VERIFIED] 16 thm / 0 sorry<br/>paper: protocol-library"]
+    class T_proto_axi4lite_crossbar_liveness verified
     V_Approx --> T_approx_uniform_quant["Uniform INT4/INT8 Quantization Error Bounds<br/>[VERIFIED] 10 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
     class T_approx_uniform_quant verified
     V_Approx --> T_approx_fp8["FP8 E4M3 Representation & Rounding Bound<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: mxfp8-accelerator"]
@@ -222,10 +224,10 @@ flowchart LR
     class T_spec_prim_arbiter_ppc_xshadow verified
     V_Spec --> T_spec_prim_fifo_xbridge["Pinned OpenTitan prim_fifo_sync X-shadow write-before-read recovery and X-aware bridge<br/>[VERIFIED] 57 thm / 0 sorry<br/>paper: xfree-semantics"]
     class T_spec_prim_fifo_xbridge verified
+    V_Spec --> T_spec_prim_fifo_secure["OpenTitan prim_fifo_sync Secure=1 external RTL link<br/>[VERIFIED] 9 thm / 0 sorry<br/>paper: rtl-link"]
+    class T_spec_prim_fifo_secure verified
     V_Core --> T_unregistered_SilicaMine_Core_ModelReduce_lean["ModelReduce<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Core_ModelReduce_lean verified
-    V_Protocol --> T_unregistered_SilicaMine_Protocol_Axi4LiteCrossbarLiveness_lean["Axi4LiteCrossbarLiveness<br/>[VERIFIED] 16 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Protocol_Axi4LiteCrossbarLiveness_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean["ArbiterN4<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_ArbiterN4_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_FifoD2_lean["FifoD2<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -244,8 +246,6 @@ flowchart LR
     class T_unregistered_SilicaMine_Spec_Gen_PrimFifoD2_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean["SkidDw1<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_Gen_SkidDw1_lean verified
-    V_Spec --> T_unregistered_SilicaMine_Spec_PrimFifoSecure_lean["PrimFifoSecure<br/>[VERIFIED] 9 thm / 0 sorry"]
-    class T_unregistered_SilicaMine_Spec_PrimFifoSecure_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysFifoParam_lean["YosysFifoParam<br/>[VERIFIED] 0 thm / 0 sorry"]
     class T_unregistered_SilicaMine_Spec_YosysFifoParam_lean verified
     V_Spec --> T_unregistered_SilicaMine_Spec_YosysSkidParam_lean["YosysSkidParam<br/>[VERIFIED] 0 thm / 0 sorry"]
@@ -294,6 +294,7 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Protocol | Open-Drain Multi-Master Wired-AND Arbitration | [`SilicaMine/Protocol/I2cArbitration.lean`](../SilicaMine/Protocol/I2cArbitration.lean) | [`protocol-library`](../papers/protocol-library/) | 23 | 0 | `main (SilicaMine/Protocol/I2cArbitration.lean)` |
 | `VERIFIED` | Protocol | Asynchronous Four-Phase Bundled-Data Handshake | [`SilicaMine/Protocol/AsyncHandshake.lean`](../SilicaMine/Protocol/AsyncHandshake.lean) | [`protocol-library`](../papers/protocol-library/) | 18 | 0 | `main (SilicaMine/Protocol/AsyncHandshake.lean)` |
 | `VERIFIED` | Protocol | Parametric AXI4-Lite Crossbar Response Routing | [`SilicaMine/Protocol/Axi4LiteCrossbar.lean`](../SilicaMine/Protocol/Axi4LiteCrossbar.lean) | [`protocol-library`](../papers/protocol-library/) | 12 | 0 | `main (SilicaMine/Protocol/Axi4LiteCrossbar.lean)` |
+| `VERIFIED` | Protocol | Arbitrary-N AXI4-Lite Crossbar Liveness | [`SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean`](../SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean) | [`protocol-library`](../papers/protocol-library/) | 16 | 0 | `main (SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean)` |
 | `VERIFIED` | Approx | Uniform INT4/INT8 Quantization Error Bounds | [`SilicaMine/Approx/UniformQuant.lean`](../SilicaMine/Approx/UniformQuant.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 10 | 0 | `main (SilicaMine/Approx/UniformQuant.lean)` |
 | `VERIFIED` | Approx | FP8 E4M3 Representation & Rounding Bound | [`SilicaMine/Approx/FP8.lean`](../SilicaMine/Approx/FP8.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 9 | 0 | `main (SilicaMine/Approx/FP8.lean)` |
 | `VERIFIED` | Approx | E4M3 Surrogate-to-FloatLib Bridge and Its Two NaN Codes | [`SilicaMine/Approx/FP8Bridge.lean`](../SilicaMine/Approx/FP8Bridge.lean) | [`mxfp8-accelerator`](../papers/mxfp8-accelerator/) | 32 | 0 | `main (SilicaMine/Approx/FP8Bridge.lean)` |
@@ -367,8 +368,8 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | Pinned Yosys prim_fifo_sync (Depth=2, Width=8) X-shadow: reset-less $dff storage preservation and known-state compatibility | [`SilicaMine/Spec/PrimFifoXShadow.lean`](../SilicaMine/Spec/PrimFifoXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 48 | 0 | `main (SilicaMine/Spec/PrimFifoXShadow.lean)` |
 | `VERIFIED` | Spec | Pinned Yosys prim_arbiter_ppc (N=4, EnDataPort=0) mask $adff X-shadow: reset clear, backpressure branches and grant fan-out | [`SilicaMine/Spec/PrimArbiterPpcXShadow.lean`](../SilicaMine/Spec/PrimArbiterPpcXShadow.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 36 | 0 | `main (SilicaMine/Spec/PrimArbiterPpcXShadow.lean)` |
 | `VERIFIED` | Spec | Pinned OpenTitan prim_fifo_sync X-shadow write-before-read recovery and X-aware bridge | [`SilicaMine/Spec/PrimFifoXBridge.lean`](../SilicaMine/Spec/PrimFifoXBridge.lean) | [`xfree-semantics`](../papers/xfree-semantics/) | 57 | 0 | `main (SilicaMine/Spec/PrimFifoXBridge.lean)` |
+| `VERIFIED` | Spec | OpenTitan prim_fifo_sync Secure=1 external RTL link | [`SilicaMine/Spec/PrimFifoSecure.lean`](../SilicaMine/Spec/PrimFifoSecure.lean) | [`rtl-link`](../papers/rtl-link/) | 9 | 0 | `main (SilicaMine/Spec/PrimFifoSecure.lean)` |
 | `VERIFIED` | Core | ModelReduce | [`SilicaMine/Core/ModelReduce.lean`](../SilicaMine/Core/ModelReduce.lean) | - | 0 | 0 | `main (SilicaMine/Core/ModelReduce.lean)` |
-| `VERIFIED` | Protocol | Axi4LiteCrossbarLiveness | [`SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean`](../SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean) | - | 16 | 0 | `main (SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean)` |
 | `VERIFIED` | Spec | ArbiterN4 | [`SilicaMine/Spec/Gen/ArbiterN4.lean`](../SilicaMine/Spec/Gen/ArbiterN4.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/ArbiterN4.lean)` |
 | `VERIFIED` | Spec | FifoD2 | [`SilicaMine/Spec/Gen/FifoD2.lean`](../SilicaMine/Spec/Gen/FifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD2.lean)` |
 | `VERIFIED` | Spec | FifoD3 | [`SilicaMine/Spec/Gen/FifoD3.lean`](../SilicaMine/Spec/Gen/FifoD3.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/FifoD3.lean)` |
@@ -378,7 +379,6 @@ _現在アクティブな worktree はありません。_
 | `VERIFIED` | Spec | PrimArbiterPpcN8Edp0 | [`SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean`](../SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimArbiterPpcN8Edp0.lean)` |
 | `VERIFIED` | Spec | PrimFifoD2 | [`SilicaMine/Spec/Gen/PrimFifoD2.lean`](../SilicaMine/Spec/Gen/PrimFifoD2.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/PrimFifoD2.lean)` |
 | `VERIFIED` | Spec | SkidDw1 | [`SilicaMine/Spec/Gen/SkidDw1.lean`](../SilicaMine/Spec/Gen/SkidDw1.lean) | - | 0 | 0 | `main (SilicaMine/Spec/Gen/SkidDw1.lean)` |
-| `VERIFIED` | Spec | PrimFifoSecure | [`SilicaMine/Spec/PrimFifoSecure.lean`](../SilicaMine/Spec/PrimFifoSecure.lean) | - | 9 | 0 | `main (SilicaMine/Spec/PrimFifoSecure.lean)` |
 | `VERIFIED` | Spec | YosysFifoParam | [`SilicaMine/Spec/YosysFifoParam.lean`](../SilicaMine/Spec/YosysFifoParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysFifoParam.lean)` |
 | `VERIFIED` | Spec | YosysSkidParam | [`SilicaMine/Spec/YosysSkidParam.lean`](../SilicaMine/Spec/YosysSkidParam.lean) | - | 0 | 0 | `main (SilicaMine/Spec/YosysSkidParam.lean)` |
 
@@ -661,6 +661,23 @@ _現在アクティブな worktree はありません。_
   - `xbar_response_routes_to_owner` (L306)
   - `xbar_witness` (L325)
   - `xbar_routing_owner_lock_and_grant_spec` (L343)
+- **SilicaMine.Protocol.Axi4LiteCrossbarLiveness** (`VERIFIED` @ `main (SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean)`)
+  - `xbar_mod_offset` (L76)
+  - `xbar_mod_sub_eq` (L93)
+  - `xbar_busy_aux` (L118)
+  - `xbar_busy_eventually_response` (L155)
+  - `xbar_owner_step_invariant` (L169)
+  - `xbar_busy_first_resp_aux` (L190)
+  - `xbar_busy_first_resp` (L266)
+  - `xbar_busy_owner_eventually_served` (L278)
+  - `xbar_eventually_served_idle_aux` (L294)
+  - `xbar_persistent_eventually_served` (L388)
+  - `xbar_fair_witness_is_fair` (L413)
+  - `xbar_fair_witness_serves_both` (L428)
+  - `xbar_unfair_not_fair` (L443)
+  - `xbar_step_resp_false_of_slaveResp_false` (L451)
+  - `xbar_unfair_resp_false` (L461)
+  - `xbar_unfair_slave_no_mresp0` (L473)
 - **SilicaMine.Approx.UniformQuant** (`VERIFIED` @ `main (SilicaMine/Approx/UniformQuant.lean)`)
   - `roundToInt_error` (L32)
   - `roundToInt_mem` (L43)
@@ -1811,23 +1828,6 @@ _現在アクティブな worktree はありません。_
   - `primFifoXBridge_clean_out_compatible` (L871)
   - `primFifoXBridge_clean_recovery` (L882)
   - `primFifoXBridge_unknown_reset_obs_failure` (L896)
-- **SilicaMine.Protocol.Axi4LiteCrossbarLiveness** (`VERIFIED` @ `main (SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean)`)
-  - `xbar_mod_offset` (L76)
-  - `xbar_mod_sub_eq` (L93)
-  - `xbar_busy_aux` (L118)
-  - `xbar_busy_eventually_response` (L155)
-  - `xbar_owner_step_invariant` (L169)
-  - `xbar_busy_first_resp_aux` (L190)
-  - `xbar_busy_first_resp` (L266)
-  - `xbar_busy_owner_eventually_served` (L278)
-  - `xbar_eventually_served_idle_aux` (L294)
-  - `xbar_persistent_eventually_served` (L388)
-  - `xbar_fair_witness_is_fair` (L413)
-  - `xbar_fair_witness_serves_both` (L428)
-  - `xbar_unfair_not_fair` (L443)
-  - `xbar_step_resp_false_of_slaveResp_false` (L451)
-  - `xbar_unfair_resp_false` (L461)
-  - `xbar_unfair_slave_no_mresp0` (L473)
 - **SilicaMine.Spec.PrimFifoSecure** (`VERIFIED` @ `main (SilicaMine/Spec/PrimFifoSecure.lean)`)
   - `secureFifoBitVec2_cases` (L155)
   - `secureFifoNextCount_primary` (L168)

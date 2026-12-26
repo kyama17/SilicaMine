@@ -6,8 +6,8 @@ blocks.
 
 ## Summary
 
-The paper presents twelve Lean 4 modules that together own **233 theorems among
-411 declarations**:
+The paper presents thirteen Lean 4 modules that together own **249 theorems among
+431 declarations**:
 
 - a polymorphic `SeqCircuit` model (`run`, `eval`, `invariant_holds`) and the
   valid/ready contract (`fire`, `StableUnderBackpressure`, `ResetInactive`);
@@ -42,17 +42,31 @@ The paper presents twelve Lean 4 modules that together own **233 theorems among
   reachability, phase/event and determinism laws, active-trace payload
   stability, trace append closure, a weakened-`setData`-guard counterexample,
   and a non-vacuous `ack = true` endpoint witness;
-- a parametric transaction-level AXI4-Lite single-slave crossbar model over
-  the frozen `findGrant`: arbitrary-`k`-cycle owner lock/non-preemption,
-  completed-owner response origin, non-preemptive response routing, frozen-grant
-  idle specification with meaningful `ownerReq`, no-request idle behavior,
-  one-hot/zero response routing, invariant preservation, and an explicit
-  `N = 2` non-preemption witness.
+- a parametric transaction-level AXI4-Lite single-slave crossbar safety and
+  routing model over the frozen `findGrant`: arbitrary-`k`-cycle owner
+  lock/non-preemption, completed-owner response origin, non-preemptive response
+  routing, frozen-grant idle specification with meaningful `ownerReq`,
+  no-request idle behavior, one-hot/zero response routing, invariant
+  preservation, and an explicit `N = 2` non-preemption witness;
+- its arbitrary-`N` transaction-level liveness companion (`Axi4LiteCrossbarLiveness`):
+  the explicit fair-slave environment assumption `XbarFairSlave` (every busy
+  state has a later cycle with `slaveResp` true, with no fixed bound) and
+  persistent-request predicate `XbarPersistentReq inp i t0` (requests from
+  arbitrary start time `t0` onward), a two-phase proof of eventual
+  busy-transaction response (`xbar_busy_eventually_response`, by direct
+  induction over successive busy cycles via `xbarStep`/`xbar_busy_aux`) and
+  persistent-master eventual service for arbitrary `N > 0`, in-range `i`, and
+  arbitrary `t0` (`xbar_persistent_eventually_served`) via cyclic rank
+  `(i + N - ptr) % N` and frozen `findGrant`/`scanFrom`, with the frozen
+  owner-identification lemma `xbar_resp_is_completed_owner` used in busy
+  first-response completion (it assumes `resp = true`), `N = 2` fair/unfair
+  witness theorems, and the `N = 0` vacuous-edge caveat; no fixed cycle bound
+  is claimed.
 
 All statements are quantified over payload types, widths, arbiter counts or
 trace lengths as appropriate. The whole artifact has 2220 declarations (1365
-theorems over 105 modules); this paper owns 233 theorems over 12 modules
-(92 registry targets in the corpus). `verify.sh` exits 0 and the sources
+theorems over 105 modules); this paper owns 249 theorems over 13 modules
+(94 registry targets in the corpus). `verify.sh` exits 0 and the sources
 contain no `sorry`, no `admit`, and no custom axioms.
 
 The machine-checked RTL links for the skid buffer and the synchronous FIFO, the
@@ -77,8 +91,10 @@ The open-drain task compiles its witness (1.47 s), kills 9/9 mutants (5
 implementer + 4 reviewer) and passes a 394-check cross-check; the async
 four-phase task compiles its witness (2.50 s), kills 12/12 mutants (9 + 3) and
 passes a 73-check cross-check; the crossbar task compiles its witness (1.68 s),
-kills 16/16 mutants (13 + 3) and passes a 96,633-check cross-check.  Together
-the seven task audits kill 51/51 mutants (12 reviewer-authored).
+kills 16/16 mutants (13 + 3) and passes a 96,633-check cross-check; the
+crossbar-liveness task compiles its witness (1.99 s), kills 9/9 mutants (5 + 4)
+and passes a 9,812-check cross-check.  Together the eight task audits kill
+60/60 mutants (16 reviewer-authored).
 
 ## Section-to-module table
 
@@ -97,14 +113,15 @@ the seven task audits kill 51/51 mutants (12 reviewer-authored).
 | X (open-drain arbiter) | `Protocol/I2cArbitration.lean` | 23 | 33 |
 | X (async handshake) | `Protocol/AsyncHandshake.lean` | 18 | 29 |
 | X (AXI4-Lite crossbar) | `Protocol/Axi4LiteCrossbar.lean` | 12 | 21 |
-| **Total** | **12 modules** | **233** | **411** |
+| X (crossbar liveness) | `Protocol/Axi4LiteCrossbarLiveness.lean` | 16 | 20 |
+| **Total** | **13 modules** | **249** | **431** |
 
 Reference RTL: `rtl/skid_buffer.sv`, `rtl/sync_fifo.sv`, `rtl/rr_arbiter.sv`,
 `rtl/axi4_lite_slave.sv`, `rtl/tilelink_ul_slave.sv`, `rtl/cdc_fifo.sv`.
 `docs/rtl_correspondence.md` contains signal/state/transition tables for the
 skid buffer and the AXI4-Lite slave (and an unrelated adder); the other blocks
-have a reference RTL file but no correspondence table.  The three additive
-protocol models have no reference RTL and make no RTL-equivalence claim.  No
+have a reference RTL file but no correspondence table.  The four additive
+protocol modules have no reference RTL and make no RTL-equivalence claim.  No
 theorem in this paper states that a SystemVerilog module implements the Lean
 model; the machine-checked links are in paper 7.
 
@@ -119,8 +136,8 @@ python3 papers/check_papers.py protocol-library
 The checker verifies that every `\cite` key exists in `references.bib`, every
 `\ref` has a `\label`, environments are balanced, the source is ASCII-only, no
 placeholder markers remain, every `\lean{...}` identifier exists in
-`research/memory/lemma_index.json`, and the claimed counts (233 theorems,
-12 modules) match the index.
+`research/memory/lemma_index.json`, and the claimed counts (249 theorems,
+13 modules) match the index.
 
 ## Build
 
@@ -162,21 +179,26 @@ TikZ, or external figure is required.
   implementation: the datasheet-to-cycle conversion, the analogue array,
   multi-plane operation, cache program, SCA and the ECC retry policy are out of
   scope.
-- The three additive protocol models are narrow and non-analog: the open-drain
+- The four additive protocol modules are narrow and non-analog: the open-drain
   model is Boolean wired-AND (no rise/fall delay, X/Z, clock stretching,
   START/STOP/address/ACK framing, staggered starts, liveness/fairness or full
   I2C/CAN compliance; all masters start active at bit 0, equal-prefix masters
   co-survive, and `N = 0` is a vacuous edge); the async four-phase model has a
   one-bit payload and finite traces only (no liveness, fairness, progress,
-  deadlock-freedom, metastability, timing margins or RTL); the crossbar is a
-  transaction-level single-slave safety-routing slice over frozen `findGrant`
-  (no full AXI4 bursts/IDs/outstanding ordering, address/data channels,
-  multi-slave, response data/error, liveness/fairness/backpressure, physical
-  timing or RTL/netlist, and `0 < N` is essential while `N = 0` is a vacuous
-  edge).
-- The adversarial audit covers seven of the twelve modules (TileLink-UL, CDC
+  deadlock-freedom, metastability, timing margins or RTL); the crossbar safety
+  model is a transaction-level single-slave safety-routing slice over frozen
+  `findGrant` (no full AXI4 bursts/IDs/outstanding ordering, address/data
+  channels, multi-slave, response data/error, liveness/fairness/backpressure,
+  physical timing or RTL/netlist, and `0 < N` is essential while `N = 0` is a
+  vacuous edge); and its liveness companion adds only premise-based eventual
+  response/service under the explicit `XbarFairSlave` assumption, with no fixed
+  cycle bound, no physical slave fairness guarantee, and the same protocol,
+  multi-slave, scheduler, RTL/Yosys and four-state non-claims (`0 < N`
+  essential, `N = 0` vacuous edge).
+- The adversarial audit covers eight of the thirteen modules (TileLink-UL, CDC
   FIFO, CDC latency, NAND timing, open-drain arbitration, async handshake,
-  AXI4-Lite crossbar) and 51 mutants (12 reviewer-authored); the vacuity witness
+  AXI4-Lite crossbar, crossbar liveness) and 60 mutants (16 reviewer-authored);
+  the vacuity witness
   is a file of concrete instantiations, not a per-theorem non-vacuity proof.
 - Counts and timings are read from `research/memory/lemma_index.json` and
   `research/logs/proof_log.jsonl`; the full build was not re-run in the
