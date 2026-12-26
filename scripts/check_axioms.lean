@@ -711,6 +711,14 @@ import SilicaMine
 #print axioms SilicaMine.Spec.resetSyncCleanProtocol_rejects_window
 #print axioms SilicaMine.Spec.resetSync_scoped_nonvacuous
 
+-- Pinned prim_fifo_sync X-shadow write-before-read scoped recovery and X-aware bridge (issue #146)
+#print axioms SilicaMine.Spec.primFifoXBridge_clean_inv_after_reset
+#print axioms SilicaMine.Spec.primFifoXBridge_clean_inv_step
+#print axioms SilicaMine.Spec.primFifoXBridge_clean_reset_output_known
+#print axioms SilicaMine.Spec.primFifoXBridge_clean_out_compatible
+#print axioms SilicaMine.Spec.primFifoXBridge_clean_recovery
+#print axioms SilicaMine.Spec.primFifoXBridge_unknown_reset_obs_failure
+
 -- Parametric AXI4-Lite crossbar liveness: fair-slave eventual response and persistent-request eventual service (issue #147)
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_persistent_eventually_served
 #print axioms SilicaMine.Protocol.Axi4LiteCrossbarLiveness.xbar_busy_eventually_response
