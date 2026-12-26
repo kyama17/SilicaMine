@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T23:17:04+09:00",
-  "total_entries": 2109,
-  "theorem_count": 1283,
-  "def_count": 826,
+  "generated_at": "2026-12-26T15:01:13+09:00",
+  "total_entries": 2220,
+  "theorem_count": 1365,
+  "def_count": 855,
   "file_hashes": {
     "SilicaMine/Approx/AnytimeRefinement.lean": "09a4e18af45efdd3",
     "SilicaMine/Approx/ApproxMul.lean": "8aa73168050235d6",
@@ -36,6 +36,7 @@
     "SilicaMine/Protocol/AsyncHandshake.lean": "04bbccc844e8030d",
     "SilicaMine/Protocol/Axi4Lite.lean": "f748d62683524031",
     "SilicaMine/Protocol/Axi4LiteCrossbar.lean": "ef28ff0c48f6117c",
+    "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean": "6497ea354cd777a6",
     "SilicaMine/Protocol/CdcFifo.lean": "65237beafd6219e5",
     "SilicaMine/Protocol/CdcLatency.lean": "39e077b92c91538c",
     "SilicaMine/Protocol/I2cArbitration.lean": "045d9628fd660a63",
@@ -67,6 +68,8 @@
     "SilicaMine/Spec/PrimArbiterPpcXShadow.lean": "3b380233bd015f70",
     "SilicaMine/Spec/PrimFifoAsyncModel.lean": "ba956252a3627830",
     "SilicaMine/Spec/PrimFifoObservables.lean": "233783610a833e24",
+    "SilicaMine/Spec/PrimFifoSecure.lean": "62a9c0aa28bc7d6d",
+    "SilicaMine/Spec/PrimFifoXBridge.lean": "d287628e11d39aa5",
     "SilicaMine/Spec/PrimFifoXShadow.lean": "7cd1e213312d2249",
     "SilicaMine/Spec/Rtl.lean": "4f9eeaa797a302e0",
     "SilicaMine/Spec/RtlArbiter.lean": "7d627448fbd25aaf",
@@ -4923,6 +4926,166 @@
       "file": "SilicaMine/Protocol/Axi4LiteCrossbar.lean",
       "line": 343,
       "signature": "theorem xbar_routing_owner_lock_and_grant_spec {N : Nat} (hN : 0 < N) : XbarInv N xbarInit ∧ (∀ (s : XbarState) (inp : XbarInput),"
+    },
+    {
+      "kind": "def",
+      "name": "XbarFairSlave",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 48,
+      "signature": "def XbarFairSlave (N : Nat) (inp : Nat → XbarInput) : Prop := ∀ t, (xbarRun N inp t).busy = true → ∃ u, t ≤ u ∧ (inp u).slaveResp = true"
+    },
+    {
+      "kind": "def",
+      "name": "XbarPersistentReq",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 53,
+      "signature": "def XbarPersistentReq (inp : Nat → XbarInput) (i : Nat) : Prop := ∀ t, (inp t).req i = true"
+    },
+    {
+      "kind": "def",
+      "name": "xbarFairWitnessInput",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 58,
+      "signature": "def xbarFairWitnessInput (t : Nat) : XbarInput := { req := fun _ => true, slaveResp := decide (t % 2 = 1) }"
+    },
+    {
+      "kind": "def",
+      "name": "xbarUnfairInput",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 63,
+      "signature": "def xbarUnfairInput : Nat → XbarInput := fun _ => { req := fun _ => true, slaveResp := false }"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_mod_offset",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 70,
+      "signature": "private theorem xbar_mod_offset (N p i : Nat) (hp : p < N) (hi : i < N) (_hN : 0 < N) : (p + (i + N - p) % N) % N = i := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_mod_sub_eq",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 87,
+      "signature": "private theorem xbar_mod_sub_eq (N q b i : Nat) (_hN : 0 < N) (hq : q < N) (hb : b < N) (_hi : i < N) (h : (q + b) % N = i) : (i + N - q) % N = b := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_aux",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 112,
+      "signature": "private theorem xbar_busy_aux (N : Nat) (inp : Nat → XbarInput) : ∀ k t, (xbarRun N inp t).busy = true → (∃ u, t ≤ u ∧ u ≤ t + k ∧ (inp u).slaveResp = true) →"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_eventually_response",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 149,
+      "signature": "theorem xbar_busy_eventually_response (N : Nat) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (t : Nat) (hbusy : (xbarRun N inp t).busy = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_owner_step_invariant",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 163,
+      "signature": "private theorem xbar_owner_step_invariant (N : Nat) (inp : Nat → XbarInput) (s k : Nat) (hbusy : (xbarRun N inp s).busy = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_first_resp_aux",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 184,
+      "signature": "private theorem xbar_busy_first_resp_aux (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (s : Nat) (hbusy : (xbarRun N inp s).busy = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_first_resp",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 260,
+      "signature": "private theorem xbar_busy_first_resp (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (s : Nat) (hbusy : (xbarRun N inp s).busy = true) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_busy_owner_eventually_served",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 272,
+      "signature": "private theorem xbar_busy_owner_eventually_served (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (hfair : XbarFairSlave N inp) (t i : Nat) (hbusy : (xbarRun N inp t).busy = true)"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_eventually_served_idle_aux",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 288,
+      "signature": "private theorem xbar_eventually_served_idle_aux (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_persistent_eventually_served",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 381,
+      "signature": "theorem xbar_persistent_eventually_served (N : Nat) (hN : 0 < N) (inp : Nat → XbarInput) (i : Nat) (hi : i < N) (hreq : XbarPersistentReq inp i) (hfair : XbarFairSlave N inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_fair_witness_is_fair",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 397,
+      "signature": "theorem xbar_fair_witness_is_fair : XbarFairSlave 2 xbarFairWitnessInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_fair_witness_serves_both",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 412,
+      "signature": "theorem xbar_fair_witness_serves_both : (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 0 = true) ∧ (∃ t, (xbarOut (xbarRun 2 xbarFairWitnessInput t)).mresp 1 = true) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_unfair_not_fair",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 423,
+      "signature": "theorem xbar_unfair_not_fair : ¬ XbarFairSlave 2 xbarUnfairInput := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_step_resp_false_of_slaveResp_false",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 431,
+      "signature": "private theorem xbar_step_resp_false_of_slaveResp_false (N : Nat) (s : XbarState) (inp : XbarInput) (h : inp.slaveResp = false) : (xbarStep N s inp).resp = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_unfair_resp_false",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 441,
+      "signature": "private theorem xbar_unfair_resp_false : ∀ t, (xbarRun 2 xbarUnfairInput t).resp = false := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "xbar_unfair_slave_no_mresp0",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "file": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "line": 453,
+      "signature": "theorem xbar_unfair_slave_no_mresp0 : ∀ t, (xbarOut (xbarRun 2 xbarUnfairInput t)).mresp 0 = false := by"
     },
     {
       "kind": "def",
@@ -10243,6 +10406,734 @@
       "file": "SilicaMine/Spec/PrimFifoObservables.lean",
       "line": 58,
       "signature": "theorem primFifo_full_o_iff_abstract_full (inp : Nat → FifoInput (BitVec 8)) (t : Nat) : gFull (gRun inp t) = true ↔"
+    },
+    {
+      "kind": "structure",
+      "name": "PrimFifoSecurePin",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 45,
+      "signature": "structure PrimFifoSecurePin where jsonPath : String jsonSha256 : String"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoSecurePin",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 60,
+      "signature": "def primFifoSecurePin : PrimFifoSecurePin := { jsonPath := \"research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json\""
+    },
+    {
+      "kind": "structure",
+      "name": "SecureFifoState",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 78,
+      "signature": "structure SecureFifoState where wptrPri : BitVec 2 wptrSec : BitVec 2"
+    },
+    {
+      "kind": "def",
+      "name": "secureFifoErr",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 89,
+      "signature": "def secureFifoErr (s : SecureFifoState) : Bool := s.wErr || s.rErr"
+    },
+    {
+      "kind": "def",
+      "name": "secureFifoSumInv",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 94,
+      "signature": "def secureFifoSumInv (s : SecureFifoState) : Prop := s.wptrPri.toNat + s.wptrSec.toNat = 3 ∧ s.rptrPri.toNat + s.rptrSec.toNat = 3"
+    },
+    {
+      "kind": "def",
+      "name": "secureFifoReachableInv",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 99,
+      "signature": "def secureFifoReachableInv (s : SecureFifoState) : Prop := secureFifoSumInv s ∧ s.wErr = false ∧ s.rErr = false"
+    },
+    {
+      "kind": "def",
+      "name": "secureNextCount",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 106,
+      "signature": "def secureNextCount (p sct : BitVec 2) (incr : Bool) : BitVec 2 × BitVec 2 := let wrapSet : Bool := incr && decide (p.toNat % 2 = 1)"
+    },
+    {
+      "kind": "def",
+      "name": "secureFifoStep",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 122,
+      "signature": "def secureFifoStep (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) : SecureFifoState :="
+    },
+    {
+      "kind": "def",
+      "name": "secureFifoToGState",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 147,
+      "signature": "def secureFifoToGState (s : SecureFifoState) : Gen.PrimFifoD2.GState := { wptr := s.wptrPri"
+    },
+    {
+      "kind": "lemma",
+      "name": "secureFifoBitVec2_cases",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 155,
+      "signature": "private lemma secureFifoBitVec2_cases (v : BitVec 2) : v = (0 : BitVec 2) ∨ v = (1 : BitVec 2) ∨ v = (2 : BitVec 2) ∨ v = (3 : BitVec 2) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "secureFifoNextCount_primary",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 168,
+      "signature": "private lemma secureFifoNextCount_primary (p sct : BitVec 2) (incr : Bool) : (secureNextCount p sct incr).1 = if incr then p + 1 else p := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "secureFifoNextCount_sum",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 175,
+      "signature": "private lemma secureFifoNextCount_sum (p sct : BitVec 2) (incr : Bool) (h : p.toNat + sct.toNat = 3) : (secureNextCount p sct incr).1.toNat +"
+    },
+    {
+      "kind": "lemma",
+      "name": "secureFifoFull_eq",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 185,
+      "signature": "private lemma secureFifoFull_eq (w r : BitVec 2) : (((w.toNat + 2) % 4 == r.toNat)) = (w == r + 2) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "secureFifoEmpty_eq",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 191,
+      "signature": "private lemma secureFifoEmpty_eq (w r : BitVec 2) : (w.toNat == r.toNat) = (w == r) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoSecure_pin_binding",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 198,
+      "signature": "theorem primFifoSecure_pin_binding : primFifoSecurePin.jsonPath = \"research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json\" ∧"
+    },
+    {
+      "kind": "theorem",
+      "name": "secureFifo_err_zero_of_reachable",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 208,
+      "signature": "theorem secureFifo_err_zero_of_reachable (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) (hs : secureFifoReachableInv s) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "secureFifo_one_step_projection",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 237,
+      "signature": "theorem secureFifo_one_step_projection (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) : secureFifoToGState (secureFifoStep s rst_n i) ="
+    },
+    {
+      "kind": "theorem",
+      "name": "secureFifo_secure_bridge",
+      "module": "SilicaMine.Spec.PrimFifoSecure",
+      "file": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "line": 246,
+      "signature": "theorem secureFifo_secure_bridge (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) (hs : secureFifoReachableInv s) :"
+    },
+    {
+      "kind": "structure",
+      "name": "PrimFifoXBridgeInput",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 35,
+      "signature": "structure PrimFifoXBridgeInput where rst_n : FourState inp : FifoInput (BitVec 8)"
+    },
+    {
+      "kind": "structure",
+      "name": "PrimFifoXBridgeOut",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 40,
+      "signature": "structure PrimFifoXBridgeOut where outValid : FourState outData : Fin 8 → FourState"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeFourKnown",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 45,
+      "signature": "def primFifoXBridgeFourKnown (v : FourState) : Prop := v = .zero ∨ v = .one"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeRun",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 48,
+      "signature": "def primFifoXBridgeRun (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) : Nat → PrimFifoXShadowState | 0 => s0"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeReadBit",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 56,
+      "signature": "def primFifoXBridgeReadBit (s : PrimFifoXShadowState) (bit : Fin 8) : FourState := mux4 (primFifoEq4 (s.rptr 0) (primFifoFin2Bit4 0)) (s.mem 0 bit) (mux4 (primFifoEq4 (s.rptr 0) (primFifoFin2Bit4 1)) (s.mem 1 bit) .x)"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeOutput",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 61,
+      "signature": "def primFifoXBridgeOutput (s : PrimFifoXShadowState) : PrimFifoXBridgeOut := let empty := primFifoEq2Vec s.wptr s.rptr"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeOutKnown",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 70,
+      "signature": "def primFifoXBridgeOutKnown (o : PrimFifoXBridgeOut) : Prop := primFifoXBridgeFourKnown o.outValid ∧ (∀ bit : Fin 8, primFifoXBridgeFourKnown (o.outData bit)) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeObs",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 75,
+      "signature": "noncomputable def primFifoXBridgeObs (o : PrimFifoXBridgeOut) : ℝ := by classical exact if primFifoXBridgeOutKnown o then (0 : ℝ) else 1"
+    },
+    {
+      "kind": "def",
+      "name": "PrimFifoXBridgeCleanProtocol",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 79,
+      "signature": "def PrimFifoXBridgeCleanProtocol (inp : Nat → PrimFifoXBridgeInput) : Prop := (inp 0).rst_n = .zero ∧ ∀ t, (inp t).rst_n = .zero ∨ (inp t).rst_n = .one"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgePointersKnown",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 83,
+      "signature": "def primFifoXBridgePointersKnown (s : PrimFifoXShadowState) : Prop := (∀ k : Fin 2, primFifoXBridgeFourKnown (s.wptr k)) ∧ (∀ k : Fin 2, primFifoXBridgeFourKnown (s.rptr k)) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeOccupied",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 92,
+      "signature": "def primFifoXBridgeOccupied (g : Gen.PrimFifoD2.GState) (lane : Fin 2) : Prop := if g.wptr = g.rptr then False else if g.wptr = g.rptr + 1 then lane.val = g.rptr.toNat % 2"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeValidPtrs",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 98,
+      "signature": "def primFifoXBridgeValidPtrs (g : Gen.PrimFifoD2.GState) : Prop := g.wptr = g.rptr ∨ g.wptr = g.rptr + 1 ∨ g.wptr = g.rptr + 2"
+    },
+    {
+      "kind": "def",
+      "name": "PrimFifoXBridgeCleanInv",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 104,
+      "signature": "def PrimFifoXBridgeCleanInv (s : PrimFifoXShadowState) : Prop := primFifoXBridgePointersKnown s ∧ primFifoXBridgeValidPtrs (primFifoXShadowToGState s) ∧"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeBitBool",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 111,
+      "signature": "def primFifoXBridgeBitBool (v : FourState) : Bool := v = .one"
+    },
+    {
+      "kind": "def",
+      "name": "primFifoXBridgeOutToFifo",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 114,
+      "signature": "def primFifoXBridgeOutToFifo (o : PrimFifoXBridgeOut) : FifoOutput (BitVec 8) := { outValid := primFifoXBridgeBitBool o.outValid"
+    },
+    {
+      "kind": "lemma",
+      "name": "fin2_cases",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 123,
+      "signature": "private lemma fin2_cases (k : Fin 2) : k = 0 ∨ k = 1 := by have h : k.val = 0 ∨ k.val = 1 := by omega"
+    },
+    {
+      "kind": "lemma",
+      "name": "bitvec2_cases",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 129,
+      "signature": "private lemma bitvec2_cases (v : BitVec 2) : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "not4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 139,
+      "signature": "private lemma not4_known {v : FourState} (hv : primFifoXBridgeFourKnown v) : primFifoXBridgeFourKnown (not4 v) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "and4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 146,
+      "signature": "private lemma and4_known {a b : FourState} (ha : primFifoXBridgeFourKnown a) (hb : primFifoXBridgeFourKnown b) : primFifoXBridgeFourKnown (and4 a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "or4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 152,
+      "signature": "private lemma or4_known {a b : FourState} (ha : primFifoXBridgeFourKnown a) (hb : primFifoXBridgeFourKnown b) : primFifoXBridgeFourKnown (or4 a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "xor4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 158,
+      "signature": "private lemma xor4_known {a b : FourState} (ha : primFifoXBridgeFourKnown a) (hb : primFifoXBridgeFourKnown b) : primFifoXBridgeFourKnown (primFifoXor4 a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 165,
+      "signature": "private lemma eq4_known {a b : FourState} (ha : primFifoXBridgeFourKnown a) (hb : primFifoXBridgeFourKnown b) : primFifoXBridgeFourKnown (primFifoEq4 a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bool4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 171,
+      "signature": "private lemma bool4_known (b : Bool) : primFifoXBridgeFourKnown (primFifoBool4 b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "fin2Bit4_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 175,
+      "signature": "private lemma fin2Bit4_known (k : Fin 2) : primFifoXBridgeFourKnown (primFifoFin2Bit4 k) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "inc2Vec_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 181,
+      "signature": "private lemma inc2Vec_known {v : Fin 2 → FourState} (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) : ∀ k : Fin 2, primFifoXBridgeFourKnown (primFifoInc2Vec v k) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "plusTwoVec_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 190,
+      "signature": "private lemma plusTwoVec_known {v : Fin 2 → FourState} (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) : ∀ k : Fin 2, primFifoXBridgeFourKnown (primFifoPlusTwoVec v k) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_known_cond",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 199,
+      "signature": "private lemma mux4_known_cond {c t f : FourState} (hc : primFifoXBridgeFourKnown c) (ht : primFifoXBridgeFourKnown t)"
+    },
+    {
+      "kind": "def",
+      "name": "emb2",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 208,
+      "signature": "private def emb2 (v : BitVec 2) : Fin 2 → FourState := fun k => primFifoBool4 (v.getLsbD k.val)"
+    },
+    {
+      "kind": "lemma",
+      "name": "not4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 211,
+      "signature": "private lemma not4_bool4 (b : Bool) : not4 (primFifoBool4 b) = primFifoBool4 (!b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "and4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 215,
+      "signature": "private lemma and4_bool4 (a b : Bool) : and4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (a && b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "or4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 219,
+      "signature": "private lemma or4_bool4 (a b : Bool) : or4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (a || b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "xor4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 223,
+      "signature": "private lemma xor4_bool4 (a b : Bool) : primFifoXor4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (xor a b) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 228,
+      "signature": "private lemma eq4_bool4 (a b : Bool) : primFifoEq4 (primFifoBool4 a) (primFifoBool4 b) = primFifoBool4 (decide (a = b)) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "mux4_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 233,
+      "signature": "private lemma mux4_bool4 (c t f : Bool) : mux4 (primFifoBool4 c) (primFifoBool4 t) (primFifoBool4 f) = primFifoBool4 (if c then t else f) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "vec2_decode_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 238,
+      "signature": "private lemma vec2_decode_known (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) (k : Fin 2) : primFifoBool4 ((primFifoXVec2ToBitVec2 v).getLsbD k.val) = v k := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "vec2_eq_emb",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 246,
+      "signature": "private lemma vec2_eq_emb (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) : v = emb2 (primFifoXVec2ToBitVec2 v) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "vec2ToBitVec2_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 252,
+      "signature": "private lemma vec2ToBitVec2_emb2 (v : BitVec 2) : primFifoXVec2ToBitVec2 (emb2 v) = v := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq2Vec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 256,
+      "signature": "private lemma eq2Vec_emb2 (a b : BitVec 2) : primFifoEq2Vec (emb2 a) (emb2 b) = primFifoBool4 (decide (a = b)) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "plusTwoVec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 265,
+      "signature": "private lemma plusTwoVec_emb2 (v : BitVec 2) : primFifoPlusTwoVec (emb2 v) = emb2 (v + 2) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "inc2Vec_emb2",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 275,
+      "signature": "private lemma inc2Vec_emb2 (v : BitVec 2) : primFifoInc2Vec (emb2 v) = emb2 (v + 1) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "toBitVec2_plusTwoVec_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 285,
+      "signature": "private lemma toBitVec2_plusTwoVec_known (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) : primFifoXVec2ToBitVec2 (primFifoPlusTwoVec v) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "toBitVec2_inc2Vec_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 292,
+      "signature": "private lemma toBitVec2_inc2Vec_known (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) : primFifoXVec2ToBitVec2 (primFifoInc2Vec v) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "eq2Vec_known_eq",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 299,
+      "signature": "private lemma eq2Vec_known_eq {v w : Fin 2 → FourState} (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) (hw : ∀ k : Fin 2, primFifoXBridgeFourKnown (w k)) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq2Vec_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 308,
+      "signature": "private lemma eq2Vec_known {v w : Fin 2 → FourState} (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) (hw : ∀ k : Fin 2, primFifoXBridgeFourKnown (w k)) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "underRst_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 315,
+      "signature": "private lemma underRst_decode {s : PrimFifoXShadowState} (hu : primFifoXBridgeFourKnown s.underRst) : (primFifoXShadowToGState s).underRst = (s.underRst = .one) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "bitBool_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 320,
+      "signature": "private lemma bitBool_bool4 (b : Bool) : primFifoXBridgeBitBool (primFifoBool4 b) = b := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "underRst_bool4",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 324,
+      "signature": "private lemma underRst_bool4 (s : PrimFifoXShadowState) (hu : primFifoXBridgeFourKnown s.underRst) : s.underRst = primFifoBool4 (primFifoXShadowToGState s).underRst := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "push_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 329,
+      "signature": "private lemma push_decode (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "pop_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 348,
+      "signature": "private lemma pop_decode (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "vec2_mux4_bool",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 366,
+      "signature": "private lemma vec2_mux4_bool (b : Bool) (v w : Fin 2 → FourState) : primFifoXVec2ToBitVec2 (fun k => mux4 (primFifoBool4 b) (v k) (w k)) = if b then primFifoXVec2ToBitVec2 v else primFifoXVec2ToBitVec2 w := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "step_pointers_eq",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 375,
+      "signature": "private lemma step_pointers_eq (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_wptr0_lane",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 465,
+      "signature": "private lemma eq4_wptr0_lane (w : BitVec 2) (lane : Fin 2) : primFifoEq4 (primFifoBool4 (w.getLsbD (0 : Fin 2).val)) (primFifoFin2Bit4 lane) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "eq4_wptr0_lane_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 472,
+      "signature": "private lemma eq4_wptr0_lane_known (v : Fin 2 → FourState) (hv : ∀ k : Fin 2, primFifoXBridgeFourKnown (v k)) (lane : Fin 2) : primFifoEq4 (v 0) (primFifoFin2Bit4 lane) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "readBit_eq_mem_lane",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 480,
+      "signature": "private lemma readBit_eq_mem_lane (s : PrimFifoXShadowState) (bit : Fin 8) (hr : ∀ k : Fin 2, primFifoXBridgeFourKnown (s.rptr k)) : primFifoXBridgeReadBit s bit ="
+    },
+    {
+      "kind": "lemma",
+      "name": "occupied_rptr_lane",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 490,
+      "signature": "private lemma occupied_rptr_lane (s : PrimFifoXShadowState) (hvalid : primFifoXBridgeValidPtrs (primFifoXShadowToGState s)) (hne : (primFifoXShadowToGState s).wptr ≠"
+    },
+    {
+      "kind": "lemma",
+      "name": "outValid_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 503,
+      "signature": "private lemma outValid_decode (s : PrimFifoXShadowState) (hptr : primFifoXBridgePointersKnown s) : (primFifoXBridgeOutput s).outValid ="
+    },
+    {
+      "kind": "lemma",
+      "name": "inReady_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 516,
+      "signature": "private lemma inReady_decode (s : PrimFifoXShadowState) (hptr : primFifoXBridgePointersKnown s) : (primFifoXBridgeOutput s).inReady ="
+    },
+    {
+      "kind": "lemma",
+      "name": "output_known_of_clean_inv",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 531,
+      "signature": "private lemma output_known_of_clean_inv (s : PrimFifoXShadowState) (hs : PrimFifoXBridgeCleanInv s) : primFifoXBridgeOutKnown (primFifoXBridgeOutput s) := by"
+    },
+    {
+      "kind": "lemma",
+      "name": "output_compatible_of_clean_inv",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 557,
+      "signature": "private lemma output_compatible_of_clean_inv (s : PrimFifoXShadowState) (hs : PrimFifoXBridgeCleanInv s) : primFifoXBridgeOutToFifo (primFifoXBridgeOutput s) ="
+    },
+    {
+      "kind": "lemma",
+      "name": "validPtrs_step_true",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 606,
+      "signature": "private lemma validPtrs_step_true (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) (hv : primFifoXBridgeValidPtrs g) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "occ_step_subset",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 624,
+      "signature": "private lemma occ_step_subset (g : Gen.PrimFifoD2.GState) (i : FifoInput (BitVec 8)) (hv : primFifoXBridgeValidPtrs g) (lane : Fin 2)"
+    },
+    {
+      "kind": "lemma",
+      "name": "shadow_step_one_eq",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 659,
+      "signature": "private lemma shadow_step_one_eq (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) : primFifoXShadowStep s .one i ="
+    },
+    {
+      "kind": "lemma",
+      "name": "step_mem_decode",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 682,
+      "signature": "private lemma step_mem_decode (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) (lane : Fin 2) (bit : Fin 8) :"
+    },
+    {
+      "kind": "lemma",
+      "name": "step_mem_written",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 699,
+      "signature": "private lemma step_mem_written (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) (lane : Fin 2) (bit : Fin 8)"
+    },
+    {
+      "kind": "lemma",
+      "name": "step_mem_unchanged",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 720,
+      "signature": "private lemma step_mem_unchanged (s : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) (hptr : primFifoXBridgePointersKnown s) (lane : Fin 2) (bit : Fin 8)"
+    },
+    {
+      "kind": "lemma",
+      "name": "reset_step_clean_inv",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 746,
+      "signature": "private lemma reset_step_clean_inv (s0 : PrimFifoXShadowState) (i : FifoInput (BitVec 8)) : PrimFifoXBridgeCleanInv (primFifoXShadowStep s0 .zero i) := by"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_clean_inv_after_reset",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 771,
+      "signature": "theorem primFifoXBridge_clean_inv_after_reset (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (h0 : (inp 0).rst_n = .zero) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_clean_inv_step",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 780,
+      "signature": "theorem primFifoXBridge_clean_inv_step (s : PrimFifoXShadowState) (i : PrimFifoXBridgeInput) (hs : PrimFifoXBridgeCleanInv s)"
+    },
+    {
+      "kind": "lemma",
+      "name": "clean_inv_run",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 835,
+      "signature": "private lemma clean_inv_run (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (hclean : PrimFifoXBridgeCleanProtocol inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_clean_reset_output_known",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 862,
+      "signature": "theorem primFifoXBridge_clean_reset_output_known (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (hclean : PrimFifoXBridgeCleanProtocol inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_clean_out_compatible",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 871,
+      "signature": "theorem primFifoXBridge_clean_out_compatible (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (hclean : PrimFifoXBridgeCleanProtocol inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_clean_recovery",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 882,
+      "signature": "theorem primFifoXBridge_clean_recovery (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (hclean : PrimFifoXBridgeCleanProtocol inp) :"
+    },
+    {
+      "kind": "theorem",
+      "name": "primFifoXBridge_unknown_reset_obs_failure",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "file": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "line": 896,
+      "signature": "theorem primFifoXBridge_unknown_reset_obs_failure (s0 : PrimFifoXShadowState) (inp : Nat → PrimFifoXBridgeInput) (hbad : (inp 0).rst_n = .x) :"
     },
     {
       "kind": "abbrev",
