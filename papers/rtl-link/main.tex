@@ -1092,16 +1092,16 @@ add a separate adapted image at \texttt{Depth = 2}, \texttt{Width = 8},
 \texttt{NeverClears = 0} from the same pinned OpenTitan commit
 \texttt{d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e} (Apache-2.0).  It adds three
 upstream files to the closure: \texttt{prim\_count.sv} (SHA-256
-\texttt{ca250480197b9558b8159072138eece29}\allowbreak\texttt{0f1a678bcfe6be32e601c44931c898d}),
+\texttt{ca250480197b9558}\allowbreak\texttt{b8159072138eece2}\allowbreak\texttt{90f1a678bcfe6be3}\allowbreak\texttt{2e601c44931c898d}),
 \texttt{prim\_count\_pkg.sv}
-(\texttt{8e465ed25b7d59f29faf0f315243a774}\allowbreak\texttt{cf0e50d178ec2068d8c71983cb2f18df})
+(\texttt{8e465ed25b7d59f2}\allowbreak\texttt{9faf0f315243a774}\allowbreak\texttt{cf0e50d178ec2068}\allowbreak\texttt{d8c71983cb2f18df})
 and \texttt{prim\_generic\_flop.sv}
-(\texttt{aee23ae22d314f2e9ef672f1d2da4555}\allowbreak\texttt{d29e9a0e0dc2d2b5f8b81f6396a39951}),
+(\texttt{aee23ae22d314f2e}\allowbreak\texttt{9ef672f1d2da4555}\allowbreak\texttt{d29e9a0e0dc2d2b5}\allowbreak\texttt{f8b81f6396a39951}),
 and elaborates under Yosys 0.71+164 (git sha1 \texttt{9e75a4385}) to a
 \textbf{140-cell} JSON image at
-\file{research/tasks/prim-fifo-secure/data/prim\_fifo\_secure\_d2\_w8.json}
+\file{research/tasks/prim-fifo-secure/data/}\allowbreak\file{prim\_fifo\_secure\_d2\_w8.json}
 with SHA-256
-\texttt{83308703b02132d655dc5aecdfe0c522}\allowbreak\texttt{047c6e73f44a8bbcca411096be0fdd20}.
+\texttt{83308703b02132d6}\allowbreak\texttt{55dc5aecdfe0c522}\allowbreak\texttt{047c6e73f44a8bbc}\allowbreak\texttt{ca411096be0fdd20}.
 The image contains seven \texttt{\$adff} cells---primary and secondary 2-bit
 counters for each pointer, two 1-bit error registers and a 1-bit
 \texttt{under\_rst} flag---plus one 16-bit reset-less \texttt{\$dff} storage
@@ -1143,9 +1143,10 @@ For every \lean{SecureFifoState} satisfying
 \lean{secureFifoReachableInv}, every \texttt{rst\_n} and every input,
 \[
   \begin{aligned}
-    &\mathit{secureFifoToGState}(\mathit{secureFifoStep}\ s\ \mathit{rst\_n}\ i) \\
-    &\quad = \mathit{Gen.PrimFifoD2.step}
-      (\mathit{secureFifoToGState}\ s)\ \mathit{rst\_n}\ i,
+    &\mathit{secureFifoToGState}( \\
+    &\qquad \mathit{secureFifoStep}\ s\ \mathit{rst\_n}\ i) \\
+    &\quad = \mathit{Gen.PrimFifoD2.step} \\
+    &\qquad\quad (\mathit{secureFifoToGState}\ s)\ \mathit{rst\_n}\ i,
   \end{aligned}
 \]
 \lean{secureFifoErr} of the next state is \texttt{false}, and
@@ -1562,7 +1563,7 @@ Yosys symbolic   & YosysSkidParamLink & main/skid valid+data & \texttt{DATA\_W}=
 Yosys FIFO       & YosysFifoParamLink & head, tail, count, folded mem & \texttt{DATA\_W}=$W$, \texttt{DEPTH}=2 & \lean{yosysFifoParam\_trace} & 15 & 20 \\
 Yosys arbiter    & YosysArbiter   & ptr, grant               & \texttt{N\_REQ}=4      & \lean{genArb\_trace}               & 13 & 21 \\
 OpenTitan FIFO   & YosysPrimFifo  & wptr, rptr, underRst, folded mem & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_trace} & 20 & 26 \\
-Secure=1 FIFO    & PrimFifoSecure & pri/sec 2-bit counters, err flags, underRst & \texttt{Depth}=2, \texttt{Width}=8, 140 cells & \lean{secureFifo\_secure\_bridge} & 4 & 18 \\
+Secure=1 FIFO    & PrimFifoSecure & pri/sec counters, errs      & \texttt{Depth}=2, \texttt{Width}=8 & \lean{secureFifo\_secure\_bridge} & 4 & 18 \\
 Raw-port recovery & PrimFifoObservables & (none) & \texttt{Depth}=2, \texttt{Width}=8 & \lean{primFifo\_depth\_o\_eq\_count} & 3 & 5 \\
 Sampled DEPTH schema & FifoDepthSchema & head, tail, count, mem & $k$, $N$, $W$ & \lean{fifoSchema\_step\_pow2} & 11 & 22 \\
 Sampled DEPTH table  & FifoDepthLink  & head, tail, count, folded mem & \texttt{DEPTH} in $\{2,3,4\}$, \texttt{DATA\_W}=1 & \lean{fifoD4\_step} & 18 & 22 \\
