@@ -33,11 +33,16 @@ private def xbarRunMut (N : Nat) (inp : Nat → XbarInput) : Nat → XbarState
   | 0 => xbarInit
   | t + 1 => xbarStepMut N (xbarRunMut N inp t) (inp t)
 
-/-- The kill: the concrete fair witness has `resp = true` at cycle 2
-(Phase 1 response after busy at cycle 1 and `slaveResp` at cycle 1); the
-ignoring mutant leaves `resp = false` forever. -/
+/-- The kill: starting from `t0 = 1`, the concrete fair witness is busy with
+`req 0 = true` at cycle 1, so the contract requires an eventual response from
+cycle 1 onward (`xbar_busy_eventually_response` / headline); the ignoring
+mutant leaves `resp = false` at cycle 2 and forever. -/
 theorem mutant_xbar_busy_no_response :
-    (xbarRunMut 2 xbarFairWitnessInput 2).resp = true := by
-  decide
+    XbarPersistentReq xbarFairWitnessInput 0 1 ∧
+      (xbarRunMut 2 xbarFairWitnessInput 2).resp = true := by
+  constructor
+  · intro t _ht
+    rfl
+  · decide
 
 end SilicaMine.Protocol.Axi4LiteCrossbarLiveness.Mutants

@@ -1,7 +1,7 @@
 # Artifact
 
-SilicaMine is a Lean 4 / Mathlib development: **1283 theorems over 2109
-declarations in 102 modules**, nine manuscripts under `papers/`, and an
+SilicaMine is a Lean 4 / Mathlib development: **1365 theorems over 2220
+declarations in 105 modules**, nine manuscripts under `papers/`, and an
 adversarial audit for every task under `research/tasks/`.
 
 This directory is the evaluation entry point. It does not contain a copy of the

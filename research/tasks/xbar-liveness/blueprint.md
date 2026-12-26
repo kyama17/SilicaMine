@@ -56,7 +56,9 @@ edge outside non-vacuous claims; no frozen edits; no publication.
 Axi4LiteCrossbar (frozen) + RoundRobinArbiter (frozen)
   ├─ L1 definitions (XbarFairSlave, XbarPersistentReq, witness/unfair streams)
   ├─ L2 Phase 1: xbar_busy_eventually_response
-  │     uses least slaveResp time + frozen xbar_busy_lock_until_resp
+  │     direct `xbarStep` busy-cycle induction + fair-slave least future slaveResp
+  │     (no fixed bound); first-response completion via frozen
+  │     `xbar_resp_is_completed_owner` (not `xbar_busy_lock_until_resp`)
   ├─ L3 Phase 2: xbar_persistent_eventually_served (arbitrary start t0)
   │     each transaction completes by L2; idle grant advances cyclic rank
   │     (i + N - ptr) % N via findGrant/scanFrom; finite progress ≤ N
