@@ -1,0 +1,183 @@
+{
+  "task_id": "prim-fifo-secure",
+  "title": "OpenTitan prim_fifo_sync Secure=1: multi-module secure-counter external RTL link (hand model, pinned 140-cell JSON, redundant counter invariant and Gen.PrimFifoD2 projection)",
+  "novelty_status": "REFORMALIZATION",
+  "issue": 148,
+  "source": "https://github.com/kyama17/SilicaMine/issues/148",
+  "date": "2026-12-26",
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "mathlib": "v4.36.0 (lake-manifest.json inputRev)",
+    "external_tools": [
+      "Yosys 0.71+164 (git sha1 9e75a4385)"
+    ]
+  },
+  "nl_spec": "Additively extend the frozen #46 OpenTitan prim_fifo_sync two-state link (Gen.PrimFifoD2, Protocol.SyncFifo) with a Secure=1 multi-module hand model in a new module only (SilicaMine/Spec/PrimFifoSecure.lean, namespace SilicaMine.Spec, unique SecureFifo*/secureFifo*/PrimFifoSecure*/primFifoSecure* prefix; Gate 1 RFC not needed). Import frozen Gen.PrimFifoD2 and Protocol.SyncFifo only; edit no frozen definition, theorem or JSON. The pinned adapted Secure=1 image at Depth=2, Width=8, Pass=0, OutputZeroIfEmpty=1, Secure=1, NeverClears=0 is produced by Yosys 0.71+164 from commit d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e with added upstream prim_count.sv (ca250480...), prim_count_pkg.sv (8e465ed2...), prim_generic_flop.sv (aee23ae2...) and documented representation-only shims (prim_count_pkg enum to 4-bit localparams, prim_flop rename, prim_count header import removal / PossibleActions logic[3:0]=4'hF / 2-D packed arrays flat vectors); JSON is research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json, SHA-256 83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20, 140 cells, 7 $adff (two primary 2-bit counters, two secondary 2-bit counters, two 1-bit error regs, 1-bit under_rst) and one 16-bit reset-less $dff storage. Define PrimFifoSecurePin / primFifoSecurePin recording JSON path/SHA/Yosys version/cells/register cells/width and prove primFifoSecure_pin_binding. Define SecureFifoState (wptrPri/wptrSec/rptrPri/rptrSec : BitVec 2, wErr/rErr/underRst : Bool, mem : Fin 2 → BitVec 8), secureFifoErr (wErr || rErr), secureFifoSumInv (pointer primary+secondary sums = 3), secureFifoReachableInv (sum invariant and wErr=rErr=false), secureNextCount matching prim_count Width=2 Clr|Set|Incr wrap-set/secondary complement behavior, secureFifoStep with clr_i=0 (reset branch mirrors active-low $adff ARST primary 00/secondary 11/error 0/under_rst 1 and holds reset-less storage; deasserted branch matches prim_count update, registered error cones, under_rst clear, and push/pop storage update), and secureFifoToGState projecting primary pointers/underRst/storage to Gen.PrimFifoD2.GState. Prove headline secureFifo_secure_bridge: for any reachable invariant state and any rst_n/input, one-step projection to Gen.PrimFifoD2.step holds, secureFifoErr is false, and secureFifoReachableInv is preserved; supporting secureFifo_err_zero_of_reachable, secureFifo_one_step_projection, primFifoSecure_pin_binding. The hand model's fidelity to the pinned 140-cell JSON and the representation-only shim scope are mandatory independent crosscheck objects; scope is the adapted image with clr_i=0 fixed and reset-deasserted trajectory after cycle-0 reset (mid-stream reset storage write caveat outside scope); no physical fault-injection completeness, no full Verilog/SystemVerilog semantics, no synthesis/timing, no mathematical novelty, no publication.",
+  "formal": {
+    "module": "SilicaMine.Spec.PrimFifoSecure",
+    "path": "SilicaMine/Spec/PrimFifoSecure.lean",
+    "theorem": "secureFifo_secure_bridge",
+    "statement": "theorem secureFifo_secure_bridge\n    (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8))\n    (hs : secureFifoReachableInv s) :\n    secureFifoToGState (secureFifoStep s rst_n i) =\n        Gen.PrimFifoD2.step (secureFifoToGState s) rst_n i ∧\n      secureFifoErr (secureFifoStep s rst_n i) = false ∧\n      secureFifoReachableInv (secureFifoStep s rst_n i)",
+    "statement_note": "Frozen signature only; no proof term is frozen at Stage 2. The G2 skeleton research/tasks/prim-fifo-secure/sketches/Skeleton.lean typechecks with lake env lean under set_option autoImplicit false (exit 0; expected sorry warnings only). The hand model is tied to the pinned 140-cell Secure=1 JSON by pin binding and mandatory independent crosscheck/meaning-preservation validation (shim representation-only scope); clr_i=0 is fixed and mid-stream reset storage-write caveat is outside scope. Stage 3 production module is created only after Stage 2 freeze.",
+    "supporting_theorems": [
+      {
+        "name": "primFifoSecure_pin_binding",
+        "statement": "theorem primFifoSecure_pin_binding :\n    primFifoSecurePin.jsonPath =\n      \"research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json\" ∧\n    primFifoSecurePin.jsonSha256 =\n      \"83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20\" ∧\n    primFifoSecurePin.yosysVersion = \"0.71+164\" ∧\n    primFifoSecurePin.cells = 140 ∧\n    primFifoSecurePin.storageWidth = 16",
+        "role": "Pinned 140-cell JSON SHA/census and 7 $adff + 16-bit $dff register-cell metadata binding."
+      },
+      {
+        "name": "secureFifo_err_zero_of_reachable",
+        "statement": "theorem secureFifo_err_zero_of_reachable\n    (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8))\n    (hs : secureFifoReachableInv s) :\n    secureFifoErr (secureFifoStep s rst_n i) = false ∧\n      secureFifoReachableInv (secureFifoStep s rst_n i)",
+        "role": "Redundant-counter invariant and error-free preservation: primary+secondary complement sums remain 3 for both pointers, error registers stay false, and top err_o = wErr || rErr remains false on reset and deasserted steps."
+      },
+      {
+        "name": "secureFifo_one_step_projection",
+        "statement": "theorem secureFifo_one_step_projection\n    (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) :\n    secureFifoToGState (secureFifoStep s rst_n i) =\n      Gen.PrimFifoD2.step (secureFifoToGState s) rst_n i",
+        "role": "One-step projection: primary pointer counters, under_rst and reset-less storage match frozen Gen.PrimFifoD2.step on reset and deasserted branches (clr_i=0); secondary counters/error registers are internal."
+      }
+    ]
+  },
+  "frozen_definitions": [
+    "structure PrimFifoSecurePin with jsonPath/jsonSha256/yosysVersion/cells/register-cell names/storageWidth (new module only)",
+    "def primFifoSecurePin : PrimFifoSecurePin (new module only; JSON path, SHA 83308703..., Yosys 0.71+164, 140 cells, 7 $adff names, 16-bit storage)",
+    "structure SecureFifoState where wptrPri wptrSec rptrPri rptrSec : BitVec 2; wErr rErr underRst : Bool; mem : Fin 2 → BitVec 8 (new module only)",
+    "def secureFifoErr (s : SecureFifoState) : Bool := s.wErr || s.rErr (new module only; top err_o = OR of registered prim_count errors)",
+    "def secureFifoSumInv (s : SecureFifoState) : Prop := s.wptrPri.toNat + s.wptrSec.toNat = 3 ∧ s.rptrPri.toNat + s.rptrSec.toNat = 3 (new module only; redundant counter complement invariants)",
+    "def secureFifoReachableInv (s : SecureFifoState) : Prop := secureFifoSumInv s ∧ s.wErr = false ∧ s.rErr = false (new module only)",
+    "def secureNextCount (p sct : BitVec 2) (incr : Bool) : BitVec 2 × BitVec 2 (new module only; prim_count Width=2 Clr|Set|Incr primary wrap-set and secondary complementary saturating update)",
+    "def secureFifoStep (s : SecureFifoState) (rst_n : Bool) (i : FifoInput (BitVec 8)) : SecureFifoState (new module only; clr_i=0, reset branch ARST + storage hold, deasserted branch primary/secondary/error/underRst/push-pop storage update)",
+    "def secureFifoToGState (s : SecureFifoState) : Gen.PrimFifoD2.GState (new module only; projection wptrPri/rptrPri/underRst/mem)"
+  ],
+  "definitions_frozen": [
+    {
+      "path": "SilicaMine/Spec/Gen/PrimFifoD2.lean",
+      "sha256": "a1f472415204eb7bbbd1ff79dc19f0e59551e60fddd76650e92b3de252abe4dc",
+      "note": "generated pinned Secure=0 two-state model; imported only, untouched"
+    },
+    {
+      "path": "SilicaMine/Protocol/SyncFifo.lean",
+      "sha256": "009f7b1cec7dca3dfc92dd23706928a6196dd30e61b3a37ac88f7864e15f4562",
+      "note": "FifoInput/FifoOutput definitions; untouched"
+    },
+    {
+      "path": "SilicaMine/Spec/RtlSyncFifo.lean",
+      "sha256": "36c798a65dcc54488bfcb6c055aaf7971a21d8cc4b171aed5ee991d9a3800878",
+      "note": "transitively imported by Gen.PrimFifoD2; untouched"
+    },
+    {
+      "path": "SilicaMine.lean",
+      "sha256": "466f8f4bfa8b8a05edd29b1ba37ae5ff6a6b45f923d2b90dd76a22c82679ce90",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 adds one import line only"
+    },
+    {
+      "path": "scripts/check_axioms.lean",
+      "sha256": "a80ed8157b48ba81768421e2d9ba01fb6fce27363ab8f5071ba799f908ae999d",
+      "note": "fixed append-only anchor re-measured on current main; Stage 3/G5 appends #print axioms only"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json",
+      "sha256": "83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20",
+      "note": "pinned 140-cell Secure=1 adapted JSON image; read-only, not edited"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count.sv",
+      "sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "note": "probe shim snapshot (representation-only transform: header import removal, PossibleActions logic[3:0]=4'hF, flat vectors); Stage 3 must promote/check under documented external shim contract"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count_pkg.sv",
+      "sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "note": "probe shim snapshot (enum typedef to same 4-bit localparams)"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_flop.sv",
+      "sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "note": "probe shim snapshot (generic flop module rename to prim_flop)"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_util_pkg.sv",
+      "sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "note": "existing #46 vbits shim reused"
+    },
+    {
+      "path": "SilicaMine/Spec/PrimFifoSecure.lean",
+      "sha256": null,
+      "note": "new additive Stage 3 module path; not created at Stage 2"
+    }
+  ],
+  "acceptance": {
+    "build": true,
+    "no_sorry": true,
+    "no_admit": true,
+    "no_custom_axiom": true,
+    "no_native_decide": true,
+    "no_bv_decide": true,
+    "axiom_whitelist": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "axiom_check": "#print axioms in scripts/check_axioms.lean at G5 for secureFifo_secure_bridge, secureFifo_err_zero_of_reachable, secureFifo_one_step_projection, primFifoSecure_pin_binding; no sorry/admit/custom axiom/native_decide/bv_decide.",
+    "vacuity_witness": "research/tasks/prim-fifo-secure/audit/vacuity.lean must compile (exit 0) and exhibit concrete non-vacuous witnesses: (a) reachable post-reset state with wptrPri=0,wptrSec=3,rptrPri=0,rptrSec=3,wErr=false,rErr=false,underRst=true, arbitrary all-.x/known storage; (b) push/deassert steps where primary increments 0->1, secondary 3->2, complement sum stays 3 and err remains false; (c) reset branch ARST primary 00/secondary 11/error 0/underRst 1 with storage hold; (d) concrete one-step projection to Gen.PrimFifoD2.step on push/pop/full/empty; (e) pin binding non-vacuous (JSON path/SHA/140 cells/16-bit storage); (f) mid-stream reset write caveat and clr_i=0 are documented as non-claims, not asserted. All hypotheses concrete/satisfiable, no empty/False assumptions.",
+    "mutants": 6,
+    "mutant_targets": [
+      {
+        "name": "mutant_secure_fifo_primary_no_incr",
+        "mutation": "secureNextCount primary does not increment on push (p' = p)",
+        "killed_by": "secureFifo_one_step_projection / secureFifo_secure_bridge (Gen.step wptr advances)"
+      },
+      {
+        "name": "mutant_secure_fifo_secondary_constant",
+        "mutation": "secondary counter never updates (s' = sct) instead of decrement/wrap-set",
+        "killed_by": "secureFifo_err_zero_of_reachable / secureFifo_secure_bridge (sum invariant/err breaks after primary change)"
+      },
+      {
+        "name": "mutant_secure_fifo_err_always_true",
+        "mutation": "wErr always set true (or secureFifoErr forced true)",
+        "killed_by": "secureFifo_err_zero_of_reachable / secureFifo_secure_bridge"
+      },
+      {
+        "name": "mutant_secure_fifo_reset_wrong_arst",
+        "mutation": "reset branch sets secondary counters 00 and underRst false instead of ARST 11/1",
+        "killed_by": "secureFifo_err_zero_of_reachable / secureFifo_one_step_projection / reachability vacuity witness"
+      },
+      {
+        "name": "mutant_secure_fifo_reset_clears_storage",
+        "mutation": "reset branch clears/overwrites storage instead of holding reset-less $dff mem",
+        "killed_by": "secureFifo_one_step_projection (Gen.step reset branch holds mem)"
+      },
+      {
+        "name": "mutant_secure_fifo_push_wrong_lane",
+        "mutation": "deasserted push writes inData to lane (wptrPri.toNat + 1) % 2 instead of wptrPri.toNat % 2",
+        "killed_by": "secureFifo_one_step_projection (Gen.step Function.update target lane)"
+      }
+    ],
+    "independent_mutants": "Stage 4 reviewer must author at least 1 indep_*.lean mutant from contract.json only (--require-independent-mutants 1); planned independent mutations: flip secondary complement rule, alter reset ARST/underRst, corrupt error OR, change push/pop gate or lane select, alter projection field.",
+    "crosscheck": "scripts/crosscheck/prim-fifo-secure.py (stdlib only, exact bit evaluator independent of Lean): verify JSON file SHA 83308703.../140-cell census/7 $adff + 16-bit $dff register names-widths-ARST pins; verify shim files SHA and representation-only transform scope (prim_count_pkg enum->localparam mapping exact values, prim_flop module rename only, prim_count header import removal/4'hF/flat vector part-select pattern with no active logic changes, prim_util_pkg #46 shim hash); evaluate full 140-cell JSON netlist and compare its next-state/output projection to Lean hand model secureFifoStep/secureFifoToGState and Gen.PrimFifoD2.step on clean random/exhaustive streams with arbitrary initial .x storage and reset branch; check reachable sum/error invariant 500+ steps; run sabotage variants (primary no-incr, secondary constant, incorrect err update, wrong reset ARST, storage clear on reset, wrong push lane, JSON SHA/cell mismatch) that must all be detected; Checker.finish() JSON report.",
+    "gates": "G3 lake build SilicaMine.Spec.PrimFifoSecure exit 0 + zero sorry/admit/custom axiom/native_decide/bv_decide; G4 vacuity compiles, 100% mutants killed, crosscheck passes with sabotage detection, axioms inside whitelist; G5 bash scripts/verify.sh exit 0; no frozen edits.",
+    "faithfulness": "Independent reverse-translation review must confirm headline ties hand model to pinned 140-cell JSON via pin binding and mandatory independent crosscheck/meaning-preservation, includes both redundant-counter err-free invariant and Gen projection, keeps shim representation-only scope, mid-stream reset caveat and clr_i=0 non-claim, and does not claim physical fault injection/security/full Verilog/math novelty."
+  },
+  "budget": {
+    "max_rounds": 10,
+    "max_wall_min": 60,
+    "escalation": "3 consecutive compile retries without progress on one lemma => STUCK: <file> <lemma> <error> to Geologist/Foreman; never weaken frozen signatures"
+  },
+  "publish_prohibition": "No new arXiv version, Zenodo deposit, external posting, or artifact/alphaXiv metadata changes without explicit user approval.",
+  "non_claims": [
+    "Adapted Secure=1 image only; not byte-identical upstream compile; Yosys 0.71 JSON serialization and documented representation-only shims are trusted base and must be independently crosschecked.",
+    "Hand model is a Lean transcription; fidelity to pinned JSON is checked by independent crosscheck, not by modifying upstream or generating Lean from JSON at Stage 2.",
+    "clr_i = 0 fixed; mid-stream reset storage write caveat outside scope; projection intended for reset-deasserted trajectory after cycle-0 reset.",
+    "No physical fault-injection completeness/security guarantee; err_o=0 is fault-free redundant counter consistency, not coverage of all physical faults.",
+    "No full Verilog/SystemVerilog semantics, synthesis/timing, X/four-state extension, or mathematical novelty; no publication."
+  ],
+  "conflict_boundary": "New unique module path SilicaMine/Spec/PrimFifoSecure.lean, namespace SilicaMine.Spec, unique SecureFifo*/secureFifo*/PrimFifoSecure*/primFifoSecure* prefix; imports only frozen Gen.PrimFifoD2 and Protocol.SyncFifo; frozen files/JSON untouched; probe shim snapshots under research/tasks/prim-fifo-secure/probe/shim read-only; append-only anchors SilicaMine.lean/scripts/check_axioms.lean at Stage 3/G5 only; unrelated dirty files untouched; no publication.",
+  "stage1_record": "Issue #148 Stage 1 (2026-12-26) and research/tasks/prim-fifo-secure/{STAGE0_PROBE.md,STAGE1_ISSUE_DRAFT.md}; Stage 0 probe PASS conditional approved by Leader; G0 read research/tasks/prim-fifo-secure/G0_novelty.md.",
+  "falsifier": {
+    "F1_shim_meaning": "prim_count/prim_count_pkg/prim_flop shim is not representation-only (active logic changes vs upstream), or crosscheck cannot detect sabotage/unexpected divergence -> KILL/redesign.",
+    "F2_json_reproducibility": "Clean pinned closure + Yosys 0.71 does not reproduce 140-cell JSON SHA 83308703... byte-identically, or JSON SHA/census/register pin mismatches -> KILL.",
+    "F3_first_lemmas": "secureFifo_err_zero_of_reachable or secureFifo_one_step_projection fails under stated inv/scope (not merely Python simulation), or concrete non-vacuous witness cannot be built -> KILL.",
+    "F4_wrapper_reskin": "Proof reduces to #46 Gen.PrimFifoD2 re-package / generic BitVec arithmetic without new 7-$adff redundant counter invariant or pinned JSON dependence, or uses known initial state only / one-step simp wrapper -> wrapper/re-skin KILL.",
+    "F5_scope_overclaim": "Claims physical fault-injection completeness/security, full Verilog/synthesis/timing, mid-stream reset storage-write behavior, clr_i nonzero, or mathematical novelty -> KILL.",
+    "F6_audit": "vacuity/mutants/crosscheck/axiom gate failure or frozen edit/native_decide/custom axiom/sorry -> KILL/fix."
+  }
+}
