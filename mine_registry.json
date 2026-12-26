@@ -2609,6 +2609,33 @@
         "primArbPpcXShadow_known_step_compatible",
         "primArbPpcXShadow_nonvacuous"
       ]
+    },
+    {
+      "id": "spec_prim_fifo_xbridge",
+      "paper": "xfree-semantics",
+      "vein": "Spec",
+      "name": "Pinned OpenTitan prim_fifo_sync X-shadow write-before-read recovery and X-aware bridge",
+      "module": "SilicaMine.Spec.PrimFifoXBridge",
+      "lean_path": "SilicaMine/Spec/PrimFifoXBridge.lean",
+      "rtl_path": null,
+      "keywords": [
+        "four-state",
+        "x",
+        "yosys",
+        "prim_fifo_sync",
+        "x-shadow",
+        "write-before-read",
+        "clean recovery",
+        "OutputZeroIfEmpty"
+      ],
+      "expected_theorems": [
+        "primFifoXBridge_clean_inv_after_reset",
+        "primFifoXBridge_clean_inv_step",
+        "primFifoXBridge_clean_reset_output_known",
+        "primFifoXBridge_clean_out_compatible",
+        "primFifoXBridge_clean_recovery",
+        "primFifoXBridge_unknown_reset_obs_failure"
+      ]
     }
   ],
   "claims": {}
