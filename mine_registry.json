@@ -590,6 +590,42 @@
       ]
     },
     {
+      "id": "proto_axi4lite_crossbar_liveness",
+      "paper": "protocol-library",
+      "vein": "Protocol",
+      "name": "Arbitrary-N AXI4-Lite Crossbar Liveness",
+      "module": "SilicaMine.Protocol.Axi4LiteCrossbarLiveness",
+      "lean_path": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "rtl_path": null,
+      "keywords": [
+        "axi4-lite",
+        "crossbar",
+        "liveness",
+        "fair slave",
+        "persistent request",
+        "arbitrary N",
+        "eventual response"
+      ],
+      "expected_theorems": [
+        "xbar_persistent_eventually_served",
+        "xbar_mod_offset",
+        "xbar_mod_sub_eq",
+        "xbar_busy_aux",
+        "xbar_busy_eventually_response",
+        "xbar_owner_step_invariant",
+        "xbar_busy_first_resp_aux",
+        "xbar_busy_first_resp",
+        "xbar_busy_owner_eventually_served",
+        "xbar_eventually_served_idle_aux",
+        "xbar_fair_witness_is_fair",
+        "xbar_fair_witness_serves_both",
+        "xbar_unfair_not_fair",
+        "xbar_step_resp_false_of_slaveResp_false",
+        "xbar_unfair_resp_false",
+        "xbar_unfair_slave_no_mresp0"
+      ]
+    },
+    {
       "id": "approx_uniform_quant",
       "paper": "mxfp8-accelerator",
       "vein": "Approx",
