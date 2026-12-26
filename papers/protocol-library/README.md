@@ -53,13 +53,15 @@ The paper presents thirteen Lean 4 modules that together own **249 theorems amon
   state has a later cycle with `slaveResp` true, with no fixed bound) and
   persistent-request predicate `XbarPersistentReq inp i t0` (requests from
   arbitrary start time `t0` onward), a two-phase proof of eventual
-  busy-transaction response (`xbar_busy_eventually_response`, by induction over
-  successive busy cycles via `xbarStep` and
-  `xbar_resp_is_completed_owner`) and persistent-master eventual service for
-  arbitrary `N > 0`, in-range `i`, and arbitrary `t0`
-  (`xbar_persistent_eventually_served`) via cyclic rank `(i + N - ptr) % N`
-  and frozen `findGrant`/`scanFrom`, `N = 2` fair/unfair witness theorems, and
-  the `N = 0` vacuous-edge caveat; no fixed cycle bound is claimed.
+  busy-transaction response (`xbar_busy_eventually_response`, by direct
+  induction over successive busy cycles via `xbarStep`/`xbar_busy_aux`) and
+  persistent-master eventual service for arbitrary `N > 0`, in-range `i`, and
+  arbitrary `t0` (`xbar_persistent_eventually_served`) via cyclic rank
+  `(i + N - ptr) % N` and frozen `findGrant`/`scanFrom`, with the frozen
+  owner-identification lemma `xbar_resp_is_completed_owner` used in busy
+  first-response completion (it assumes `resp = true`), `N = 2` fair/unfair
+  witness theorems, and the `N = 0` vacuous-edge caveat; no fixed cycle bound
+  is claimed.
 
 All statements are quantified over payload types, widths, arbiter counts or
 trace lengths as appropriate. The whole artifact has 2220 declarations (1365

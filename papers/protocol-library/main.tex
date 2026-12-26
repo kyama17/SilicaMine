@@ -1155,12 +1155,16 @@ a persistent request from $t_0$ onward and a fair slave, there exists
 $t \ge t_0$ with
 $(\mathit{xbarOut}\ (\mathit{xbarRun}\ N\ \mathit{inp}\ t)).\mathit{mresp}\
 i = \mathit{true}$.  The proof has two phases.  In Phase~1,
-\lean{xbar\_busy\_eventually\_response} is proved by induction over successive
-busy cycles using \texttt{xbarStep}: while \texttt{slaveResp} is false the
-crossbar stays busy and locked, and when \texttt{slaveResp} is true
-\lean{xbar\_resp\_is\_completed\_owner} produces the response on the following
-cycle; the fair-slave premise supplies a later response without any fixed
-cycle count.  In Phase~2, if the crossbar is busy at $t_0$ that transaction
+\lean{xbar\_busy\_eventually\_response} is proved by direct induction over
+successive busy cycles using \texttt{xbarStep} (through \texttt{xbar\_busy\_aux}):
+while \texttt{slaveResp} is false the crossbar stays busy and locked, and when
+\texttt{slaveResp} is true the following \texttt{xbarStep} presents the
+response; the fair-slave premise supplies a later response without any fixed
+cycle count.  The frozen owner-identification lemma
+\lean{xbar\_resp\_is\_completed\_owner} is used in Phase~2's busy
+first-response completion to identify the locked owner's response; it assumes
+that \texttt{resp} is already true and does not produce the response.  In
+Phase~2, if the crossbar is busy at $t_0$ that transaction
 completes first by the busy first-response lemma; thereafter each completed
 busy transaction is followed by an idle grant that advances the round-robin
 pointer.  The cyclic rank $(i + N - \mathit{ptr}) \bmod N$ decreases toward
