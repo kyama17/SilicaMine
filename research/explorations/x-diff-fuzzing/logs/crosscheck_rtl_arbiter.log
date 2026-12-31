@@ -1,0 +1,2 @@
+crosscheck rtl-arbiter: PASS (3576 checks)
+{"task_id": "rtl-arbiter", "checks": 3576, "failures": [], "pass": true, "discrepancy_class": []}

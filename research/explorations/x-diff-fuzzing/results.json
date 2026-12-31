@@ -1,0 +1,1546 @@
+{
+  "meta": {
+    "probe_id": "x-diff-fuzzing",
+    "seed": 1592598566,
+    "seed_hex": "0x5eed2026",
+    "subject": "Icarus Verilog 12.0 differential fuzzing of rtl/sync_fifo.sv and rtl/rr_arbiter.sv against existing crosscheck oracles plus documented 4-state/X semantics",
+    "script_path": "xfuzz_probe.py",
+    "script_sha256": "96d75b1443333a7b95157c9ce62d46ceab80976f121923f1d95ca0bc64d7c8dd",
+    "tool_versions": {
+      "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+      "vvp": "Icarus Verilog runtime version 12.0 (stable) ()",
+      "python": "3.12.3",
+      "python_implementation": "CPython",
+      "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
+    },
+    "tool_provenance": {
+      "resolution_source": "user_local_default",
+      "user_local_prefix": "~/.local/iverilog",
+      "ivl_base_rel": "lib/x86_64-linux-gnu/ivl",
+      "compile_flags": "-g2012 -B <prefix>/lib/<triple>/ivl (Icarus 12.0 relocated tree)",
+      "compile_commands": {
+        "fifo": "iverilog -B <ivl-base> -g2012 -s tb_fifo -o sim_fifo rtl/sync_fifo.sv harness/tb_fifo.sv",
+        "arbiter": "iverilog -B <ivl-base> -g2012 -s tb_arbiter -o sim_arb rtl/rr_arbiter.sv harness/tb_arbiter.sv"
+      },
+      "runtime_command": "vvp <sim> (cwd contains stim.txt; per-trace fresh simulation, timeout 10s)",
+      "acquisition": "Icarus Verilog 12.0 relocated user tree at ~/.local/iverilog (bin/iverilog, bin/vvp, lib/x86_64-linux-gnu/ivl); the compiler support dir is passed via -B. Alternative: set --iverilog-prefix or IVERILOG_HOME to a matching 12.0 prefix; version is checked exactly (iverilog -V and vvp -V).",
+      "volatile_paths_used": [],
+      "volatile_paths_note": "No /tmp or volatile tool path is required; only auto-cleaned temporary workdirs are created during runs. Tool logs (logs/) and run.log are excluded from determinism."
+    }
+  },
+  "config": {
+    "seed": 1592598566,
+    "fifo_depth": 4,
+    "fifo_width": 32,
+    "arbiter_n_req": 4,
+    "timeout_seconds": 10,
+    "trace_count": 37,
+    "cycles_per_random_trace": 60,
+    "trace_categories": [
+      "directed",
+      "random",
+      "known2",
+      "x_injection",
+      "reset",
+      "backpressure",
+      "full",
+      "empty",
+      "mid_reset",
+      "x_data",
+      "control_x",
+      "pulse",
+      "wraparound",
+      "rotation"
+    ],
+    "x_injection_policy": "X injected only on data/handshake/req inputs; reset is always known 0/1; X on reset is out of scope",
+    "x_semantics": {
+      "sources": "FIFO in_data bits/in_valid/out_ready, arbiter req bits, uninitialized/stale FIFO memory; reset never X",
+      "propagation": "X data stored/returned verbatim; FIFO handshake X follows Icarus if/case semantics (no X generated on in_ready/out_valid); arbiter X req bits treated as not-1 and not propagated to grant",
+      "comparison_rules": "exact 4-state equality; X matches only X; out_data ignored only when out_valid=0; known-X distinct from ignored",
+      "coverage_limits": "X/Z on rst_n, clock Z/tristate, non-default params, exhaustive X placements not covered"
+    },
+    "randomization": "Python random.Random(seed) fixed order; trace generation is deterministic",
+    "finite_horizon": "fixed seed finite traces (directed + random 60-cycle traces per listed category); not exhaustive",
+    "stimulus_distribution": {
+      "by_design": {
+        "fifo": {
+          "traces": 19,
+          "cycles": 937,
+          "known2_traces": 9,
+          "x4_traces": 10,
+          "known2_cycles": 421,
+          "x4_cycles": 516
+        },
+        "arbiter": {
+          "traces": 18,
+          "cycles": 902,
+          "known2_traces": 9,
+          "x4_traces": 9,
+          "known2_cycles": 402,
+          "x4_cycles": 500
+        }
+      },
+      "tag_counts": {
+        "backpressure": 1,
+        "control_x": 1,
+        "data_x": 1,
+        "directed": 9,
+        "empty": 1,
+        "full": 1,
+        "known2": 12,
+        "mid_reset": 2,
+        "pulse": 1,
+        "random": 28,
+        "registered": 1,
+        "req_x": 1,
+        "reset": 4,
+        "rotation": 1,
+        "simultaneous": 1,
+        "wraparound": 1,
+        "x_injection": 19
+      },
+      "min_cycles": 7,
+      "max_cycles": 61
+    }
+  },
+  "detection_definitions": {
+    "observation_convention": "For each cycle: inputs are applied (including 4-state x), one clock pulse is issued, and the post-edge outputs are sampled after NBA settling; the oracle state is updated by the same inputs before comparison (post-edge synchronous observation).",
+    "fifo_fields": "in_ready and out_valid are compared exactly as 2-state strings; out_data is compared as an exact 4-state 32-bit string only when both expected and actual out_valid are '1'. Uninitialized/stale out_data while out_valid='0' is ignored.",
+    "arbiter_fields": "grant is compared exactly as a 4-state 4-bit string.",
+    "x_semantics": "Verilog/Icarus semantics modeled explicitly: if(X) takes the false branch, so FIFO push = in_valid & in_ready updates mem/tail only when the 4-state AND is exactly '1'; pop = out_ready & out_valid updates head only when exactly '1'. unique case({push,pop}) matches only exact 2'b10/2'b01 for count +/-1; if either handshake is X the count holds (default), even if the other is known 1 and its mem/head/tail update fires; observed directly in Icarus and modeled. X differences were discovered during trace development and folded into this documented oracle, not hidden. FIFO memory starts uninitialized ('x') and stores 4-state data bits verbatim; an X in control does not advance pointers/write memory. Arbiter scans req bits treating X as not-1 (the if condition is false); a known 1 still wins and X never appears in grant from the scan. X is injected on data/handshake/req inputs only; reset is always kept known (0 or 1) and X on reset is out of scope.",
+    "oracle_2state": "Imported from the existing read-only crosscheck scripts: scripts/crosscheck/sync-fifo-rtl.py RtlFifo uses the same wrap/count update; scripts/crosscheck/rtl-arbiter.py step/scan is the registered cyclic scan. Reset handling in the oracle follows the RTL: clear pointers/count (FIFO) or ptr/grant (arbiter), preserving reset-less FIFO memory.",
+    "oracle_4state_extension": "A 4-state oracle implements the same transitions over 0/1/x strings; on all 2-state traces it is cross-checked against the imported crosscheck models at every cycle. It is a documented extension, not part of the original crosscheck scripts.",
+    "mismatch_classification": "pass = no mismatch; functional_mismatch = mismatch on a known-input 2-state trace where the oracle is the existing crosscheck model; x_mismatch = mismatch on an X-injected trace vs the documented 4-state semantics; tool_error/timeout/unsupported = simulator failed, timed out, or output could not be parsed; none of these are pass.",
+    "x_sources": "X is injected on FIFO in_data bits, FIFO in_valid/out_ready, and arbiter req bits. Reset (rst_n) is never X. FIFO memory starts uninitialized X and retains stale X until overwritten.",
+    "x_propagation": "X data bits are stored and returned verbatim as X in out_data when out_valid=1. X handshake controls follow the documented Icarus if/case behavior (controlled state update; no X is invented on in_ready/out_valid). Arbiter req X bits are treated as not-1 and never propagate X into registered grant. X is not ignored or silently coerced to 0 in oracle inputs or outputs.",
+    "x_comparison_rules": "Exact 4-state string equality (zero/non-zero/X must match exactly; X matches only X, never 0/1). FIFO out_data is compared only when out_valid=1 and is explicitly marked ignored (None) when out_valid=0; known-X (output must be X) and ignored fields are distinct.",
+    "x_output_counting": "x_output_cycles_any_port counts cycles where ANY output token contains x, including FIFO out_data=x while out_valid=0 (uninitialized/stale memory that is NOT compared). x_output_cycles_compared_fields counts cycles where an x appears in a field actually subject to comparison (FIFO in_ready/out_valid always, out_data only when both out_valid=1; arbiter grant). x_output_data_ignored_x_cycles counts cycles with x only in ignored out_data while out_valid=0. The two are deliberately separate so ignored data X is not misread as compared X.",
+    "covered_x_definitions": "covered: initial reset + X on data (single/multi/all bits), X on in_valid, X on out_ready, both handshake X, X data pushed then read, reset preserving stale memory, arbiter X on single/multiple/all req bits and x around known winners. Not covered: X/Z on rst_n, Z/tristate drives, X on clock, non-default parameters, non-default FIFO depth.",
+    "sabotage_policy": "An intentionally broken RTL copy must fail a directed trace, its CEX must be minimized to the first-mismatch prefix, replay-verified on a fresh Icarus run, and the golden RTL must pass the same minimized trace (positive sabotage control + negative healthy control). Non-reproducible failures are rejected, not reported as accepted CEX."
+  },
+  "oracle_provenance": {
+    "crosscheck_sync_fifo": "scripts/crosscheck/sync-fifo-rtl.py::RtlFifo (imported read-only)",
+    "crosscheck_rtl_arbiter": "scripts/crosscheck/rtl-arbiter.py::step/scan (imported read-only)",
+    "four_state_oracle": "implemented in this probe (Fifo4State/Arb4State) as documented extension; cross-checked against imported crosscheck oracle on all known2 traces",
+    "validation_status": "imported crosscheck scripts are run as regression controls and pass; our 4-state oracle agrees with them on every known2 trace cycle (see summary.oracle_known2_compat); Icarus X behavior is additionally pinned by the four x_semantics_fixed_tests probes",
+    "known_differences": "existing crosscheck models are 2-state and do not model reset/X/uninitialized FIFO memory; the adapter resets pointers/count on rst_n=0 while preserving memory, and the 4-state extension models X explicitly",
+    "bug_isolation_protocol": "on mismatch: (a) any our-oracle vs imported-crosscheck disagreement is an oracle control failure, not a DUT bug; (b) a mismatch where both oracles agree on known2 inputs is functional_mismatch (DUT-vs-golden); (c) sabotage traces are replayed with golden RTL passing the same minimized trace; non-reproducible CEX are rejected"
+  },
+  "inputs": [
+    {
+      "path": "rtl/sync_fifo.sv",
+      "role": "rtl",
+      "exists": true,
+      "size": 1740,
+      "sha256": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385"
+    },
+    {
+      "path": "rtl/rr_arbiter.sv",
+      "role": "rtl",
+      "exists": true,
+      "size": 1356,
+      "sha256": "1e9d7585e296950b1c0d87726a08a059e808b9bbf1152a76d5c2164ffc50060f"
+    },
+    {
+      "path": "scripts/crosscheck/sync-fifo-rtl.py",
+      "role": "crosscheck_oracle",
+      "exists": true,
+      "size": 5830,
+      "sha256": "0981b8176b34707af529f5f644189f4193683503623d3d53d2ad76055c5f7640"
+    },
+    {
+      "path": "scripts/crosscheck/rtl-arbiter.py",
+      "role": "crosscheck_oracle",
+      "exists": true,
+      "size": 6028,
+      "sha256": "d32566da5b3269a94aeaa00f4b7633f32cc11f3f74ccbcf12a5417185b32cc37"
+    },
+    {
+      "path": "scripts/crosscheck/_common.py",
+      "role": "crosscheck_support",
+      "exists": true,
+      "size": 4143,
+      "sha256": "e01abb16f1fbd14c4f50e01431e21d7eb85b1077e66a25e1fd34c997f1486a9d"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/harness/tb_fifo.sv",
+      "role": "harness",
+      "exists": true,
+      "size": 917,
+      "sha256": "62f610ffc51408245f3c9e7a3696a8a1ef35c7d1b80c131ca6b857f88153eca6"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/harness/tb_arbiter.sv",
+      "role": "harness",
+      "exists": true,
+      "size": 659,
+      "sha256": "7abcb7504e659d9b7314772b1223d6e650932d3351a90db65572f4fda315422f"
+    }
+  ],
+  "summary": {
+    "seed": 1592598566,
+    "traces": 37,
+    "cycles": 1839,
+    "pass": 37,
+    "status_counts": {
+      "pass": 37
+    },
+    "by_design": {
+      "fifo": {
+        "traces": 19,
+        "cycles": 937,
+        "pass": 19,
+        "status_counts": {
+          "pass": 19
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 10,
+        "x4_pass": 10,
+        "x_input_cycles": 421,
+        "x_output_cycles_any_port": 452,
+        "x_output_cycles_compared_fields": 337,
+        "x_output_data_ignored_x_cycles": 115
+      },
+      "arbiter": {
+        "traces": 18,
+        "cycles": 902,
+        "pass": 18,
+        "status_counts": {
+          "pass": 18
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 9,
+        "x4_pass": 9,
+        "x_input_cycles": 273,
+        "x_output_cycles_any_port": 0,
+        "x_output_cycles_compared_fields": 0,
+        "x_output_data_ignored_x_cycles": 0
+      }
+    },
+    "x_input_cycles": 694,
+    "x_output_cycles_any_port": 452,
+    "x_output_cycles_compared_fields": 337,
+    "x_output_data_ignored_x_cycles": 115,
+    "mismatch_cycles": 0,
+    "oracle_known2_compat": {
+      "checks": 823,
+      "mismatches": 0,
+      "examples": []
+    },
+    "evaluation_metrics": {
+      "pass_rate": 1.0,
+      "known2_pass_rate": 1.0,
+      "x4_pass_rate": 1.0,
+      "known2_traces": 18,
+      "known2_pass": 18,
+      "x4_traces": 19,
+      "x4_pass": 19,
+      "timeout_count": 0,
+      "tool_error_count": 0,
+      "unsupported_count": 0,
+      "status_policy": "only status=='pass' counts as success; functional_mismatch/x_mismatch/tool_error/timeout/unsupported are never success"
+    },
+    "stimulus_distribution": {
+      "by_design": {
+        "fifo": {
+          "traces": 19,
+          "cycles": 937,
+          "known2_traces": 9,
+          "x4_traces": 10,
+          "known2_cycles": 421,
+          "x4_cycles": 516
+        },
+        "arbiter": {
+          "traces": 18,
+          "cycles": 902,
+          "known2_traces": 9,
+          "x4_traces": 9,
+          "known2_cycles": 402,
+          "x4_cycles": 500
+        }
+      },
+      "tag_counts": {
+        "backpressure": 1,
+        "control_x": 1,
+        "data_x": 1,
+        "directed": 9,
+        "empty": 1,
+        "full": 1,
+        "known2": 12,
+        "mid_reset": 2,
+        "pulse": 1,
+        "random": 28,
+        "registered": 1,
+        "req_x": 1,
+        "reset": 4,
+        "rotation": 1,
+        "simultaneous": 1,
+        "wraparound": 1,
+        "x_injection": 19
+      },
+      "min_cycles": 7,
+      "max_cycles": 61
+    },
+    "cex_validation": {
+      "accepted": 2,
+      "rejected": 0,
+      "rejected_reasons": []
+    }
+  },
+  "x_semantics_fixed_tests": [
+    {
+      "name": "fifo_x_case_count_hold",
+      "design": "fifo",
+      "cycles": 6,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "fifo_x_control_no_advance",
+      "design": "fifo",
+      "cycles": 4,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "fifo_x_data_propagates",
+      "design": "fifo",
+      "cycles": 5,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "0000000000000000000000000000000x"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "0000000000000000000000000000000x"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "arbiter_x_req_not_one",
+      "design": "arbiter",
+      "cycles": 6,
+      "expected": [
+        [
+          "0000"
+        ],
+        [
+          "0010"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "1000"
+        ],
+        [
+          "0000"
+        ]
+      ],
+      "actual": [
+        [
+          "0000"
+        ],
+        [
+          "0010"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "1000"
+        ],
+        [
+          "0000"
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    }
+  ],
+  "cex_validation": {
+    "accepted": 2,
+    "rejected": 0,
+    "rejected_reasons": []
+  },
+  "traces": [
+    {
+      "trace_id": 0,
+      "design": "fifo",
+      "name": "fifo_directed_reset_fill_full_empty",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "reset",
+        "backpressure",
+        "full",
+        "empty"
+      ],
+      "cycles": 23,
+      "input_sha256": "8c5c48d168ba55ec69a483ac71384cbb418970185505b66974ba6ccb3f30dac9",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 1,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 1,
+      "cex": null
+    },
+    {
+      "trace_id": 1,
+      "design": "fifo",
+      "name": "fifo_directed_simultaneous_wrap",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "simultaneous",
+        "wraparound"
+      ],
+      "cycles": 21,
+      "input_sha256": "6b6382478b5029ce5bb1679f70207eac76e9deee1c16f4e1afd1c8c28463a168",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 1,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 1,
+      "cex": null
+    },
+    {
+      "trace_id": 2,
+      "design": "fifo",
+      "name": "fifo_directed_mid_reset",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "reset",
+        "mid_reset"
+      ],
+      "cycles": 11,
+      "input_sha256": "a3075b7b24b2aad5e733566c2551766536baf1e94ddc6813a88521211369510d",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 1,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 1,
+      "cex": null
+    },
+    {
+      "trace_id": 3,
+      "design": "fifo",
+      "name": "fifo_directed_x_data",
+      "kind": "x4",
+      "tags": [
+        "directed",
+        "x_injection",
+        "data_x"
+      ],
+      "cycles": 12,
+      "input_sha256": "b93bd07ab9407f8802b69ee384158140d80abb38208a81a7651befe0ac13c50c",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 3,
+      "x_output_cycles_any_port": 10,
+      "x_output_cycles_compared_fields": 4,
+      "x_output_data_ignored_x_cycles": 6,
+      "cex": null
+    },
+    {
+      "trace_id": 4,
+      "design": "fifo",
+      "name": "fifo_directed_x_handshake",
+      "kind": "x4",
+      "tags": [
+        "directed",
+        "x_injection",
+        "control_x"
+      ],
+      "cycles": 16,
+      "input_sha256": "271a73b0a40926db2e53f26a40a74feaef95752fbfd945cb8213ef713283e678",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 6,
+      "x_output_cycles_any_port": 1,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 1,
+      "cex": null
+    },
+    {
+      "trace_id": 5,
+      "design": "fifo",
+      "name": "fifo_random_known2_00",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "aef1119bd22fb4af4471b82f535a7122e872106e41d48087b6b1723fbadd9e5f",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 4,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 4,
+      "cex": null
+    },
+    {
+      "trace_id": 6,
+      "design": "fifo",
+      "name": "fifo_random_known2_01",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "e996cff1ca6a9f7c7e5b74bdfd1d48701b2f03ad4a4e7c570a65457161d676f8",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 1,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 1,
+      "cex": null
+    },
+    {
+      "trace_id": 7,
+      "design": "fifo",
+      "name": "fifo_random_known2_02",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "669a6a985aa662a93ad2401c261d654174cc609842111deb2bd46050a3b60704",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 3,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 3,
+      "cex": null
+    },
+    {
+      "trace_id": 8,
+      "design": "fifo",
+      "name": "fifo_random_known2_03",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "38805c6e80b5e9215a1ab972ff9ca9531a3aa13f41ee0e018948fa0d361402fb",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 4,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 4,
+      "cex": null
+    },
+    {
+      "trace_id": 9,
+      "design": "fifo",
+      "name": "fifo_random_known2_04",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "78740dac6f6b3bb4eb68af32fee8dd79afef9b7731fbf1ce1fd0e8b3213dd56f",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 3,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 3,
+      "cex": null
+    },
+    {
+      "trace_id": 10,
+      "design": "fifo",
+      "name": "fifo_random_known2_05",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "cf3642a41f07b784c6f11dab936f3ba81dc6a5b7bb2b54347a57da3e32d30bbc",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 5,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 5,
+      "cex": null
+    },
+    {
+      "trace_id": 11,
+      "design": "fifo",
+      "name": "fifo_random_x4_00",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "ba4b92d7937d39ac7c57422a55101aa1bbbf4be3d840ed91d438211758716d76",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 54,
+      "x_output_cycles_any_port": 61,
+      "x_output_cycles_compared_fields": 37,
+      "x_output_data_ignored_x_cycles": 24,
+      "cex": null
+    },
+    {
+      "trace_id": 12,
+      "design": "fifo",
+      "name": "fifo_random_x4_01",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "b157263b8ed19191abbc219e9070ce263e46bce2566a21c204baac3c6ac2dc74",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 54,
+      "x_output_cycles_any_port": 55,
+      "x_output_cycles_compared_fields": 51,
+      "x_output_data_ignored_x_cycles": 4,
+      "cex": null
+    },
+    {
+      "trace_id": 13,
+      "design": "fifo",
+      "name": "fifo_random_x4_02",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "4da2c7dd8b8b309ed610da5fd00ab7339394d7c78d34097e9c3d59f88f94fe62",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 48,
+      "x_output_cycles_any_port": 49,
+      "x_output_cycles_compared_fields": 41,
+      "x_output_data_ignored_x_cycles": 8,
+      "cex": null
+    },
+    {
+      "trace_id": 14,
+      "design": "fifo",
+      "name": "fifo_random_x4_03",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "f9602b104cfade0544b4104ecdc09d20dc8b6cb4927f45104599332c96736d6c",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 52,
+      "x_output_cycles_any_port": 46,
+      "x_output_cycles_compared_fields": 34,
+      "x_output_data_ignored_x_cycles": 12,
+      "cex": null
+    },
+    {
+      "trace_id": 15,
+      "design": "fifo",
+      "name": "fifo_random_x4_04",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "ca8af1d5e9d4ac8a75503e08ac98808a40eacd1d288d4545662c0dcb503f6bf5",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 53,
+      "x_output_cycles_any_port": 58,
+      "x_output_cycles_compared_fields": 51,
+      "x_output_data_ignored_x_cycles": 7,
+      "cex": null
+    },
+    {
+      "trace_id": 16,
+      "design": "fifo",
+      "name": "fifo_random_x4_05",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "921dc91ad4342e16a93412bf3cc46cd4b02946a3d3aa6e114d635bb83604abfb",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 48,
+      "x_output_cycles_any_port": 47,
+      "x_output_cycles_compared_fields": 43,
+      "x_output_data_ignored_x_cycles": 4,
+      "cex": null
+    },
+    {
+      "trace_id": 17,
+      "design": "fifo",
+      "name": "fifo_random_x4_06",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "7e1f0c74c214ed8b350a81a9dcf2b8b34a818be9134854875fad80f0edfb18de",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 55,
+      "x_output_cycles_any_port": 59,
+      "x_output_cycles_compared_fields": 42,
+      "x_output_data_ignored_x_cycles": 17,
+      "cex": null
+    },
+    {
+      "trace_id": 18,
+      "design": "fifo",
+      "name": "fifo_random_x4_07",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "a893825099be0f304b75883ef3021aa86d4bb2383c42cf1abe639713f7986383",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 48,
+      "x_output_cycles_any_port": 43,
+      "x_output_cycles_compared_fields": 34,
+      "x_output_data_ignored_x_cycles": 9,
+      "cex": null
+    },
+    {
+      "trace_id": 19,
+      "design": "arbiter",
+      "name": "arbiter_directed_rotation",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "reset",
+        "rotation"
+      ],
+      "cycles": 17,
+      "input_sha256": "5f2aa6f630fa48c857f0dc6f601dde5ead11fedabd600e6c11955fa904b7467b",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 20,
+      "design": "arbiter",
+      "name": "arbiter_directed_single_pulses",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "pulse",
+        "registered"
+      ],
+      "cycles": 12,
+      "input_sha256": "04b3e2eb8922083ce28ae564d9418e2a6d976065d85617c1fc3da508d9ffa0d8",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 21,
+      "design": "arbiter",
+      "name": "arbiter_directed_mid_reset",
+      "kind": "known2",
+      "tags": [
+        "directed",
+        "reset",
+        "mid_reset"
+      ],
+      "cycles": 7,
+      "input_sha256": "0c7cc5a05fc8ebd78cec34807948a7ca6771adf77aeaceb7be9275cf572a2bbb",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 22,
+      "design": "arbiter",
+      "name": "arbiter_directed_x_req",
+      "kind": "x4",
+      "tags": [
+        "directed",
+        "x_injection",
+        "req_x"
+      ],
+      "cycles": 12,
+      "input_sha256": "88d281933cb08e86bec88f55d787caf634b5b0e96d3c2586dda67f38d2cc179a",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 7,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 23,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_00",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "3ae819504768b0a4bf23a897f6b9b97aa78528a5a6c539422d7a27ddf01b34cc",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 24,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_01",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "0676775b9dec878d261328118b98c81a9995936937c62b01009c9505aaa50d61",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 25,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_02",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "788a908bafd0a801455f813886b45d643639acc2bcfd99d920548a074a584906",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 26,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_03",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "52cc1b25ac8a7444660a8cfc2cfaf09e97d149ed91a61d826783c3302e7d44fb",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 27,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_04",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "58befcf74d5fa13f8db74c2dfcbbcf0c74f89c909c4c285beecdff403088f9f6",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 28,
+      "design": "arbiter",
+      "name": "arbiter_random_known2_05",
+      "kind": "known2",
+      "tags": [
+        "random",
+        "known2"
+      ],
+      "cycles": 61,
+      "input_sha256": "f9ed6c1c63f1d00d0cd39071246a41b0cdbdcd48b8279361b933dcdd6df1385d",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 0,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 29,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_00",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "4cd28be2d17a03ffc9e4ea20793cdecd603245a01e68e8933822f76d7dc5439d",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 26,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 30,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_01",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "9591a402173388c0bbde3a85f8307eec6d33d51d91dc8fd97e69affb6947c66a",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 31,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 31,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_02",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "2b757d70d8f36ccba319247f889f06ad47f28bce0145ab7350bba03316e03922",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 33,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 32,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_03",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "b7b5599409d22f039c140daf914124e5771bf27932e0f6a610b1336a4aebf0ef",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 33,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 33,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_04",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "eb3b031fd15a6a1d31477a7cceae4ea911a454045e4ed48c7d5e51c5660d3382",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 40,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 34,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_05",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "50a92104c8d98d1170a7f78cbd2fba7620335d77b91087e5c4d1a957dbca61f6",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 30,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 35,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_06",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "a1d1cf125db287bb5689ebfa3a98b66dcb330c42f4792d1e2ea486698748de0d",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 34,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    },
+    {
+      "trace_id": 36,
+      "design": "arbiter",
+      "name": "arbiter_random_x4_07",
+      "kind": "x4",
+      "tags": [
+        "random",
+        "x_injection"
+      ],
+      "cycles": 61,
+      "input_sha256": "f45b4bdf8c1275ad9554bbea2e1652f4f8a70bf2eeae0634f84f9d890e752ad8",
+      "status": "pass",
+      "mismatch_cycles": 0,
+      "mismatch_field_counts": {},
+      "first_mismatch": null,
+      "x_input_cycles": 39,
+      "x_output_cycles_any_port": 0,
+      "x_output_cycles_compared_fields": 0,
+      "x_output_data_ignored_x_cycles": 0,
+      "cex": null
+    }
+  ],
+  "sabotage_controls": [
+    {
+      "design": "fifo",
+      "trace": "fifo_directed_reset_fill_full_empty",
+      "description": "in_ready threshold changed from count<DEPTH to count<DEPTH-1",
+      "compile_exit": 0,
+      "detected": true,
+      "status": "functional_mismatch",
+      "first_mismatch": {
+        "cycle": 3,
+        "fields": [
+          "in_ready"
+        ],
+        "expected": {
+          "in_ready": "1",
+          "out_valid": "1",
+          "out_data": "00000000000000000000000000000001"
+        },
+        "actual": {
+          "in_ready": "0",
+          "out_valid": "1",
+          "out_data": "00000000000000000000000000000001"
+        }
+      },
+      "cex": "cex/sabotage_fifo.json",
+      "replay_verified": true,
+      "golden_control_on_minimized_trace": true,
+      "minimized_cycles": 4,
+      "full_trace_cycles": 23,
+      "mismatch_cycles": 5
+    },
+    {
+      "design": "arbiter",
+      "trace": "arbiter_directed_rotation",
+      "description": "grant_d[idx] forced 0 instead of 1",
+      "compile_exit": 0,
+      "detected": true,
+      "status": "functional_mismatch",
+      "first_mismatch": {
+        "cycle": 2,
+        "fields": [
+          "grant"
+        ],
+        "expected": {
+          "grant": "0001"
+        },
+        "actual": {
+          "grant": "0000"
+        }
+      },
+      "cex": "cex/sabotage_arbiter.json",
+      "replay_verified": true,
+      "golden_control_on_minimized_trace": true,
+      "minimized_cycles": 3,
+      "full_trace_cycles": 17,
+      "mismatch_cycles": 13
+    }
+  ],
+  "cex_files": [
+    "cex/sabotage_arbiter.json",
+    "cex/sabotage_fifo.json"
+  ],
+  "regression_checks": {
+    "crosscheck_sync_fifo": {
+      "command": "python3 scripts/crosscheck/sync-fifo-rtl.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_sync_fifo.log"
+    },
+    "crosscheck_rtl_arbiter": {
+      "command": "python3 scripts/crosscheck/rtl-arbiter.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_rtl_arbiter.log"
+    },
+    "crosscheck_prim_fifo_secure": {
+      "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_prim_fifo_secure.log"
+    },
+    "audit_stats_check": {
+      "command": "python3 scripts/audit_stats.py --check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/audit_stats_check.log"
+    },
+    "claims_check": {
+      "command": "python3 scripts/claims.py check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/claims_check.log"
+    }
+  },
+  "controls": {
+    "icarus_12_0_version": {
+      "pass": true,
+      "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+      "vvp": "Icarus Verilog runtime version 12.0 (stable) ()",
+      "source": "user_local_default",
+      "ivl_base_rel": "lib/x86_64-linux-gnu/ivl"
+    },
+    "inputs_present": {
+      "pass": true,
+      "missing": []
+    },
+    "crosscheck_oracles_imported": {
+      "pass": true,
+      "fifo": "RtlFifo",
+      "arbiter": "step/scan"
+    },
+    "golden_compile": {
+      "pass": true,
+      "fifo_exit": 0,
+      "arbiter_exit": 0,
+      "compiler_flags": "-g2012 -B <ivl-base>"
+    },
+    "x_semantics_reproducible_tests": {
+      "pass": true,
+      "tests": [
+        {
+          "name": "fifo_x_case_count_hold",
+          "pass": true
+        },
+        {
+          "name": "fifo_x_control_no_advance",
+          "pass": true
+        },
+        {
+          "name": "fifo_x_data_propagates",
+          "pass": true
+        },
+        {
+          "name": "arbiter_x_req_not_one",
+          "pass": true
+        }
+      ]
+    },
+    "oracle_known2_compatibility": {
+      "pass": true,
+      "checks": 823,
+      "mismatches": 0
+    },
+    "golden_baseline_all_traces_pass": {
+      "pass": true,
+      "status_counts": {
+        "pass": 37
+      }
+    },
+    "healthy_dut_negative_control": {
+      "pass": true,
+      "detail": "golden RTL passes all fixed-seed traces (no false positive)"
+    },
+    "x_injection_present": {
+      "pass": true,
+      "x_input_cycles": 694,
+      "x_output_cycles_any_port": 452,
+      "x_output_cycles_compared_fields": 337,
+      "x_output_data_ignored_x_cycles": 115
+    },
+    "sabotage_detected_with_cex": {
+      "pass": true,
+      "cases": [
+        {
+          "design": "fifo",
+          "detected": true,
+          "status": "functional_mismatch",
+          "cex": "cex/sabotage_fifo.json"
+        },
+        {
+          "design": "arbiter",
+          "detected": true,
+          "status": "functional_mismatch",
+          "cex": "cex/sabotage_arbiter.json"
+        }
+      ]
+    },
+    "sabotage_dut_positive_control": {
+      "pass": true,
+      "detail": "intentional sabotaged RTL detected by functional_mismatch with replay-verified CEX"
+    },
+    "cex_replay_verified": {
+      "pass": true,
+      "accepted": 2,
+      "rejected": 0,
+      "detail": "every CEX minimized to first mismatch, replayed on fresh Icarus run, and golden RTL passes same minimized trace"
+    },
+    "timeout_skip_tool_error_not_success": {
+      "pass": true,
+      "status_counts": {
+        "pass": 37
+      },
+      "pass_rule": "only status=='pass' counts as success; timeout/skip/tool_error/unsupported are non-success"
+    },
+    "cex_files_saved": {
+      "pass": true,
+      "files": [
+        "sabotage_arbiter.json",
+        "sabotage_fifo.json"
+      ]
+    },
+    "regression_crosscheck_sync_fifo": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_rtl_arbiter": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_prim_fifo_secure": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_audit_stats_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_claims_check": {
+      "pass": true,
+      "exit_code": 0
+    }
+  },
+  "failures": []
+}
