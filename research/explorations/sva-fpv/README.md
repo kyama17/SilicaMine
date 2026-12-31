@@ -50,7 +50,7 @@ property sets.
   with CEX for both targets.
 - Verilator lint accepts concurrent SVA for both SVA files; Yosys concurrent
   SVA rejection is recorded as a negative tool result.
-- Mutants: 7 simple RTL edits (4 arbiter, 3 FIFO) are evaluated with both
+- Mutants: 6 simple RTL edits (3 arbiter, 3 FIFO) are evaluated with both
   property sets. Killed means SBY BMC returns a CEX; timeout/inconclusive/
   unsupported are never counted as pass or killed. Generated candidates must
   kill at least 75% on each target.

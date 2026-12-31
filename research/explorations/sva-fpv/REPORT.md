@@ -17,7 +17,7 @@ wrappers (BMC/cover/induction attempt), and simple RTL mutation kill rates.
   recorded separately, not required for success). Cover-witness runs check
   non-vacuous reachability; broken-property controls must fail with a CEX.
 - Mutation kill rates are measured on a small synthetic mutant set
-  (7 simple SV edits) for internal property-set comparison only; not a
+  (6 simple SV edits) for internal property-set comparison only; not a
   general assertion-quality benchmark.
 - Not claimed: complete SystemVerilog/SVA support, unbounded proof of all
   properties, industrial FPV, LLM superiority, new RTL/OpenTitan
@@ -282,7 +282,7 @@ counted as pass or killed. Surviving mutants are disclosed above.
 - Generated monitor properties are reference-style assertions; their
   higher kill rate reflects stronger template/monitor content, not LLM
   generation or a general claim about assertion design.
-- Mutant set is small (7 synthetic SV edits) and tests only these
+- Mutant set is small (6 synthetic SV edits) and tests only these
   property sets; timeout/inconclusive/unsupported are never counted as pass
   or killed.
 - No timing/glitch/metastability, physical/security, or publication
