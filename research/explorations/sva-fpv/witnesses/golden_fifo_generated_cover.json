@@ -1,0 +1,18 @@
+{
+  "name": "golden_fifo_generated_cover",
+  "top": "fifo_generated_top",
+  "mode": "cover",
+  "status": "pass",
+  "covers_reached": 4,
+  "cover_lines": [
+    "Reached cover statement in step 1 at fifo_generated_top: wrapper.sv:90.7-90.36 (_witness_.check_wrapper_sv_90_cover_71)",
+    "Reached cover statement in step 1 at fifo_generated_top: wrapper.sv:91.7-91.32 (_witness_.check_wrapper_sv_91_cover_74)",
+    "Reached cover statement in step 2 at fifo_generated_top: wrapper.sv:88.7-88.47 (_witness_.check_wrapper_sv_88_cover_65)",
+    "Reached cover statement in step 2 at fifo_generated_top: wrapper.sv:89.7-89.37 (_witness_.check_wrapper_sv_89_cover_68)"
+  ],
+  "vcd_files": [
+    "witnesses/golden_fifo_generated_cover_trace0.vcd",
+    "witnesses/golden_fifo_generated_cover_trace1.vcd"
+  ],
+  "log": "logs/golden_fifo_generated_cover.log"
+}

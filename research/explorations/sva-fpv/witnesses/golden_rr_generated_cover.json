@@ -1,0 +1,19 @@
+{
+  "name": "golden_rr_generated_cover",
+  "top": "rr_generated_top",
+  "mode": "cover",
+  "status": "pass",
+  "covers_reached": 4,
+  "cover_lines": [
+    "Reached cover statement in step 1 at rr_generated_top: wrapper.sv:95.7-95.32 (_witness_.check_wrapper_sv_95_cover_189)",
+    "Reached cover statement in step 2 at rr_generated_top: wrapper.sv:97.7-97.59 (_witness_.check_wrapper_sv_97_cover_195)",
+    "Reached cover statement in step 2 at rr_generated_top: wrapper.sv:94.7-94.30 (_witness_.check_wrapper_sv_94_cover_187)",
+    "Reached cover statement in step 2 at rr_generated_top: wrapper.sv:96.7-96.49 (_witness_.check_wrapper_sv_96_cover_191)"
+  ],
+  "vcd_files": [
+    "witnesses/golden_rr_generated_cover_trace0.vcd",
+    "witnesses/golden_rr_generated_cover_trace1.vcd",
+    "witnesses/golden_rr_generated_cover_trace2.vcd"
+  ],
+  "log": "logs/golden_rr_generated_cover.log"
+}

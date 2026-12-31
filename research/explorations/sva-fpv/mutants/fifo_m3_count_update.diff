@@ -1,0 +1,11 @@
+--- rtl/sync_fifo.sv
++++ mutants/fifo_m3_count_update.sv
+@@ -48,7 +48,7 @@
+         head_q <= (head_q == PTR_W'(DEPTH - 1)) ? '0 : head_q + 1'b1;
+       end
+       unique case ({push, pop})
+-        2'b10:   count_q <= count_q + 1'b1;
++        2'b10:   count_q <= count_q - 1'b1;
+         2'b01:   count_q <= count_q - 1'b1;
+         default: count_q <= count_q;
+       endcase

@@ -1,0 +1,27 @@
+{
+  "name": "mutant_fifo_m1_ready_threshold_fifo_generated",
+  "top": "fifo_generated_top",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_ids": [
+    "FIFO_G2"
+  ],
+  "failed_assertion_messages": [
+    "Assert failed in fifo_generated_top: wrapper.sv:79.7-79.43 (_witness_.check_wrapper_sv_79_assert_49)",
+    "failed assertion fifo_generated_top._witness_.check_wrapper_sv_79_assert_49 at wrapper.sv:79.7-79.43 step 4"
+  ],
+  "failed_step": 4,
+  "vcd_file": "cex/mutant_fifo_m1_ready_threshold_fifo_generated.vcd",
+  "wrapper_sha256": "aebc59c03cc1230ac260c5774ac2e2c88d975629207bab53baad8b6c7e74ff70",
+  "dut_sha256": "d617cbc5cb103cd3f55d467eaf54cc7a6a107f822b179d4b1f69387f1e8e5279",
+  "log": "logs/mutant_fifo_m1_ready_threshold_fifo_generated.log",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "kind": "mutant_kill",
+  "mutant": "fifo_m1_ready_threshold",
+  "set": "fifo_generated",
+  "target": "sync_fifo",
+  "description": "in_ready deasserts one slot early",
+  "mutant_sha256": "d617cbc5cb103cd3f55d467eaf54cc7a6a107f822b179d4b1f69387f1e8e5279",
+  "diff_path": "mutants/fifo_m1_ready_threshold.diff"
+}

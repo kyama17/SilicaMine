@@ -1,0 +1,39 @@
+SBY 21:20:21 [job] Removing directory '/tmp/sva-fpv-08tctr1u/golden_rr_baseline_cover/job'.
+SBY 21:20:21 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_rr_baseline_cover/wrapper.sv' to '/tmp/sva-fpv-08tctr1u/golden_rr_baseline_cover/job/src/wrapper.sv'.
+SBY 21:20:21 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_rr_baseline_cover/dut.sv' to '/tmp/sva-fpv-08tctr1u/golden_rr_baseline_cover/job/src/dut.sv'.
+SBY 21:20:21 [job] engine_0: smtbmc bitwuzla
+SBY 21:20:21 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 21:20:21 [job] base: finished (returncode=0)
+SBY 21:20:21 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 21:20:21 [job] prep: finished (returncode=0)
+SBY 21:20:21 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 21:20:21 [job] smt2: finished (returncode=0)
+SBY 21:20:21 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll -c --noprogress -t 8  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2"
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Reached cover statement in step 1 at rr_baseline_top: wrapper.sv:38.7-38.53 (_witness_.check_wrapper_sv_38_cover_31)
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Reached cover statement in step 2 at rr_baseline_top: wrapper.sv:37.7-37.30 (_witness_.check_wrapper_sv_37_cover_29)
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Reached cover statement in step 2 at rr_baseline_top: wrapper.sv:39.7-39.53 (_witness_.check_wrapper_sv_39_cover_35)
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY 21:20:21 [job] engine_0: ##   0:00:00  Status: passed
+SBY 21:20:21 [job] engine_0: finished (returncode=0)
+SBY 21:20:21 [job] engine_0: Status returned by engine: pass
+SBY 21:20:21 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:21 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:21 [job] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 21:20:21 [job] summary: cover trace: job/engine_0/trace0.vcd
+SBY 21:20:21 [job] summary:   reached cover statement rr_baseline_top._witness_.check_wrapper_sv_38_cover_31 at wrapper.sv:38.7-38.53 step 1
+SBY 21:20:21 [job] summary: cover trace: job/engine_0/trace1.vcd
+SBY 21:20:21 [job] summary:   reached cover statement rr_baseline_top._witness_.check_wrapper_sv_37_cover_29 at wrapper.sv:37.7-37.30 step 2
+SBY 21:20:21 [job] summary:   reached cover statement rr_baseline_top._witness_.check_wrapper_sv_39_cover_35 at wrapper.sv:39.7-39.53 step 2
+SBY 21:20:21 [job] DONE (PASS, rc=0)

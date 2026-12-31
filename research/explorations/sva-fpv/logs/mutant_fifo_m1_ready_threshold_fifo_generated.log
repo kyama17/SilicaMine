@@ -1,0 +1,38 @@
+SBY 21:20:33 [job] Removing directory '/tmp/sva-fpv-08tctr1u/mutant_fifo_m1_ready_threshold_fifo_generated/job'.
+SBY 21:20:33 [job] Copy '/tmp/sva-fpv-08tctr1u/mutant_fifo_m1_ready_threshold_fifo_generated/wrapper.sv' to '/tmp/sva-fpv-08tctr1u/mutant_fifo_m1_ready_threshold_fifo_generated/job/src/wrapper.sv'.
+SBY 21:20:33 [job] Copy '/tmp/sva-fpv-08tctr1u/mutant_fifo_m1_ready_threshold_fifo_generated/dut.sv' to '/tmp/sva-fpv-08tctr1u/mutant_fifo_m1_ready_threshold_fifo_generated/job/src/dut.sv'.
+SBY 21:20:33 [job] engine_0: smtbmc bitwuzla
+SBY 21:20:33 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 21:20:33 [job] base: Warning: Replacing memory \mem with list of registers. See dut.sv:44
+SBY 21:20:33 [job] base: finished (returncode=0)
+SBY 21:20:33 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 21:20:33 [job] prep: finished (returncode=0)
+SBY 21:20:33 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 21:20:33 [job] smt2: finished (returncode=0)
+SBY 21:20:33 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 8  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 0..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assertions in step 0..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 1..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assertions in step 1..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 2..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assertions in step 2..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 3..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assertions in step 3..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 4..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Checking assertions in step 4..
+SBY 21:20:33 [job] engine_0: ##   0:00:00  BMC failed!
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Assert failed in fifo_generated_top: wrapper.sv:79.7-79.43 (_witness_.check_wrapper_sv_79_assert_49)
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace.vcd
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace_tb.v
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace.smtc
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace.yw
+SBY 21:20:33 [job] engine_0: ##   0:00:00  Status: failed
+SBY 21:20:34 [job] engine_0: finished (returncode=1)
+SBY 21:20:34 [job] engine_0: Status returned by engine: FAIL
+SBY 21:20:34 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:34 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:34 [job] summary: engine_0 (smtbmc bitwuzla) returned FAIL
+SBY 21:20:34 [job] summary: counterexample trace: job/engine_0/trace.vcd
+SBY 21:20:34 [job] summary:   failed assertion fifo_generated_top._witness_.check_wrapper_sv_79_assert_49 at wrapper.sv:79.7-79.43 step 4
+SBY 21:20:34 [job] DONE (FAIL, rc=2)

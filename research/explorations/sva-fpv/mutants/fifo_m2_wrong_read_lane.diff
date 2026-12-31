@@ -1,0 +1,11 @@
+--- rtl/sync_fifo.sv
++++ mutants/fifo_m2_wrong_read_lane.sv
+@@ -32,7 +32,7 @@
+ 
+   assign out_valid = (count_q != '0);
+   assign in_ready  = (count_q < DEPTH);
+-  assign out_data  = mem[head_q];
++  assign out_data  = mem[tail_q];
+ 
+   always_ff @(posedge clk or negedge rst_n) begin
+     if (!rst_n) begin

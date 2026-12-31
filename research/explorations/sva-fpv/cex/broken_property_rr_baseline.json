@@ -1,0 +1,22 @@
+{
+  "name": "broken_property_rr_baseline",
+  "top": "rr_baseline_top",
+  "mode": "bmc",
+  "depth": 4,
+  "status": "cex",
+  "failed_assertion_ids": [],
+  "failed_assertion_messages": [
+    "Assert failed in rr_baseline_top: wrapper.sv:24.7-24.19 (_witness_.check_wrapper_sv_24_assert_13)",
+    "failed assertion rr_baseline_top._witness_.check_wrapper_sv_24_assert_13 at wrapper.sv:24.7-24.19 step 1"
+  ],
+  "failed_step": 1,
+  "vcd_file": "cex/broken_property_rr_baseline.vcd",
+  "wrapper_sha256": "e08207d93d31118cd322e283af29a8a2a481a0111f984b878289df98f91e4211",
+  "dut_sha256": "1e9d7585e296950b1c0d87726a08a059e808b9bbf1152a76d5c2164ffc50060f",
+  "log": "logs/broken_property_rr_baseline.log",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "kind": "broken_property_control",
+  "set": "rr_baseline",
+  "target": "rr_arbiter",
+  "note": "golden RTL + intentionally appended assert(1'b0)"
+}

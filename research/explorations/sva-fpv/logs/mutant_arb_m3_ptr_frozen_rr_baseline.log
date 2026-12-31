@@ -1,0 +1,36 @@
+SBY 21:20:32 [job] Removing directory '/tmp/sva-fpv-08tctr1u/mutant_arb_m3_ptr_frozen_rr_baseline/job'.
+SBY 21:20:32 [job] Copy '/tmp/sva-fpv-08tctr1u/mutant_arb_m3_ptr_frozen_rr_baseline/wrapper.sv' to '/tmp/sva-fpv-08tctr1u/mutant_arb_m3_ptr_frozen_rr_baseline/job/src/wrapper.sv'.
+SBY 21:20:32 [job] Copy '/tmp/sva-fpv-08tctr1u/mutant_arb_m3_ptr_frozen_rr_baseline/dut.sv' to '/tmp/sva-fpv-08tctr1u/mutant_arb_m3_ptr_frozen_rr_baseline/job/src/dut.sv'.
+SBY 21:20:32 [job] engine_0: smtbmc bitwuzla
+SBY 21:20:32 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 21:20:32 [job] base: finished (returncode=0)
+SBY 21:20:32 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 21:20:32 [job] prep: finished (returncode=0)
+SBY 21:20:32 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 21:20:32 [job] smt2: finished (returncode=0)
+SBY 21:20:32 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 8  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 0..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 0..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 1..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 1..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 2..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 2..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 3..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 3..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 4..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 4..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 5..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 5..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 6..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 6..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assumptions in step 7..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Checking assertions in step 7..
+SBY 21:20:32 [job] engine_0: ##   0:00:00  Status: passed
+SBY 21:20:32 [job] engine_0: finished (returncode=0)
+SBY 21:20:32 [job] engine_0: Status returned by engine: pass
+SBY 21:20:32 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:32 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:32 [job] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 21:20:32 [job] summary: engine_0 did not produce any traces
+SBY 21:20:32 [job] DONE (PASS, rc=0)

@@ -1,0 +1,7 @@
+mutant,target,description,rr_baseline,rr_baseline_killed,rr_generated,rr_generated_killed,fifo_baseline,fifo_baseline_killed,fifo_generated,fifo_generated_killed
+arb_m1_no_grant,rr_arbiter,grant bit never set (no grant ever),cex,True,cex,True,,,,
+arb_m2_multi_grant,rr_arbiter,found flag ignored: multiple grant bits possible,cex,True,cex,True,,,,
+arb_m3_ptr_frozen,rr_arbiter,rotating pointer never advances,pass,False,cex,True,,,,
+fifo_m1_ready_threshold,sync_fifo,in_ready deasserts one slot early,,,,,pass,False,cex,True
+fifo_m2_wrong_read_lane,sync_fifo,read data from tail instead of head,,,,,cex,True,cex,True
+fifo_m3_count_update,sync_fifo,push decrements count instead of incrementing,,,,,pass,False,cex,True

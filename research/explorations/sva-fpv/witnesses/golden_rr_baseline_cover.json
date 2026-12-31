@@ -1,0 +1,17 @@
+{
+  "name": "golden_rr_baseline_cover",
+  "top": "rr_baseline_top",
+  "mode": "cover",
+  "status": "pass",
+  "covers_reached": 3,
+  "cover_lines": [
+    "Reached cover statement in step 1 at rr_baseline_top: wrapper.sv:38.7-38.53 (_witness_.check_wrapper_sv_38_cover_31)",
+    "Reached cover statement in step 2 at rr_baseline_top: wrapper.sv:37.7-37.30 (_witness_.check_wrapper_sv_37_cover_29)",
+    "Reached cover statement in step 2 at rr_baseline_top: wrapper.sv:39.7-39.53 (_witness_.check_wrapper_sv_39_cover_35)"
+  ],
+  "vcd_files": [
+    "witnesses/golden_rr_baseline_cover_trace0.vcd",
+    "witnesses/golden_rr_baseline_cover_trace1.vcd"
+  ],
+  "log": "logs/golden_rr_baseline_cover.log"
+}

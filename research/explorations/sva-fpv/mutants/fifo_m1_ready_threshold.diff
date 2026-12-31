@@ -1,0 +1,11 @@
+--- rtl/sync_fifo.sv
++++ mutants/fifo_m1_ready_threshold.sv
+@@ -31,7 +31,7 @@
+   wire pop  = out_ready & out_valid;
+ 
+   assign out_valid = (count_q != '0);
+-  assign in_ready  = (count_q < DEPTH);
++  assign in_ready  = (count_q < (DEPTH - 1));
+   assign out_data  = mem[head_q];
+ 
+   always_ff @(posedge clk or negedge rst_n) begin

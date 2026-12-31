@@ -1,0 +1,312 @@
+RTL co-simulation  (repo: /home/yamamoto/SilicaMine)
+  iverilog : /tmp/opencode/ocs-second/oss-cad-suite/bin/iverilog  [Icarus Verilog version 14.0 (devel) (s20260301-1309-g85ea36bea-dirty)]
+  vvp      : /tmp/opencode/ocs-second/oss-cad-suite/bin/vvp  [Icarus Verilog runtime version 14.0 (devel) (s20260301-1309-g85ea36bea-dirty)]
+  scratch  : /tmp/opencode/silica-rtl-cosim-qfypmfkg
+
+=== rca: PASS (13 PASS line(s), no FAIL)
+    rtl=rtl/rca.sv tb=rtl/tb/tb_rca.sv
+    ripple-carry adder: sums, carry-out, carry-in, wraparound
+    compile_rc=0 run_rc=0 pass=13 fail=0 wall=0.04s
+    | PASS rca W=8 3+5: 3 + 5 + 0 = 8 cout=0
+    | PASS rca W=8 200+100 carry-out: 200 + 100 + 0 = 44 cout=1
+    | PASS rca W=8 carry-in: 3 + 5 + 1 = 9 cout=0
+    | PASS rca W=8 255+0+1 wrap: 255 + 0 + 1 = 0 cout=1
+    | PASS rca W=8 all-ones + all-ones: 255 + 255 + 0 = 254 cout=1
+    | PASS rca W=8 all-ones + all-ones + cin: 255 + 255 + 1 = 255 cout=1
+    | PASS rca W=8 zero: 0 + 0 + 0 = 0 cout=0
+    | PASS rca W=8 no-carry boundary: 127 + 128 + 0 = 255 cout=0
+    | PASS rca W=4 3+5: 3 + 5 + 0 = 8 cout=0
+    | PASS rca W=4 all-ones + 1 wrap: 15 + 1 + 0 = 0 cout=1
+    | PASS rca W=4 all-ones + all-ones: 15 + 15 + 0 = 14 cout=1
+    | PASS rca W=4 carry-in overflow: 10 + 5 + 1 = 0 cout=1
+    | PASS rca: all 12 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_rca.sv:89: $finish called at 12000 (1ps)
+
+=== prefix_adder: PASS (14 PASS line(s), no FAIL)
+    rtl=rtl/prefix_adder.sv tb=rtl/tb/tb_prefix_adder.sv
+    Kogge-Stone prefix adder: same vectors as rca at W=8, W=16
+    compile_rc=0 run_rc=0 pass=14 fail=0 wall=0.06s
+    | PASS prefix_adder W=8 3+5: 3 + 5 + 0 = 8 cout=0
+    | PASS prefix_adder W=8 200+100 carry-out: 200 + 100 + 0 = 44 cout=1
+    | PASS prefix_adder W=8 carry-in: 3 + 5 + 1 = 9 cout=0
+    | PASS prefix_adder W=8 255+0+1 wrap: 255 + 0 + 1 = 0 cout=1
+    | PASS prefix_adder W=8 all-ones + all-ones: 255 + 255 + 0 = 254 cout=1
+    | PASS prefix_adder W=8 all-ones + all-ones + cin: 255 + 255 + 1 = 255 cout=1
+    | PASS prefix_adder W=8 zero: 0 + 0 + 0 = 0 cout=0
+    | PASS prefix_adder W=8 no-carry boundary: 127 + 128 + 0 = 255 cout=0
+    | PASS prefix_adder W=16 nibble pattern: 1234 + 4321 + 0 = 5555 cout=0
+    | PASS prefix_adder W=16 all-ones + 1 wrap: ffff + 0001 + 0 = 0000 cout=1
+    | PASS prefix_adder W=16 all-ones + all-ones + cin: ffff + ffff + 1 = ffff cout=1
+    | PASS prefix_adder W=16 top bit carry-out: 8000 + 8000 + 0 = 0000 cout=1
+    | PASS prefix_adder W=16 byte halves: 00ff + ff00 + 0 = ffff cout=0
+    | PASS prefix_adder: all 13 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_prefix_adder.sv:90: $finish called at 13000 (1ps)
+
+=== multiplier: PASS (15 PASS line(s), no FAIL)
+    rtl=rtl/multiplier.sv tb=rtl/tb/tb_multiplier.sv
+    array multiplier: exact 2W-bit unsigned products at W=4, W=8
+    compile_rc=0 run_rc=0 pass=15 fail=0 wall=0.04s
+    | PASS multiplier W=4 2*5: 2 * 5 = 10
+    | PASS multiplier W=4 3*5: 3 * 5 = 15
+    | PASS multiplier W=4 15*15 full width: 15 * 15 = 225
+    | PASS multiplier W=4 zero: 0 * 7 = 0
+    | PASS multiplier W=4 one: 1 * 9 = 9
+    | PASS multiplier W=4 commuted 3*5: 5 * 3 = 15
+    | PASS multiplier W=8 2*5: 2 * 5 = 10
+    | PASS multiplier W=8 3*5: 3 * 5 = 15
+    | PASS multiplier W=8 15*15: 15 * 15 = 225
+    | PASS multiplier W=8 200*100: 200 * 100 = 20000
+    | PASS multiplier W=8 255*255 full width: 255 * 255 = 65025
+    | PASS multiplier W=8 128*2 crosses byte: 128 * 2 = 256
+    | PASS multiplier W=8 zero: 0 * 255 = 0
+    | PASS multiplier W=8 commuted 200*100: 100 * 200 = 20000
+    | PASS multiplier: all 14 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_multiplier.sv:81: $finish called at 14000 (1ps)
+
+=== skid_buffer: PASS (41 PASS line(s), no FAIL)
+    rtl=rtl/skid_buffer.sv tb=rtl/tb/tb_skid_buffer.sv
+    two-entry skid buffer: zero-bubble stream, stall, reset
+    compile_rc=0 run_rc=0 pass=41 fail=0 wall=0.04s
+    | PASS skid_buffer: reset: out_valid=0 and in_ready=1
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: out_valid high every cycle (no bubble)
+    | PASS skid_buffer: streaming: out_data is previous input (1-cycle latency)
+    | PASS skid_buffer: streaming: in_ready high every cycle
+    | PASS skid_buffer: streaming: exactly one beat retired late
+    | PASS skid_buffer: streaming: last beat at output
+    | PASS skid_buffer: stall: beat held stable
+    | PASS skid_buffer: stall: in_ready high while skid empty
+    | PASS skid_buffer: stall: in_ready drops once skid is occupied
+    | PASS skid_buffer: stall: output still stable
+    | PASS skid_buffer: stall: second beat accepted into skid
+    | PASS skid_buffer: stall: third beat not accepted while skid full
+    | PASS skid_buffer: stall: output stable with skid full
+    | PASS skid_buffer: stall: in_ready still low
+    | PASS skid_buffer: release: skid promoted to main
+    | PASS skid_buffer: release: in_ready restored
+    | PASS skid_buffer: release: last beat now in main
+    | PASS skid_buffer: drain: out_valid low when empty
+    | PASS skid_buffer: drain: golden queue empty
+    | PASS skid_buffer: drain: pushes == pops (no loss / duplication)
+    | PASS skid_buffer: occupancy: one beat buffered before reset
+    | PASS skid_buffer: async reset: clears state immediately
+    | PASS skid_buffer: all 40 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_skid_buffer.sv:169: $finish called at 177000 (1ps)
+
+=== sync_fifo: PASS (81 PASS line(s), no FAIL)
+    rtl=rtl/sync_fifo.sv tb=rtl/tb/tb_sync_fifo.sv
+    depth-4 FIFO: fill, overflow rejection, drain order, overlap
+    compile_rc=0 run_rc=0 pass=81 fail=0 wall=0.04s
+    | PASS sync_fifo_d4: reset: out_valid=0 and in_ready=1
+    | PASS sync_fifo_d3: reset: out_valid=0 and in_ready=1
+    | PASS sync_fifo_d4: fill: in_ready high at occupancy 0
+    | PASS sync_fifo_d3: fill: in_ready high at occupancy 0
+    | PASS sync_fifo_d4: fill: accepted beat 0
+    | PASS sync_fifo_d4: fill: in_ready high at occupancy 1
+    | PASS sync_fifo_d3: fill: accepted beat 0
+    | PASS sync_fifo_d3: fill: in_ready high at occupancy 1
+    | PASS sync_fifo_d4: fill: accepted beat 1
+    | PASS sync_fifo_d4: fill: in_ready high at occupancy 2
+    | PASS sync_fifo_d3: fill: accepted beat 1
+    | PASS sync_fifo_d3: fill: in_ready high at occupancy 2
+    | PASS sync_fifo_d4: fill: accepted beat 2
+    | PASS sync_fifo_d4: fill: in_ready high at occupancy 3
+    | PASS sync_fifo_d3: fill: accepted beat 2
+    | PASS sync_fifo_d3: fill: in_ready low when full
+    | PASS sync_fifo_d3: fill: out_valid high when non-empty
+    | PASS sync_fifo_d3: fill: head is first accepted beat (FIFO order)
+    | PASS sync_fifo_d3: overflow: in_ready low, so the write is rejected
+    | PASS sync_fifo_d4: fill: accepted beat 3
+    | PASS sync_fifo_d4: fill: in_ready low when full
+    | PASS sync_fifo_d4: fill: out_valid high when non-empty
+    | PASS sync_fifo_d4: fill: head is first accepted beat (FIFO order)
+    | PASS sync_fifo_d4: overflow: in_ready low, so the write is rejected
+    | PASS sync_fifo_d3: overflow: occupancy stays at DEPTH
+    | PASS sync_fifo_d3: overflow: no extra push recorded
+    | PASS sync_fifo_d3: overflow: head unchanged
+    | PASS sync_fifo_d3: drain: out_valid high before beat 0
+    | PASS sync_fifo_d3: drain: beat 0 in order
+    | PASS sync_fifo_d4: overflow: occupancy stays at DEPTH
+    | PASS sync_fifo_d4: overflow: no extra push recorded
+    | PASS sync_fifo_d4: overflow: head unchanged
+    | PASS sync_fifo_d4: drain: out_valid high before beat 0
+    | PASS sync_fifo_d4: drain: beat 0 in order
+    | PASS sync_fifo_d3: drain: out_valid high before beat 1
+    | PASS sync_fifo_d3: drain: beat 1 in order
+    | PASS sync_fifo_d4: drain: out_valid high before beat 1
+    | PASS sync_fifo_d4: drain: beat 1 in order
+    | PASS sync_fifo_d3: drain: out_valid high before beat 2
+    | PASS sync_fifo_d3: drain: beat 2 in order
+    | PASS sync_fifo_d4: drain: out_valid high before beat 2
+    | PASS sync_fifo_d4: drain: beat 2 in order
+    | PASS sync_fifo_d3: drain: out_valid low when empty
+    | PASS sync_fifo_d3: drain: in_ready high when empty
+    | PASS sync_fifo_d3: drain: golden queue empty
+    | PASS sync_fifo_d3: drain: pushes == pops
+    | PASS sync_fifo_d4: drain: out_valid high before beat 3
+    | PASS sync_fifo_d4: drain: beat 3 in order
+    | PASS sync_fifo_d3: push: single beat visible
+    | PASS sync_fifo_d4: drain: out_valid low when empty
+    | PASS sync_fifo_d4: drain: in_ready high when empty
+    | PASS sync_fifo_d4: drain: golden queue empty
+    | PASS sync_fifo_d4: drain: pushes == pops
+    | PASS sync_fifo_d3: push+pop: B2 replaces B1
+    | PASS sync_fifo_d4: push: single beat visible
+    | PASS sync_fifo_d3: push+pop: drained, no loss
+    | PASS sync_fifo_d4: push+pop: B2 replaces B1
+    | PASS sync_fifo_d4: push+pop: drained, no loss
+    | PASS sync_fifo_d3: full: stalled at depth
+    | PASS sync_fifo_d3: full: in_ready low before pop
+    | PASS sync_fifo_d3: full: one retire, no accept
+    | PASS sync_fifo_d3: full: next head in order
+    | PASS sync_fifo_d3: refill: in_ready high with one free slot
+    | PASS sync_fifo_d3: refill: occupancy unchanged by overlap
+    | PASS sync_fifo_d3: refill: head advanced in order
+    | PASS sync_fifo_d4: full: stalled at depth
+    | PASS sync_fifo_d4: full: in_ready low before pop
+    | PASS sync_fifo_d4: full: one retire, no accept
+    | PASS sync_fifo_d4: full: next head in order
+    | PASS sync_fifo_d4: refill: in_ready high with one free slot
+    | PASS sync_fifo_d3: refill: drained fully
+    | PASS sync_fifo_d4: refill: occupancy unchanged by overlap
+    | PASS sync_fifo_d4: refill: head advanced in order
+    | PASS sync_fifo_d3: reset: two beats buffered before reset
+    | PASS sync_fifo_d3: async reset: empty immediately
+    | PASS sync_fifo_d3: all 37 checks passed
+    | PASS sync_fifo_d4: refill: drained fully
+    | PASS sync_fifo_d4: reset: two beats buffered before reset
+    | PASS sync_fifo_d4: async reset: empty immediately
+    | PASS sync_fifo_d4: all 41 checks passed
+    | PASS sync_fifo: DEPTH=4 and DEPTH=3 cases completed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_sync_fifo.sv:217: $finish called at 257000 (1ps)
+
+=== rr_arbiter: PASS (23 PASS line(s), no FAIL)
+    rtl=rtl/rr_arbiter.sv tb=rtl/tb/tb_rr_arbiter.sv
+    round-robin arbiter: work conservation, two-request rotation
+    compile_rc=0 run_rc=0 pass=23 fail=0 wall=0.04s
+    | PASS rr_arbiter: reset: grant=0
+    | PASS rr_arbiter: reset (N=2): grant=0
+    | PASS rr_arbiter two-req: ptr=0 grants requester 0: req=0011 grant=0001
+    | PASS rr_arbiter two-req: ptr advances, requester 1 wins: req=0011 grant=0010
+    | PASS rr_arbiter two-req: pointer wrapped back to requester 0: req=0011 grant=0001
+    | PASS rr_arbiter two-req: rotation is stable under constant load: req=0011 grant=0010
+    | PASS rr_arbiter two-req(2,3): ptr=1 skips idle, grants 2: req=1100 grant=0100
+    | PASS rr_arbiter two-req(2,3): requester 3 wins after 2: req=1100 grant=1000
+    | PASS rr_arbiter two-req(2,3): pointer wraps to requester 2: req=1100 grant=0100
+    | PASS rr_arbiter single req 0: req=0001 grant=0001
+    | PASS rr_arbiter single req 3: req=1000 grant=1000
+    | PASS rr_arbiter single req 1: req=0010 grant=0010
+    | PASS rr_arbiter no request: no grant: req=0000 grant=0000
+    | PASS rr_arbiter all-req: priority follows pointer: req=1111 grant=0100
+    | PASS rr_arbiter all-req: requester 3 next: req=1111 grant=1000
+    | PASS rr_arbiter all-req: wraps to requester 0: req=1111 grant=0001
+    | PASS rr_arbiter N=2 two ports: pointer 0: req=11 grant=01
+    | PASS rr_arbiter N=2 two ports: pointer 1: req=11 grant=10
+    | PASS rr_arbiter N=2 two ports: pointer wraps: req=11 grant=01
+    | PASS rr_arbiter N=2 two ports: only requester 1: req=10 grant=10
+    | PASS rr_arbiter N=2 two ports: only requester 0: req=01 grant=01
+    | PASS rr_arbiter: async reset: grant cleared
+    | PASS rr_arbiter: all 22 checks passed
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_rr_arbiter.sv:152: $finish called at 217000 (1ps)
+
+=== axi4_lite: PASS (76 PASS line(s), no FAIL)
+    rtl=rtl/axi4_lite_slave.sv tb=rtl/tb/tb_axi4_lite_slave.sv
+    AXI4-Lite slave: write response at u+c+1 for skews 0,1,2, backpressure stability, no-constant-latency witness, write-then-read
+    compile_rc=0 run_rc=0 pass=76 fail=0 wall=0.05s
+    | PASS axi4_lite: skew c=0: B low after reset
+    | PASS axi4_lite: skew c=0: no B at cycle 1
+    | PASS axi4_lite: skew c=0: no B at cycle 2
+    | PASS axi4_lite: skew c=0: AW accepted at u=2 (awready=1)
+    | PASS axi4_lite: skew c=0: AW and W accepted in the same cycle
+    | PASS axi4_lite: skew c=0: B valid at u+c+1=3
+    | PASS axi4_lite: skew c=0: B response is OKAY
+    | PASS axi4_lite: skew c=0: no B at cycle 4
+    | PASS axi4_lite: skew c=0: no B at cycle 5
+    | PASS axi4_lite: skew c=0: B asserted in exactly one cycle
+    | PASS axi4_lite: skew c=0: response cycle is 3, observed 3
+    | PASS axi4_lite: skew c=1: B low after reset
+    | PASS axi4_lite: skew c=1: no B at cycle 1
+    | PASS axi4_lite: skew c=1: no B at cycle 2
+    | PASS axi4_lite: skew c=1: AW accepted at u=2 (awready=1)
+    | PASS axi4_lite: skew c=1: no B at cycle 3
+    | PASS axi4_lite: skew c=1: W accepted at u+c=3 (wready=1)
+    | PASS axi4_lite: skew c=1: B valid at u+c+1=4
+    | PASS axi4_lite: skew c=1: B response is OKAY
+    | PASS axi4_lite: skew c=1: no B at cycle 5
+    | PASS axi4_lite: skew c=1: no B at cycle 6
+    | PASS axi4_lite: skew c=1: B asserted in exactly one cycle
+    | PASS axi4_lite: skew c=1: response cycle is 4, observed 4
+    | PASS axi4_lite: skew c=2: B low after reset
+    | PASS axi4_lite: skew c=2: no B at cycle 1
+    | PASS axi4_lite: skew c=2: no B at cycle 2
+    | PASS axi4_lite: skew c=2: AW accepted at u=2 (awready=1)
+    | PASS axi4_lite: skew c=2: no B at cycle 3
+    | PASS axi4_lite: skew c=2: no B at cycle 4
+    | PASS axi4_lite: skew c=2: W accepted at u+c=4 (wready=1)
+    | PASS axi4_lite: skew c=2: B valid at u+c+1=5
+    | PASS axi4_lite: skew c=2: B response is OKAY
+    | PASS axi4_lite: skew c=2: no B at cycle 6
+    | PASS axi4_lite: skew c=2: no B at cycle 7
+    | PASS axi4_lite: skew c=2: B asserted in exactly one cycle
+    | PASS axi4_lite: skew c=2: response cycle is 5, observed 5
+    | PASS axi4_lite: backpressure: B raised after the commit
+    | PASS axi4_lite: backpressure: B response is OKAY
+    | PASS axi4_lite: backpressure: B held valid at cycle 2
+    | PASS axi4_lite: backpressure: B response held stable at cycle 2
+    | PASS axi4_lite: backpressure: B held valid at cycle 3
+    | PASS axi4_lite: backpressure: B response held stable at cycle 3
+    | PASS axi4_lite: backpressure: B held valid at cycle 4
+    | PASS axi4_lite: backpressure: B response held stable at cycle 4
+    | PASS axi4_lite: backpressure: B held valid at cycle 5
+    | PASS axi4_lite: backpressure: B response held stable at cycle 5
+    | PASS axi4_lite: backpressure: B held valid at cycle 6
+    | PASS axi4_lite: backpressure: B response held stable at cycle 6
+    | PASS axi4_lite: backpressure: awready=wready=0 while B is outstanding
+    | PASS axi4_lite: backpressure: B drops after bready
+    | PASS axi4_lite: witness l=0: no B at u+c=3
+    | PASS axi4_lite: witness l=0: B valid at 4+l=4
+    | PASS axi4_lite: witness l=0: spec at cycle 4 is empty
+    | PASS axi4_lite: witness l=0: response cycle is 4, observed 4
+    | PASS axi4_lite: witness l=0: B asserted in exactly one cycle
+    | PASS axi4_lite: witness l=1: no B at u+c=4
+    | PASS axi4_lite: witness l=1: spec at cycle 4 is empty
+    | PASS axi4_lite: witness l=1: B valid at 4+l=5
+    | PASS axi4_lite: witness l=1: response cycle is 5, observed 5
+    | PASS axi4_lite: witness l=1: B asserted in exactly one cycle
+    | PASS axi4_lite: witness l=2: spec at cycle 4 is empty
+    | PASS axi4_lite: witness l=2: no B at u+c=5
+    | PASS axi4_lite: witness l=2: B valid at 4+l=6
+    | PASS axi4_lite: witness l=2: response cycle is 6, observed 6
+    | PASS axi4_lite: witness l=2: B asserted in exactly one cycle
+    | PASS axi4_lite: witness: B cycles 4/5/6 for l=0/1/2 (not constant)
+    | PASS axi4_lite: write: B raised for the 0xAB write
+    | PASS axi4_lite: write: response is OKAY
+    | PASS axi4_lite: write: B cleared after the handshake
+    | PASS axi4_lite: read: arready=1 with no R outstanding
+    | PASS axi4_lite: read: R valid one cycle after AR
+    | PASS axi4_lite: read: R data is the written 0xAB
+    | PASS axi4_lite: read: response is OKAY
+    | PASS axi4_lite: read: R cleared after the handshake
+    | PASS axi4_lite: all 74 checks passed
+    | PASS axi4_lite: cycles used: skew c=0/1/2 = 5/6/7, backpressure = 7, witness = 7, write+read = 4
+    | /home/yamamoto/SilicaMine/rtl/tb/tb_axi4_lite_slave.sv:304: $finish called at 706000 (1ps)
+
+summary: 7/7 cases PASS, 0 FAIL
+overall: PASS
