@@ -1,0 +1,8091 @@
+[
+  {
+    "kind": "flip",
+    "field": "wptrPri",
+    "bit": 0,
+    "value": null,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": true,
+    "first_cycle": 0,
+    "first_signals": [
+      "depth",
+      "rvalid"
+    ],
+    "example_first_cycle": 0,
+    "example_first_signals": [
+      "depth",
+      "rvalid"
+    ],
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": true,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rvalid"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "1",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 1
+        },
+        "mismatch_ports": [
+          "depth",
+          "err",
+          "full",
+          "rdata",
+          "wready"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "flip",
+    "field": "wptrSec",
+    "bit": 0,
+    "value": null,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": true,
+    "first_cycle": 1,
+    "first_signals": [
+      "err"
+    ],
+    "example_first_cycle": 1,
+    "example_first_signals": [
+      "err"
+    ],
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": true,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "1",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 1
+        },
+        "mismatch_ports": [
+          "err"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "1",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 1
+        },
+        "mismatch_ports": [
+          "err"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "flip",
+    "field": "storage",
+    "bit": 5,
+    "value": null,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": false,
+    "first_cycle": null,
+    "first_signals": null,
+    "example_first_cycle": null,
+    "example_first_signals": null,
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": false,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000100000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "stuck0",
+    "field": "wErr",
+    "bit": 0,
+    "value": 0,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": false,
+    "first_cycle": null,
+    "first_signals": null,
+    "example_first_cycle": null,
+    "example_first_signals": null,
+    "replay_matches_example": true,
+    "state_diff": false,
+    "invariant_violated": false,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "stuck1",
+    "field": "underRst",
+    "bit": 0,
+    "value": 1,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": true,
+    "first_cycle": 0,
+    "first_signals": [
+      "wready"
+    ],
+    "example_first_cycle": 0,
+    "example_first_signals": [
+      "wready"
+    ],
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": false,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "arst_bitflip",
+    "field": "wptrPri",
+    "bit": 0,
+    "value": 1,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": -1,
+    "init_storage": 0,
+    "detected": true,
+    "first_cycle": -1,
+    "first_signals": [
+      "depth",
+      "rvalid"
+    ],
+    "example_first_cycle": -1,
+    "example_first_signals": [
+      "depth",
+      "rvalid"
+    ],
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": true,
+    "reset_out_faulty": {
+      "wready": 0,
+      "rvalid": 1,
+      "rdata": 0,
+      "full": 0,
+      "depth": 1,
+      "err": 0
+    },
+    "reset_out_golden": {
+      "wready": 0,
+      "rvalid": 0,
+      "rdata": 0,
+      "full": 0,
+      "depth": 0,
+      "err": 0
+    },
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "1",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 0,
+          "depth": 1,
+          "err": 1
+        },
+        "mismatch_ports": [
+          "depth",
+          "err",
+          "rvalid"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "1",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 1
+        },
+        "mismatch_ports": [
+          "depth",
+          "err",
+          "full",
+          "rdata",
+          "wready"
+        ],
+        "invariant_ok": false
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 0,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  },
+  {
+    "kind": "spurious_reset",
+    "field": "rst_ni",
+    "bit": 0,
+    "value": 0,
+    "trace": "directed_fill_full_drain",
+    "inject_cycle": 0,
+    "init_storage": 0,
+    "detected": true,
+    "first_cycle": 0,
+    "first_signals": [
+      "wready"
+    ],
+    "example_first_cycle": 0,
+    "example_first_signals": [
+      "wready"
+    ],
+    "replay_matches_example": true,
+    "state_diff": true,
+    "invariant_violated": false,
+    "reset_out_faulty": null,
+    "reset_out_golden": null,
+    "cycles": [
+      {
+        "cycle": 0,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "1",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 1,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000000000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "rdata",
+          "rvalid"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 2,
+        "input": {
+          "wvalid": 1,
+          "wdata": 18,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0000000000010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "depth",
+          "full",
+          "rdata",
+          "wready"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 3,
+        "input": {
+          "wvalid": 1,
+          "wdata": 19,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 4,
+        "input": {
+          "wvalid": 1,
+          "wdata": 32,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 5,
+        "input": {
+          "wvalid": 1,
+          "wdata": 33,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 6,
+        "input": {
+          "wvalid": 1,
+          "wdata": 34,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 7,
+        "input": {
+          "wvalid": 1,
+          "wdata": 35,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 17,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 8,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 18,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 19,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [
+          "rdata"
+        ],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 9,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 10,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 11,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 12,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 13,
+        "input": {
+          "wvalid": 0,
+          "wdata": 0,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000010001"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100010010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 0,
+          "rdata": 0,
+          "full": 0,
+          "depth": 0,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 14,
+        "input": {
+          "wvalid": 1,
+          "wdata": 48,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001000110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0001001100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 48,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 15,
+        "input": {
+          "wvalid": 1,
+          "wdata": 49,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110000"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 49,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 16,
+        "input": {
+          "wvalid": 1,
+          "wdata": 50,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011000100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 50,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 17,
+        "input": {
+          "wvalid": 1,
+          "wdata": 51,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110010"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 51,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 18,
+        "input": {
+          "wvalid": 1,
+          "wdata": 52,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "10",
+          "rptrSec": "01",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011001100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 52,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 19,
+        "input": {
+          "wvalid": 1,
+          "wdata": 53,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "00",
+          "wptrSec": "11",
+          "rptrPri": "11",
+          "rptrSec": "00",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110100"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 53,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 20,
+        "input": {
+          "wvalid": 1,
+          "wdata": 54,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "01",
+          "wptrSec": "10",
+          "rptrPri": "00",
+          "rptrSec": "11",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011010100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 54,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 21,
+        "input": {
+          "wvalid": 1,
+          "wdata": 55,
+          "rready": 1
+        },
+        "golden_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "golden_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "10",
+          "wptrSec": "01",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100110110"
+        },
+        "faulty_out": {
+          "wready": 1,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 0,
+          "depth": 1,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 22,
+        "input": {
+          "wvalid": 1,
+          "wdata": 16,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      },
+      {
+        "cycle": 23,
+        "input": {
+          "wvalid": 1,
+          "wdata": 17,
+          "rready": 0
+        },
+        "golden_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "golden_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "faulty_state": {
+          "wptrPri": "11",
+          "wptrSec": "00",
+          "rptrPri": "01",
+          "rptrSec": "10",
+          "wErr": "0",
+          "rErr": "0",
+          "underRst": "0",
+          "storage": "0011011100010000"
+        },
+        "faulty_out": {
+          "wready": 0,
+          "rvalid": 1,
+          "rdata": 55,
+          "full": 1,
+          "depth": 2,
+          "err": 0
+        },
+        "mismatch_ports": [],
+        "invariant_ok": true
+      }
+    ]
+  }
+]

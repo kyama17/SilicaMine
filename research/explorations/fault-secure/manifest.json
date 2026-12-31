@@ -1,0 +1,104 @@
+{
+  "probe_id": "fault-secure",
+  "issue_context": "T-013 non-Lean chip-verification exploration",
+  "reproduce_command": "python3 research/explorations/fault-secure/run.py",
+  "seed": 328,
+  "seed_hex": "0x148",
+  "tool_versions": {
+    "python": "3.12.3",
+    "python_implementation": "CPython",
+    "python_executable": "/usr/bin/python3",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "stdlib_only": true
+  },
+  "inputs": [
+    {
+      "path": "research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json",
+      "size": 176046,
+      "sha256": "83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20"
+    },
+    {
+      "path": "scripts/crosscheck/prim-fifo-secure.py",
+      "size": 45958,
+      "sha256": "ab310bbe2b189fddd9d5b69158481ce1c9766ad79d1bd0504fad8b09c5bfe27a"
+    }
+  ],
+  "scripts": [
+    {
+      "path": "research/explorations/fault-secure/counterexamples_replay.py",
+      "size": 12061,
+      "sha256": "6a1aa416b0bd95fa0b8b0cbaaf0392b500209061a0f94a98e4ea61de621f9c84"
+    },
+    {
+      "path": "research/explorations/fault-secure/fault_campaign.py",
+      "size": 37081,
+      "sha256": "4d49733e12379d9475ea77c476da4a55aba864957f77f0d1ee15bcc465068347"
+    },
+    {
+      "path": "research/explorations/fault-secure/make_report.py",
+      "size": 14743,
+      "sha256": "9e9355f812430d6e296cf9729fdb59823c3604f1e3a6e566cfb9a0d0fbd51b68"
+    },
+    {
+      "path": "research/explorations/fault-secure/run.py",
+      "size": 8409,
+      "sha256": "f668507c76d7c840928b9d839fe5207cda76e4411cb1d0adc3e5e2ee47666e37"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "research/explorations/fault-secure/results.json",
+      "size": 1054791,
+      "sha256": "e520649ae70413e359e8dc04f516e72e0e57df961bb7698c90e4160d333898d6"
+    },
+    {
+      "path": "research/explorations/fault-secure/fault_summary.csv",
+      "size": 10444,
+      "sha256": "80efe54a84686f919a2aed6f6e32affd099fdfffdaa3add746e5319ac1de6e06"
+    },
+    {
+      "path": "research/explorations/fault-secure/counterexamples.json",
+      "size": 181641,
+      "sha256": "df3142eb4c53f4acb04a60bad210ac7be1a7a7bc57100e47563972b5b7454456"
+    },
+    {
+      "path": "research/explorations/fault-secure/counterexamples.md",
+      "size": 7729,
+      "sha256": "bd01b8247f64d9d9751aaedeb14bf06746a6fb77d5a1fb56783cbbb16317c398"
+    },
+    {
+      "path": "research/explorations/fault-secure/REPORT.md",
+      "size": 24818,
+      "sha256": "3cd3e94675775fa844f8e6527f2d69198e0a068f241f879c45e6d720eda0fbfd"
+    },
+    {
+      "path": "research/explorations/fault-secure/README.md",
+      "size": 4712,
+      "sha256": "ffdb6c4fae94878f3985345cae8ee61fbf68ac58db978a887b05ad33cbad5e45"
+    }
+  ],
+  "existing_check_regression": {
+    "name": "prim-fifo-secure crosscheck",
+    "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+    "exit_code": 0,
+    "checks": 92,
+    "failures": [],
+    "pass": true,
+    "log_file": "crosscheck_regression.log"
+  },
+  "determinism": {
+    "fixed_seed": true,
+    "timestamp_in_results": false,
+    "absolute_repo_path_in_results": false,
+    "expected": "results.json, fault_summary.csv, counterexamples.* and REPORT.md are byte-identical across reruns and checkout paths on the same Python/platform",
+    "run_log": "run.log includes wall times and is not byte-stable",
+    "manifest_note": "output paths are repo-relative for the default artifact directory; --out-dir outside the repo records that external path"
+  },
+  "non_claims": [
+    "synthetic 2-state model sensitivity analysis only",
+    "no physical fault completeness or security guarantee",
+    "no real-chip / signoff verification",
+    "no X/4-state, timing, combinational-cell, or multi-fault coverage",
+    "not a publication or artifact metadata update"
+  ]
+}
