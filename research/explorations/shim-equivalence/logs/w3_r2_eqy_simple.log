@@ -1,0 +1,188 @@
+[eqy compile gold] rc=0
+
+
+[eqy compile gate] rc=0
+
+
+[eqy run]
+EQY 12:14:05 [prim_count] read_gold: starting process "yosys -ql prim_count/gold.log prim_count/gold.ys"
+EQY 12:14:05 [prim_count] read_gold: finished (returncode=0)
+EQY 12:14:05 [prim_count] read_gate: starting process "yosys -ql prim_count/gate.log prim_count/gate.ys"
+EQY 12:14:05 [prim_count] read_gate: finished (returncode=0)
+EQY 12:14:05 [prim_count] combine: starting process "yosys -ql prim_count/combine.log prim_count/combine.ys"
+EQY 12:14:06 [prim_count] combine: finished (returncode=0)
+EQY 12:14:06 [prim_count] partition: starting process "cd prim_count; yosys -ql partition.log partition.ys"
+EQY 12:14:06 [prim_count] partition: finished (returncode=0)
+EQY 12:14:06 [prim_count] run: starting process "make -j1 -C prim_count -f strategies.mk"
+EQY 12:14:06 [prim_count] run: make: Entering directory '/tmp/shim-eq-probe-9a6m2ybz/w3_r2/eqy_w3_r2/prim_count'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_after_commit_o'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_after_commit_o' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_d.0'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_d.0' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_d.1'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_d.1' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_d.2'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_d.2' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_d.3'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_d.3' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_o'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_o' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.0'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.0' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.1'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.1' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.2'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.2' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.3'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.3' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.4'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.4' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.cnt_q.5'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.cnt_q.5' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.err_d'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.err_d' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.err_o'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.err_o' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.err_q'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.err_q' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.0'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.0' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.1'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.1' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.2'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.2' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.3'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.3' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.4'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.4' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.fpv_force.5'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.fpv_force.5' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.cnt_en'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.cnt_en' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.cnt_sat'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.cnt_sat' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.cnt_unforced_q.0'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.cnt_unforced_q.0' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.cnt_unforced_q.1'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.cnt_unforced_q.1' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.cnt_unforced_q.2'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.cnt_unforced_q.2' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.decr_en'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.decr_en' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.ext_cnt'..
+EQY 12:14:06 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.ext_cnt' using strategy 'simple'
+EQY 12:14:06 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.incr_en'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.incr_en' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.oflow'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.oflow' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.set_val.0'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.set_val.0' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.set_val.1'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.set_val.1' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.set_val.2'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.set_val.2' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.u_cnt_flop.clk_i'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.u_cnt_flop.clk_i' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.u_cnt_flop.q_o.0'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.u_cnt_flop.q_o.0' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.u_cnt_flop.q_o.1'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.u_cnt_flop.q_o.1' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.u_cnt_flop.q_o.2'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.u_cnt_flop.q_o.2' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.u_cnt_flop.rst_ni'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.u_cnt_flop.rst_ni' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.0.uflow'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.0.uflow' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.cnt_en'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.cnt_en' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.cnt_sat'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.cnt_sat' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.cnt_unforced_q.0'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.cnt_unforced_q.0' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.cnt_unforced_q.1'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.cnt_unforced_q.1' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.cnt_unforced_q.2'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.cnt_unforced_q.2' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.decr_en'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.decr_en' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.ext_cnt'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.ext_cnt' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.incr_en'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.incr_en' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.oflow'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.oflow' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.set_val'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.set_val' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.u_cnt_flop.clk_i'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.u_cnt_flop.clk_i' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.u_cnt_flop.q_o'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.u_cnt_flop.q_o' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.u_cnt_flop.rst_ni'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.u_cnt_flop.rst_ni' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.gen_cnts.1.uflow'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.gen_cnts.1.uflow' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: Running strategy 'simple' on 'prim_count.sum'..
+EQY 12:14:07 [prim_count] run: Proved equivalence of partition 'prim_count.sum' using strategy 'simple'
+EQY 12:14:07 [prim_count] run: make -f strategies.mk summary
+EQY 12:14:07 [prim_count] run: make[1]: Entering directory '/tmp/shim-eq-probe-9a6m2ybz/w3_r2/eqy_w3_r2/prim_count'
+EQY 12:14:07 [prim_count] run: make[1]: Leaving directory '/tmp/shim-eq-probe-9a6m2ybz/w3_r2/eqy_w3_r2/prim_count'
+EQY 12:14:07 [prim_count] run: make: Leaving directory '/tmp/shim-eq-probe-9a6m2ybz/w3_r2/eqy_w3_r2/prim_count'
+EQY 12:14:07 [prim_count] run: finished (returncode=0)
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.sum
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.uflow
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.u_cnt_flop.rst_ni
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.u_cnt_flop.q_o
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.u_cnt_flop.clk_i
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.set_val
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.oflow
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.incr_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.ext_cnt
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.decr_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.cnt_unforced_q.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.cnt_unforced_q.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.cnt_unforced_q.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.cnt_sat
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.1.cnt_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.uflow
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.u_cnt_flop.rst_ni
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.u_cnt_flop.q_o.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.u_cnt_flop.q_o.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.u_cnt_flop.q_o.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.u_cnt_flop.clk_i
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.set_val.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.set_val.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.set_val.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.oflow
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.incr_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.ext_cnt
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.decr_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.cnt_unforced_q.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.cnt_unforced_q.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.cnt_unforced_q.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.cnt_sat
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.gen_cnts.0.cnt_en
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.5
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.4
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.3
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.fpv_force.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.err_q
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.err_o
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.err_d
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.5
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.4
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.3
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_q.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_o
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_d.3
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_d.2
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_d.1
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_d.0
+EQY 12:14:07 [prim_count] Successfully proved equivalence of partition prim_count.cnt_after_commit_o
+EQY 12:14:07 [prim_count] Successfully proved designs equivalent
+EQY 12:14:07 [prim_count] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:02 (2)
+EQY 12:14:07 [prim_count] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:02 (2)
+EQY 12:14:07 [prim_count] DONE (PASS, rc=0)

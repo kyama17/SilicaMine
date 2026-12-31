@@ -1,0 +1,25 @@
+{
+  "out_dir": "/home/yamamoto/SilicaMine/research/explorations/shim-equivalence",
+  "configs": 3,
+  "equivalence_runs": 12,
+  "all_equivalence_runs_pass": true,
+  "sabotage_detected": true,
+  "controls": {
+    "tool_versions_match": true,
+    "yosys_slang_plugin_available": true,
+    "tool_resolution": true,
+    "pinned_inputs_match": true,
+    "shim_snapshot_matches_promoted": true,
+    "transform_prim_count_pkg": true,
+    "transform_prim_flop_rename": true,
+    "transform_prim_count_representation": true,
+    "transform_sabotage_checks_detected": true,
+    "all_equivalence_runs_pass": true,
+    "sabotage_controls_detected": true,
+    "negative_diagnostics_recorded": true,
+    "existing_crosscheck_regression": true,
+    "existing_audit_stats_check": true,
+    "existing_claims_check": true
+  },
+  "failures": []
+}
