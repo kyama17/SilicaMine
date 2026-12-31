@@ -1,0 +1,54 @@
+repo=/home/yamamoto/SilicaMine-wt-silicamine-bench
+out_dir=/home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench
+python=3.12.3 (CPython)
+seed=0 (deterministic census; fixed placeholder)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench/build_benchmark.py --repo /home/yamamoto/SilicaMine-wt-silicamine-bench --out-dir /home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench
+[build_benchmark] exit=0 wall=0.53s
+{
+  "out_dir": "/home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench",
+  "tasks": 65,
+  "audit_stats_summary": {
+    "tasks": 65,
+    "audited": 63,
+    "merged": 63,
+    "killed": 1,
+    "mutants": 327,
+    "mutants_killed": 327,
+    "indep_mutants": 87,
+    "indep_killed": 87,
+    "with_crosscheck": 44,
+    "crosscheck_assertions": 863303,
+    "vacuity_seconds": 2548.4
+  },
+  "logged_vs_on_disk": {
+    "logged_total_mutants": 327,
+    "logged_independent_mutants": 87,
+    "on_disk_total_files": 328,
+    "on_disk_implementer_files": 238,
+    "on_disk_independent_files": 90,
+    "delta_total_logged_minus_disk": -1,
+    "delta_independent_logged_minus_disk": -3
+  },
+  "discrepancies": 2,
+  "controls": {
+    "core_inputs_present": true,
+    "audit_stats_check_pass": true,
+    "claims_check_pass": true,
+    "audit_stats_json_parse": true,
+    "summary_reconciliation": true,
+    "task_set_reconciliation": true,
+    "disk_scan_matches_audit_stats_disk_columns": true,
+    "provenance_files_present": true,
+    "merged_claims_all_audited": true,
+    "logged_mutant_entries_reconcile": true,
+    "outcomes_never_count_non_success_as_success": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench/make_report.py --dir /home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench
+[report] exit=0 wall=0.06s
+wrote /home/yamamoto/SilicaMine-wt-silicamine-bench/research/explorations/silicamine-bench/REPORT.md (319 lines)
+
+summary_failures=[]
+total_wall_seconds=0.71
+exit_code=0
