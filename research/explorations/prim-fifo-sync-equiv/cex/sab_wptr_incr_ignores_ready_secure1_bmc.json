@@ -1,0 +1,27 @@
+{
+  "name": "sab_wptr_incr_ignores_ready_secure1_bmc",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_messages": [
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)",
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)",
+    "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 2"
+  ],
+  "failed_step": 2,
+  "vcd_file": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd",
+  "gold_json_sha256": "8d83c47f69b4d62f9f6024590576554ae960383cb0473c33c0ece52fa2b27f0b",
+  "gate_json_sha256": "35be76af9dabf918732f77579308e68043eebd150f0c9ff8019d54b371ac5b4e",
+  "log": "logs/sab_wptr_incr_ignores_ready_secure1_bmc.log",
+  "reproduce_command": "python3 research/explorations/prim-fifo-sync-equiv/run.py",
+  "vcd_sha256": "fb4bb7083770e687b7f3c899bafa86d18af1137d8f4dd7ada04b3f80fa778afe",
+  "kind": "sabotage_control",
+  "scope": "both",
+  "target": "fifo",
+  "sabotage": "wptr_incr_ignores_ready",
+  "config": "secure1",
+  "description": "write pointer increment ignores wready_o",
+  "mutation_file": "fifo.sv",
+  "sabotage_patch_old": "assign fifo_incr_wptr = wvalid_i & wready_o;",
+  "sabotage_patch_new": "assign fifo_incr_wptr = wvalid_i;"
+}

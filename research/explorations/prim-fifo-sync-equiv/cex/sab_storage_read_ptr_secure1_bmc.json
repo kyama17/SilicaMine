@@ -1,0 +1,26 @@
+{
+  "name": "sab_storage_read_ptr_secure1_bmc",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_messages": [
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+    "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+  ],
+  "failed_step": 3,
+  "vcd_file": "cex/sab_storage_read_ptr_secure1_bmc.vcd",
+  "gold_json_sha256": "8d83c47f69b4d62f9f6024590576554ae960383cb0473c33c0ece52fa2b27f0b",
+  "gate_json_sha256": "c3bca3adae09dda4b0e0cda6d43fb722339a505400d7bcc27ddc0642f1fe3f5f",
+  "log": "logs/sab_storage_read_ptr_secure1_bmc.log",
+  "reproduce_command": "python3 research/explorations/prim-fifo-sync-equiv/run.py",
+  "vcd_sha256": "9b89254aebfc585bf1d0b8cb68e65e8313d1e4fb69ea5d309512b98367871a52",
+  "kind": "sabotage_control",
+  "scope": "both",
+  "target": "fifo",
+  "sabotage": "storage_read_ptr",
+  "config": "secure1",
+  "description": "storage read pointer replaced by write pointer",
+  "mutation_file": "fifo.sv",
+  "sabotage_patch_old": "assign storage_rdata = storage[fifo_rptr*Width +: Width];",
+  "sabotage_patch_new": "assign storage_rdata = storage[fifo_wptr*Width +: Width];"
+}

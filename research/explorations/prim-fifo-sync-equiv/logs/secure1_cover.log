@@ -1,0 +1,58 @@
+SBY 23:45:01 [job] Removing directory '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/job'.
+SBY 23:45:01 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/gold_named.json' to '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/job/src/gold_named.json'.
+SBY 23:45:01 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/gate_named.json' to '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/job/src/gate_named.json'.
+SBY 23:45:01 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/fifo_miter.sv' to '/tmp/fifo-equiv-s_ac5407/sby_secure1_cover/job/src/fifo_miter.sv'.
+SBY 23:45:01 [job] engine_0: smtbmc bitwuzla
+SBY 23:45:01 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 23:45:01 [job] base: finished (returncode=0)
+SBY 23:45:01 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 23:45:01 [job] prep: finished (returncode=0)
+SBY 23:45:01 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 23:45:01 [job] smt2: finished (returncode=0)
+SBY 23:45:01 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll -c --noprogress -t 8  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2"
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Reached cover statement in step 1 at prim_fifo_sync_miter: fifo_miter.sv:57.7-57.19 (_witness_.check_fifo_miter_sv_57_cover_22)
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY 23:45:01 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Reached cover statement in step 2 at prim_fifo_sync_miter: fifo_miter.sv:55.7-55.34 (_witness_.check_fifo_miter_sv_55_cover_18)
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Reached cover statement in step 3 at prim_fifo_sync_miter: fifo_miter.sv:56.7-56.34 (_witness_.check_fifo_miter_sv_56_cover_20)
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace2.vcd
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace2_tb.v
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace2.smtc
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace2.yw
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Checking cover reachability in step 4..
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Reached cover statement in step 4 at prim_fifo_sync_miter: fifo_miter.sv:58.7-58.20 (_witness_.check_fifo_miter_sv_58_cover_23)
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Reached cover statement in step 4 at prim_fifo_sync_miter: fifo_miter.sv:59.7-59.29 (_witness_.check_fifo_miter_sv_59_cover_24)
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace3.vcd
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace3_tb.v
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace3.smtc
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace3.yw
+SBY 23:45:02 [job] engine_0: ##   0:00:00  Status: passed
+SBY 23:45:02 [job] engine_0: finished (returncode=0)
+SBY 23:45:02 [job] engine_0: Status returned by engine: pass
+SBY 23:45:02 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:45:02 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:45:02 [job] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 23:45:02 [job] summary: cover trace: job/engine_0/trace0.vcd
+SBY 23:45:02 [job] summary:   reached cover statement prim_fifo_sync_miter._witness_.check_fifo_miter_sv_57_cover_22 at fifo_miter.sv:57.7-57.19 step 1
+SBY 23:45:02 [job] summary: cover trace: job/engine_0/trace1.vcd
+SBY 23:45:02 [job] summary:   reached cover statement prim_fifo_sync_miter._witness_.check_fifo_miter_sv_55_cover_18 at fifo_miter.sv:55.7-55.34 step 2
+SBY 23:45:02 [job] summary: cover trace: job/engine_0/trace2.vcd
+SBY 23:45:02 [job] summary:   reached cover statement prim_fifo_sync_miter._witness_.check_fifo_miter_sv_56_cover_20 at fifo_miter.sv:56.7-56.34 step 3
+SBY 23:45:02 [job] summary: cover trace: job/engine_0/trace3.vcd
+SBY 23:45:02 [job] summary:   reached cover statement prim_fifo_sync_miter._witness_.check_fifo_miter_sv_58_cover_23 at fifo_miter.sv:58.7-58.20 step 4
+SBY 23:45:02 [job] summary:   reached cover statement prim_fifo_sync_miter._witness_.check_fifo_miter_sv_59_cover_24 at fifo_miter.sv:59.7-59.29 step 4
+SBY 23:45:02 [job] DONE (PASS, rc=0)

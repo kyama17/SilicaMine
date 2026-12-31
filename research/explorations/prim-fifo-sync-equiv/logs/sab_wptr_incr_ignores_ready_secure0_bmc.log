@@ -1,0 +1,36 @@
+SBY 23:45:33 [job] Removing directory '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/job'.
+SBY 23:45:33 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/gold_named.json' to '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/job/src/gold_named.json'.
+SBY 23:45:33 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/gate_named.json' to '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/job/src/gate_named.json'.
+SBY 23:45:33 [job] Copy '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/fifo_miter.sv' to '/tmp/fifo-equiv-s_ac5407/sby_sab_wptr_incr_ignores_ready_secure0_bmc/job/src/fifo_miter.sv'.
+SBY 23:45:33 [job] engine_0: smtbmc bitwuzla
+SBY 23:45:33 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 23:45:33 [job] base: finished (returncode=0)
+SBY 23:45:33 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 23:45:33 [job] prep: finished (returncode=0)
+SBY 23:45:33 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 23:45:33 [job] smt2: finished (returncode=0)
+SBY 23:45:33 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 8  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 0..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assertions in step 0..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 1..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assertions in step 1..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assumptions in step 2..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Checking assertions in step 2..
+SBY 23:45:33 [job] engine_0: ##   0:00:00  BMC failed!
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace.vcd
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace_tb.v
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace.smtc
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace.yw
+SBY 23:45:33 [job] engine_0: ##   0:00:00  Status: failed
+SBY 23:45:33 [job] engine_0: finished (returncode=1)
+SBY 23:45:33 [job] engine_0: Status returned by engine: FAIL
+SBY 23:45:33 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 23:45:33 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 23:45:33 [job] summary: engine_0 (smtbmc bitwuzla) returned FAIL
+SBY 23:45:33 [job] summary: counterexample trace: job/engine_0/trace.vcd
+SBY 23:45:33 [job] summary:   failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 2
+SBY 23:45:33 [job] summary:   failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_52_assert_14 at fifo_miter.sv:52.7-52.33 step 2
+SBY 23:45:33 [job] DONE (FAIL, rc=2)

@@ -1,0 +1,1682 @@
+{
+  "meta": {
+    "probe_id": "prim-fifo-sync-equiv",
+    "upstream_commit": "d1ab82dcb108f7d3d1cc9742eee3ab4858a4457e",
+    "seed": 0,
+    "seed_hex": "0x0",
+    "seed_usage": "none; deterministic formal runs, fixed placeholder seed 0",
+    "subject": "OpenTitan prim_fifo_sync upstream vs adapted (storage flatten patch + util/prim shims), Depth=2 Width=8 Pass=0 OutputZeroIfEmpty=1 NeverClears=0, Secure=0/1",
+    "script_path": "fifo_equiv_probe.py",
+    "script_sha256": "fdd5087cbdab245f7d7af7597546c943c535b8d70067ef9e10cae7d762ca82d3",
+    "tool_versions": {
+      "yosys": {
+        "available": true,
+        "version": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+        "expected_match": true
+      },
+      "sby": {
+        "available": true,
+        "version": "SBY v0.71-7-gb21f778",
+        "expected_match": true
+      },
+      "eqy": {
+        "available": true,
+        "version": "EQY v0.71-3-gd35005d",
+        "expected_match": true
+      },
+      "slang": {
+        "available": true,
+        "version": "slang version 12.1.0+42710c788",
+        "expected_match": true
+      },
+      "bitwuzla": {
+        "available": true,
+        "version": "0.9.1",
+        "expected_match": true
+      }
+    },
+    "tool_provenance": {
+      "resolution_source": "permanent",
+      "permanent_path": "~/.local/opt/oss-cad-suite/bin",
+      "fallback_path": "/tmp/opencode/ocs-second/oss-cad-suite/bin",
+      "permanent_path_present": true,
+      "fallback_path_present": true,
+      "fallback_tool_versions": {
+        "yosys": {
+          "available": true,
+          "version": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+          "expected_match": true
+        },
+        "sby": {
+          "available": true,
+          "version": "SBY v0.71-7-gb21f778",
+          "expected_match": true
+        },
+        "eqy": {
+          "available": true,
+          "version": "EQY v0.71-3-gd35005d",
+          "expected_match": true
+        },
+        "slang": {
+          "available": true,
+          "version": "slang version 12.1.0+42710c788",
+          "expected_match": true
+        },
+        "bitwuzla": {
+          "available": true,
+          "version": "0.9.1",
+          "expected_match": true
+        }
+      },
+      "candidate_tried": [],
+      "acquisition": "Preinstalled YosysHQ oss-cad-suite permanent copy at ~/.local/opt/oss-cad-suite/bin (Yosys 0.71+164 git 9e75a4385, SBY v0.71-7-gb21f778, EQY v0.71-3-gd35005d, yosys-slang plugin/slang 12.1.0+42710c788, bitwuzla 0.9.1). Fallback copy at /tmp/opencode/ocs-second/oss-cad-suite/bin is used only if the permanent path is unavailable. Tools are not committed; --tools-bin/OSS_CAD_SUITE_BIN/PATH override. Re-provision by extracting matching oss-cad-suite.",
+      "commands": {
+        "yosys_compile": "yosys -q -p 'read_slang --top prim_fifo_sync -G Depth=2 -G Width=8 -G Pass=0 -G OutputZeroIfEmpty=1 -G Secure=<0|1> -G NeverClears=0 -I <inputs> <files>; hierarchy -check -top prim_fifo_sync; proc; opt; memory; opt; flatten; opt; write_json <out>.json'",
+        "yosys_equiv": "yosys -p 'read_json gold.json; rename prim_fifo_sync prim_fifo_gold; read_json gate.json; rename prim_fifo_sync prim_fifo_gate; async2sync; equiv_make prim_fifo_gold prim_fifo_gate equiv; hierarchy -top equiv; equiv_simple -seq 5; equiv_induct; equiv_status -assert'",
+        "sby_bmc": "sby -f job.sby (mode bmc depth 8, engines smtbmc bitwuzla; read_json gold_named.json gate_named.json; read -formal fifo_miter.sv; prep -top prim_fifo_sync_miter)",
+        "sby_cover": "same with mode cover depth 8 and -DWITNESS (non-vacuity witness covers)",
+        "sby_prove_plain": "same with mode prove depth 8 and plain fifo_miter.sv (recorded as inconclusive negative result, never pass)",
+        "sby_prove_dbg": "sby -f job.sby (mode prove depth 8; verification-only gold/gate copies with identical dbg_state_o observation port and fifo_miter_dbg.sv asserting non-storage internal state equality, legal occupancy depth_o <= 2, plus occupied-slot storage equality); proof copies compiled via read_slang + proc/opt/flatten",
+        "eqy": "eqy -f prim_fifo_sync.eqy -j 1 ([gold]/[gate] read_json + async2sync + prep -top prim_fifo_sync; strategy simple: use sat; depth 6)"
+      }
+    },
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
+  },
+  "config": {
+    "seed": 0,
+    "parameters": {
+      "Depth": 2,
+      "Width": 8,
+      "Pass": 0,
+      "OutputZeroIfEmpty": 1,
+      "NeverClears": 0
+    },
+    "configs": [
+      {
+        "name": "secure0",
+        "secure": 0
+      },
+      {
+        "name": "secure1",
+        "secure": 1
+      }
+    ],
+    "sby_bmc_depth": 8,
+    "sby_cover_depth": 8,
+    "sby_prove_depth": 8,
+    "sby_prove_dbg": {
+      "mode": "prove",
+      "engine": "smtbmc bitwuzla",
+      "depth": 8,
+      "harness": "harness/fifo_miter_dbg.sv",
+      "observation": "verification-only gold/gate copies add identical dbg_state_o[35:0] port = {storage_flat[15:0], under_rst, fifo_wptr, fifo_rptr, fifo_empty, cnt_dbg[15:0]}; Secure=1 cnt dbg threads {err_q,cnt_q} from the two prim_count instances; no shipped RTL behavior changed",
+      "invariant": "legal occupancy invariant depth_o <= 2, non-storage internal state equality, plus storage equality only for occupied slots derived from depth_o and rptr (reset-less storage may be arbitrary in unoccupied slots)",
+      "reset_assumption": "cycle 0 assumes rst_ni=0; thereafter free inputs including mid-stream rst_ni/clr_i"
+    },
+    "eqy_strategy": {
+      "name": "simple",
+      "engine": "sat",
+      "depth": 6
+    },
+    "transforms_claimed": [
+      "storage flatten patch: 2-D [Depth-1:0][Width-1:0] storage -> flat [Depth*Width-1:0] with indexed part-selects for read/write (single hunk of 3 changed lines, patched sha 05b8d016...)",
+      "prim_util_pkg vbits shim: return (value==1)?1:$clog2(value) rewritten to assignment form; only vbits is used by this FIFO closure",
+      "Secure=1 uses existing prim_count/prim_count_pkg/prim_flop representation-only shims: prim_count_pkg enum->localparam values, prim_flop rename-only reconstruction of upstream prim_generic_flop, prim_count representation transforms with active logic tokens preserved; formal runs use upstream prim_count+pkg as gold and shim prim_count as gate"
+    ],
+    "semantics": {
+      "outputs_compared": "all 6 prim_fifo_sync outputs compared: wready_o, rvalid_o, rdata_o, full_o, depth_o, err_o (including Secure=1 redundant-counter err_o)",
+      "observation": "Yosys equiv/EQY compare compiled netlist nodes; SBY BMC/cover compare all 6 outputs in a miter after each clock edge with initial reset assumption and free subsequent inputs; SBY prove_dbg uses verification-only copies with identical added dbg_state_o observation ports exposing under_rst, pointers, empty, cnt internal state and flat storage",
+      "reset_model": "SBY cycle 0 assumes rst_ni=0 (f_past_valid=0 -> assume(!rst_ni)) and thereafter rst_ni is a free binary input, covering mid-stream reset and first post-reset trajectory; Yosys equiv/EQY have no initial-reset assumption and treat rst_ni as a free input with async2sync (arbitrary reset input, not a separate arbitrary-initial-state proof claim)",
+      "storage_observation": "storage is reset-less in upstream (always_ff @(posedge clk_i) with no reset branch) and is only observable through rdata_o when the FIFO is non-empty (OutputZeroIfEmpty=1 forces rdata_o=0 while empty). BMC/cover compare outputs on reset trajectories; prove_dbg also asserts legal occupancy depth_o <= 2 and storage equality only for occupied slots (depth_o/rptr-derived), allowing arbitrary initial reset-less storage content in unoccupied slots.",
+      "clr_i": "unconstrained binary input (0 and 1 both covered, including clear/wrap sequences); NeverClears=0",
+      "x_4state": "formal tools model 2-state bitvectors only; X/Z/4-state behavior is out of scope and not claimed",
+      "async_reset_normalization": "Yosys equiv and EQY apply async2sync; SBY prep applies async2sync to $adff cells",
+      "scope": "Depth=2 Width=8 Pass=0 OutputZeroIfEmpty=1 NeverClears=0, Secure=0 and Secure=1 only",
+      "status_policy": "pass = explicit tool PASS/proven; cex/unproven/inconclusive/timeout/unsupported/compile_error are never pass",
+      "sabotage": "semantic sabotage of storage read/write/data, pointer control, Secure=1 err_o comparator and ARST reset must be rejected by Yosys equiv and SBY BMC with saved CEX; transform sabotage checks cover pkg/flop-rename/prim_count representations"
+    },
+    "claim_limits": {
+      "parameter_range": "Depth=2 Width=8 Pass=0 OutputZeroIfEmpty=1 NeverClears=0, Secure=0 and Secure=1 only; no all-parameter or Depth=1/0/other-width claim",
+      "input_range": "SBY cycle 0 assumes rst_ni=0; thereafter rst_ni/clr_i/wvalid_i/wdata_i/rready_i are all free binary inputs (clear and mid-stream reset included). Yosys equiv/EQY have no initial reset assumption and treat reset as a free input after async2sync.",
+      "bounded_scope": "SBY BMC/cover depth 8 and EQY sat depth 6 are bounded; Yosys equiv is unbounded after async2sync for these configs; SBY prove_plain depth 8 induction attempt is recorded separately (inconclusive and non-pass); SBY prove_dbg proves the inductive invariant on verification-only observation copies under cycle-0 reset assumption (unbounded k-induction, no shipped RTL change).",
+      "proof_observation_scope": "prove_dbg adds dbg_state_o observation port identically to gold/gate verification copies and uses legal occupancy (depth_o <= 2) plus occupied-slot storage invariant; it is a proof harness transform, not part of the shipped shim; no X/4-state behavior is modeled.",
+      "x_scope": "2-state formal only; X/Z/4-state behavior not modeled or claimed.",
+      "util_scope": "vbits shim behavior verified textually/numerically for relevant values; not a general package equivalence proof.",
+      "representation_scope": "pkg/flop/prim_count transform checks are text/local sabotage-checked evidence; formal equivalence covers only listed configs; no parameter-wide proof."
+    }
+  },
+  "detection_definitions": {
+    "outputs_compared": "all 6 prim_fifo_sync outputs compared: wready_o, rvalid_o, rdata_o, full_o, depth_o, err_o (including Secure=1 redundant-counter err_o)",
+    "observation": "Yosys equiv/EQY compare compiled netlist nodes; SBY BMC/cover compare all 6 outputs in a miter after each clock edge with initial reset assumption and free subsequent inputs; SBY prove_dbg uses verification-only copies with identical added dbg_state_o observation ports exposing under_rst, pointers, empty, cnt internal state and flat storage",
+    "reset_model": "SBY cycle 0 assumes rst_ni=0 (f_past_valid=0 -> assume(!rst_ni)) and thereafter rst_ni is a free binary input, covering mid-stream reset and first post-reset trajectory; Yosys equiv/EQY have no initial-reset assumption and treat rst_ni as a free input with async2sync (arbitrary reset input, not a separate arbitrary-initial-state proof claim)",
+    "storage_observation": "storage is reset-less in upstream (always_ff @(posedge clk_i) with no reset branch) and is only observable through rdata_o when the FIFO is non-empty (OutputZeroIfEmpty=1 forces rdata_o=0 while empty). BMC/cover compare outputs on reset trajectories; prove_dbg also asserts legal occupancy depth_o <= 2 and storage equality only for occupied slots (depth_o/rptr-derived), allowing arbitrary initial reset-less storage content in unoccupied slots.",
+    "clr_i": "unconstrained binary input (0 and 1 both covered, including clear/wrap sequences); NeverClears=0",
+    "x_4state": "formal tools model 2-state bitvectors only; X/Z/4-state behavior is out of scope and not claimed",
+    "async_reset_normalization": "Yosys equiv and EQY apply async2sync; SBY prep applies async2sync to $adff cells",
+    "scope": "Depth=2 Width=8 Pass=0 OutputZeroIfEmpty=1 NeverClears=0, Secure=0 and Secure=1 only",
+    "status_policy": "pass = explicit tool PASS/proven; cex/unproven/inconclusive/timeout/unsupported/compile_error are never pass",
+    "sabotage": "semantic sabotage of storage read/write/data, pointer control, Secure=1 err_o comparator and ARST reset must be rejected by Yosys equiv and SBY BMC with saved CEX; transform sabotage checks cover pkg/flop-rename/prim_count representations"
+  },
+  "transform_checks": {
+    "storage_flatten_patch": {
+      "pass": true,
+      "patched_sha256": "05b8d0164246d7aec7c5707baaef537e80293c3c44c45e35a5e220595f5a5067",
+      "expected_sha256": "05b8d0164246d7aec7c5707baaef537e80293c3c44c45e35a5e220595f5a5067",
+      "patch_file_sha256": "ac2c56d79a4da9b24248f71ee4799e9a2e984177c81f4cac2e745078150f42fb",
+      "changed_line_count": 3,
+      "changed_lines": [
+        {
+          "line": 184,
+          "old": "    logic [Depth-1:0][Width-1:0] storage;",
+          "new": "    logic [Depth*Width-1:0] storage;"
+        },
+        {
+          "line": 187,
+          "old": "    assign storage_rdata = storage[fifo_rptr];",
+          "new": "    assign storage_rdata = storage[fifo_rptr*Width +: Width];"
+        },
+        {
+          "line": 191,
+          "old": "        storage[fifo_wptr] <= wdata_i;",
+          "new": "        storage[fifo_wptr*Width +: Width] <= wdata_i;"
+        }
+      ],
+      "only_storage_hunk_changed": true,
+      "tokens": {
+        "flat_storage": true,
+        "indexed_read": true,
+        "indexed_write": true,
+        "patch_file_has_hunks": true
+      },
+      "sabotage_patch_detected": true
+    },
+    "prim_util_pkg_vbits_shim": {
+      "pass": true,
+      "tokens": {
+        "upstream_return_form": true,
+        "shim_assignment_form": true,
+        "no_return_in_shim": true
+      },
+      "values_relevant": {
+        "0": 0,
+        "1": 1,
+        "2": 1,
+        "3": 2,
+        "4": 2,
+        "8": 3,
+        "16": 4
+      },
+      "sabotage_vbits_detected": true,
+      "scope_note": "shim keeps only vbits; other upstream util functions are unused by this FIFO closure"
+    },
+    "prim_count_pkg": {
+      "pass": true,
+      "detail": {
+        "tokens": {
+          "same_constant_values": true,
+          "action_mask_t_preserved": true,
+          "enum_removed_from_shim": true,
+          "upstream_enum_present": true,
+          "localparam_width_4bit": true
+        },
+        "values": {
+          "Clr": 1,
+          "Set": 2,
+          "Incr": 4,
+          "Decr": 8
+        },
+        "upstream_values": {
+          "Clr": 1,
+          "Set": 2,
+          "Incr": 4,
+          "Decr": 8
+        }
+      },
+      "sabotage_constant_change_detected": true
+    },
+    "prim_flop_rename": {
+      "pass": true,
+      "detail": {
+        "tokens": {
+          "rename_only_reconstructs_upstream": true,
+          "active_body_unchanged": true
+        }
+      },
+      "sabotage_body_change_detected": true
+    },
+    "prim_count_representation": {
+      "pass": true,
+      "detail": {
+        "tokens": {
+          "upstream_import_present": true,
+          "shim_import_removed": true,
+          "parameter_type_default_4bit_allones": true,
+          "upstream_action_mask_param_present": true,
+          "upstream_uses_2d_arrays": true,
+          "shim_uses_flat_indexed_part_select": true,
+          "active_logic_tokens_preserved": true
+        }
+      },
+      "sabotage_saturation_change_detected": true
+    }
+  },
+  "diagnostics": {
+    "builtin_read_upstream_util_fifo": {
+      "status": "unsupported_by_builtin_frontend",
+      "exit_code": 1,
+      "errors": [
+        "ERROR: syntax error, unexpected TOK_ID"
+      ],
+      "log": "logs/diag_builtin_upstream_read.log",
+      "note": "Yosys 0.71 built-in read_verilog rejects upstream prim_util_pkg return statement; read_slang used for gold."
+    },
+    "builtin_read_unpatched_fifo_storage": {
+      "status": "unsupported_by_builtin_frontend",
+      "exit_code": 1,
+      "errors": [
+        "ERROR: Failed to detect width of signal access `\\genblk1.gen_normal_fifo.storage'!"
+      ],
+      "log": "logs/diag_builtin_unpatched_fifo.log",
+      "note": "Built-in frontend refuses upstream 2-D storage array; storage flatten patch is required for built-in compile and is the transform being equivalence-checked."
+    }
+  },
+  "inputs": [
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_sync.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 7837,
+      "sha256": "2655befe56a70ee672c2f1259a82ef2beb2adf429ed0405bcf26bea7c4de3630",
+      "expected_sha256": "2655befe56a70ee672c2f1259a82ef2beb2adf429ed0405bcf26bea7c4de3630",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_sync_cnt.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 5304,
+      "sha256": "be647efa36aa4228db8a9151ac07c83a95cdd9aef71a4488fa619a876d809fbc",
+      "expected_sha256": "be647efa36aa4228db8a9151ac07c83a95cdd9aef71a4488fa619a876d809fbc",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_util_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 4237,
+      "sha256": "6c351089d10f1188c33fe1c8019b81f2159111c09ad8ac356c576045f5f719d1",
+      "expected_sha256": "6c351089d10f1188c33fe1c8019b81f2159111c09ad8ac356c576045f5f719d1",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 9966,
+      "sha256": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+      "expected_sha256": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_assert.svh",
+      "role": "pinned",
+      "exists": true,
+      "size": 3575,
+      "sha256": "9cd4f9edd759567ff6941618477117765e44e810627480b89f41211ea8ba8517",
+      "expected_sha256": "9cd4f9edd759567ff6941618477117765e44e810627480b89f41211ea8ba8517",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_dummy_macros.svh",
+      "role": "pinned",
+      "exists": true,
+      "size": 1102,
+      "sha256": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+      "expected_sha256": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_standard_macros.svh",
+      "role": "pinned",
+      "exists": true,
+      "size": 6761,
+      "sha256": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+      "expected_sha256": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_yosys_macros.svh",
+      "role": "pinned",
+      "exists": true,
+      "size": 2709,
+      "sha256": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+      "expected_sha256": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_sec_cm.svh",
+      "role": "pinned",
+      "exists": true,
+      "size": 7571,
+      "sha256": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+      "expected_sha256": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_flop_macros.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 3576,
+      "sha256": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+      "expected_sha256": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_count.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 12206,
+      "sha256": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+      "expected_sha256": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_count_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 595,
+      "sha256": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+      "expected_sha256": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_generic_flop.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 620,
+      "sha256": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+      "expected_sha256": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/LICENSE",
+      "role": "pinned",
+      "exists": true,
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "expected_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "match": true
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_util_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 1034,
+      "sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "expected_sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "match": true
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 12455,
+      "sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "expected_sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "match": true
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 708,
+      "sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "expected_sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "match": true
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_flop.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 612,
+      "sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "expected_sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/shim/prim-fifo-secure/prim_count.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 12455,
+      "sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "expected_sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/shim/prim-fifo-secure/prim_count_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 708,
+      "sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "expected_sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/shim/prim-fifo-secure/prim_flop.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 612,
+      "sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "expected_sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/shim/prim_util_pkg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 1034,
+      "sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "expected_sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/harness/fifo_miter.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 2022,
+      "sha256": "26cd0f935b1489e31d26ed88d005fb1f58a48416d3e8266892b1d8463bab47b0",
+      "expected_sha256": "26cd0f935b1489e31d26ed88d005fb1f58a48416d3e8266892b1d8463bab47b0",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/harness/fifo_miter_dbg.sv",
+      "role": "pinned",
+      "exists": true,
+      "size": 3122,
+      "sha256": "3ab134f29cfa99eb75afd405427b811107321fe9e23af1b3d95b10430ad6775a",
+      "expected_sha256": "3ab134f29cfa99eb75afd405427b811107321fe9e23af1b3d95b10430ad6775a",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/patches/prim_fifo_sync.patch",
+      "role": "pinned",
+      "exists": true,
+      "size": 1752,
+      "sha256": "ac2c56d79a4da9b24248f71ee4799e9a2e984177c81f4cac2e745078150f42fb",
+      "expected_sha256": "ac2c56d79a4da9b24248f71ee4799e9a2e984177c81f4cac2e745078150f42fb",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/sources.json",
+      "role": "pinned",
+      "exists": true,
+      "size": 3975,
+      "sha256": "44e905ea824de9168bbf2fa31668bb225fffc89a02af1ce97084a25602c10ebe",
+      "expected_sha256": "44e905ea824de9168bbf2fa31668bb225fffc89a02af1ce97084a25602c10ebe",
+      "match": true
+    },
+    {
+      "path": "external/opentitan/sources-prim-fifo-secure.json",
+      "role": "pinned",
+      "exists": true,
+      "size": 4368,
+      "sha256": "04c909a8dd3c01d374e2179a91258e953d95f3f93552a0a9cbfb05b9337389e6",
+      "expected_sha256": "04c909a8dd3c01d374e2179a91258e953d95f3f93552a0a9cbfb05b9337389e6",
+      "match": true
+    },
+    {
+      "path": "research/tasks/opentitan-fifo/data/prim_fifo_d2_w8.json",
+      "role": "pinned",
+      "exists": true,
+      "size": 60067,
+      "sha256": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+      "expected_sha256": "7be1fd1f3ab16d52ac13b35cd8a83d20008d99c84f945019eda8b2f3e3da74b6",
+      "match": true
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/data/prim_fifo_secure_d2_w8.json",
+      "role": "pinned",
+      "exists": true,
+      "size": 176046,
+      "sha256": "83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20",
+      "expected_sha256": "83308703b02132d655dc5aecdfe0c522047c6e73f44a8bbcca411096be0fdd20",
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/harness/fifo_miter.sv",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 2022,
+      "sha256": "26cd0f935b1489e31d26ed88d005fb1f58a48416d3e8266892b1d8463bab47b0",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "research/explorations/prim-fifo-sync-equiv/harness/fifo_miter_dbg.sv",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 3122,
+      "sha256": "3ab134f29cfa99eb75afd405427b811107321fe9e23af1b3d95b10430ad6775a",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "research/explorations/shim-equivalence/run.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 7352,
+      "sha256": "38ce6ffce5ab86f33a01d54772f446d908f606d1aa6da6df47f2f0c02c994544",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "research/explorations/shim-equivalence/equiv_probe.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 54596,
+      "sha256": "ff91ce7b776a09b128a64cf0a26083a4b11b59a92dd78b145f3b8258c935d278",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "research/explorations/shim-equivalence/manifest.json",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 14765,
+      "sha256": "74d42a53337b9403f0dd7586489e9639689f8e64da0b0919d2e5da80a835128b",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "scripts/crosscheck/prim-fifo-secure.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 45958,
+      "sha256": "ab310bbe2b189fddd9d5b69158481ce1c9766ad79d1bd0504fad8b09c5bfe27a",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "scripts/crosscheck/sync-fifo-rtl.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 5830,
+      "sha256": "0981b8176b34707af529f5f644189f4193683503623d3d53d2ad76055c5f7640",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "scripts/crosscheck/rtl-arbiter.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 6028,
+      "sha256": "d32566da5b3269a94aeaa00f4b7633f32cc11f3f74ccbcf12a5417185b32cc37",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "scripts/audit_stats.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 5763,
+      "sha256": "3c3f373e23085be797e960068d8babb1ac53e5fc82d8df774402f642fb2325dd",
+      "expected_sha256": null,
+      "match": true
+    },
+    {
+      "path": "scripts/claims.py",
+      "role": "harness_or_regression",
+      "exists": true,
+      "size": 11177,
+      "sha256": "34b4da9c121b3c38f346ef846d33ba7c71754a9d6b18a7b9779c77ab96fdd357",
+      "expected_sha256": null,
+      "match": true
+    }
+  ],
+  "equivalence": [
+    {
+      "config": "secure0",
+      "secure": 0,
+      "parameters": {
+        "Depth": 2,
+        "Width": 8,
+        "Pass": 0,
+        "OutputZeroIfEmpty": 1,
+        "NeverClears": 0
+      },
+      "compile": {
+        "gold_exit": 0,
+        "gate_exit": 0,
+        "pass": true,
+        "gold_json_sha256": "b75f0e447d370ca727c24d7e22c82c8cf25a355bff2a3ae66e66aa360858458d",
+        "gate_json_sha256": "aa3872b5bc6f8e98be3ee307e3e960efe34520be5e6f6d7c01c6a5a05854d3d3",
+        "gold_cells": {
+          "cell_count": 39,
+          "module_count": 1
+        },
+        "gate_cells": {
+          "cell_count": 40,
+          "module_count": 1
+        },
+        "proof_gold_exit": 0,
+        "proof_gate_exit": 0,
+        "proof_pass": true
+      },
+      "runs": {
+        "yosys_equiv": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "proven_cells": 77,
+          "unproven_cells": 0,
+          "log": "logs/yosys_equiv_secure0.log"
+        },
+        "sby_bmc": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure0_bmc.log"
+        },
+        "sby_cover": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 5,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure0_cover.log",
+          "witness_json": "witnesses/secure0_cover.json"
+        },
+        "sby_prove_plain": {
+          "status": "inconclusive",
+          "pass": false,
+          "exit_code": 4,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [
+            "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+            "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33"
+          ],
+          "failed_step": null,
+          "log": "logs/secure0_prove_plain.log"
+        },
+        "sby_prove_dbg": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure0_prove_dbg.log"
+        },
+        "eqy_simple": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "proved_partitions": 45,
+          "log": "logs/eqy_secure0.log"
+        }
+      }
+    },
+    {
+      "config": "secure1",
+      "secure": 1,
+      "parameters": {
+        "Depth": 2,
+        "Width": 8,
+        "Pass": 0,
+        "OutputZeroIfEmpty": 1,
+        "NeverClears": 0
+      },
+      "compile": {
+        "gold_exit": 0,
+        "gate_exit": 0,
+        "pass": true,
+        "gold_json_sha256": "192eb30f1ccba795effc65d1bec468a30fa2826d3570c448d798cbe2527201af",
+        "gate_json_sha256": "ed5ad8165da548c5d6dd11e6813a51eb99f2c53ceae054edd26cc69ce8baab78",
+        "gold_cells": {
+          "cell_count": 96,
+          "module_count": 1
+        },
+        "gate_cells": {
+          "cell_count": 97,
+          "module_count": 1
+        },
+        "proof_gold_exit": 0,
+        "proof_gate_exit": 0,
+        "proof_pass": true
+      },
+      "runs": {
+        "yosys_equiv": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "proven_cells": 233,
+          "unproven_cells": 0,
+          "log": "logs/yosys_equiv_secure1.log"
+        },
+        "sby_bmc": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure1_bmc.log"
+        },
+        "sby_cover": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 5,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure1_cover.log",
+          "witness_json": "witnesses/secure1_cover.json"
+        },
+        "sby_prove_plain": {
+          "status": "inconclusive",
+          "pass": false,
+          "exit_code": 4,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [
+            "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:53.7-53.29 (_witness_.check_fifo_miter_sv_53_assert_16)",
+            "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_53_assert_16 at fifo_miter.sv:53.7-53.29"
+          ],
+          "failed_step": null,
+          "log": "logs/secure1_prove_plain.log"
+        },
+        "sby_prove_dbg": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "covers_reached": 0,
+          "failed_assertion": [],
+          "failed_step": null,
+          "log": "logs/secure1_prove_dbg.log"
+        },
+        "eqy_simple": {
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "timeout": false,
+          "proved_partitions": 177,
+          "log": "logs/eqy_secure1.log"
+        }
+      }
+    }
+  ],
+  "outcome_summary": {
+    "equivalence_run_status_counts": {
+      "inconclusive": 2,
+      "pass": 10
+    },
+    "equivalence_runs_total": 12,
+    "equivalence_pass_runs": 10,
+    "sabotage_case_count": 10,
+    "sabotage_detected_count": 10,
+    "sabotage_run_status_counts": {
+      "sby_bmc_cex": 10,
+      "yosys_equiv_unproven": 10
+    }
+  },
+  "status_policy_check": {
+    "pass": true,
+    "synthetic_classification": {
+      "timeout": "timeout",
+      "inconclusive": "inconclusive",
+      "unsupported": "unsupported",
+      "cex": "cex"
+    },
+    "nonpass_run_count": 2,
+    "note": "only explicit pass status is pass; timeout/inconclusive/unsupported/unproven/cex/compile_error never pass"
+  },
+  "sabotage_controls": [
+    {
+      "sabotage": "storage_read_ptr",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure0",
+      "description": "storage read pointer replaced by write pointer",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 61,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_read_ptr_secure0.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+        ],
+        "failed_step": 3,
+        "log": "logs/sab_storage_read_ptr_secure0_bmc.log",
+        "cex_json": "cex/sab_storage_read_ptr_secure0_bmc.json",
+        "cex_vcd": "cex/sab_storage_read_ptr_secure0_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_read_ptr_secure0_bmc.json",
+      "cex_vcd": "cex/sab_storage_read_ptr_secure0_bmc.vcd"
+    },
+    {
+      "sabotage": "storage_read_ptr",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure1",
+      "description": "storage read pointer replaced by write pointer",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 217,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_read_ptr_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+        ],
+        "failed_step": 3,
+        "log": "logs/sab_storage_read_ptr_secure1_bmc.log",
+        "cex_json": "cex/sab_storage_read_ptr_secure1_bmc.json",
+        "cex_vcd": "cex/sab_storage_read_ptr_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_read_ptr_secure1_bmc.json",
+      "cex_vcd": "cex/sab_storage_read_ptr_secure1_bmc.vcd"
+    },
+    {
+      "sabotage": "storage_write_ptr",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure0",
+      "description": "storage write pointer replaced by read pointer",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 61,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_write_ptr_secure0.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 4"
+        ],
+        "failed_step": 4,
+        "log": "logs/sab_storage_write_ptr_secure0_bmc.log",
+        "cex_json": "cex/sab_storage_write_ptr_secure0_bmc.json",
+        "cex_vcd": "cex/sab_storage_write_ptr_secure0_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_write_ptr_secure0_bmc.json",
+      "cex_vcd": "cex/sab_storage_write_ptr_secure0_bmc.vcd"
+    },
+    {
+      "sabotage": "storage_write_ptr",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure1",
+      "description": "storage write pointer replaced by read pointer",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 217,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_write_ptr_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 4"
+        ],
+        "failed_step": 4,
+        "log": "logs/sab_storage_write_ptr_secure1_bmc.log",
+        "cex_json": "cex/sab_storage_write_ptr_secure1_bmc.json",
+        "cex_vcd": "cex/sab_storage_write_ptr_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_write_ptr_secure1_bmc.json",
+      "cex_vcd": "cex/sab_storage_write_ptr_secure1_bmc.vcd"
+    },
+    {
+      "sabotage": "storage_write_data",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure0",
+      "description": "storage write data inverted",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 61,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_write_data_secure0.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+        ],
+        "failed_step": 3,
+        "log": "logs/sab_storage_write_data_secure0_bmc.log",
+        "cex_json": "cex/sab_storage_write_data_secure0_bmc.json",
+        "cex_vcd": "cex/sab_storage_write_data_secure0_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_write_data_secure0_bmc.json",
+      "cex_vcd": "cex/sab_storage_write_data_secure0_bmc.vcd"
+    },
+    {
+      "sabotage": "storage_write_data",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure1",
+      "description": "storage write data inverted",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 217,
+        "unproven_cells": 16,
+        "log": "logs/yosys_equiv_sab_storage_write_data_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+        ],
+        "failed_step": 3,
+        "log": "logs/sab_storage_write_data_secure1_bmc.log",
+        "cex_json": "cex/sab_storage_write_data_secure1_bmc.json",
+        "cex_vcd": "cex/sab_storage_write_data_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_storage_write_data_secure1_bmc.json",
+      "cex_vcd": "cex/sab_storage_write_data_secure1_bmc.vcd"
+    },
+    {
+      "sabotage": "wptr_incr_ignores_ready",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure0",
+      "description": "write pointer increment ignores wready_o",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 74,
+        "unproven_cells": 3,
+        "log": "logs/yosys_equiv_sab_wptr_incr_ignores_ready_secure0.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)",
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 2"
+        ],
+        "failed_step": 2,
+        "log": "logs/sab_wptr_incr_ignores_ready_secure0_bmc.log",
+        "cex_json": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json",
+        "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.vcd"
+      },
+      "cex_json": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json",
+      "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.vcd"
+    },
+    {
+      "sabotage": "wptr_incr_ignores_ready",
+      "scope": "both",
+      "target": "fifo",
+      "config": "secure1",
+      "description": "write pointer increment ignores wready_o",
+      "mutation_file": "fifo.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 218,
+        "unproven_cells": 15,
+        "log": "logs/yosys_equiv_sab_wptr_incr_ignores_ready_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)",
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 2"
+        ],
+        "failed_step": 2,
+        "log": "logs/sab_wptr_incr_ignores_ready_secure1_bmc.log",
+        "cex_json": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json",
+        "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json",
+      "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd"
+    },
+    {
+      "sabotage": "err_compare_changed",
+      "scope": "secure1",
+      "target": "prim_count",
+      "config": "secure1",
+      "description": "gate prim_count err_o comparator changed from all-ones to all-zeros",
+      "mutation_file": "prim_count.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 231,
+        "unproven_cells": 2,
+        "log": "logs/yosys_equiv_sab_err_compare_changed_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:53.7-53.29 (_witness_.check_fifo_miter_sv_53_assert_16)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_53_assert_16 at fifo_miter.sv:53.7-53.29 step 2"
+        ],
+        "failed_step": 2,
+        "log": "logs/sab_err_compare_changed_secure1_bmc.log",
+        "cex_json": "cex/sab_err_compare_changed_secure1_bmc.json",
+        "cex_vcd": "cex/sab_err_compare_changed_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_err_compare_changed_secure1_bmc.json",
+      "cex_vcd": "cex/sab_err_compare_changed_secure1_bmc.vcd"
+    },
+    {
+      "sabotage": "arst_broken",
+      "scope": "secure1",
+      "target": "prim_flop",
+      "config": "secure1",
+      "description": "gate prim_flop ARST polarity inverted (posedge active-high reset condition mismatch)",
+      "mutation_file": "prim_flop.sv",
+      "compile_exit": 0,
+      "detected": true,
+      "yosys_equiv": {
+        "status": "unproven",
+        "pass": false,
+        "exit_code": 1,
+        "timeout": false,
+        "proven_cells": 223,
+        "unproven_cells": 10,
+        "log": "logs/yosys_equiv_sab_arst_broken_secure1.log"
+      },
+      "sby_bmc": {
+        "status": "cex",
+        "pass": false,
+        "exit_code": 2,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)",
+          "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)",
+          "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 1"
+        ],
+        "failed_step": 1,
+        "log": "logs/sab_arst_broken_secure1_bmc.log",
+        "cex_json": "cex/sab_arst_broken_secure1_bmc.json",
+        "cex_vcd": "cex/sab_arst_broken_secure1_bmc.vcd"
+      },
+      "cex_json": "cex/sab_arst_broken_secure1_bmc.json",
+      "cex_vcd": "cex/sab_arst_broken_secure1_bmc.vcd"
+    }
+  ],
+  "cex_files": [
+    "cex/sab_arst_broken_secure1_bmc.json",
+    "cex/sab_arst_broken_secure1_bmc.vcd",
+    "cex/sab_err_compare_changed_secure1_bmc.json",
+    "cex/sab_err_compare_changed_secure1_bmc.vcd",
+    "cex/sab_storage_read_ptr_secure0_bmc.json",
+    "cex/sab_storage_read_ptr_secure0_bmc.vcd",
+    "cex/sab_storage_read_ptr_secure1_bmc.json",
+    "cex/sab_storage_read_ptr_secure1_bmc.vcd",
+    "cex/sab_storage_write_data_secure0_bmc.json",
+    "cex/sab_storage_write_data_secure0_bmc.vcd",
+    "cex/sab_storage_write_data_secure1_bmc.json",
+    "cex/sab_storage_write_data_secure1_bmc.vcd",
+    "cex/sab_storage_write_ptr_secure0_bmc.json",
+    "cex/sab_storage_write_ptr_secure0_bmc.vcd",
+    "cex/sab_storage_write_ptr_secure1_bmc.json",
+    "cex/sab_storage_write_ptr_secure1_bmc.vcd",
+    "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json",
+    "cex/sab_wptr_incr_ignores_ready_secure0_bmc.vcd",
+    "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json",
+    "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd"
+  ],
+  "witness_files": [
+    "witnesses/secure0_cover.json",
+    "witnesses/secure0_cover_trace0.vcd",
+    "witnesses/secure0_cover_trace1.vcd",
+    "witnesses/secure0_cover_trace2.vcd",
+    "witnesses/secure0_cover_trace3.vcd",
+    "witnesses/secure1_cover.json",
+    "witnesses/secure1_cover_trace0.vcd",
+    "witnesses/secure1_cover_trace1.vcd",
+    "witnesses/secure1_cover_trace2.vcd",
+    "witnesses/secure1_cover_trace3.vcd"
+  ],
+  "regression_checks": {
+    "crosscheck_prim_fifo_secure": {
+      "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_prim_fifo_secure.log",
+      "checks": 92
+    },
+    "crosscheck_sync_fifo": {
+      "command": "python3 scripts/crosscheck/sync-fifo-rtl.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_sync_fifo.log"
+    },
+    "crosscheck_rtl_arbiter": {
+      "command": "python3 scripts/crosscheck/rtl-arbiter.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_rtl_arbiter.log"
+    },
+    "audit_stats_check": {
+      "command": "python3 scripts/audit_stats.py --check",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/audit_stats_check.log"
+    },
+    "claims_check": {
+      "command": "python3 scripts/claims.py check",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/claims_check.log"
+    },
+    "probe3_shim_equivalence_rerun": {
+      "command": "python3 research/explorations/shim-equivalence/run.py --repo <repo> --out-dir <temp>/probe3_regression --tools-bin <tools>",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/probe3_shim_equivalence_rerun.log"
+    }
+  },
+  "reproducibility": {
+    "method": "deterministic formal run; outputs contain no timestamp or absolute path; fixed placeholder seed 0",
+    "clean_checkout_expectation": "run included probe directory in a fresh checkout/export with only repository-tracked files plus this new directory; results.json, REPORT.md, README.md, manifest.json, cex/* and witnesses/* are byte-identical; logs/ and run.log are excluded",
+    "excluded": [
+      "logs/",
+      "run.log",
+      "fifo_equiv_probe.log",
+      "report.log"
+    ]
+  },
+  "controls": {
+    "tool_versions_match": {
+      "pass": true,
+      "versions": {
+        "yosys": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+        "sby": "SBY v0.71-7-gb21f778",
+        "eqy": "EQY v0.71-3-gd35005d",
+        "slang": "slang version 12.1.0+42710c788",
+        "bitwuzla": "0.9.1"
+      },
+      "resolution_source": "permanent"
+    },
+    "fallback_tool_versions": {
+      "pass": true,
+      "present": true,
+      "versions": {
+        "yosys": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+        "sby": "SBY v0.71-7-gb21f778",
+        "eqy": "EQY v0.71-3-gd35005d",
+        "slang": "slang version 12.1.0+42710c788",
+        "bitwuzla": "0.9.1"
+      }
+    },
+    "inputs_pinned": {
+      "pass": true,
+      "count": 39,
+      "mismatches": []
+    },
+    "source_manifest_consistency": {
+      "pass": true,
+      "commit_match": true,
+      "upstream_checks": [
+        {
+          "source": "hw/ip/prim/rtl/prim_fifo_sync.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_sync.sv",
+          "manifest_sha": "2655befe56a70ee672c2f1259a82ef2beb2adf429ed0405bcf26bea7c4de3630",
+          "pinned_sha": "2655befe56a70ee672c2f1259a82ef2beb2adf429ed0405bcf26bea7c4de3630",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_fifo_sync_cnt.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_sync_cnt.sv",
+          "manifest_sha": "be647efa36aa4228db8a9151ac07c83a95cdd9aef71a4488fa619a876d809fbc",
+          "pinned_sha": "be647efa36aa4228db8a9151ac07c83a95cdd9aef71a4488fa619a876d809fbc",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_util_pkg.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_util_pkg.sv",
+          "manifest_sha": "6c351089d10f1188c33fe1c8019b81f2159111c09ad8ac356c576045f5f719d1",
+          "pinned_sha": "6c351089d10f1188c33fe1c8019b81f2159111c09ad8ac356c576045f5f719d1",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_assert.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert.sv",
+          "manifest_sha": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+          "pinned_sha": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_fifo_assert.svh",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_assert.svh",
+          "manifest_sha": "9cd4f9edd759567ff6941618477117765e44e810627480b89f41211ea8ba8517",
+          "pinned_sha": "9cd4f9edd759567ff6941618477117765e44e810627480b89f41211ea8ba8517",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_assert_dummy_macros.svh",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_dummy_macros.svh",
+          "manifest_sha": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+          "pinned_sha": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_assert_standard_macros.svh",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_standard_macros.svh",
+          "manifest_sha": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+          "pinned_sha": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_assert_yosys_macros.svh",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_yosys_macros.svh",
+          "manifest_sha": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+          "pinned_sha": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_flop_macros.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_flop_macros.sv",
+          "manifest_sha": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+          "pinned_sha": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_assert_sec_cm.svh",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_assert_sec_cm.svh",
+          "manifest_sha": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+          "pinned_sha": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_count.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_count.sv",
+          "manifest_sha": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+          "pinned_sha": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim/rtl/prim_count_pkg.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_count_pkg.sv",
+          "manifest_sha": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+          "pinned_sha": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+          "match": true
+        },
+        {
+          "source": "hw/ip/prim_generic/rtl/prim_generic_flop.sv",
+          "snapshot": "research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_generic_flop.sv",
+          "manifest_sha": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+          "pinned_sha": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+          "match": true
+        }
+      ],
+      "shim_checks": [
+        {
+          "file": "prim_count.sv",
+          "task_sha": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+          "promoted_sha": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+          "snapshot_matches_promoted": true,
+          "manifest_shim_sha": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+          "manifest_matches_snapshot": true,
+          "match": true
+        },
+        {
+          "file": "prim_count_pkg.sv",
+          "task_sha": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+          "promoted_sha": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+          "snapshot_matches_promoted": true,
+          "manifest_shim_sha": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+          "manifest_matches_snapshot": true,
+          "match": true
+        },
+        {
+          "file": "prim_flop.sv",
+          "task_sha": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+          "promoted_sha": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+          "snapshot_matches_promoted": true,
+          "manifest_shim_sha": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+          "manifest_matches_snapshot": true,
+          "match": true
+        },
+        {
+          "file": "prim_util_pkg.sv",
+          "task_sha": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+          "promoted_sha": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+          "snapshot_matches_promoted": true,
+          "manifest_shim_sha": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+          "manifest_matches_snapshot": true,
+          "match": true
+        }
+      ]
+    },
+    "transform_storage_flatten_patch": {
+      "pass": true
+    },
+    "transform_prim_util_pkg_vbits_shim": {
+      "pass": true
+    },
+    "transform_prim_count_pkg": {
+      "pass": true
+    },
+    "transform_prim_flop_rename": {
+      "pass": true
+    },
+    "transform_prim_count_representation": {
+      "pass": true
+    },
+    "transform_sabotage_checks_detected": {
+      "pass": true
+    },
+    "negative_builtin_parser_limits_recorded": {
+      "pass": true,
+      "upstream_exit": 1,
+      "unpatched_fifo_exit": 1
+    },
+    "golden_yosys_equiv_pass": {
+      "pass": true
+    },
+    "golden_sby_bmc_pass": {
+      "pass": true
+    },
+    "golden_sby_cover_witness": {
+      "pass": true,
+      "runs": [
+        {
+          "config": "secure0",
+          "status": "pass",
+          "covers_reached": 5
+        },
+        {
+          "config": "secure1",
+          "status": "pass",
+          "covers_reached": 5
+        }
+      ]
+    },
+    "golden_sby_prove_dbg_pass": {
+      "pass": true
+    },
+    "golden_eqy_pass": {
+      "pass": true
+    },
+    "sabotage_detected_with_cex": {
+      "pass": true,
+      "case_count": 10,
+      "cases": [
+        {
+          "sabotage": "storage_read_ptr",
+          "config": "secure0",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_read_ptr_secure0_bmc.json",
+          "cex_vcd": "cex/sab_storage_read_ptr_secure0_bmc.vcd"
+        },
+        {
+          "sabotage": "storage_read_ptr",
+          "config": "secure1",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_read_ptr_secure1_bmc.json",
+          "cex_vcd": "cex/sab_storage_read_ptr_secure1_bmc.vcd"
+        },
+        {
+          "sabotage": "storage_write_ptr",
+          "config": "secure0",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_write_ptr_secure0_bmc.json",
+          "cex_vcd": "cex/sab_storage_write_ptr_secure0_bmc.vcd"
+        },
+        {
+          "sabotage": "storage_write_ptr",
+          "config": "secure1",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_write_ptr_secure1_bmc.json",
+          "cex_vcd": "cex/sab_storage_write_ptr_secure1_bmc.vcd"
+        },
+        {
+          "sabotage": "storage_write_data",
+          "config": "secure0",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_write_data_secure0_bmc.json",
+          "cex_vcd": "cex/sab_storage_write_data_secure0_bmc.vcd"
+        },
+        {
+          "sabotage": "storage_write_data",
+          "config": "secure1",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_storage_write_data_secure1_bmc.json",
+          "cex_vcd": "cex/sab_storage_write_data_secure1_bmc.vcd"
+        },
+        {
+          "sabotage": "wptr_incr_ignores_ready",
+          "config": "secure0",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json",
+          "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.vcd"
+        },
+        {
+          "sabotage": "wptr_incr_ignores_ready",
+          "config": "secure1",
+          "target": "fifo",
+          "detected": true,
+          "cex_json": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json",
+          "cex_vcd": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd"
+        },
+        {
+          "sabotage": "err_compare_changed",
+          "config": "secure1",
+          "target": "prim_count",
+          "detected": true,
+          "cex_json": "cex/sab_err_compare_changed_secure1_bmc.json",
+          "cex_vcd": "cex/sab_err_compare_changed_secure1_bmc.vcd"
+        },
+        {
+          "sabotage": "arst_broken",
+          "config": "secure1",
+          "target": "prim_flop",
+          "detected": true,
+          "cex_json": "cex/sab_arst_broken_secure1_bmc.json",
+          "cex_vcd": "cex/sab_arst_broken_secure1_bmc.vcd"
+        }
+      ]
+    },
+    "probe3_existing_artifacts_unchanged": {
+      "pass": true,
+      "count": 3
+    },
+    "regression_crosscheck_prim_fifo_secure": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_sync_fifo": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_rtl_arbiter": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_audit_stats_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_claims_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_probe3_shim_equivalence_rerun": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "cex_artifacts_saved": {
+      "pass": true,
+      "files": [
+        "cex/sab_arst_broken_secure1_bmc.json",
+        "cex/sab_arst_broken_secure1_bmc.vcd",
+        "cex/sab_err_compare_changed_secure1_bmc.json",
+        "cex/sab_err_compare_changed_secure1_bmc.vcd",
+        "cex/sab_storage_read_ptr_secure0_bmc.json",
+        "cex/sab_storage_read_ptr_secure0_bmc.vcd",
+        "cex/sab_storage_read_ptr_secure1_bmc.json",
+        "cex/sab_storage_read_ptr_secure1_bmc.vcd",
+        "cex/sab_storage_write_data_secure0_bmc.json",
+        "cex/sab_storage_write_data_secure0_bmc.vcd",
+        "cex/sab_storage_write_data_secure1_bmc.json",
+        "cex/sab_storage_write_data_secure1_bmc.vcd",
+        "cex/sab_storage_write_ptr_secure0_bmc.json",
+        "cex/sab_storage_write_ptr_secure0_bmc.vcd",
+        "cex/sab_storage_write_ptr_secure1_bmc.json",
+        "cex/sab_storage_write_ptr_secure1_bmc.vcd",
+        "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json",
+        "cex/sab_wptr_incr_ignores_ready_secure0_bmc.vcd",
+        "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json",
+        "cex/sab_wptr_incr_ignores_ready_secure1_bmc.vcd"
+      ]
+    },
+    "witness_artifacts_saved": {
+      "pass": true,
+      "files": [
+        "witnesses/secure0_cover.json",
+        "witnesses/secure0_cover_trace0.vcd",
+        "witnesses/secure0_cover_trace1.vcd",
+        "witnesses/secure0_cover_trace2.vcd",
+        "witnesses/secure0_cover_trace3.vcd",
+        "witnesses/secure1_cover.json",
+        "witnesses/secure1_cover_trace0.vcd",
+        "witnesses/secure1_cover_trace1.vcd",
+        "witnesses/secure1_cover_trace2.vcd",
+        "witnesses/secure1_cover_trace3.vcd"
+      ]
+    },
+    "status_policy_nonpass_never_success": {
+      "pass": true,
+      "synthetic_classification": {
+        "timeout": "timeout",
+        "inconclusive": "inconclusive",
+        "unsupported": "unsupported",
+        "cex": "cex"
+      },
+      "nonpass_run_count": 2,
+      "note": "only explicit pass status is pass; timeout/inconclusive/unsupported/unproven/cex/compile_error never pass"
+    }
+  },
+  "failures": []
+}

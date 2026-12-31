@@ -1,0 +1,2 @@
+crosscheck prim-fifo-secure: PASS (92 checks)
+{"task_id": "prim-fifo-secure", "checks": 92, "failures": [], "pass": true, "discrepancy_class": []}

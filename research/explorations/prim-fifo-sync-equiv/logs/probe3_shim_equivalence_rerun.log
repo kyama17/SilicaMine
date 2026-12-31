@@ -1,0 +1,38 @@
+repo=/home/yamamoto/SilicaMine
+out_dir=/tmp/fifo-equiv-s_ac5407/probe3_regression
+python=3.12.3 (CPython)
+seed=0 (deterministic formal probe; fixed placeholder)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/shim-equivalence/equiv_probe.py --repo /home/yamamoto/SilicaMine --out-dir /tmp/fifo-equiv-s_ac5407/probe3_regression --tools-bin /home/yamamoto/.local/opt/oss-cad-suite/bin
+[equiv_probe] exit=0 wall=37.92s
+{
+  "out_dir": "/tmp/fifo-equiv-s_ac5407/probe3_regression",
+  "configs": 3,
+  "equivalence_runs": 12,
+  "all_equivalence_runs_pass": true,
+  "sabotage_detected": true,
+  "controls": {
+    "tool_versions_match": true,
+    "yosys_slang_plugin_available": true,
+    "tool_resolution": true,
+    "pinned_inputs_match": true,
+    "shim_snapshot_matches_promoted": true,
+    "transform_prim_count_pkg": true,
+    "transform_prim_flop_rename": true,
+    "transform_prim_count_representation": true,
+    "transform_sabotage_checks_detected": true,
+    "all_equivalence_runs_pass": true,
+    "sabotage_controls_detected": true,
+    "negative_diagnostics_recorded": true,
+    "existing_crosscheck_regression": true,
+    "existing_audit_stats_check": true,
+    "existing_claims_check": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/shim-equivalence/make_report.py --dir /tmp/fifo-equiv-s_ac5407/probe3_regression
+[report] exit=0 wall=0.10s
+wrote /tmp/fifo-equiv-s_ac5407/probe3_regression/REPORT.md (232 lines)
+
+failures=[]
+total_wall_seconds=38.05
+exit_code=0

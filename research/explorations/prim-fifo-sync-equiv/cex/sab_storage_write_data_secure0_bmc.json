@@ -1,0 +1,26 @@
+{
+  "name": "sab_storage_write_data_secure0_bmc",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_messages": [
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:50.7-50.33 (_witness_.check_fifo_miter_sv_50_assert_10)",
+    "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_50_assert_10 at fifo_miter.sv:50.7-50.33 step 3"
+  ],
+  "failed_step": 3,
+  "vcd_file": "cex/sab_storage_write_data_secure0_bmc.vcd",
+  "gold_json_sha256": "4aa5270f53bd59418fc4648b398e7d0874aacd54942eca1d773215c4115d2ee7",
+  "gate_json_sha256": "19316f2141e55d9ddb3d623a0441c54de83872b583e1c48580a800f5021133aa",
+  "log": "logs/sab_storage_write_data_secure0_bmc.log",
+  "reproduce_command": "python3 research/explorations/prim-fifo-sync-equiv/run.py",
+  "vcd_sha256": "bd90fcba73103fee8d4fd90cb2cc4ae99735cf7f3e8e034849067a2fc463dad3",
+  "kind": "sabotage_control",
+  "scope": "both",
+  "target": "fifo",
+  "sabotage": "storage_write_data",
+  "config": "secure0",
+  "description": "storage write data inverted",
+  "mutation_file": "fifo.sv",
+  "sabotage_patch_old": "storage[fifo_wptr*Width +: Width] <= wdata_i;",
+  "sabotage_patch_new": "storage[fifo_wptr*Width +: Width] <= ~wdata_i;"
+}

@@ -1,0 +1,1513 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Running command `read_json gold_secure1.json; rename prim_fifo_sync prim_fifo_gold; read_json gate_storage_write_ptr_secure1.json; rename prim_fifo_sync prim_fifo_gate; async2sync; equiv_make prim_fifo_gold prim_fifo_gate equiv; hierarchy -top equiv; equiv_simple -seq 5; equiv_induct; equiv_status -assert' --
+
+1. Executing JSON frontend.
+Importing module prim_fifo_sync from JSON tree.
+Renaming module \prim_fifo_sync to \prim_fifo_gold.
+
+2. Executing JSON frontend.
+Importing module prim_fifo_sync from JSON tree.
+Renaming module \prim_fifo_sync to \prim_fifo_gate.
+
+3. Executing ASYNC2SYNC pass.
+Replacing prim_fifo_gate.$auto$ff.cc:337:slice$15 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i, Q={ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Replacing prim_fifo_gate.$auto$ff.cc:337:slice$22 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_fifo_gate.$auto$ff.cc:337:slice$29 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i, Q={ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Replacing prim_fifo_gate.$auto$ff.cc:337:slice$8 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_fifo_gate.$driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q ($adff): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q
+Replacing prim_fifo_gate.$driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q ($adff): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err
+Replacing prim_fifo_gate.$driver$gen_normal_fifo.under_rst ($adff): ARST=\rst_ni, D=$gen_normal_fifo.under_rst$4, Q=\gen_normal_fifo.under_rst
+Replacing prim_fifo_gold.$auto$ff.cc:337:slice$16 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i, Q={ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Replacing prim_fifo_gold.$auto$ff.cc:337:slice$23 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i, Q={ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Replacing prim_fifo_gold.$auto$ff.cc:337:slice$30 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_fifo_gold.$auto$ff.cc:337:slice$9 ($adffe): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_fifo_gold.$driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q ($adff): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q
+Replacing prim_fifo_gold.$driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q ($adff): ARST=\rst_ni, D=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d, Q=\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err
+Replacing prim_fifo_gold.$driver$gen_normal_fifo.under_rst ($adff): ARST=\rst_ni, D=$gen_normal_fifo.under_rst$4, Q=\gen_normal_fifo.under_rst
+
+4. Executing EQUIV_MAKE pass (creating equiv checking module).
+Presumably equivalent wires: clk_i_gold (\clk_i_gold), clk_i_gate (\clk_i_gate) -> clk_i
+Presumably equivalent wires: rst_ni_gold (\rst_ni_gold), rst_ni_gate (\rst_ni_gate) -> rst_ni
+Presumably equivalent wires: clr_i_gold (\clr_i_gold), clr_i_gate (\clr_i_gate) -> clr_i
+Presumably equivalent wires: wvalid_i_gold (\wvalid_i_gold), wvalid_i_gate (\wvalid_i_gate) -> wvalid_i
+Presumably equivalent wires: wready_o_gold (\wready_o_gold), wready_o_gate (\wready_o_gate) -> wready_o
+Presumably equivalent wires: wdata_i_gold (\wdata_i_gold), wdata_i_gate (\wdata_i_gate) -> wdata_i
+Presumably equivalent wires: rvalid_o_gold (\rvalid_o_gold), rvalid_o_gate (\rvalid_o_gate) -> rvalid_o
+Presumably equivalent wires: rready_i_gold (\rready_i_gold), rready_i_gate (\rready_i_gate) -> rready_i
+Presumably equivalent wires: rdata_o_gold (\rdata_o_gold), rdata_o_gate (\rdata_o_gate) -> rdata_o
+Presumably equivalent wires: full_o_gold (\full_o_gold), full_o_gate (\full_o_gate) -> full_o
+Presumably equivalent wires: depth_o_gold (\depth_o_gold), depth_o_gate (\depth_o_gate) -> depth_o
+Presumably equivalent wires: err_o_gold (\err_o_gold), err_o_gate (\err_o_gate) -> err_o
+Presumably equivalent wires: gen_normal_fifo.under_rst_gold (\gen_normal_fifo.under_rst_gold), gen_normal_fifo.under_rst_gate (\gen_normal_fifo.under_rst_gate) -> gen_normal_fifo.under_rst
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold), gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate) -> gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold), gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate) -> gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.wptr_o_gold (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0]), gen_normal_fifo.u_fifo_cnt.wptr_o_gate (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0]) -> gen_normal_fifo.u_fifo_cnt.wptr_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold), gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate) -> gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold), gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate) -> gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.rptr_o_gold (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0]), gen_normal_fifo.u_fifo_cnt.rptr_o_gate (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0]) -> gen_normal_fifo.u_fifo_cnt.rptr_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold), gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold), gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i_gold (2'01), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i_gate (2'01) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_i_gold (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_i_gate (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.incr_en_i_gold (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.incr_en_i_gate (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.incr_en_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].oflow_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].oflow_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].oflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].incr_en_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].incr_en_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].incr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].decr_en_gold (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].decr_en_gate (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].decr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].uflow_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].uflow_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].uflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].incr_en_gold (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].incr_en_gate (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].incr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].decr_en_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].decr_en_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].decr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force_gold (4'0000), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force_gate (4'0000) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.decr_en_i_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.decr_en_i_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.decr_en_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.commit_i_gold (1'1), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.commit_i_gate (1'1) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.commit_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o_gold ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o_gate ({ \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gold \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gate \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gold \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gate \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clr_i_gold (\clr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clr_i_gate (\clr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clr_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i_gold (2'01), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i_gate (2'01) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_i_gold (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_i_gate (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.incr_en_i_gold (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.incr_en_i_gate (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.incr_en_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].oflow_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].oflow_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].oflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].incr_en_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].incr_en_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].incr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].decr_en_gold (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].decr_en_gate (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].decr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].uflow_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].uflow_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].uflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] 1'0 }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] 1'0 }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].incr_en_gold (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].incr_en_gate (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].incr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].decr_en_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].decr_en_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].decr_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force_gold (4'0000), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force_gate (4'0000) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.decr_en_i_gold (1'0), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.decr_en_i_gate (1'0) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.decr_en_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.commit_i_gold (1'1), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.commit_i_gate (1'1) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.commit_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o_gold ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o_gate ({ \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gold \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gate \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_gold ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gold \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold }), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_gate ({ \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gate \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate }) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clr_i_gold (\clr_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clr_i_gate (\clr_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clr_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clk_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.rptr_err_gold (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold), gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.rptr_err_gate (\gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate) -> gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.rptr_err
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.full_o_gold (\full_o_gold), gen_normal_fifo.u_fifo_cnt.full_o_gate (\full_o_gate) -> gen_normal_fifo.u_fifo_cnt.full_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.err_o_gold (\err_o_gold), gen_normal_fifo.u_fifo_cnt.err_o_gate (\err_o_gate) -> gen_normal_fifo.u_fifo_cnt.err_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.empty_o_gold (\gen_normal_fifo.u_fifo_cnt.empty_o_gold), gen_normal_fifo.u_fifo_cnt.empty_o_gate (\gen_normal_fifo.u_fifo_cnt.empty_o_gate) -> gen_normal_fifo.u_fifo_cnt.empty_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.depth_o_gold (\depth_o_gold), gen_normal_fifo.u_fifo_cnt.depth_o_gate (\depth_o_gate) -> gen_normal_fifo.u_fifo_cnt.depth_o
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.clr_i_gold (\clr_i_gold), gen_normal_fifo.u_fifo_cnt.clr_i_gate (\clr_i_gate) -> gen_normal_fifo.u_fifo_cnt.clr_i
+Presumably equivalent wires: gen_normal_fifo.u_fifo_cnt.clk_i_gold (\clk_i_gold), gen_normal_fifo.u_fifo_cnt.clk_i_gate (\clk_i_gate) -> gen_normal_fifo.u_fifo_cnt.clk_i
+Presumably equivalent wires: gen_normal_fifo.storage_rdata_gold (\gen_normal_fifo.storage_rdata_gold), gen_normal_fifo.storage_rdata_gate (\gen_normal_fifo.storage_rdata_gate) -> gen_normal_fifo.storage_rdata
+Presumably equivalent wires: gen_normal_fifo.storage_gold (\gen_normal_fifo.storage_gold), gen_normal_fifo.storage_gate (\gen_normal_fifo.storage_gate) -> gen_normal_fifo.storage
+Presumably equivalent wires: gen_normal_fifo.rdata_int_gold (\gen_normal_fifo.storage_rdata_gold), gen_normal_fifo.rdata_int_gate (\gen_normal_fifo.storage_rdata_gate) -> gen_normal_fifo.rdata_int
+Presumably equivalent wires: gen_normal_fifo.fifo_wptr_gold (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0]), gen_normal_fifo.fifo_wptr_gate (\gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0]) -> gen_normal_fifo.fifo_wptr
+Presumably equivalent wires: gen_normal_fifo.fifo_rptr_gold (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0]), gen_normal_fifo.fifo_rptr_gate (\gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0]) -> gen_normal_fifo.fifo_rptr
+Presumably equivalent wires: gen_normal_fifo.fifo_incr_wptr_gold (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold), gen_normal_fifo.fifo_incr_wptr_gate (\gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate) -> gen_normal_fifo.fifo_incr_wptr
+Presumably equivalent wires: gen_normal_fifo.fifo_incr_rptr_gold (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold), gen_normal_fifo.fifo_incr_rptr_gate (\gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate) -> gen_normal_fifo.fifo_incr_rptr
+Presumably equivalent wires: gen_normal_fifo.fifo_empty_gold (\gen_normal_fifo.u_fifo_cnt.empty_o_gold), gen_normal_fifo.fifo_empty_gate (\gen_normal_fifo.u_fifo_cnt.empty_o_gate) -> gen_normal_fifo.fifo_empty
+Presumably equivalent wires: gen_normal_fifo.empty_gold (\gen_normal_fifo.u_fifo_cnt.empty_o_gold), gen_normal_fifo.empty_gate (\gen_normal_fifo.u_fifo_cnt.empty_o_gate) -> gen_normal_fifo.empty
+Changing input S of cell $procmux$3_gate ($mux): \gen_normal_fifo.under_rst_gate -> \gen_normal_fifo.under_rst
+Changing input D of cell $driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q_gate ($sdff): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d
+Changing input D of cell $driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate ($sdff): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d
+Changing input D of cell $auto$ff.cc:337:slice$8_gate ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$29_gate ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$22_gate ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$15_gate ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i
+Changing input A of cell $100_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $102_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat
+Changing input S of cell $102_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en
+Changing input B of cell $103_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val
+Changing input S of cell $103_gate ($mux): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+Changing input A of cell $117_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $117_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $119_gate ($ne): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum
+Changing input A of cell $14_gate ($and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $14_gate ($and): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0]
+Changing input A of cell $143_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input S of cell $144_gate ($mux): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $147_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $147_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gate [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [2]
+Changing input A of cell $151_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gate [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $151_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow
+Changing input A of cell $155_gate ($reduce_and): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $157_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $162_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $164_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat
+Changing input S of cell $164_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en
+Changing input B of cell $165_gate ($mux): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] 1'0 }
+Changing input S of cell $165_gate ($mux): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+Changing input A of cell $17_gate ($and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $17_gate ($and): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0]
+Changing input B of cell $181_gate ($sub): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] 1'0 }
+Changing input A of cell $183_gate ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input S of cell $186_gate ($mux): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $19_gate ($not): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+Changing input A of cell $190_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $190_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gate [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [2]
+Changing input A of cell $193_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gate [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $193_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow
+Changing input A of cell $199_gate ($logic_not): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $201_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $203_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $205_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat
+Changing input S of cell $205_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en
+Changing input B of cell $206_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val
+Changing input S of cell $206_gate ($mux): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+Changing input A of cell $220_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $220_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $222_gate ($ne): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum
+Changing input A of cell $24_gate ($eq): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $24_gate ($eq): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gate [1] \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $241_gate ($or): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err
+Changing input B of cell $241_gate ($or): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q
+Changing input B of cell $254_gate ($and): \wready_o_gate -> \wready_o
+Changing input A of cell $256_gate ($and): \rvalid_o_gate -> \rvalid_o
+Changing input A of cell $257_gate ($not): \gen_normal_fifo.under_rst_gate -> \gen_normal_fifo.under_rst
+Changing input A of cell $26_gate ($eq): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $26_gate ($eq): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $261_gate ($shiftx): \gen_normal_fifo.storage_gate -> \gen_normal_fifo.storage
+Changing input B of cell $261_gate ($shiftx): { 29'00000000000000000000000000000 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] 3'000 } -> { 29'00000000000000000000000000000 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] 3'000 }
+Changing input A of cell $267_gate ($neg): { 29'00000000000000000000000000000 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] 3'000 } -> { 29'00000000000000000000000000000 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] 3'000 }
+Changing input A of cell $269_gate ($bwmux): \gen_normal_fifo.storage_gate -> \gen_normal_fifo.storage
+Changing input A of cell $273_gate ($not): \gen_normal_fifo.u_fifo_cnt.empty_o_gate -> \gen_normal_fifo.u_fifo_cnt.empty_o
+Changing input A of cell $275_gate ($mux): \gen_normal_fifo.storage_rdata_gate -> \gen_normal_fifo.storage_rdata
+Changing input S of cell $275_gate ($mux): \gen_normal_fifo.u_fifo_cnt.empty_o_gate -> \gen_normal_fifo.u_fifo_cnt.empty_o
+Changing input A of cell $28_gate ($eq): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+Changing input B of cell $28_gate ($eq): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+Changing input A of cell $29_gate ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $29_gate ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $30_gate ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $31_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input S of cell $33_gate ($mux): \full_o_gate -> \full_o
+Changing input A of cell $40_gate ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input S of cell $41_gate ($mux): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $44_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $44_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gate [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [2]
+Changing input A of cell $48_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gate [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $48_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow
+Changing input A of cell $5_gate ($not): \full_o_gate -> \full_o
+Changing input A of cell $52_gate ($reduce_and): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gate [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input A of cell $54_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $59_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $61_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat
+Changing input S of cell $61_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en
+Changing input B of cell $62_gate ($mux): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [1] 1'0 }
+Changing input S of cell $62_gate ($mux): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+Changing input B of cell $78_gate ($sub): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gate [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [1] 1'0 }
+Changing input A of cell $80_gate ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input S of cell $83_gate ($mux): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $87_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $87_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gate [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [2]
+Changing input A of cell $90_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gate [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $90_gate ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow
+Changing input A of cell $96_gate ($logic_not): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gate -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $98_gate ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input EN of cell $auto$ff.cc:337:slice$7_gate ($dffe): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $auto$opt_expr.cc:728:replace_const_cells$5_gate ($not): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gate -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$10_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gate \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow \gen_normal_fifo.u_fifo_cnt.incr_rptr_i \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$12_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$17_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gate \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow \gen_normal_fifo.u_fifo_cnt.incr_rptr_i \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$19_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gate \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$24_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gate \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow \gen_normal_fifo.u_fifo_cnt.incr_wptr_i \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$26_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$31_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gate \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow \gen_normal_fifo.u_fifo_cnt.incr_wptr_i \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$33_gate ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gate \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gate \clr_i_gate } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gate }
+Changing input S of cell $procmux$3_gold ($mux): \gen_normal_fifo.under_rst_gold -> \gen_normal_fifo.under_rst
+Changing input D of cell $driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q_gold ($sdff): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d
+Changing input D of cell $driver$gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold ($sdff): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d
+Changing input D of cell $auto$ff.cc:337:slice$9_gold ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$30_gold ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$23_gold ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i
+Changing input D of cell $auto$ff.cc:337:slice$16_gold ($sdffe): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i
+Changing input A of cell $100_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $102_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat
+Changing input S of cell $102_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en
+Changing input B of cell $103_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val
+Changing input S of cell $103_gold ($mux): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+Changing input A of cell $117_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $117_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $119_gold ($ne): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum
+Changing input A of cell $14_gold ($and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $14_gold ($and): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0]
+Changing input A of cell $143_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input S of cell $144_gold ($mux): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $147_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $147_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gold [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [2]
+Changing input A of cell $151_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt_gold [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $151_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow
+Changing input A of cell $155_gold ($reduce_and): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $157_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $162_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $164_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat
+Changing input S of cell $164_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en
+Changing input B of cell $165_gold ($mux): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] 1'0 }
+Changing input S of cell $165_gold ($mux): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+Changing input A of cell $17_gold ($and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $17_gold ($and): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0]
+Changing input B of cell $181_gold ($sub): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] 1'0 }
+Changing input A of cell $183_gold ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input S of cell $186_gold ($mux): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $19_gold ($not): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+Changing input A of cell $190_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $190_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gold [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [2]
+Changing input A of cell $193_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt_gold [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $193_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow
+Changing input A of cell $199_gold ($logic_not): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $201_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input A of cell $203_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+Changing input B of cell $205_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat
+Changing input S of cell $205_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en
+Changing input B of cell $206_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val
+Changing input S of cell $206_gold ($mux): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+Changing input A of cell $220_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $220_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $222_gold ($ne): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum
+Changing input A of cell $24_gold ($eq): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $24_gold ($eq): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt_gold [1] \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1] \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $241_gold ($or): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err
+Changing input B of cell $241_gold ($or): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q
+Changing input B of cell $254_gold ($and): \wready_o_gold -> \wready_o
+Changing input A of cell $256_gold ($and): \rvalid_o_gold -> \rvalid_o
+Changing input A of cell $257_gold ($not): \gen_normal_fifo.under_rst_gold -> \gen_normal_fifo.under_rst
+Changing input A of cell $26_gold ($eq): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $26_gold ($eq): { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input A of cell $260_gold ($mux): \gen_normal_fifo.storage_gold [7:0] -> \gen_normal_fifo.storage [7:0]
+Changing input B of cell $260_gold ($mux): \gen_normal_fifo.storage_gold [15:8] -> \gen_normal_fifo.storage [15:8]
+Changing input S of cell $260_gold ($mux): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0]
+Changing input S of cell $263_gold ($demux): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0]
+Changing input A of cell $264_gold ($bwmux): \gen_normal_fifo.storage_gold -> \gen_normal_fifo.storage
+Changing input A of cell $268_gold ($not): \gen_normal_fifo.u_fifo_cnt.empty_o_gold -> \gen_normal_fifo.u_fifo_cnt.empty_o
+Changing input A of cell $270_gold ($mux): \gen_normal_fifo.storage_rdata_gold -> \gen_normal_fifo.storage_rdata
+Changing input S of cell $270_gold ($mux): \gen_normal_fifo.u_fifo_cnt.empty_o_gold -> \gen_normal_fifo.u_fifo_cnt.empty_o
+Changing input A of cell $28_gold ($eq): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+Changing input B of cell $28_gold ($eq): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+Changing input A of cell $29_gold ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input B of cell $29_gold ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $30_gold ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0] }
+Changing input B of cell $31_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input S of cell $33_gold ($mux): \full_o_gold -> \full_o
+Changing input A of cell $40_gold ($add): { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input S of cell $41_gold ($mux): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $44_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $44_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gold [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [2]
+Changing input A of cell $48_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt_gold [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $48_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow
+Changing input A of cell $5_gold ($not): \full_o_gold -> \full_o
+Changing input A of cell $52_gold ($reduce_and): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q_gold [0] } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0] }
+Changing input A of cell $54_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $59_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $61_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat
+Changing input S of cell $61_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en
+Changing input B of cell $62_gold ($mux): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [1] 1'0 }
+Changing input S of cell $62_gold ($mux): \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold -> \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+Changing input B of cell $78_gold ($sub): { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt_gold [1] 1'0 } -> { \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [1] 1'0 }
+Changing input A of cell $80_gold ($sub): { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o }
+Changing input S of cell $83_gold ($mux): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $87_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input B of cell $87_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gold [2] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [2]
+Changing input A of cell $90_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt_gold [1:0] -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $90_gold ($mux): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow
+Changing input A of cell $96_gold ($logic_not): \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o_gold -> \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $98_gold ($logic_and): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input EN of cell $auto$ff.cc:337:slice$7_gold ($dffe): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input EN of cell $auto$ff.cc:337:slice$8_gold ($dffe): \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold -> \gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+Changing input A of cell $auto$opt_expr.cc:728:replace_const_cells$5_gold ($not): \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb_gold -> \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$11_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow_gold \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow \gen_normal_fifo.u_fifo_cnt.incr_rptr_i \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$13_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$18_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow_gold \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow \gen_normal_fifo.u_fifo_cnt.incr_wptr_i \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$20_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$25_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow_gold \gen_normal_fifo.u_fifo_cnt.incr_rptr_i_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow \gen_normal_fifo.u_fifo_cnt.incr_rptr_i \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$27_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en_gold \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$32_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow_gold \gen_normal_fifo.u_fifo_cnt.incr_wptr_i_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow \gen_normal_fifo.u_fifo_cnt.incr_wptr_i \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$34_gold ($reduce_bool): { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en_gold \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_gold \clr_i_gold } -> { \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set \clr_i_gold }
+
+5. Executing HIERARCHY pass (managing design hierarchy).
+
+5.1. Analyzing design hierarchy..
+Top module:  \equiv
+
+5.2. Analyzing design hierarchy..
+Top module:  \equiv
+Removing unused module `\prim_fifo_gate'.
+Removing unused module `\prim_fifo_gold'.
+Removed 2 unused modules.
+
+6. Executing EQUIV_SIMPLE pass.
+Found 233 unproven $equiv cells (127 groups) in equiv:
+  Trying to prove $equiv for \wready_o:
+ezsat
+    success!
+  Trying to prove $equiv for \rvalid_o:
+ezsat
+    success!
+ Grouping SAT models for \rdata_o:
+  Trying to prove $equiv for \rdata_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [4]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [5]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [6]:
+ezsat
+    success!
+  Trying to prove $equiv for \rdata_o [7]:
+ezsat
+    success!
+  Trying to prove $equiv for \full_o:
+ezsat
+    success!
+ Grouping SAT models for \depth_o:
+  Trying to prove $equiv for \depth_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \depth_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \err_o:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.under_rst:
+ezsat
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_set:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_o:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_set:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_o:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.incr_wptr_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.incr_rptr_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.wptr_err:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.sum [2]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.step_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.set_cnt_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.rst_ni:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.incr_en_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.d_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_en:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.d_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.fpv_force [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_q:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_o:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.err_d:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.decr_en_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.commit_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [2]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [3]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d_committed [3]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_d [3]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_after_commit_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clr_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.sum [2]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.step_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.set_cnt_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.rst_ni:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.incr_en_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.d_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_en:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.d_i [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.fpv_force [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_q:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_o:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.err_d:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.decr_en_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.commit_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [2]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [3]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d_committed [3]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_d [3]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_after_commit_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clr_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.clk_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.rptr_err:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.full_o:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.err_o:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.empty_o:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.u_fifo_cnt.depth_o:
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.depth_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.depth_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.clr_i:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.storage_rdata:
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [4]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [5]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [6]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.storage_rdata [7]:
+ezsat
+    success!
+ Grouping SAT models for \gen_normal_fifo.storage:
+  Trying to prove $equiv for \gen_normal_fifo.storage [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [2]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [3]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [4]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [5]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [6]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [7]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [8]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [9]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [10]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [11]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [12]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [13]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [14]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [15]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_normal_fifo.rdata_int:
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [4]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [5]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [6]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.rdata_int [7]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.fifo_wptr:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.fifo_rptr:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_normal_fifo.fifo_incr_wptr:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.fifo_incr_rptr:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.fifo_empty:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_normal_fifo.empty:
+ezsat
+    success!
+Proved 179 previously unproven $equiv cells.
+
+7. Executing EQUIV_INDUCT pass.
+Found 54 unproven $equiv cells in module equiv:
+  Proving existence of base case for step 1. (9803 clauses over 3764 variables)
+  Proving induction step 1. (20697 clauses over 7873 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 2. (20698 clauses over 7873 variables)
+  Proving induction step 2. (31592 clauses over 11982 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 3. (31593 clauses over 11982 variables)
+  Proving induction step 3. (42487 clauses over 16091 variables)
+  Proof for induction step failed. Extending to next time step.
+  Proving existence of base case for step 4. (42488 clauses over 16091 variables)
+  Proving induction step 4. (53382 clauses over 20200 variables)
+  Proof for induction step failed. Trying to prove individual $equiv from workset.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].cnt_unforced_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.storage [0]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [1]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [2]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [3]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [4]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [5]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [6]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].u_cnt_flop.q_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [2]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [3]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [3]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[0].cnt_unforced_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].u_cnt_flop.q_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[1].cnt_unforced_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.rptr_o: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].u_cnt_flop.q_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.cnt_q [2]: success!
+  Trying to prove $equiv for \gen_normal_fifo.storage [7]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [8]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [9]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [10]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [11]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [12]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [13]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.storage [14]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.fifo_wptr: success!
+  Trying to prove $equiv for \gen_normal_fifo.fifo_rptr: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_wptr.gen_cnts[0].u_cnt_flop.q_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_o: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb: success!
+  Trying to prove $equiv for \gen_normal_fifo.storage [15]: failed.
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.cnt_o [1]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q [0]: success!
+  Trying to prove $equiv for \gen_normal_fifo.u_fifo_cnt.gen_secure_ptrs.u_rptr.gen_cnts[1].cnt_unforced_q [1]: success!
+Proved 38 previously unproven $equiv cells.
+
+8. Executing EQUIV_STATUS pass.
+Found 233 $equiv cells in equiv:
+  Of those cells 217 are proven and 16 are unproven.
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$247: \gen_normal_fifo.storage_gold [15] \gen_normal_fifo.storage_gate [15]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$246: \gen_normal_fifo.storage_gold [14] \gen_normal_fifo.storage_gate [14]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$245: \gen_normal_fifo.storage_gold [13] \gen_normal_fifo.storage_gate [13]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$244: \gen_normal_fifo.storage_gold [12] \gen_normal_fifo.storage_gate [12]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$243: \gen_normal_fifo.storage_gold [11] \gen_normal_fifo.storage_gate [11]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$242: \gen_normal_fifo.storage_gold [10] \gen_normal_fifo.storage_gate [10]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$241: \gen_normal_fifo.storage_gold [9] \gen_normal_fifo.storage_gate [9]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$240: \gen_normal_fifo.storage_gold [8] \gen_normal_fifo.storage_gate [8]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$239: \gen_normal_fifo.storage_gold [7] \gen_normal_fifo.storage_gate [7]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$238: \gen_normal_fifo.storage_gold [6] \gen_normal_fifo.storage_gate [6]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$237: \gen_normal_fifo.storage_gold [5] \gen_normal_fifo.storage_gate [5]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$236: \gen_normal_fifo.storage_gold [4] \gen_normal_fifo.storage_gate [4]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$235: \gen_normal_fifo.storage_gold [3] \gen_normal_fifo.storage_gate [3]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$234: \gen_normal_fifo.storage_gold [2] \gen_normal_fifo.storage_gate [2]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$233: \gen_normal_fifo.storage_gold [1] \gen_normal_fifo.storage_gate [1]
+  Unproven $equiv $auto$equiv_make.cc:297:find_same_wires$232: \gen_normal_fifo.storage_gold [0] \gen_normal_fifo.storage_gate [0]
+Found a total of 16 unproven $equiv cells.
+
+[stderr]
+ERROR: Found 16 unproven $equiv cells in 'equiv_status -assert'.

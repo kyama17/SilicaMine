@@ -1,0 +1,26 @@
+{
+  "name": "sab_err_compare_changed_secure1_bmc",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_messages": [
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:53.7-53.29 (_witness_.check_fifo_miter_sv_53_assert_16)",
+    "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_53_assert_16 at fifo_miter.sv:53.7-53.29 step 2"
+  ],
+  "failed_step": 2,
+  "vcd_file": "cex/sab_err_compare_changed_secure1_bmc.vcd",
+  "gold_json_sha256": "8d83c47f69b4d62f9f6024590576554ae960383cb0473c33c0ece52fa2b27f0b",
+  "gate_json_sha256": "bafe74cdb0718cafea56f21e01485afb3177cb2e94f450e3ca3e33b5151f7f6a",
+  "log": "logs/sab_err_compare_changed_secure1_bmc.log",
+  "reproduce_command": "python3 research/explorations/prim-fifo-sync-equiv/run.py",
+  "vcd_sha256": "06235b21bf809af99ad4c900732863390996a6c13205d39bd7b393cbcc093f7b",
+  "kind": "sabotage_control",
+  "scope": "secure1",
+  "target": "prim_count",
+  "sabotage": "err_compare_changed",
+  "config": "secure1",
+  "description": "gate prim_count err_o comparator changed from all-ones to all-zeros",
+  "mutation_file": "prim_count.sv",
+  "sabotage_patch_old": "assign err_d = (sum != {1'b0, {Width{1'b1}}});",
+  "sabotage_patch_new": "assign err_d = (sum != {1'b0, {Width{1'b0}}});"
+}
