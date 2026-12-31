@@ -1,0 +1,164 @@
+repo=/home/yamamoto/SilicaMine
+out_dir=/home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing
+python=3.12.3 (CPython)
+seed=0x5EED2026 (fixed)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing/xfuzz_probe.py --repo /home/yamamoto/SilicaMine --out-dir /home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing
+[xfuzz_probe] exit=0 wall=7.10s
+{
+  "out_dir": "/home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing",
+  "summary": {
+    "seed": 1592598566,
+    "traces": 37,
+    "cycles": 1839,
+    "pass": 37,
+    "status_counts": {
+      "pass": 37
+    },
+    "by_design": {
+      "fifo": {
+        "traces": 19,
+        "cycles": 937,
+        "pass": 19,
+        "status_counts": {
+          "pass": 19
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 10,
+        "x4_pass": 10,
+        "x_input_cycles": 421,
+        "x_output_cycles_any_port": 452,
+        "x_output_cycles_compared_fields": 337,
+        "x_output_data_ignored_x_cycles": 115
+      },
+      "arbiter": {
+        "traces": 18,
+        "cycles": 902,
+        "pass": 18,
+        "status_counts": {
+          "pass": 18
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 9,
+        "x4_pass": 9,
+        "x_input_cycles": 273,
+        "x_output_cycles_any_port": 0,
+        "x_output_cycles_compared_fields": 0,
+        "x_output_data_ignored_x_cycles": 0
+      }
+    },
+    "x_input_cycles": 694,
+    "x_output_cycles_any_port": 452,
+    "x_output_cycles_compared_fields": 337,
+    "x_output_data_ignored_x_cycles": 115,
+    "mismatch_cycles": 0,
+    "oracle_known2_compat": {
+      "checks": 823,
+      "mismatches": 0,
+      "examples": []
+    },
+    "evaluation_metrics": {
+      "pass_rate": 1.0,
+      "known2_pass_rate": 1.0,
+      "x4_pass_rate": 1.0,
+      "known2_traces": 18,
+      "known2_pass": 18,
+      "x4_traces": 19,
+      "x4_pass": 19,
+      "timeout_count": 0,
+      "tool_error_count": 0,
+      "unsupported_count": 0,
+      "status_policy": "only status=='pass' counts as success; functional_mismatch/x_mismatch/tool_error/timeout/unsupported are never success"
+    },
+    "stimulus_distribution": {
+      "by_design": {
+        "fifo": {
+          "traces": 19,
+          "cycles": 937,
+          "known2_traces": 9,
+          "x4_traces": 10,
+          "known2_cycles": 421,
+          "x4_cycles": 516
+        },
+        "arbiter": {
+          "traces": 18,
+          "cycles": 902,
+          "known2_traces": 9,
+          "x4_traces": 9,
+          "known2_cycles": 402,
+          "x4_cycles": 500
+        }
+      },
+      "tag_counts": {
+        "backpressure": 1,
+        "control_x": 1,
+        "data_x": 1,
+        "directed": 9,
+        "empty": 1,
+        "full": 1,
+        "known2": 12,
+        "mid_reset": 2,
+        "pulse": 1,
+        "random": 28,
+        "registered": 1,
+        "req_x": 1,
+        "reset": 4,
+        "rotation": 1,
+        "simultaneous": 1,
+        "wraparound": 1,
+        "x_injection": 19
+      },
+      "min_cycles": 7,
+      "max_cycles": 61
+    },
+    "cex_validation": {
+      "accepted": 2,
+      "rejected": 0,
+      "rejected_reasons": []
+    }
+  },
+  "sabotage": [
+    {
+      "design": "fifo",
+      "detected": true,
+      "status": "functional_mismatch",
+      "cex": "cex/sabotage_fifo.json"
+    },
+    {
+      "design": "arbiter",
+      "detected": true,
+      "status": "functional_mismatch",
+      "cex": "cex/sabotage_arbiter.json"
+    }
+  ],
+  "controls": {
+    "icarus_12_0_version": true,
+    "inputs_present": true,
+    "crosscheck_oracles_imported": true,
+    "golden_compile": true,
+    "x_semantics_reproducible_tests": true,
+    "oracle_known2_compatibility": true,
+    "golden_baseline_all_traces_pass": true,
+    "healthy_dut_negative_control": true,
+    "x_injection_present": true,
+    "sabotage_detected_with_cex": true,
+    "sabotage_dut_positive_control": true,
+    "cex_replay_verified": true,
+    "timeout_skip_tool_error_not_success": true,
+    "cex_files_saved": true,
+    "regression_crosscheck_sync_fifo": true,
+    "regression_crosscheck_rtl_arbiter": true,
+    "regression_crosscheck_prim_fifo_secure": true,
+    "regression_audit_stats_check": true,
+    "regression_claims_check": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing/make_report.py --dir /home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing
+[report] exit=0 wall=0.06s
+wrote /home/yamamoto/SilicaMine/research/explorations/x-diff-fuzzing/REPORT.md (239 lines)
+
+failures=[]
+total_wall_seconds=7.17
+exit_code=0

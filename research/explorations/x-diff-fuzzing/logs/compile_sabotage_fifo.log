@@ -1,0 +1,2 @@
+rc=0
+/tmp/xdiff-fuzz-x0kn2q13/sab_fifo/sync_fifo.sv:50: vvp.tgt sorry: Case unique/unique0 qualities are ignored.

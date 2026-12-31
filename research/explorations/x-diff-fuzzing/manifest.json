@@ -1,0 +1,614 @@
+{
+  "probe_id": "x-diff-fuzzing",
+  "issue_context": "T-013 non-Lean chip-verification exploration (probe4, acceptance 2d)",
+  "reproduce_command": "python3 research/explorations/x-diff-fuzzing/run.py",
+  "seed": 1592598566,
+  "seed_hex": "0x5eed2026",
+  "tool_versions": {
+    "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+    "vvp": "Icarus Verilog runtime version 12.0 (stable) ()",
+    "python": "3.12.3",
+    "python_implementation": "CPython",
+    "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39"
+  },
+  "tool_provenance": {
+    "resolution_source": "user_local_default",
+    "user_local_prefix": "~/.local/iverilog",
+    "ivl_base_rel": "lib/x86_64-linux-gnu/ivl",
+    "compile_flags": "-g2012 -B <prefix>/lib/<triple>/ivl (Icarus 12.0 relocated tree)",
+    "compile_commands": {
+      "fifo": "iverilog -B <ivl-base> -g2012 -s tb_fifo -o sim_fifo rtl/sync_fifo.sv harness/tb_fifo.sv",
+      "arbiter": "iverilog -B <ivl-base> -g2012 -s tb_arbiter -o sim_arb rtl/rr_arbiter.sv harness/tb_arbiter.sv"
+    },
+    "runtime_command": "vvp <sim> (cwd contains stim.txt; per-trace fresh simulation, timeout 10s)",
+    "acquisition": "Icarus Verilog 12.0 relocated user tree at ~/.local/iverilog (bin/iverilog, bin/vvp, lib/x86_64-linux-gnu/ivl); the compiler support dir is passed via -B. Alternative: set --iverilog-prefix or IVERILOG_HOME to a matching 12.0 prefix; version is checked exactly (iverilog -V and vvp -V).",
+    "volatile_paths_used": [],
+    "volatile_paths_note": "No /tmp or volatile tool path is required; only auto-cleaned temporary workdirs are created during runs. Tool logs (logs/) and run.log are excluded from determinism."
+  },
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "config": {
+    "seed": 1592598566,
+    "fifo_depth": 4,
+    "fifo_width": 32,
+    "arbiter_n_req": 4,
+    "timeout_seconds": 10,
+    "trace_count": 37,
+    "cycles_per_random_trace": 60,
+    "trace_categories": [
+      "directed",
+      "random",
+      "known2",
+      "x_injection",
+      "reset",
+      "backpressure",
+      "full",
+      "empty",
+      "mid_reset",
+      "x_data",
+      "control_x",
+      "pulse",
+      "wraparound",
+      "rotation"
+    ],
+    "x_injection_policy": "X injected only on data/handshake/req inputs; reset is always known 0/1; X on reset is out of scope",
+    "x_semantics": {
+      "sources": "FIFO in_data bits/in_valid/out_ready, arbiter req bits, uninitialized/stale FIFO memory; reset never X",
+      "propagation": "X data stored/returned verbatim; FIFO handshake X follows Icarus if/case semantics (no X generated on in_ready/out_valid); arbiter X req bits treated as not-1 and not propagated to grant",
+      "comparison_rules": "exact 4-state equality; X matches only X; out_data ignored only when out_valid=0; known-X distinct from ignored",
+      "coverage_limits": "X/Z on rst_n, clock Z/tristate, non-default params, exhaustive X placements not covered"
+    },
+    "randomization": "Python random.Random(seed) fixed order; trace generation is deterministic",
+    "finite_horizon": "fixed seed finite traces (directed + random 60-cycle traces per listed category); not exhaustive",
+    "stimulus_distribution": {
+      "by_design": {
+        "fifo": {
+          "traces": 19,
+          "cycles": 937,
+          "known2_traces": 9,
+          "x4_traces": 10,
+          "known2_cycles": 421,
+          "x4_cycles": 516
+        },
+        "arbiter": {
+          "traces": 18,
+          "cycles": 902,
+          "known2_traces": 9,
+          "x4_traces": 9,
+          "known2_cycles": 402,
+          "x4_cycles": 500
+        }
+      },
+      "tag_counts": {
+        "backpressure": 1,
+        "control_x": 1,
+        "data_x": 1,
+        "directed": 9,
+        "empty": 1,
+        "full": 1,
+        "known2": 12,
+        "mid_reset": 2,
+        "pulse": 1,
+        "random": 28,
+        "registered": 1,
+        "req_x": 1,
+        "reset": 4,
+        "rotation": 1,
+        "simultaneous": 1,
+        "wraparound": 1,
+        "x_injection": 19
+      },
+      "min_cycles": 7,
+      "max_cycles": 61
+    }
+  },
+  "detection_definitions": {
+    "observation_convention": "For each cycle: inputs are applied (including 4-state x), one clock pulse is issued, and the post-edge outputs are sampled after NBA settling; the oracle state is updated by the same inputs before comparison (post-edge synchronous observation).",
+    "fifo_fields": "in_ready and out_valid are compared exactly as 2-state strings; out_data is compared as an exact 4-state 32-bit string only when both expected and actual out_valid are '1'. Uninitialized/stale out_data while out_valid='0' is ignored.",
+    "arbiter_fields": "grant is compared exactly as a 4-state 4-bit string.",
+    "x_semantics": "Verilog/Icarus semantics modeled explicitly: if(X) takes the false branch, so FIFO push = in_valid & in_ready updates mem/tail only when the 4-state AND is exactly '1'; pop = out_ready & out_valid updates head only when exactly '1'. unique case({push,pop}) matches only exact 2'b10/2'b01 for count +/-1; if either handshake is X the count holds (default), even if the other is known 1 and its mem/head/tail update fires; observed directly in Icarus and modeled. X differences were discovered during trace development and folded into this documented oracle, not hidden. FIFO memory starts uninitialized ('x') and stores 4-state data bits verbatim; an X in control does not advance pointers/write memory. Arbiter scans req bits treating X as not-1 (the if condition is false); a known 1 still wins and X never appears in grant from the scan. X is injected on data/handshake/req inputs only; reset is always kept known (0 or 1) and X on reset is out of scope.",
+    "oracle_2state": "Imported from the existing read-only crosscheck scripts: scripts/crosscheck/sync-fifo-rtl.py RtlFifo uses the same wrap/count update; scripts/crosscheck/rtl-arbiter.py step/scan is the registered cyclic scan. Reset handling in the oracle follows the RTL: clear pointers/count (FIFO) or ptr/grant (arbiter), preserving reset-less FIFO memory.",
+    "oracle_4state_extension": "A 4-state oracle implements the same transitions over 0/1/x strings; on all 2-state traces it is cross-checked against the imported crosscheck models at every cycle. It is a documented extension, not part of the original crosscheck scripts.",
+    "mismatch_classification": "pass = no mismatch; functional_mismatch = mismatch on a known-input 2-state trace where the oracle is the existing crosscheck model; x_mismatch = mismatch on an X-injected trace vs the documented 4-state semantics; tool_error/timeout/unsupported = simulator failed, timed out, or output could not be parsed; none of these are pass.",
+    "x_sources": "X is injected on FIFO in_data bits, FIFO in_valid/out_ready, and arbiter req bits. Reset (rst_n) is never X. FIFO memory starts uninitialized X and retains stale X until overwritten.",
+    "x_propagation": "X data bits are stored and returned verbatim as X in out_data when out_valid=1. X handshake controls follow the documented Icarus if/case behavior (controlled state update; no X is invented on in_ready/out_valid). Arbiter req X bits are treated as not-1 and never propagate X into registered grant. X is not ignored or silently coerced to 0 in oracle inputs or outputs.",
+    "x_comparison_rules": "Exact 4-state string equality (zero/non-zero/X must match exactly; X matches only X, never 0/1). FIFO out_data is compared only when out_valid=1 and is explicitly marked ignored (None) when out_valid=0; known-X (output must be X) and ignored fields are distinct.",
+    "x_output_counting": "x_output_cycles_any_port counts cycles where ANY output token contains x, including FIFO out_data=x while out_valid=0 (uninitialized/stale memory that is NOT compared). x_output_cycles_compared_fields counts cycles where an x appears in a field actually subject to comparison (FIFO in_ready/out_valid always, out_data only when both out_valid=1; arbiter grant). x_output_data_ignored_x_cycles counts cycles with x only in ignored out_data while out_valid=0. The two are deliberately separate so ignored data X is not misread as compared X.",
+    "covered_x_definitions": "covered: initial reset + X on data (single/multi/all bits), X on in_valid, X on out_ready, both handshake X, X data pushed then read, reset preserving stale memory, arbiter X on single/multiple/all req bits and x around known winners. Not covered: X/Z on rst_n, Z/tristate drives, X on clock, non-default parameters, non-default FIFO depth.",
+    "sabotage_policy": "An intentionally broken RTL copy must fail a directed trace, its CEX must be minimized to the first-mismatch prefix, replay-verified on a fresh Icarus run, and the golden RTL must pass the same minimized trace (positive sabotage control + negative healthy control). Non-reproducible failures are rejected, not reported as accepted CEX."
+  },
+  "oracle_provenance": {
+    "crosscheck_sync_fifo": "scripts/crosscheck/sync-fifo-rtl.py::RtlFifo (imported read-only)",
+    "crosscheck_rtl_arbiter": "scripts/crosscheck/rtl-arbiter.py::step/scan (imported read-only)",
+    "four_state_oracle": "implemented in this probe (Fifo4State/Arb4State) as documented extension; cross-checked against imported crosscheck oracle on all known2 traces",
+    "validation_status": "imported crosscheck scripts are run as regression controls and pass; our 4-state oracle agrees with them on every known2 trace cycle (see summary.oracle_known2_compat); Icarus X behavior is additionally pinned by the four x_semantics_fixed_tests probes",
+    "known_differences": "existing crosscheck models are 2-state and do not model reset/X/uninitialized FIFO memory; the adapter resets pointers/count on rst_n=0 while preserving memory, and the 4-state extension models X explicitly",
+    "bug_isolation_protocol": "on mismatch: (a) any our-oracle vs imported-crosscheck disagreement is an oracle control failure, not a DUT bug; (b) a mismatch where both oracles agree on known2 inputs is functional_mismatch (DUT-vs-golden); (c) sabotage traces are replayed with golden RTL passing the same minimized trace; non-reproducible CEX are rejected"
+  },
+  "x_semantics_fixed_tests": [
+    {
+      "name": "fifo_x_case_count_hold",
+      "design": "fifo",
+      "cycles": 6,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000001"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "fifo_x_control_no_advance",
+      "design": "fifo",
+      "cycles": 4,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "00000000000000000000000000000010"
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "fifo_x_data_propagates",
+      "design": "fifo",
+      "cycles": 5,
+      "expected": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "0000000000000000000000000000000x"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "actual": [
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "0000000000000000000000000000000x"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ],
+        [
+          "1",
+          "1",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "1",
+          "0",
+          null
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    },
+    {
+      "name": "arbiter_x_req_not_one",
+      "design": "arbiter",
+      "cycles": 6,
+      "expected": [
+        [
+          "0000"
+        ],
+        [
+          "0010"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "1000"
+        ],
+        [
+          "0000"
+        ]
+      ],
+      "actual": [
+        [
+          "0000"
+        ],
+        [
+          "0010"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "0000"
+        ],
+        [
+          "1000"
+        ],
+        [
+          "0000"
+        ]
+      ],
+      "status": "ok",
+      "error": "",
+      "pass": true
+    }
+  ],
+  "cex_validation": {
+    "accepted": 2,
+    "rejected": 0,
+    "rejected_reasons": []
+  },
+  "summary": {
+    "seed": 1592598566,
+    "traces": 37,
+    "cycles": 1839,
+    "pass": 37,
+    "status_counts": {
+      "pass": 37
+    },
+    "by_design": {
+      "fifo": {
+        "traces": 19,
+        "cycles": 937,
+        "pass": 19,
+        "status_counts": {
+          "pass": 19
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 10,
+        "x4_pass": 10,
+        "x_input_cycles": 421,
+        "x_output_cycles_any_port": 452,
+        "x_output_cycles_compared_fields": 337,
+        "x_output_data_ignored_x_cycles": 115
+      },
+      "arbiter": {
+        "traces": 18,
+        "cycles": 902,
+        "pass": 18,
+        "status_counts": {
+          "pass": 18
+        },
+        "known2_traces": 9,
+        "known2_pass": 9,
+        "x4_traces": 9,
+        "x4_pass": 9,
+        "x_input_cycles": 273,
+        "x_output_cycles_any_port": 0,
+        "x_output_cycles_compared_fields": 0,
+        "x_output_data_ignored_x_cycles": 0
+      }
+    },
+    "x_input_cycles": 694,
+    "x_output_cycles_any_port": 452,
+    "x_output_cycles_compared_fields": 337,
+    "x_output_data_ignored_x_cycles": 115,
+    "mismatch_cycles": 0,
+    "oracle_known2_compat": {
+      "checks": 823,
+      "mismatches": 0,
+      "examples": []
+    },
+    "evaluation_metrics": {
+      "pass_rate": 1.0,
+      "known2_pass_rate": 1.0,
+      "x4_pass_rate": 1.0,
+      "known2_traces": 18,
+      "known2_pass": 18,
+      "x4_traces": 19,
+      "x4_pass": 19,
+      "timeout_count": 0,
+      "tool_error_count": 0,
+      "unsupported_count": 0,
+      "status_policy": "only status=='pass' counts as success; functional_mismatch/x_mismatch/tool_error/timeout/unsupported are never success"
+    },
+    "stimulus_distribution": {
+      "by_design": {
+        "fifo": {
+          "traces": 19,
+          "cycles": 937,
+          "known2_traces": 9,
+          "x4_traces": 10,
+          "known2_cycles": 421,
+          "x4_cycles": 516
+        },
+        "arbiter": {
+          "traces": 18,
+          "cycles": 902,
+          "known2_traces": 9,
+          "x4_traces": 9,
+          "known2_cycles": 402,
+          "x4_cycles": 500
+        }
+      },
+      "tag_counts": {
+        "backpressure": 1,
+        "control_x": 1,
+        "data_x": 1,
+        "directed": 9,
+        "empty": 1,
+        "full": 1,
+        "known2": 12,
+        "mid_reset": 2,
+        "pulse": 1,
+        "random": 28,
+        "registered": 1,
+        "req_x": 1,
+        "reset": 4,
+        "rotation": 1,
+        "simultaneous": 1,
+        "wraparound": 1,
+        "x_injection": 19
+      },
+      "min_cycles": 7,
+      "max_cycles": 61
+    },
+    "cex_validation": {
+      "accepted": 2,
+      "rejected": 0,
+      "rejected_reasons": []
+    }
+  },
+  "inputs": [
+    {
+      "path": "rtl/sync_fifo.sv",
+      "size": 1740,
+      "sha256": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+      "role": "rtl"
+    },
+    {
+      "path": "rtl/rr_arbiter.sv",
+      "size": 1356,
+      "sha256": "1e9d7585e296950b1c0d87726a08a059e808b9bbf1152a76d5c2164ffc50060f",
+      "role": "rtl"
+    },
+    {
+      "path": "scripts/crosscheck/sync-fifo-rtl.py",
+      "size": 5830,
+      "sha256": "0981b8176b34707af529f5f644189f4193683503623d3d53d2ad76055c5f7640",
+      "role": "crosscheck_oracle"
+    },
+    {
+      "path": "scripts/crosscheck/rtl-arbiter.py",
+      "size": 6028,
+      "sha256": "d32566da5b3269a94aeaa00f4b7633f32cc11f3f74ccbcf12a5417185b32cc37",
+      "role": "crosscheck_oracle"
+    },
+    {
+      "path": "scripts/crosscheck/_common.py",
+      "size": 4143,
+      "sha256": "e01abb16f1fbd14c4f50e01431e21d7eb85b1077e66a25e1fd34c997f1486a9d",
+      "role": "crosscheck_support"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/harness/tb_fifo.sv",
+      "size": 917,
+      "sha256": "62f610ffc51408245f3c9e7a3696a8a1ef35c7d1b80c131ca6b857f88153eca6",
+      "role": "harness"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/harness/tb_arbiter.sv",
+      "size": 659,
+      "sha256": "7abcb7504e659d9b7314772b1223d6e650932d3351a90db65572f4fda315422f",
+      "role": "harness"
+    }
+  ],
+  "scripts": [
+    {
+      "path": "research/explorations/x-diff-fuzzing/make_report.py",
+      "size": 11319,
+      "sha256": "4c3308caf8da1f8df370cd1e979d28db67d19312a83beea9c20f4977d3a1c21d"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/run.py",
+      "size": 7344,
+      "sha256": "c5d223472c34d53f209e40d8bfb931f4a427c849f5321149ffd6b216417eaae6"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/xfuzz_probe.py",
+      "size": 65715,
+      "sha256": "96d75b1443333a7b95157c9ce62d46ceab80976f121923f1d95ca0bc64d7c8dd"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "research/explorations/x-diff-fuzzing/results.json",
+      "size": 46097,
+      "sha256": "dba72d606e1b70ab0ab55aeabd52d682c9f91fb97863c37ccd32a0a89ca5d500"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/REPORT.md",
+      "size": 19810,
+      "sha256": "20643f8a9cb6c14e68046c1e238c0da58d08f5479d3444eeb0f79f421d6ec70a"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/README.md",
+      "size": 6059,
+      "sha256": "466154788015fa7050f0b6fbea975299c292826206956146ef44c28cf3f26b30"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/cex/sabotage_arbiter.json",
+      "size": 1867,
+      "sha256": "908142e63b4daa1a85296fdf017882f549846641c8ad058e7d350ddfe780f259"
+    },
+    {
+      "path": "research/explorations/x-diff-fuzzing/cex/sabotage_fifo.json",
+      "size": 3861,
+      "sha256": "46a2a0f4657a3c0f3fcc1afb9fff86c575115fe60175022f75a8c83765519281"
+    }
+  ],
+  "regression_checks": {
+    "crosscheck_sync_fifo": {
+      "command": "python3 scripts/crosscheck/sync-fifo-rtl.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_sync_fifo.log"
+    },
+    "crosscheck_rtl_arbiter": {
+      "command": "python3 scripts/crosscheck/rtl-arbiter.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_rtl_arbiter.log"
+    },
+    "crosscheck_prim_fifo_secure": {
+      "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/crosscheck_prim_fifo_secure.log"
+    },
+    "audit_stats_check": {
+      "command": "python3 scripts/audit_stats.py --check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/audit_stats_check.log"
+    },
+    "claims_check": {
+      "command": "python3 scripts/claims.py check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/claims_check.log"
+    }
+  },
+  "determinism": {
+    "fixed_seed": true,
+    "timestamp_in_results": false,
+    "absolute_repo_path_in_results": false,
+    "expected": "results.json, REPORT.md, README.md, manifest.json and cex/*.json are byte-identical across reruns and checkout paths on the same Python/platform and Icarus 12.0",
+    "excluded": "logs/ and run.log contain tool output/temporary paths and are excluded"
+  },
+  "non_claims": [
+    "fixed-seed finite differential fuzzing of default sync_fifo and rr_arbiter only; no formal proof or exhaustive coverage",
+    "4-state oracle is a documented probe extension, cross-checked against imported crosscheck models on 2-state traces; X on reset is out of scope",
+    "Icarus-specific unique-case/if semantics observed and modeled; no timing/glitch/metastability/synthesis/physical/security guarantee",
+    "exploration artifact; no publication or artifact metadata change"
+  ]
+}

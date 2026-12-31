@@ -1,0 +1,100 @@
+{
+  "kind": "sabotage_control",
+  "design": "arbiter",
+  "variant": "sabotage_arbiter",
+  "trace": "arbiter_directed_rotation",
+  "description": "grant_d[idx] forced 0 instead of 1",
+  "status": "functional_mismatch",
+  "full_trace_cycles": 17,
+  "minimized_cycles": 3,
+  "minimization": "prefix truncated to first mismatch cycle",
+  "first_mismatch": {
+    "cycle": 2,
+    "fields": [
+      "grant"
+    ],
+    "expected": {
+      "grant": "0001"
+    },
+    "actual": {
+      "grant": "0000"
+    }
+  },
+  "golden_outputs": [
+    {
+      "grant": "0000"
+    },
+    {
+      "grant": "0000"
+    },
+    {
+      "grant": "0001"
+    }
+  ],
+  "faulty_outputs": [
+    {
+      "grant": "0000"
+    },
+    {
+      "grant": "0000"
+    },
+    {
+      "grant": "0000"
+    }
+  ],
+  "seconds": [
+    0,
+    1,
+    2
+  ],
+  "cycles": [
+    {
+      "cycle": 0,
+      "input": {
+        "rst_n": "0",
+        "req": "0000"
+      },
+      "expected": {
+        "grant": "0000"
+      },
+      "actual": {
+        "grant": "0000"
+      },
+      "mismatch_fields": []
+    },
+    {
+      "cycle": 1,
+      "input": {
+        "rst_n": "1",
+        "req": "0000"
+      },
+      "expected": {
+        "grant": "0000"
+      },
+      "actual": {
+        "grant": "0000"
+      },
+      "mismatch_fields": []
+    },
+    {
+      "cycle": 2,
+      "input": {
+        "rst_n": "1",
+        "req": "0001"
+      },
+      "expected": {
+        "grant": "0001"
+      },
+      "actual": {
+        "grant": "0000"
+      },
+      "mismatch_fields": [
+        "grant"
+      ]
+    }
+  ],
+  "replay_verified": true,
+  "golden_control_on_minimized_trace": true,
+  "false_positive_isolation": "golden RTL passes the same minimized trace and imported/4-state oracles agree on known2 inputs; mismatch is isolated to the sabotage edit",
+  "reproduce_command": "python3 research/explorations/x-diff-fuzzing/run.py"
+}
