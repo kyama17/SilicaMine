@@ -1,0 +1,318 @@
+{
+  "probe_id": "shim-equivalence",
+  "issue_context": "T-013 non-Lean chip-verification exploration (probe3, acceptance 2c)",
+  "reproduce_command": "python3 research/explorations/shim-equivalence/run.py",
+  "seed": 0,
+  "seed_hex": "0x0",
+  "seed_usage": "none; deterministic formal runs, fixed placeholder seed 0",
+  "tool_versions": {
+    "yosys": {
+      "available": true,
+      "version": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": true
+    },
+    "sby": {
+      "available": true,
+      "version": "SBY v0.71-7-gb21f778",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": true
+    },
+    "eqy": {
+      "available": true,
+      "version": "EQY v0.71-3-gd35005d",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": true
+    },
+    "slang": {
+      "available": true,
+      "version": "slang version 12.1.0+42710c788",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": true
+    },
+    "bitwuzla": {
+      "available": true,
+      "version": "0.9.1",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": true
+    },
+    "z3": {
+      "available": true,
+      "version": "Z3 version 4.15.5 - 64 bit",
+      "exit_code": 0,
+      "expected_match": true,
+      "used_directly": false
+    },
+    "yosys-abc": {
+      "available": true,
+      "version": "UC Berkeley, ABC 1.01 (compiled Dec  1 2026 16:34:42)",
+      "exit_code": 1,
+      "expected_match": true,
+      "used_directly": false
+    }
+  },
+  "tool_provenance": {
+    "resolution_source": "documented_local_fallback",
+    "acquisition": "Preinstalled YosysHQ oss-cad-suite unpacked at volatile /tmp/opencode/ocs-second/oss-cad-suite (not committed). run.py locates yosys/sby/eqy from --tools-bin, OSS_CAD_SUITE_BIN, PATH, or the documented local fallback, and verifies exact versions: Yosys 0.71+164 (git sha1 9e75a4385), SBY v0.71-7-gb21f778, EQY v0.71-3-gd35005d, yosys-slang plugin with slang 12.1.0+42710c788, bitwuzla 0.9.1, z3 4.15.5, yosys-abc (= UC Berkeley ABC 1.01; present but not directly invoked by these flows). To re-provision: obtain a YosysHQ oss-cad-suite build containing those tool versions and the yosys-slang plugin (or point --tools-bin at one)."
+  },
+  "commands": {
+    "yosys_equiv": "yosys -q -p 'read_slang --top <gold|gate> -G Width=<W> -G ResetValue=<R> -I upstream <files>; hierarchy -check -top <gold|gate>; proc; opt; memory; opt; flatten; opt; write_json <gold|gate>.json'; yosys -p 'read_json gold.json; read_json gate.json; async2sync; equiv_make prim_count_gold prim_count_gate equiv; hierarchy -top equiv; equiv_simple -seq 5; equiv_induct; equiv_status -assert'",
+    "sby_bmc_plain": "sby -f job.sby  # [options] mode bmc, depth 12; [engines] smtbmc bitwuzla; [script] read_slang -I . --top prim_count_miter -G Width=<W> -G ResetValue=<R> prim_count_pkg.sv prim_flop_gold.sv prim_flop_gate.sv prim_count_gold.sv prim_count_gate.sv miter.sv; prep -top prim_count_miter",
+    "sby_prove_dbg": "same as sby_bmc_plain but [options] mode prove, depth 12 and harness miter_dbg.sv (identical dbg_state_o={err_q,cnt_q} observation port added to gold/gate verification copies)",
+    "eqy_simple": "eqy -f prim_count.eqy -j 1  # [gold] read_json gold.json; prep -top prim_count; [gate] read_json gate.json; prep -top prim_count; [strategy simple] use sat; depth 10",
+    "supporting_commands": {
+      "compile_gold_eqy": "yosys -q -p 'read_slang --top prim_count -G Width=<W> -G ResetValue=<R> -I upstream upstream/prim_count_pkg.sv upstream/prim_flop.sv upstream/prim_count_gold_json.sv; hierarchy -check -top prim_count; proc; opt; memory; opt; flatten; opt; write_json gold.json'",
+      "compile_gate_eqy": "yosys -q -p 'read_slang --top prim_count -G Width=<W> -G ResetValue=<R> -I upstream upstream/prim_flop.sv upstream/prim_count_gate_json.sv; hierarchy -check -top prim_count; proc; opt; memory; opt; flatten; opt; write_json gate.json'"
+    }
+  },
+  "scope": {
+    "parameter_configs": [
+      {
+        "name": "w2_r0",
+        "width": 2,
+        "reset_value": 0
+      },
+      {
+        "name": "w2_r1",
+        "width": 2,
+        "reset_value": 1
+      },
+      {
+        "name": "w3_r2",
+        "width": 3,
+        "reset_value": 2
+      }
+    ],
+    "semantics": {
+      "state_model": "2-state bitvector formal (no X/4-state abstraction)",
+      "reset_assumption": "SBY miter wrapper assumes rst_ni=0 at cycle 0 (f_past_valid initial 0); thereafter rst_ni and all inputs are unconstrained",
+      "clr_i": "unconstrained (both 0 and 1 covered by formal runs)",
+      "async_reset_normalization": "Yosys equiv and SBY prep apply async2sync to $adff/$adffe cells; EQY also proved without explicit async2sync in this environment",
+      "observability_transform": "sby_prove_dbg verification copies add output dbg_state_o = {err_q, cnt_q} identically to gold and gate (no logic change) so state equality is inductive",
+      "gold_package": "upstream prim_count_pkg.sv is read unmodified via yosys-slang read_slang; gate prim_count does not import prim_count_pkg"
+    },
+    "transforms_claimed": [
+      "prim_count_pkg: enum typedef action_e -> 4-bit localparam values Clr=1, Set=2, Incr=4, Decr=8; action_mask_t preserved",
+      "prim_flop: module rename-only from upstream prim_generic_flop",
+      "prim_count: header import removal; PossibleActions parameter type logic[3:0]=4'hF; flattened arrays with indexed part-selects; assertions excluded (INC_ASSERT undefined)",
+      "prim_util_pkg: reused #46 vbits shim, not exercised by the prim_count equivalence runs"
+    ],
+    "claim_limits": {
+      "parameter_range": "only Width=2/ResetValue=0, Width=2/ResetValue=1, Width=3/ResetValue=2 with PossibleActions=4'hF; no all-parameter or other module claim",
+      "input_range": "after cycle-0 reset assumption in SBY, all module inputs are unconstrained: clr_i, set_i, set_cnt_i, incr_en_i, decr_en_i, step_i, commit_i, and rst_ni (including later reset assertions). Yosys equiv/EQY have no initial-reset assumption and prove after async2sync / partition matching.",
+      "bounded_scope": "SBY BMC and EQY sat proofs are bounded at depth 12 and 10 respectively; no claim beyond those depths. SBY prove is k-induction (unbounded under its assumptions); Yosys equiv is unbounded after async2sync for the listed configs.",
+      "transform_check_limits": "text/local transform checks provide necessary representation-only evidence and sabotage-checked token preservation; they alone do not prove all active logic unchanged. The formal equivalence runs support only the listed parameter configs, not a parameter-wide proof."
+    },
+    "outcome_summary": {
+      "pass_rule": "only explicit status == pass is counted as equivalence pass; cex, unproven, inconclusive, unsupported, compile_error, and timeout are never counted as pass",
+      "positive_equivalence_runs": 12,
+      "positive_equivalence_pass": 12,
+      "sabotage_controls": 2,
+      "sabotage_controls_detected": 2,
+      "status_counts": {
+        "pass": 12,
+        "cex": 2,
+        "unproven": 2,
+        "inconclusive": 1,
+        "unsupported": 2,
+        "fail": 0,
+        "compile_error": 0,
+        "timeout": 0
+      },
+      "timeout_count": 0,
+      "inconclusive_count": 1,
+      "unsupported_count": 2,
+      "diagnostic_statuses": {
+        "builtin_read_verilog_limitation": "unsupported_by_builtin_frontend",
+        "equiv_requires_async2sync": "unsupported_without_normalization",
+        "sby_prove_without_state_observation": "inconclusive"
+      }
+    }
+  },
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "inputs": [
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_count.sv",
+      "size": 12206,
+      "sha256": "ca250480197b9558b8159072138eece290f1a678bcfe6be32e601c44931c898d",
+      "role": "upstream:prim_count"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_count_pkg.sv",
+      "size": 595,
+      "sha256": "8e465ed25b7d59f29faf0f315243a774cf0e50d178ec2068d8c71983cb2f18df",
+      "role": "upstream:prim_count_pkg"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_generic_flop.sv",
+      "size": 620,
+      "sha256": "aee23ae22d314f2e9ef672f1d2da4555d29e9a0e0dc2d2b5f8b81f6396a39951",
+      "role": "upstream:prim_generic_flop"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_assert.sv",
+      "size": 9966,
+      "sha256": "d717d5dbcba3b5aa8a731ef9f8af18b036b49edef282f0a43a51f5ad2dd9bb40",
+      "role": "upstream:prim_assert"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_assert_dummy_macros.svh",
+      "size": 1102,
+      "sha256": "cac4a930105da662547de873f0b80246074fb22df9a398663e1c8ac3e7998218",
+      "role": "upstream:assert_dummy_macros"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_assert_standard_macros.svh",
+      "size": 6761,
+      "sha256": "4835706249e017eae999256ea807c526a39a49729196fc0aa18bb8818de86ab6",
+      "role": "upstream:assert_standard_macros"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_assert_yosys_macros.svh",
+      "size": 2709,
+      "sha256": "d1fd8c350785a7c6d8cccc0b0c385392b71575397e7dc58c70f07716c8f9f3a3",
+      "role": "upstream:assert_yosys_macros"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_assert_sec_cm.svh",
+      "size": 7571,
+      "sha256": "25db89fe5f250c1bcbd808d0b4808206b9e85ac337b26e4ebb23f2ad569e1a13",
+      "role": "upstream:assert_sec_cm"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/prim_flop_macros.sv",
+      "size": 3576,
+      "sha256": "2e8e6c2ee484899ae5d0020eaf0c9732c31537c60c30cb2a0a0acd2e92baee03",
+      "role": "upstream:prim_flop_macros"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/inputs/upstream/LICENSE",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "role": "upstream:LICENSE"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count.sv",
+      "size": 12455,
+      "sha256": "c3865b4c6de9c56019e78ce7e9f0e0941b47f45355c446a777463cb43d6ac039",
+      "role": "shim:prim_count"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_count_pkg.sv",
+      "size": 708,
+      "sha256": "aa36f776ecb51d32a87e0cbb4c5b828512e23c8348dd4a69c0ad58b8cba92d15",
+      "role": "shim:prim_count_pkg"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_flop.sv",
+      "size": 612,
+      "sha256": "6645d657b107b024f9211d3a0134890d1e20146f68ba1772bf62575f7b4e5549",
+      "role": "shim:prim_flop"
+    },
+    {
+      "path": "research/tasks/prim-fifo-secure/probe/shim/prim_util_pkg.sv",
+      "size": 1034,
+      "sha256": "121c9e806d10dcf8de5f200e83b71289ff03c6b8d849727732eb165440a0d920",
+      "role": "shim:prim_util_pkg"
+    },
+    {
+      "path": "external/opentitan/sources.json",
+      "size": 3975,
+      "sha256": "44e905ea824de9168bbf2fa31668bb225fffc89a02af1ce97084a25602c10ebe",
+      "role": "pin:base_manifest"
+    },
+    {
+      "path": "external/opentitan/sources-prim-fifo-secure.json",
+      "size": 4368,
+      "sha256": "04c909a8dd3c01d374e2179a91258e953d95f3f93552a0a9cbfb05b9337389e6",
+      "role": "pin:secure_manifest"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/harness/miter_plain.sv",
+      "size": 1515,
+      "sha256": "c178b94b2166b0d93646ef5ef805403d02c8848030af87a82378cd257e276cf4",
+      "role": "harness:miter_plain"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/harness/miter_dbg.sv",
+      "size": 1717,
+      "sha256": "7d369bb02c7e0bd31d610fb8fce4f7179efbf4d14876a6f77cdb9470ad200777",
+      "role": "harness:miter_dbg"
+    }
+  ],
+  "scripts": [
+    {
+      "path": "research/explorations/shim-equivalence/equiv_probe.py",
+      "size": 54596,
+      "sha256": "ff91ce7b776a09b128a64cf0a26083a4b11b59a92dd78b145f3b8258c935d278"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/make_report.py",
+      "size": 12660,
+      "sha256": "ae60d889dc1190ea1b33a69fa813bda0766d048d6c10947287e819b870385ee0"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/run.py",
+      "size": 7352,
+      "sha256": "38ce6ffce5ab86f33a01d54772f446d908f606d1aa6da6df47f2f0c02c994544"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "research/explorations/shim-equivalence/results.json",
+      "size": 28308,
+      "sha256": "5069d3c554e80829c7d5468855bf44df570a2f1e63e9b0863b89bf6fa02b91ec"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/REPORT.md",
+      "size": 17925,
+      "sha256": "14f01ed4b7dae21981ad2217feabc5da382007ee8ae0c83213fec1a60ccdd207"
+    },
+    {
+      "path": "research/explorations/shim-equivalence/README.md",
+      "size": 5090,
+      "sha256": "a715482d727428b86273a0bd8212bcab1bcf783890d82a4429142330d526dc28"
+    }
+  ],
+  "regression_checks": {
+    "existing_crosscheck": {
+      "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+      "exit_code": 0,
+      "checks": 92,
+      "pass": true,
+      "log": "logs/crosscheck_regression.log"
+    },
+    "existing_audit_stats_check": {
+      "command": "python3 scripts/audit_stats.py --check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/audit_stats_check.log"
+    },
+    "existing_claims_check": {
+      "command": "python3 scripts/claims.py check",
+      "exit_code": 0,
+      "pass": true,
+      "log": "logs/claims_check.log"
+    }
+  },
+  "determinism": {
+    "fixed_seed": true,
+    "timestamp_in_results": false,
+    "absolute_repo_path_in_results": false,
+    "expected": "results.json, REPORT.md, README.md and manifest.json are byte-identical across reruns and checkout paths for the same Python/platform and pinned tool versions",
+    "excluded": "logs/ and run.log contain tool output/timestamps/temporary paths and are excluded"
+  },
+  "non_claims": [
+    "shim equivalence for prim_count only, tested parameter instances; not full prim_fifo_sync or all parameters",
+    "2-state SMT/async2sync-normalized formal semantics; no X/4-state, timing, glitch, metastability, or physical/synthesis guarantees",
+    "gold RTL parsed via yosys-slang plugin (trusted tool dependency); INC_ASSERT assertions not verified",
+    "SBY prove uses verification-only dbg_state_o observation port added identically to both copies",
+    "exploration artifact; no publication or artifact metadata change"
+  ]
+}

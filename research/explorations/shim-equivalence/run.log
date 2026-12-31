@@ -1,0 +1,38 @@
+repo=/home/yamamoto/SilicaMine
+out_dir=/home/yamamoto/SilicaMine/research/explorations/shim-equivalence
+python=3.12.3 (CPython)
+seed=0 (deterministic formal probe; fixed placeholder)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/shim-equivalence/equiv_probe.py --repo /home/yamamoto/SilicaMine --out-dir /home/yamamoto/SilicaMine/research/explorations/shim-equivalence
+[equiv_probe] exit=0 wall=16.44s
+{
+  "out_dir": "/home/yamamoto/SilicaMine/research/explorations/shim-equivalence",
+  "configs": 3,
+  "equivalence_runs": 12,
+  "all_equivalence_runs_pass": true,
+  "sabotage_detected": true,
+  "controls": {
+    "tool_versions_match": true,
+    "yosys_slang_plugin_available": true,
+    "tool_resolution": true,
+    "pinned_inputs_match": true,
+    "shim_snapshot_matches_promoted": true,
+    "transform_prim_count_pkg": true,
+    "transform_prim_flop_rename": true,
+    "transform_prim_count_representation": true,
+    "transform_sabotage_checks_detected": true,
+    "all_equivalence_runs_pass": true,
+    "sabotage_controls_detected": true,
+    "negative_diagnostics_recorded": true,
+    "existing_crosscheck_regression": true,
+    "existing_audit_stats_check": true,
+    "existing_claims_check": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/shim-equivalence/make_report.py --dir /home/yamamoto/SilicaMine/research/explorations/shim-equivalence
+[report] exit=0 wall=0.05s
+wrote /home/yamamoto/SilicaMine/research/explorations/shim-equivalence/REPORT.md (232 lines)
+
+failures=[]
+total_wall_seconds=16.50
+exit_code=0

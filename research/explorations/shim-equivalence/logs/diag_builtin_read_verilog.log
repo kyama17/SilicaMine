@@ -1,0 +1,2 @@
+upstream/prim_count_pkg.sv:10: ERROR: syntax error, unexpected TOK_USER_TYPE
+upstream/prim_count.sv:29: ERROR: syntax error, unexpected TOK_IMPORT, expecting '#' or '(' or ';'

@@ -1,0 +1,424 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Running command `read_json gold.json; read_json gate.json; async2sync; equiv_make prim_count_gold prim_count_gate equiv; hierarchy -top equiv; equiv_simple -seq 5; equiv_induct; equiv_status -assert' --
+
+1. Executing JSON frontend.
+Importing module prim_count_gold from JSON tree.
+
+2. Executing JSON frontend.
+Importing module prim_count_gate from JSON tree.
+
+3. Executing ASYNC2SYNC pass.
+Replacing prim_count_gate.$auto$ff.cc:337:slice$1 ($adffe): ARST=\rst_ni, D=\cnt_after_commit_o, Q=\cnt_o
+Replacing prim_count_gate.$auto$ff.cc:337:slice$2 ($adffe): ARST=\rst_ni, D=\cnt_d [3:2], Q=\gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_count_gate.$driver$err_q ($adff): ARST=\rst_ni, D=\err_d, Q=\err_o
+Replacing prim_count_gold.$auto$ff.cc:337:slice$1 ($adffe): ARST=\rst_ni, D=\cnt_after_commit_o, Q=\cnt_o
+Replacing prim_count_gold.$auto$ff.cc:337:slice$2 ($adffe): ARST=\rst_ni, D=\cnt_d [3:2], Q=\gen_cnts[1].u_cnt_flop.q_o
+Replacing prim_count_gold.$driver$err_q ($adff): ARST=\rst_ni, D=\err_d, Q=\err_o
+
+4. Executing EQUIV_MAKE pass (creating equiv checking module).
+Presumably equivalent wires: clk_i_gold (\clk_i_gold), clk_i_gate (\clk_i_gate) -> clk_i
+Presumably equivalent wires: rst_ni_gold (\rst_ni_gold), rst_ni_gate (\rst_ni_gate) -> rst_ni
+Presumably equivalent wires: clr_i_gold (\clr_i_gold), clr_i_gate (\clr_i_gate) -> clr_i
+Presumably equivalent wires: set_i_gold (\set_i_gold), set_i_gate (\set_i_gate) -> set_i
+Presumably equivalent wires: set_cnt_i_gold (\set_cnt_i_gold), set_cnt_i_gate (\set_cnt_i_gate) -> set_cnt_i
+Presumably equivalent wires: incr_en_i_gold (\incr_en_i_gold), incr_en_i_gate (\incr_en_i_gate) -> incr_en_i
+Presumably equivalent wires: decr_en_i_gold (\decr_en_i_gold), decr_en_i_gate (\decr_en_i_gate) -> decr_en_i
+Presumably equivalent wires: step_i_gold (\step_i_gold), step_i_gate (\step_i_gate) -> step_i
+Presumably equivalent wires: commit_i_gold (\commit_i_gold), commit_i_gate (\commit_i_gate) -> commit_i
+Presumably equivalent wires: cnt_o_gold (\cnt_o_gold), cnt_o_gate (\cnt_o_gate) -> cnt_o
+Presumably equivalent wires: cnt_after_commit_o_gold (\cnt_after_commit_o_gold), cnt_after_commit_o_gate (\cnt_after_commit_o_gate) -> cnt_after_commit_o
+Presumably equivalent wires: err_o_gold (\err_o_gold), err_o_gate (\err_o_gate) -> err_o
+Presumably equivalent wires: sum_gold (\sum_gold), sum_gate (\sum_gate) -> sum
+Presumably equivalent wires: gen_cnts[1].uflow_gold (\gen_cnts[1].uflow_gold), gen_cnts[1].uflow_gate (\gen_cnts[1].uflow_gate) -> gen_cnts[1].uflow
+Presumably equivalent wires: gen_cnts[1].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_cnts[1].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_cnts[1].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_cnts[1].u_cnt_flop.q_o_gold (\gen_cnts[1].u_cnt_flop.q_o_gold), gen_cnts[1].u_cnt_flop.q_o_gate (\gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_cnts[1].u_cnt_flop.q_o
+Presumably equivalent wires: gen_cnts[1].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_cnts[1].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_cnts[1].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_cnts[1].set_val_gold (\gen_cnts[1].set_val_gold), gen_cnts[1].set_val_gate (\gen_cnts[1].set_val_gate) -> gen_cnts[1].set_val
+Presumably equivalent wires: gen_cnts[1].oflow_gold (\gen_cnts[1].oflow_gold), gen_cnts[1].oflow_gate (\gen_cnts[1].oflow_gate) -> gen_cnts[1].oflow
+Presumably equivalent wires: gen_cnts[1].incr_en_gold (\decr_en_i_gold), gen_cnts[1].incr_en_gate (\decr_en_i_gate) -> gen_cnts[1].incr_en
+Presumably equivalent wires: gen_cnts[1].ext_cnt_gold (\gen_cnts[1].ext_cnt_gold), gen_cnts[1].ext_cnt_gate (\gen_cnts[1].ext_cnt_gate) -> gen_cnts[1].ext_cnt
+Presumably equivalent wires: gen_cnts[1].decr_en_gold (\incr_en_i_gold), gen_cnts[1].decr_en_gate (\incr_en_i_gate) -> gen_cnts[1].decr_en
+Presumably equivalent wires: gen_cnts[1].cnt_unforced_q_gold (\gen_cnts[1].u_cnt_flop.q_o_gold), gen_cnts[1].cnt_unforced_q_gate (\gen_cnts[1].u_cnt_flop.q_o_gate) -> gen_cnts[1].cnt_unforced_q
+Presumably equivalent wires: gen_cnts[1].cnt_sat_gold (\gen_cnts[1].cnt_sat_gold), gen_cnts[1].cnt_sat_gate (\gen_cnts[1].cnt_sat_gate) -> gen_cnts[1].cnt_sat
+Presumably equivalent wires: gen_cnts[1].cnt_en_gold (\gen_cnts[1].cnt_en_gold), gen_cnts[1].cnt_en_gate (\gen_cnts[1].cnt_en_gate) -> gen_cnts[1].cnt_en
+Presumably equivalent wires: gen_cnts[0].uflow_gold (\gen_cnts[0].uflow_gold), gen_cnts[0].uflow_gate (\gen_cnts[0].uflow_gate) -> gen_cnts[0].uflow
+Presumably equivalent wires: gen_cnts[0].u_cnt_flop.rst_ni_gold (\rst_ni_gold), gen_cnts[0].u_cnt_flop.rst_ni_gate (\rst_ni_gate) -> gen_cnts[0].u_cnt_flop.rst_ni
+Presumably equivalent wires: gen_cnts[0].u_cnt_flop.q_o_gold (\cnt_o_gold), gen_cnts[0].u_cnt_flop.q_o_gate (\cnt_o_gate) -> gen_cnts[0].u_cnt_flop.q_o
+Presumably equivalent wires: gen_cnts[0].u_cnt_flop.clk_i_gold (\clk_i_gold), gen_cnts[0].u_cnt_flop.clk_i_gate (\clk_i_gate) -> gen_cnts[0].u_cnt_flop.clk_i
+Presumably equivalent wires: gen_cnts[0].set_val_gold (\set_cnt_i_gold), gen_cnts[0].set_val_gate (\set_cnt_i_gate) -> gen_cnts[0].set_val
+Presumably equivalent wires: gen_cnts[0].oflow_gold (\gen_cnts[0].oflow_gold), gen_cnts[0].oflow_gate (\gen_cnts[0].oflow_gate) -> gen_cnts[0].oflow
+Presumably equivalent wires: gen_cnts[0].incr_en_gold (\incr_en_i_gold), gen_cnts[0].incr_en_gate (\incr_en_i_gate) -> gen_cnts[0].incr_en
+Presumably equivalent wires: gen_cnts[0].ext_cnt_gold (\gen_cnts[0].ext_cnt_gold), gen_cnts[0].ext_cnt_gate (\gen_cnts[0].ext_cnt_gate) -> gen_cnts[0].ext_cnt
+Presumably equivalent wires: gen_cnts[0].decr_en_gold (\decr_en_i_gold), gen_cnts[0].decr_en_gate (\decr_en_i_gate) -> gen_cnts[0].decr_en
+Presumably equivalent wires: gen_cnts[0].cnt_unforced_q_gold (\cnt_o_gold), gen_cnts[0].cnt_unforced_q_gate (\cnt_o_gate) -> gen_cnts[0].cnt_unforced_q
+Presumably equivalent wires: gen_cnts[0].cnt_sat_gold (\gen_cnts[0].cnt_sat_gold), gen_cnts[0].cnt_sat_gate (\gen_cnts[0].cnt_sat_gate) -> gen_cnts[0].cnt_sat
+Presumably equivalent wires: gen_cnts[0].cnt_en_gold (\gen_cnts[0].cnt_en_gold), gen_cnts[0].cnt_en_gate (\gen_cnts[0].cnt_en_gate) -> gen_cnts[0].cnt_en
+Presumably equivalent wires: fpv_force_gold (4'0000), fpv_force_gate (4'0000) -> fpv_force
+Presumably equivalent wires: err_q_gold (\err_o_gold), err_q_gate (\err_o_gate) -> err_q
+Presumably equivalent wires: err_d_gold (\err_d_gold), err_d_gate (\err_d_gate) -> err_d
+Presumably equivalent wires: cnt_q_gold ({ \gen_cnts[1].u_cnt_flop.q_o_gold \cnt_o_gold }), cnt_q_gate ({ \gen_cnts[1].u_cnt_flop.q_o_gate \cnt_o_gate }) -> cnt_q
+Presumably equivalent wires: cnt_d_gold ({ \cnt_d_gold [3:2] \cnt_after_commit_o_gold }), cnt_d_gate ({ \cnt_d_gate [3:2] \cnt_after_commit_o_gate }) -> cnt_d
+Changing input D of cell $driver$err_q_gate ($sdff): \err_d_gate -> \err_d
+Changing input D of cell $auto$ff.cc:337:slice$2_gate ($sdffe): \cnt_d_gate [3:2] -> \cnt_d [3:2]
+Changing input D of cell $auto$ff.cc:337:slice$1_gate ($sdffe): \cnt_after_commit_o_gate -> \cnt_after_commit_o
+Changing input B of cell $11_gate ($logic_and): \gen_cnts[0].ext_cnt_gate [2] -> \gen_cnts[0].ext_cnt [2]
+Changing input A of cell $13_gate ($mux): \gen_cnts[0].ext_cnt_gate [1:0] -> \gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $13_gate ($mux): \gen_cnts[0].oflow_gate -> \gen_cnts[0].oflow
+Changing input S of cell $14_gate ($mux): \gen_cnts[0].uflow_gate -> \gen_cnts[0].uflow
+Changing input A of cell $17_gate ($reduce_and): \cnt_o_gate -> \cnt_o
+Changing input A of cell $20_gate ($logic_not): \cnt_o_gate -> \cnt_o
+Changing input A of cell $26_gate ($mux): \cnt_o_gate -> \cnt_o
+Changing input B of cell $26_gate ($mux): \gen_cnts[0].cnt_sat_gate -> \gen_cnts[0].cnt_sat
+Changing input S of cell $26_gate ($mux): \gen_cnts[0].cnt_en_gate -> \gen_cnts[0].cnt_en
+Changing input A of cell $4_gate ($sub): { 1'0 \cnt_o_gate } -> { 1'0 \cnt_o }
+Changing input A of cell $45_gate ($sub): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $46_gate ($add): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $5_gate ($add): { 1'0 \cnt_o_gate } -> { 1'0 \cnt_o }
+Changing input B of cell $50_gate ($logic_and): \gen_cnts[1].ext_cnt_gate [2] -> \gen_cnts[1].ext_cnt [2]
+Changing input B of cell $52_gate ($logic_and): \gen_cnts[1].ext_cnt_gate [2] -> \gen_cnts[1].ext_cnt [2]
+Changing input A of cell $54_gate ($mux): \gen_cnts[1].ext_cnt_gate [1:0] -> \gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $54_gate ($mux): \gen_cnts[1].oflow_gate -> \gen_cnts[1].oflow
+Changing input S of cell $55_gate ($mux): \gen_cnts[1].uflow_gate -> \gen_cnts[1].uflow
+Changing input A of cell $58_gate ($reduce_and): \gen_cnts[1].u_cnt_flop.q_o_gate -> \gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $6_gate ($mux): { 1'0 \cnt_o_gate } -> { 1'0 \cnt_o }
+Changing input A of cell $61_gate ($logic_not): \gen_cnts[1].u_cnt_flop.q_o_gate -> \gen_cnts[1].u_cnt_flop.q_o
+Changing input B of cell $67_gate ($mux): \gen_cnts[1].cnt_sat_gate -> \gen_cnts[1].cnt_sat
+Changing input S of cell $67_gate ($mux): \gen_cnts[1].cnt_en_gate -> \gen_cnts[1].cnt_en
+Changing input B of cell $68_gate ($mux): \gen_cnts[1].set_val_gate -> \gen_cnts[1].set_val
+Changing input A of cell $82_gate ($add): { 1'0 \cnt_o_gate } -> { 1'0 \cnt_o }
+Changing input B of cell $82_gate ($add): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gate } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $84_gate ($ne): \sum_gate -> \sum
+Changing input B of cell $9_gate ($logic_and): \gen_cnts[0].ext_cnt_gate [2] -> \gen_cnts[0].ext_cnt [2]
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$4_gate ($reduce_bool): { \gen_cnts[1].oflow_gate \gen_cnts[1].uflow_gate \decr_en_i_gate \incr_en_i_gate \set_i_gate \clr_i_gate } -> { \gen_cnts[1].oflow \gen_cnts[1].uflow \decr_en_i_gate \incr_en_i_gate \set_i_gate \clr_i_gate }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$6_gate ($reduce_bool): { \gen_cnts[1].cnt_en_gate \set_i_gate \clr_i_gate } -> { \gen_cnts[1].cnt_en \set_i_gate \clr_i_gate }
+Changing input D of cell $driver$err_q_gold ($sdff): \err_d_gold -> \err_d
+Changing input D of cell $auto$ff.cc:337:slice$2_gold ($sdffe): \cnt_d_gold [3:2] -> \cnt_d [3:2]
+Changing input D of cell $auto$ff.cc:337:slice$1_gold ($sdffe): \cnt_after_commit_o_gold -> \cnt_after_commit_o
+Changing input B of cell $11_gold ($logic_and): \gen_cnts[0].ext_cnt_gold [2] -> \gen_cnts[0].ext_cnt [2]
+Changing input A of cell $13_gold ($mux): \gen_cnts[0].ext_cnt_gold [1:0] -> \gen_cnts[0].ext_cnt [1:0]
+Changing input S of cell $13_gold ($mux): \gen_cnts[0].oflow_gold -> \gen_cnts[0].oflow
+Changing input S of cell $14_gold ($mux): \gen_cnts[0].uflow_gold -> \gen_cnts[0].uflow
+Changing input A of cell $17_gold ($reduce_and): \cnt_o_gold -> \cnt_o
+Changing input A of cell $20_gold ($logic_not): \cnt_o_gold -> \cnt_o
+Changing input A of cell $26_gold ($mux): \cnt_o_gold -> \cnt_o
+Changing input B of cell $26_gold ($mux): \gen_cnts[0].cnt_sat_gold -> \gen_cnts[0].cnt_sat
+Changing input S of cell $26_gold ($mux): \gen_cnts[0].cnt_en_gold -> \gen_cnts[0].cnt_en
+Changing input A of cell $4_gold ($sub): { 1'0 \cnt_o_gold } -> { 1'0 \cnt_o }
+Changing input A of cell $45_gold ($sub): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $46_gold ($add): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $5_gold ($add): { 1'0 \cnt_o_gold } -> { 1'0 \cnt_o }
+Changing input B of cell $50_gold ($logic_and): \gen_cnts[1].ext_cnt_gold [2] -> \gen_cnts[1].ext_cnt [2]
+Changing input B of cell $52_gold ($logic_and): \gen_cnts[1].ext_cnt_gold [2] -> \gen_cnts[1].ext_cnt [2]
+Changing input A of cell $54_gold ($mux): \gen_cnts[1].ext_cnt_gold [1:0] -> \gen_cnts[1].ext_cnt [1:0]
+Changing input S of cell $54_gold ($mux): \gen_cnts[1].oflow_gold -> \gen_cnts[1].oflow
+Changing input S of cell $55_gold ($mux): \gen_cnts[1].uflow_gold -> \gen_cnts[1].uflow
+Changing input A of cell $58_gold ($reduce_and): \gen_cnts[1].u_cnt_flop.q_o_gold -> \gen_cnts[1].u_cnt_flop.q_o
+Changing input A of cell $6_gold ($mux): { 1'0 \cnt_o_gold } -> { 1'0 \cnt_o }
+Changing input A of cell $61_gold ($logic_not): \gen_cnts[1].u_cnt_flop.q_o_gold -> \gen_cnts[1].u_cnt_flop.q_o
+Changing input B of cell $67_gold ($mux): \gen_cnts[1].cnt_sat_gold -> \gen_cnts[1].cnt_sat
+Changing input S of cell $67_gold ($mux): \gen_cnts[1].cnt_en_gold -> \gen_cnts[1].cnt_en
+Changing input B of cell $68_gold ($mux): \gen_cnts[1].set_val_gold -> \gen_cnts[1].set_val
+Changing input A of cell $82_gold ($add): { 1'0 \cnt_o_gold } -> { 1'0 \cnt_o }
+Changing input B of cell $82_gold ($add): { 1'0 \gen_cnts[1].u_cnt_flop.q_o_gold } -> { 1'0 \gen_cnts[1].u_cnt_flop.q_o }
+Changing input A of cell $84_gold ($ne): \sum_gold -> \sum
+Changing input B of cell $9_gold ($logic_and): \gen_cnts[0].ext_cnt_gold [2] -> \gen_cnts[0].ext_cnt [2]
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$4_gold ($reduce_bool): { \gen_cnts[1].oflow_gold \gen_cnts[1].uflow_gold \decr_en_i_gold \incr_en_i_gold \set_i_gold \clr_i_gold } -> { \gen_cnts[1].oflow \gen_cnts[1].uflow \decr_en_i_gold \incr_en_i_gold \set_i_gold \clr_i_gold }
+Changing input A of cell $auto$simple.cc:214:make_patterns_logic$6_gold ($reduce_bool): { \gen_cnts[1].cnt_en_gold \set_i_gold \clr_i_gold } -> { \gen_cnts[1].cnt_en \set_i_gold \clr_i_gold }
+
+5. Executing HIERARCHY pass (managing design hierarchy).
+
+5.1. Analyzing design hierarchy..
+Top module:  \equiv
+
+5.2. Analyzing design hierarchy..
+Top module:  \equiv
+Removing unused module `\prim_count_gate'.
+Removing unused module `\prim_count_gold'.
+Removed 2 unused modules.
+
+6. Executing EQUIV_SIMPLE pass.
+Found 58 unproven $equiv cells (33 groups) in equiv:
+ Grouping SAT models for \cnt_o:
+  Trying to prove $equiv for \cnt_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \cnt_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \cnt_after_commit_o:
+  Trying to prove $equiv for \cnt_after_commit_o [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \cnt_after_commit_o [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \err_o:
+ezsat
+    success!
+ Grouping SAT models for \sum:
+  Trying to prove $equiv for \sum [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \sum [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \sum [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[1].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_cnts[1].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[1].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[1].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[1].set_val:
+  Trying to prove $equiv for \gen_cnts[1].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[1].ext_cnt:
+  Trying to prove $equiv for \gen_cnts[1].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[1].cnt_unforced_q:
+  Trying to prove $equiv for \gen_cnts[1].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[1].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_cnts[1].cnt_sat:
+  Trying to prove $equiv for \gen_cnts[1].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[1].cnt_en:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].uflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].u_cnt_flop.rst_ni:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[0].u_cnt_flop.q_o:
+  Trying to prove $equiv for \gen_cnts[0].u_cnt_flop.q_o [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[0].u_cnt_flop.q_o [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[0].u_cnt_flop.clk_i:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[0].set_val:
+  Trying to prove $equiv for \gen_cnts[0].set_val [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].set_val [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].oflow:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].incr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[0].ext_cnt:
+  Trying to prove $equiv for \gen_cnts[0].ext_cnt [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].ext_cnt [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].ext_cnt [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].decr_en:
+ezsat
+    success!
+ Grouping SAT models for \gen_cnts[0].cnt_unforced_q:
+  Trying to prove $equiv for \gen_cnts[0].cnt_unforced_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \gen_cnts[0].cnt_unforced_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \gen_cnts[0].cnt_sat:
+  Trying to prove $equiv for \gen_cnts[0].cnt_sat [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].cnt_sat [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \gen_cnts[0].cnt_en:
+ezsat
+    success!
+ Grouping SAT models for \fpv_force:
+  Trying to prove $equiv for \fpv_force [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \fpv_force [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \fpv_force [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \fpv_force [3]:
+ezsat
+    success!
+  Trying to prove $equiv for \err_q:
+ezsat
+    success!
+  Trying to prove $equiv for \err_d:
+ezsat
+    success!
+ Grouping SAT models for \cnt_q:
+  Trying to prove $equiv for \cnt_q [0]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \cnt_q [1]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \cnt_q [2]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+  Trying to prove $equiv for \cnt_q [3]:
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ezsat
+ failed.
+ Grouping SAT models for \cnt_d:
+  Trying to prove $equiv for \cnt_d [0]:
+ezsat
+    success!
+  Trying to prove $equiv for \cnt_d [1]:
+ezsat
+    success!
+  Trying to prove $equiv for \cnt_d [2]:
+ezsat
+    success!
+  Trying to prove $equiv for \cnt_d [3]:
+ezsat
+    success!
+Proved 44 previously unproven $equiv cells.
+
+7. Executing EQUIV_INDUCT pass.
+Found 14 unproven $equiv cells in module equiv:
+  Proving existence of base case for step 1. (3008 clauses over 1165 variables)
+  Proving induction step 1. (6235 clauses over 2399 variables)
+  Proof for induction step holds. Entire workset of 14 cells proven!
+Proved 14 previously unproven $equiv cells.
+
+8. Executing EQUIV_STATUS pass.
+Found 58 $equiv cells in equiv:
+  Of those cells 58 are proven and 0 are unproven.
+  Equivalence successfully proven!
+
+End of script. Logfile hash: 12c7ad1b35, time: 0.11s, user: 0.11s, system: 0.01s, MEM: 20.38 MB peak
+Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 87% 1x equiv_simple (0 sec), 8% 1x equiv_induct (0 sec), ...
