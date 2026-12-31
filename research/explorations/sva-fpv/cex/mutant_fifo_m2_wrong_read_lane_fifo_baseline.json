@@ -1,0 +1,27 @@
+{
+  "name": "mutant_fifo_m2_wrong_read_lane_fifo_baseline",
+  "top": "fifo_baseline_top",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_ids": [
+    "FIFO_B2"
+  ],
+  "failed_assertion_messages": [
+    "Assert failed in fifo_baseline_top: wrapper.sv:43.9-43.42 (_witness_.check_wrapper_sv_43_assert_16)",
+    "failed assertion fifo_baseline_top._witness_.check_wrapper_sv_43_assert_16 at wrapper.sv:43.9-43.42 step 3"
+  ],
+  "failed_step": 3,
+  "vcd_file": "cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.vcd",
+  "wrapper_sha256": "72db074587f2a996b62495c25ce89cb1ee54e02fa4805402df706d3ae1b4e608",
+  "dut_sha256": "40bb8fd43ae0027ced57292241521659babb8ce8f89960701ae55e88c36f854e",
+  "log": "logs/mutant_fifo_m2_wrong_read_lane_fifo_baseline.log",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "kind": "mutant_kill",
+  "mutant": "fifo_m2_wrong_read_lane",
+  "set": "fifo_baseline",
+  "target": "sync_fifo",
+  "description": "read data from tail instead of head",
+  "mutant_sha256": "40bb8fd43ae0027ced57292241521659babb8ce8f89960701ae55e88c36f854e",
+  "diff_path": "mutants/fifo_m2_wrong_read_lane.diff"
+}

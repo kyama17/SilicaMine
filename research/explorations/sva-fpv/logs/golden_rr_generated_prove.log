@@ -1,0 +1,58 @@
+SBY 21:20:23 [job] Removing directory '/tmp/sva-fpv-08tctr1u/golden_rr_generated_prove/job'.
+SBY 21:20:23 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_rr_generated_prove/wrapper.sv' to '/tmp/sva-fpv-08tctr1u/golden_rr_generated_prove/job/src/wrapper.sv'.
+SBY 21:20:23 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_rr_generated_prove/dut.sv' to '/tmp/sva-fpv-08tctr1u/golden_rr_generated_prove/job/src/dut.sv'.
+SBY 21:20:23 [job] engine_0: smtbmc bitwuzla
+SBY 21:20:23 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 21:20:23 [job] base: finished (returncode=0)
+SBY 21:20:23 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 21:20:23 [job] prep: finished (returncode=0)
+SBY 21:20:23 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 21:20:23 [job] smt2: finished (returncode=0)
+SBY 21:20:23 [job] engine_0.basecase: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll --noprogress -t 8  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY 21:20:23 [job] engine_0.induction: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll -i --noprogress -t 8  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2"
+SBY 21:20:23 [job] engine_0.induction: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:23 [job] engine_0.induction: ##   0:00:00  Trying induction in step 8..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY 21:20:23 [job] engine_0.induction: ##   0:00:00  Trying induction in step 7..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY 21:20:23 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY 21:20:23 [job] engine_0.induction: ##   0:00:00  Trying induction in step 6..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 3..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 3..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 5..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 4..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 4..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 4..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 5..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 5..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 6..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 6..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 3..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assumptions in step 7..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Checking assertions in step 7..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 2..
+SBY 21:20:24 [job] engine_0.basecase: ##   0:00:00  Status: passed
+SBY 21:20:24 [job] engine_0.basecase: finished (returncode=0)
+SBY 21:20:24 [job] engine_0.basecase: Status returned by engine for basecase: pass
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 1..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Trying induction in step 0..
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Temporal induction failed!
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Assert failed in rr_generated_top: wrapper.sv:80.7-80.33 (_witness_.check_wrapper_sv_80_assert_172)
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Writing trace to VCD file: engine_0/trace_induct.vcd
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace_induct_tb.v
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Writing trace to constraints file: engine_0/trace_induct.smtc
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace_induct.yw
+SBY 21:20:24 [job] engine_0.induction: ##   0:00:00  Status: failed
+SBY 21:20:24 [job] engine_0.induction: finished (returncode=1)
+SBY 21:20:24 [job] engine_0.induction: Status returned by engine for induction: FAIL
+SBY 21:20:24 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:24 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:24 [job] summary: engine_0 (smtbmc bitwuzla) returned pass for basecase
+SBY 21:20:24 [job] summary: engine_0 (smtbmc bitwuzla) returned FAIL for induction
+SBY 21:20:24 [job] summary: counterexample trace [induction]: job/engine_0/trace_induct.vcd
+SBY 21:20:24 [job] summary:   failed assertion rr_generated_top._witness_.check_wrapper_sv_80_assert_172 at wrapper.sv:80.7-80.33
+SBY 21:20:24 [job] DONE (UNKNOWN, rc=4)

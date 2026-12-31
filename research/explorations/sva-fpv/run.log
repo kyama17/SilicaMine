@@ -1,0 +1,144 @@
+repo=/home/yamamoto/SilicaMine
+out_dir=/home/yamamoto/SilicaMine/research/explorations/sva-fpv
+python=3.12.3 (CPython)
+seed=0 (deterministic formal probe; fixed placeholder)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/sva-fpv/sva_probe.py --repo /home/yamamoto/SilicaMine --out-dir /home/yamamoto/SilicaMine/research/explorations/sva-fpv
+[sva_probe] exit=0 wall=23.39s
+{
+  "out_dir": "/home/yamamoto/SilicaMine/research/explorations/sva-fpv",
+  "golden": [
+    {
+      "set": "rr_baseline",
+      "bmc": "pass",
+      "cover": "pass",
+      "covers": 3,
+      "prove": "pass"
+    },
+    {
+      "set": "rr_generated",
+      "bmc": "pass",
+      "cover": "pass",
+      "covers": 4,
+      "prove": "inconclusive"
+    },
+    {
+      "set": "fifo_baseline",
+      "bmc": "pass",
+      "cover": "pass",
+      "covers": 4,
+      "prove": "inconclusive"
+    },
+    {
+      "set": "fifo_generated",
+      "bmc": "pass",
+      "cover": "pass",
+      "covers": 4,
+      "prove": "inconclusive"
+    }
+  ],
+  "broken": [
+    {
+      "set": "rr_baseline",
+      "status": "cex"
+    },
+    {
+      "set": "fifo_baseline",
+      "status": "cex"
+    }
+  ],
+  "kill_stats": {
+    "rr_arbiter:rr_baseline": {
+      "mutants_total": 3,
+      "killed": 2,
+      "kill_rate": 0.666667,
+      "status_counts": {
+        "cex": 2,
+        "pass": 1
+      },
+      "killed_mutants": [
+        "arb_m1_no_grant",
+        "arb_m2_multi_grant"
+      ],
+      "survived_mutants": [
+        "arb_m3_ptr_frozen"
+      ],
+      "non_success_status_counts": {}
+    },
+    "rr_arbiter:rr_generated": {
+      "mutants_total": 3,
+      "killed": 3,
+      "kill_rate": 1.0,
+      "status_counts": {
+        "cex": 3
+      },
+      "killed_mutants": [
+        "arb_m1_no_grant",
+        "arb_m2_multi_grant",
+        "arb_m3_ptr_frozen"
+      ],
+      "survived_mutants": [],
+      "non_success_status_counts": {}
+    },
+    "sync_fifo:fifo_baseline": {
+      "mutants_total": 3,
+      "killed": 1,
+      "kill_rate": 0.333333,
+      "status_counts": {
+        "cex": 1,
+        "pass": 2
+      },
+      "killed_mutants": [
+        "fifo_m2_wrong_read_lane"
+      ],
+      "survived_mutants": [
+        "fifo_m1_ready_threshold",
+        "fifo_m3_count_update"
+      ],
+      "non_success_status_counts": {}
+    },
+    "sync_fifo:fifo_generated": {
+      "mutants_total": 3,
+      "killed": 3,
+      "kill_rate": 1.0,
+      "status_counts": {
+        "cex": 3
+      },
+      "killed_mutants": [
+        "fifo_m1_ready_threshold",
+        "fifo_m2_wrong_read_lane",
+        "fifo_m3_count_update"
+      ],
+      "survived_mutants": [],
+      "non_success_status_counts": {}
+    }
+  },
+  "controls": {
+    "tool_versions_match": true,
+    "inputs_pinned": true,
+    "verilator_concurrent_sva_lint_pass": true,
+    "yosys_concurrent_sva_rejected_recorded": true,
+    "golden_bmc_pass": true,
+    "golden_cover_witness_nonvacuity": true,
+    "broken_property_control_fails": true,
+    "broken_constraint_vacuity_detected": true,
+    "generated_candidates_kill_at_least_75pct": true,
+    "regression_rtl_cosim": true,
+    "regression_crosscheck_rtl_arbiter": true,
+    "regression_crosscheck_sync_fifo": true,
+    "regression_crosscheck_prim_fifo_secure": true,
+    "regression_audit_stats_check": true,
+    "regression_claims_check": true,
+    "assertion_catalog_complete": true,
+    "mutants_4_to_6": true,
+    "cex_artifacts_saved_with_fields": true,
+    "witness_artifacts_saved": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/sva-fpv/make_report.py --dir /home/yamamoto/SilicaMine/research/explorations/sva-fpv
+[report] exit=0 wall=0.08s
+wrote /home/yamamoto/SilicaMine/research/explorations/sva-fpv/REPORT.md (291 lines)
+
+failures=[]
+total_wall_seconds=23.51
+exit_code=0

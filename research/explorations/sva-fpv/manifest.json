@@ -1,0 +1,1761 @@
+{
+  "probe_id": "sva-fpv",
+  "issue_context": "T-013 non-Lean chip-verification exploration (probe5)",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "seed": 0,
+  "seed_hex": "0x0",
+  "seed_usage": "none; deterministic formal runs, fixed placeholder seed 0",
+  "tool_versions": {
+    "yosys": {
+      "available": true,
+      "version": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+      "exit_code": 0,
+      "expected_match": true
+    },
+    "sby": {
+      "available": true,
+      "version": "SBY v0.71-7-gb21f778",
+      "exit_code": 0,
+      "expected_match": true
+    },
+    "verilator": {
+      "available": true,
+      "version": "Verilator 5.055 devel rev v5.054-474-geb5a00532 (mod)",
+      "exit_code": 0,
+      "expected_match": true
+    },
+    "bitwuzla": {
+      "available": true,
+      "version": "0.9.1",
+      "exit_code": 0,
+      "expected_match": true
+    }
+  },
+  "tool_provenance": {
+    "resolution_source": "documented_local_fallback",
+    "acquisition": "Preinstalled YosysHQ oss-cad-suite unpacked at volatile /tmp/opencode/ocs-second/oss-cad-suite (not committed). Resolved from --tools-bin, OSS_CAD_SUITE_BIN, PATH, or documented local fallback; versions checked: Yosys 0.71+164 (git sha1 9e75a4385), SBY v0.71-7-gb21f778, Verilator 5.055, bitwuzla 0.9.1. Re-provision with matching oss-cad-suite or pass --tools-bin.",
+    "sby_command": "sby -f job.sby (mode bmc depth 8 / cover depth 8 with -DWITNESS / prove depth 8; engines smtbmc bitwuzla; read -formal wrapper.sv dut.sv; prep -top <top>)",
+    "verilator_command": "verilator --lint-only -Wall --top-module <top> sva/<file>.sv",
+    "yosys_negative_command": "yosys -q -p 'read_verilog -sv -formal sva/<file>.sv'"
+  },
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "config": {
+    "seed": 0,
+    "bmc_depth": 8,
+    "cover_depth": 8,
+    "prove_depth": 8,
+    "sby_timeout_seconds": 60,
+    "targets": {
+      "rr_arbiter": "rtl/rr_arbiter.sv (N_REQ=4)",
+      "sync_fifo": "rtl/sync_fifo.sv (DEPTH=4, DATA_W=8)"
+    },
+    "conversion_rules": "Concurrent SVA candidate strings are syntax-checked with Verilator; Yosys 0.71 cannot parse concurrent SVA, so the same properties are expressed as immediate assert(...) in wrappers using prev_* registers, monitor counters/queues, initial-reset assumption f_past_valid->assume(!rst_n), and persistent history monitors for $past-style temporal references. Cover statements (enabled with -DWITNESS) check non-vacuous reachability.",
+    "property_sets": [
+      {
+        "set": "rr_baseline",
+        "target": "rr_arbiter",
+        "top": "rr_baseline_top",
+        "wrapper": "harness/rr_arbiter_baseline.sv",
+        "witness_covers": 3,
+        "properties": [
+          "B1 one-hot-or-zero: (grant & (grant-1)) == 0",
+          "B2 grant subset of previous request: (grant & ~prev_req) == 0",
+          "B3 no spurious grant: prev_req == 0 -> grant == 0",
+          "B4 work conservation: prev_req != 0 -> grant != 0"
+        ],
+        "assertions_count": 4,
+        "assertion_ids": [
+          "RR_B1",
+          "RR_B2",
+          "RR_B3",
+          "RR_B4"
+        ]
+      },
+      {
+        "set": "rr_generated",
+        "target": "rr_arbiter",
+        "top": "rr_generated_top",
+        "wrapper": "harness/rr_arbiter_generated.sv",
+        "witness_covers": 4,
+        "properties": [
+          "G1 exact cyclic priority: grant == scan(mon_ptr, prev_req) via tracked pointer monitor",
+          "G2 bounded fairness: per-request wait counter <= 6",
+          "G3 reset clears grant on first cycle after reset release"
+        ],
+        "assertions_count": 6,
+        "assertion_ids": [
+          "RR_G1",
+          "RR_G2_w0",
+          "RR_G2_w1",
+          "RR_G2_w2",
+          "RR_G2_w3",
+          "RR_G3"
+        ]
+      },
+      {
+        "set": "fifo_baseline",
+        "target": "sync_fifo",
+        "top": "fifo_baseline_top",
+        "wrapper": "harness/sync_fifo_baseline.sv",
+        "witness_covers": 4,
+        "properties": [
+          "F1 backpressure stability of out_valid",
+          "F2 backpressure stability of out_data",
+          "F3 reset empties FIFO and keeps in_ready",
+          "F4 accepted push implies out_valid next cycle",
+          "F5 empty FIFO implies in_ready"
+        ],
+        "assertions_count": 5,
+        "assertion_ids": [
+          "FIFO_B1",
+          "FIFO_B2",
+          "FIFO_B3",
+          "FIFO_B4",
+          "FIFO_B5"
+        ]
+      },
+      {
+        "set": "fifo_generated",
+        "target": "sync_fifo",
+        "top": "fifo_generated_top",
+        "wrapper": "harness/sync_fifo_generated.sv",
+        "witness_covers": 4,
+        "properties": [
+          "G1 write-then-read from empty: valid + data preserved",
+          "G2 in_ready matches monitored occupancy < DEPTH",
+          "G3 out_valid matches monitored occupancy != 0",
+          "G4 out_data matches monitored queue head when valid"
+        ],
+        "assertions_count": 4,
+        "assertion_ids": [
+          "FIFO_G1",
+          "FIFO_G2",
+          "FIFO_G3",
+          "FIFO_G4"
+        ]
+      }
+    ],
+    "candidate_groups": {
+      "baseline": {
+        "provenance": "hand-authored/template baseline properties derived from RTL spec, Lean theorem names, and memo examples",
+        "assertions": [
+          "RR_B1",
+          "RR_B2",
+          "RR_B3",
+          "RR_B4",
+          "FIFO_B1",
+          "FIFO_B2",
+          "FIFO_B3",
+          "FIFO_B4",
+          "FIFO_B5"
+        ]
+      },
+      "generated": {
+        "provenance": "template-generated monitor/reference property set (pointer/occupancy/queue monitors and bounded fairness counters)",
+        "assertions": [
+          "RR_G1",
+          "RR_G2_w0",
+          "RR_G2_w1",
+          "RR_G2_w2",
+          "RR_G2_w3",
+          "RR_G3",
+          "FIFO_G1",
+          "FIFO_G2",
+          "FIFO_G3",
+          "FIFO_G4"
+        ]
+      },
+      "llm_used": false,
+      "llm_note": "No LLM API available; no LLM candidates were generated and no pseudo-LLM results are reported."
+    },
+    "induction_conditions": {
+      "mode": "SBY mode prove, depth 8, smtbmc bitwuzla, basecase depth 8 + k-induction over the same wrapper",
+      "extra_invariants": "none added beyond wrapper monitor registers and initial reset assumption",
+      "observed": "only rr_baseline induction attempt passed; rr_generated, fifo_baseline, fifo_generated were inconclusive (recorded separately, never counted as pass)",
+      "claim": "bounded BMC depth 8 is the primary evidence; no unbounded proof is claimed"
+    },
+    "bounded_scope": "BMC depth 8; cover-witness depth 8; induction attempt depth 8; fairness property is a bounded wait-counter invariant, not an unbounded starvation-free liveness theorem",
+    "status_policy": "pass = SBY DONE(PASS); cex = counterexample/failure; timeout/inconclusive/unsupported/unknown are never pass or killed; mutant killed means status==cex on mutant run",
+    "open_parameters": "BMC/cover depth 8; induction attempt depth 8 recorded separately (unbounded proof not required/claimed); mutants list below",
+    "mutants": [
+      {
+        "id": "arb_m1_no_grant",
+        "target": "rr_arbiter",
+        "description": "grant bit never set (no grant ever)",
+        "replacement_old": "grant_d[idx] = 1'b1;",
+        "replacement_new": "grant_d[idx] = 1'b0;",
+        "mutant_sha256": "4b23f5e9b54c7625140d4e9180ae942037b02d0ecaceb7124cc796964d78a918",
+        "diff_path": "mutants/arb_m1_no_grant.diff",
+        "diff_sha256": "af9d43268b0f45070d5d15beee460f42cac0d795b702745cf15a15eba117de76"
+      },
+      {
+        "id": "arb_m2_multi_grant",
+        "target": "rr_arbiter",
+        "description": "found flag ignored: multiple grant bits possible",
+        "replacement_old": "if (!found && req[idx]) begin",
+        "replacement_new": "if (req[idx]) begin",
+        "mutant_sha256": "ccc40ccd735bd79422de4a42ca20641956ad7abc1102ef9886dca68e7e3ce22b",
+        "diff_path": "mutants/arb_m2_multi_grant.diff",
+        "diff_sha256": "b1f5dc1ea49e8f8fd097aeebcaf610475608c3bc28c3b315f1169c6725dde065"
+      },
+      {
+        "id": "arb_m3_ptr_frozen",
+        "target": "rr_arbiter",
+        "description": "rotating pointer never advances",
+        "replacement_old": "ptr_d        = (idx == N_REQ - 1) ? '0 : PTR_W'(idx + 1);",
+        "replacement_new": "ptr_d        = ptr_q;",
+        "mutant_sha256": "b6a3104a55453e56cae30634455e7bb3bea48298d8ece7a2824cf8b440a02c95",
+        "diff_path": "mutants/arb_m3_ptr_frozen.diff",
+        "diff_sha256": "a94b513e3adf20be86c6fe855432c51ec8ca5982c82582574b7496849c43c39e"
+      },
+      {
+        "id": "fifo_m1_ready_threshold",
+        "target": "sync_fifo",
+        "description": "in_ready deasserts one slot early",
+        "replacement_old": "assign in_ready  = (count_q < DEPTH);",
+        "replacement_new": "assign in_ready  = (count_q < (DEPTH - 1));",
+        "mutant_sha256": "d617cbc5cb103cd3f55d467eaf54cc7a6a107f822b179d4b1f69387f1e8e5279",
+        "diff_path": "mutants/fifo_m1_ready_threshold.diff",
+        "diff_sha256": "4392bdc0635c14602b6eb2a36f7cd44efffe043b3e466833cb384d0df3692f03"
+      },
+      {
+        "id": "fifo_m2_wrong_read_lane",
+        "target": "sync_fifo",
+        "description": "read data from tail instead of head",
+        "replacement_old": "assign out_data  = mem[head_q];",
+        "replacement_new": "assign out_data  = mem[tail_q];",
+        "mutant_sha256": "40bb8fd43ae0027ced57292241521659babb8ce8f89960701ae55e88c36f854e",
+        "diff_path": "mutants/fifo_m2_wrong_read_lane.diff",
+        "diff_sha256": "3a7970fa0e818fbfcf51ed4e4612f364f6cb890d7fd0e8738f586c4b53eb829f"
+      },
+      {
+        "id": "fifo_m3_count_update",
+        "target": "sync_fifo",
+        "description": "push decrements count instead of incrementing",
+        "replacement_old": "2'b10:   count_q <= count_q + 1'b1;",
+        "replacement_new": "2'b10:   count_q <= count_q - 1'b1;",
+        "mutant_sha256": "fdcd6d95707ca2fc44796f4bb180c4a7609d188a4987f578b80953c677715643",
+        "diff_path": "mutants/fifo_m3_count_update.diff",
+        "diff_sha256": "158fc5643cfe3c8d861a688e84dc1ce0bb4afc948b9b9df01229609d5c2b4ecc"
+      }
+    ]
+  },
+  "detection_definitions": {
+    "golden_pass": "all golden immediate-assertion wrappers return SBY BMC PASS at depth 8",
+    "mutant_killed": "SBY returns a counterexample/failure (status cex) for the mutant under the given property set; timeout/inconclusive/unsupported are not killed",
+    "kill_rate": "killed mutants / total mutants for that target and property set",
+    "nonvacuity": "cover-witness run passes and reaches at least all declared cover statements; broken-property control must fail (CEX)",
+    "sva_interop": "Verilator lint accepts concurrent SVA syntax (exit 0); Yosys 0.71 built-in read_verilog rejects concurrent SVA (recorded negative); Yosys formal verification uses immediate assertion wrappers"
+  },
+  "sva_interop": {
+    "verilator_lint": [
+      {
+        "target": "rr_arbiter",
+        "path": "research/explorations/sva-fpv/sva/rr_arbiter_concurrent.sv",
+        "top": "rr_arbiter_concurrent",
+        "status": "pass",
+        "pass": true,
+        "exit_code": 0,
+        "log": "logs/verilator_lint_rr_arbiter.log"
+      },
+      {
+        "target": "sync_fifo",
+        "path": "research/explorations/sva-fpv/sva/sync_fifo_concurrent.sv",
+        "top": "sync_fifo_concurrent",
+        "status": "pass",
+        "pass": true,
+        "exit_code": 0,
+        "log": "logs/verilator_lint_sync_fifo.log"
+      }
+    ],
+    "yosys_concurrent_sva_negative": [
+      {
+        "target": "rr_arbiter",
+        "path": "research/explorations/sva-fpv/sva/rr_arbiter_concurrent.sv",
+        "exit_code": 1,
+        "errors": [
+          "ERROR: syntax error, unexpected TOK_PROPERTY"
+        ],
+        "rejected_as_expected": true,
+        "log": "logs/yosys_concurrent_sva_negative_rr_arbiter.log"
+      },
+      {
+        "target": "sync_fifo",
+        "path": "research/explorations/sva-fpv/sva/sync_fifo_concurrent.sv",
+        "exit_code": 1,
+        "errors": [
+          "ERROR: syntax error, unexpected TOK_PROPERTY"
+        ],
+        "rejected_as_expected": true,
+        "log": "logs/yosys_concurrent_sva_negative_sync_fifo.log"
+      }
+    ]
+  },
+  "assertion_catalog": [
+    {
+      "id": "RR_B1",
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "one-hot-or-zero grant",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (grant & (grant - 1)) == 0);",
+      "immediate_form": "assert((grant & (grant - 4'b0001)) == 4'b0000);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_baseline.sv",
+      "wrapper_line": 26
+    },
+    {
+      "id": "RR_B2",
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "grant subset of previous request",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (grant & ~$past(req)) == 0);",
+      "immediate_form": "assert((grant & ~prev_req) == 4'b0000);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_baseline.sv",
+      "wrapper_line": 29
+    },
+    {
+      "id": "RR_B3",
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "previous request zero implies grant zero",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(req) == 0 |-> grant == 0));",
+      "immediate_form": "assert((prev_req != 4'b0000) || (grant == 4'b0000));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_baseline.sv",
+      "wrapper_line": 32
+    },
+    {
+      "id": "RR_B4",
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "work conservation: nonzero previous request implies grant",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(req) != 0 |-> grant != 0));",
+      "immediate_form": "assert((prev_req == 4'b0000) || (grant != 4'b0000));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_baseline.sv",
+      "wrapper_line": 35
+    },
+    {
+      "id": "RR_G1",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "exact cyclic-priority grant from tracked pointer monitor",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (grant == scan_grant(mon_ptr, $past(req))));",
+      "immediate_form": "assert(grant == exp_grant);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 80
+    },
+    {
+      "id": "RR_G2_w0",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "bounded fairness wait for request 0 <= 6",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (wait0 <= 6));",
+      "immediate_form": "assert(wait0 <= 4'd6);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 83
+    },
+    {
+      "id": "RR_G2_w1",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "bounded fairness wait for request 1 <= 6",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (wait1 <= 6));",
+      "immediate_form": "assert(wait1 <= 4'd6);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 85
+    },
+    {
+      "id": "RR_G2_w2",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "bounded fairness wait for request 2 <= 6",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (wait2 <= 6));",
+      "immediate_form": "assert(wait2 <= 4'd6);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 87
+    },
+    {
+      "id": "RR_G2_w3",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "bounded fairness wait for request 3 <= 6",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (wait3 <= 6));",
+      "immediate_form": "assert(wait3 <= 4'd6);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 89
+    },
+    {
+      "id": "RR_G3",
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "reset clears registered grant on first post-reset cycle",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(!rst_n) |-> grant == 0));",
+      "immediate_form": "assert(!( !prev_rst_n ) || (grant == 4'b0000));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "wrapper_line": 92
+    },
+    {
+      "id": "FIFO_B1",
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "backpressure keeps out_valid asserted",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(out_valid) && !$past(out_ready) |-> out_valid));",
+      "immediate_form": "assert(out_valid);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "wrapper_line": 39
+    },
+    {
+      "id": "FIFO_B2",
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "backpressure keeps out_data stable",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(out_valid) && !$past(out_ready) |-> $stable(out_data)));",
+      "immediate_form": "assert(out_data == prev_out_data);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "wrapper_line": 43
+    },
+    {
+      "id": "FIFO_B3",
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "reset empties FIFO and keeps in_ready",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(!rst_n) |-> !out_valid && in_ready));",
+      "immediate_form": "assert(!out_valid && in_ready);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "wrapper_line": 47
+    },
+    {
+      "id": "FIFO_B4",
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "accepted push implies out_valid next cycle",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) ($past(in_valid) && $past(in_ready) |-> out_valid));",
+      "immediate_form": "assert(out_valid);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "wrapper_line": 51
+    },
+    {
+      "id": "FIFO_B5",
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "group": "baseline",
+      "provenance": "hand-authored/template baseline from spec/Lean properties/memo examples",
+      "llm_used": false,
+      "meaning": "empty FIFO implies in_ready",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (!out_valid |-> in_ready));",
+      "immediate_form": "assert(in_ready);",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "wrapper_line": 55
+    },
+    {
+      "id": "FIFO_G1",
+      "set": "fifo_generated",
+      "target": "sync_fifo",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "write-then-read from empty preserves data and valid",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (!$past(out_valid) && $past(in_valid) && $past(in_ready) |-> out_valid && out_data == $past(in_data)));",
+      "immediate_form": "assert(out_valid && (out_data == prev_in_data));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_generated.sv",
+      "wrapper_line": 76
+    },
+    {
+      "id": "FIFO_G2",
+      "set": "fifo_generated",
+      "target": "sync_fifo",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "in_ready matches monitored occupancy < DEPTH",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (in_ready == (mon_occ < DEPTH)));",
+      "immediate_form": "assert(in_ready == (mon_occ < 3'd4));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_generated.sv",
+      "wrapper_line": 79
+    },
+    {
+      "id": "FIFO_G3",
+      "set": "fifo_generated",
+      "target": "sync_fifo",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "out_valid matches monitored occupancy != 0",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (out_valid == (mon_occ != 0)));",
+      "immediate_form": "assert(out_valid == (mon_occ != 3'd0));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_generated.sv",
+      "wrapper_line": 82
+    },
+    {
+      "id": "FIFO_G4",
+      "set": "fifo_generated",
+      "target": "sync_fifo",
+      "group": "generated",
+      "provenance": "template-generated monitor/reference property",
+      "llm_used": false,
+      "meaning": "out_data matches monitored queue head when valid",
+      "sva_text": "assert property (@(posedge clk) disable iff (!rst_n) (mon_occ != 0 |-> out_data == mon_read(mon_head)));",
+      "immediate_form": "assert(out_data == mon_read(mon_head, mon_m0, mon_m1, mon_m2, mon_m3));",
+      "wrapper_path": "research/explorations/sva-fpv/harness/sync_fifo_generated.sv",
+      "wrapper_line": 86
+    }
+  ],
+  "assertion_kill_counts": {
+    "rr_baseline": {
+      "RR_B1": 1,
+      "RR_B2": 0,
+      "RR_B3": 0,
+      "RR_B4": 1
+    },
+    "rr_generated": {
+      "RR_G1": 3,
+      "RR_G2_w0": 0,
+      "RR_G2_w1": 0,
+      "RR_G2_w2": 0,
+      "RR_G2_w3": 0,
+      "RR_G3": 0
+    },
+    "fifo_baseline": {
+      "FIFO_B1": 0,
+      "FIFO_B2": 1,
+      "FIFO_B3": 0,
+      "FIFO_B4": 0,
+      "FIFO_B5": 0
+    },
+    "fifo_generated": {
+      "FIFO_G1": 1,
+      "FIFO_G2": 2,
+      "FIFO_G3": 0,
+      "FIFO_G4": 1
+    }
+  },
+  "golden_runs": [
+    {
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "top": "rr_baseline_top",
+      "bmc": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_rr_baseline_bmc.log"
+      },
+      "cover": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 3,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_rr_baseline_cover.log",
+        "witness_json": "witnesses/golden_rr_baseline_cover.json"
+      },
+      "induction_attempt": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_rr_baseline_prove.log"
+      },
+      "witness_covers_expected": 3
+    },
+    {
+      "set": "rr_generated",
+      "target": "rr_arbiter",
+      "top": "rr_generated_top",
+      "bmc": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_rr_generated_bmc.log"
+      },
+      "cover": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 4,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_rr_generated_cover.log",
+        "witness_json": "witnesses/golden_rr_generated_cover.json"
+      },
+      "induction_attempt": {
+        "status": "inconclusive",
+        "exit_code": 4,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in rr_generated_top: wrapper.sv:80.7-80.33 (_witness_.check_wrapper_sv_80_assert_172)",
+          "failed assertion rr_generated_top._witness_.check_wrapper_sv_80_assert_172 at wrapper.sv:80.7-80.33"
+        ],
+        "failed_assertion_ids": [
+          "RR_G1"
+        ],
+        "failed_step": null,
+        "log": "logs/golden_rr_generated_prove.log"
+      },
+      "witness_covers_expected": 4
+    },
+    {
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "top": "fifo_baseline_top",
+      "bmc": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_fifo_baseline_bmc.log"
+      },
+      "cover": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 4,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_fifo_baseline_cover.log",
+        "witness_json": "witnesses/golden_fifo_baseline_cover.json"
+      },
+      "induction_attempt": {
+        "status": "inconclusive",
+        "exit_code": 4,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in fifo_baseline_top: wrapper.sv:43.9-43.42 (_witness_.check_wrapper_sv_43_assert_16)",
+          "failed assertion fifo_baseline_top._witness_.check_wrapper_sv_43_assert_16 at wrapper.sv:43.9-43.42"
+        ],
+        "failed_assertion_ids": [
+          "FIFO_B2"
+        ],
+        "failed_step": null,
+        "log": "logs/golden_fifo_baseline_prove.log"
+      },
+      "witness_covers_expected": 4
+    },
+    {
+      "set": "fifo_generated",
+      "target": "sync_fifo",
+      "top": "fifo_generated_top",
+      "bmc": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_fifo_generated_bmc.log"
+      },
+      "cover": {
+        "status": "pass",
+        "exit_code": 0,
+        "timeout": false,
+        "covers_reached": 4,
+        "failed_assertion": [],
+        "failed_assertion_ids": [],
+        "failed_step": null,
+        "log": "logs/golden_fifo_generated_cover.log",
+        "witness_json": "witnesses/golden_fifo_generated_cover.json"
+      },
+      "induction_attempt": {
+        "status": "inconclusive",
+        "exit_code": 4,
+        "timeout": false,
+        "covers_reached": 0,
+        "failed_assertion": [
+          "Assert failed in fifo_generated_top: wrapper.sv:86.9-86.79 (_witness_.check_wrapper_sv_86_assert_63)",
+          "failed assertion fifo_generated_top._witness_.check_wrapper_sv_86_assert_63 at wrapper.sv:86.9-86.79"
+        ],
+        "failed_assertion_ids": [
+          "FIFO_G4"
+        ],
+        "failed_step": null,
+        "log": "logs/golden_fifo_generated_prove.log"
+      },
+      "witness_covers_expected": 4
+    }
+  ],
+  "broken_property_controls": [
+    {
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "expected": "cex/fail",
+      "status": "cex",
+      "detected": true,
+      "failed_assertion": [
+        "Assert failed in rr_baseline_top: wrapper.sv:24.7-24.19 (_witness_.check_wrapper_sv_24_assert_13)",
+        "failed assertion rr_baseline_top._witness_.check_wrapper_sv_24_assert_13 at wrapper.sv:24.7-24.19 step 1"
+      ],
+      "cex_json": "cex/broken_property_rr_baseline.json",
+      "cex_vcd": "cex/broken_property_rr_baseline.vcd",
+      "log": "logs/broken_property_rr_baseline.log"
+    },
+    {
+      "set": "fifo_baseline",
+      "target": "sync_fifo",
+      "expected": "cex/fail",
+      "status": "cex",
+      "detected": true,
+      "failed_assertion": [
+        "Assert failed in fifo_baseline_top: wrapper.sv:36.7-36.19 (_witness_.check_wrapper_sv_36_assert_9)",
+        "failed assertion fifo_baseline_top._witness_.check_wrapper_sv_36_assert_9 at wrapper.sv:36.7-36.19 step 1"
+      ],
+      "cex_json": "cex/broken_property_fifo_baseline.json",
+      "cex_vcd": "cex/broken_property_fifo_baseline.vcd",
+      "log": "logs/broken_property_fifo_baseline.log"
+    }
+  ],
+  "broken_constraint_controls": [
+    {
+      "set": "rr_baseline",
+      "target": "rr_arbiter",
+      "constraint": "assume(!rst_n) unconditionally (over-constrained reset)",
+      "expected": "cover witness unreachable / non-pass",
+      "status": "cex",
+      "covers_reached": 0,
+      "witness_json": "witnesses/broken_constraint_rr_cover.json",
+      "detected_vacuity": true,
+      "log": "logs/broken_constraint_rr_cover.log"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "arb_m1_no_grant",
+      "target": "rr_arbiter",
+      "description": "grant bit never set (no grant ever)",
+      "replacement_old": "grant_d[idx] = 1'b1;",
+      "replacement_new": "grant_d[idx] = 1'b0;",
+      "mutant_sha256": "4b23f5e9b54c7625140d4e9180ae942037b02d0ecaceb7124cc796964d78a918",
+      "diff_path": "mutants/arb_m1_no_grant.diff",
+      "diff_sha256": "af9d43268b0f45070d5d15beee460f42cac0d795b702745cf15a15eba117de76"
+    },
+    {
+      "id": "arb_m2_multi_grant",
+      "target": "rr_arbiter",
+      "description": "found flag ignored: multiple grant bits possible",
+      "replacement_old": "if (!found && req[idx]) begin",
+      "replacement_new": "if (req[idx]) begin",
+      "mutant_sha256": "ccc40ccd735bd79422de4a42ca20641956ad7abc1102ef9886dca68e7e3ce22b",
+      "diff_path": "mutants/arb_m2_multi_grant.diff",
+      "diff_sha256": "b1f5dc1ea49e8f8fd097aeebcaf610475608c3bc28c3b315f1169c6725dde065"
+    },
+    {
+      "id": "arb_m3_ptr_frozen",
+      "target": "rr_arbiter",
+      "description": "rotating pointer never advances",
+      "replacement_old": "ptr_d        = (idx == N_REQ - 1) ? '0 : PTR_W'(idx + 1);",
+      "replacement_new": "ptr_d        = ptr_q;",
+      "mutant_sha256": "b6a3104a55453e56cae30634455e7bb3bea48298d8ece7a2824cf8b440a02c95",
+      "diff_path": "mutants/arb_m3_ptr_frozen.diff",
+      "diff_sha256": "a94b513e3adf20be86c6fe855432c51ec8ca5982c82582574b7496849c43c39e"
+    },
+    {
+      "id": "fifo_m1_ready_threshold",
+      "target": "sync_fifo",
+      "description": "in_ready deasserts one slot early",
+      "replacement_old": "assign in_ready  = (count_q < DEPTH);",
+      "replacement_new": "assign in_ready  = (count_q < (DEPTH - 1));",
+      "mutant_sha256": "d617cbc5cb103cd3f55d467eaf54cc7a6a107f822b179d4b1f69387f1e8e5279",
+      "diff_path": "mutants/fifo_m1_ready_threshold.diff",
+      "diff_sha256": "4392bdc0635c14602b6eb2a36f7cd44efffe043b3e466833cb384d0df3692f03"
+    },
+    {
+      "id": "fifo_m2_wrong_read_lane",
+      "target": "sync_fifo",
+      "description": "read data from tail instead of head",
+      "replacement_old": "assign out_data  = mem[head_q];",
+      "replacement_new": "assign out_data  = mem[tail_q];",
+      "mutant_sha256": "40bb8fd43ae0027ced57292241521659babb8ce8f89960701ae55e88c36f854e",
+      "diff_path": "mutants/fifo_m2_wrong_read_lane.diff",
+      "diff_sha256": "3a7970fa0e818fbfcf51ed4e4612f364f6cb890d7fd0e8738f586c4b53eb829f"
+    },
+    {
+      "id": "fifo_m3_count_update",
+      "target": "sync_fifo",
+      "description": "push decrements count instead of incrementing",
+      "replacement_old": "2'b10:   count_q <= count_q + 1'b1;",
+      "replacement_new": "2'b10:   count_q <= count_q - 1'b1;",
+      "mutant_sha256": "fdcd6d95707ca2fc44796f4bb180c4a7609d188a4987f578b80953c677715643",
+      "diff_path": "mutants/fifo_m3_count_update.diff",
+      "diff_sha256": "158fc5643cfe3c8d861a688e84dc1ce0bb4afc948b9b9df01229609d5c2b4ecc"
+    }
+  ],
+  "mutant_diffs": [
+    {
+      "mutant": "arb_m1_no_grant",
+      "path": "mutants/arb_m1_no_grant.diff",
+      "sha256": "af9d43268b0f45070d5d15beee460f42cac0d795b702745cf15a15eba117de76"
+    },
+    {
+      "mutant": "arb_m2_multi_grant",
+      "path": "mutants/arb_m2_multi_grant.diff",
+      "sha256": "b1f5dc1ea49e8f8fd097aeebcaf610475608c3bc28c3b315f1169c6725dde065"
+    },
+    {
+      "mutant": "arb_m3_ptr_frozen",
+      "path": "mutants/arb_m3_ptr_frozen.diff",
+      "sha256": "a94b513e3adf20be86c6fe855432c51ec8ca5982c82582574b7496849c43c39e"
+    },
+    {
+      "mutant": "fifo_m1_ready_threshold",
+      "path": "mutants/fifo_m1_ready_threshold.diff",
+      "sha256": "4392bdc0635c14602b6eb2a36f7cd44efffe043b3e466833cb384d0df3692f03"
+    },
+    {
+      "mutant": "fifo_m2_wrong_read_lane",
+      "path": "mutants/fifo_m2_wrong_read_lane.diff",
+      "sha256": "3a7970fa0e818fbfcf51ed4e4612f364f6cb890d7fd0e8738f586c4b53eb829f"
+    },
+    {
+      "mutant": "fifo_m3_count_update",
+      "path": "mutants/fifo_m3_count_update.diff",
+      "sha256": "158fc5643cfe3c8d861a688e84dc1ce0bb4afc948b9b9df01229609d5c2b4ecc"
+    }
+  ],
+  "cex_files": [
+    "cex/broken_property_fifo_baseline.json",
+    "cex/broken_property_fifo_baseline.vcd",
+    "cex/broken_property_rr_baseline.json",
+    "cex/broken_property_rr_baseline.vcd",
+    "cex/mutant_arb_m1_no_grant_rr_baseline.json",
+    "cex/mutant_arb_m1_no_grant_rr_baseline.vcd",
+    "cex/mutant_arb_m1_no_grant_rr_generated.json",
+    "cex/mutant_arb_m1_no_grant_rr_generated.vcd",
+    "cex/mutant_arb_m2_multi_grant_rr_baseline.json",
+    "cex/mutant_arb_m2_multi_grant_rr_baseline.vcd",
+    "cex/mutant_arb_m2_multi_grant_rr_generated.json",
+    "cex/mutant_arb_m2_multi_grant_rr_generated.vcd",
+    "cex/mutant_arb_m3_ptr_frozen_rr_generated.json",
+    "cex/mutant_arb_m3_ptr_frozen_rr_generated.vcd",
+    "cex/mutant_fifo_m1_ready_threshold_fifo_generated.json",
+    "cex/mutant_fifo_m1_ready_threshold_fifo_generated.vcd",
+    "cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.json",
+    "cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.vcd",
+    "cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.json",
+    "cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.vcd",
+    "cex/mutant_fifo_m3_count_update_fifo_generated.json",
+    "cex/mutant_fifo_m3_count_update_fifo_generated.vcd"
+  ],
+  "witness_files": [
+    "witnesses/broken_constraint_rr_cover.json",
+    "witnesses/golden_fifo_baseline_cover.json",
+    "witnesses/golden_fifo_baseline_cover_trace0.vcd",
+    "witnesses/golden_fifo_baseline_cover_trace1.vcd",
+    "witnesses/golden_fifo_generated_cover.json",
+    "witnesses/golden_fifo_generated_cover_trace0.vcd",
+    "witnesses/golden_fifo_generated_cover_trace1.vcd",
+    "witnesses/golden_rr_baseline_cover.json",
+    "witnesses/golden_rr_baseline_cover_trace0.vcd",
+    "witnesses/golden_rr_baseline_cover_trace1.vcd",
+    "witnesses/golden_rr_generated_cover.json",
+    "witnesses/golden_rr_generated_cover_trace0.vcd",
+    "witnesses/golden_rr_generated_cover_trace1.vcd",
+    "witnesses/golden_rr_generated_cover_trace2.vcd"
+  ],
+  "kill_stats": {
+    "rr_arbiter:rr_baseline": {
+      "mutants_total": 3,
+      "killed": 2,
+      "kill_rate": 0.666667,
+      "status_counts": {
+        "cex": 2,
+        "pass": 1
+      },
+      "killed_mutants": [
+        "arb_m1_no_grant",
+        "arb_m2_multi_grant"
+      ],
+      "survived_mutants": [
+        "arb_m3_ptr_frozen"
+      ],
+      "non_success_status_counts": {}
+    },
+    "rr_arbiter:rr_generated": {
+      "mutants_total": 3,
+      "killed": 3,
+      "kill_rate": 1.0,
+      "status_counts": {
+        "cex": 3
+      },
+      "killed_mutants": [
+        "arb_m1_no_grant",
+        "arb_m2_multi_grant",
+        "arb_m3_ptr_frozen"
+      ],
+      "survived_mutants": [],
+      "non_success_status_counts": {}
+    },
+    "sync_fifo:fifo_baseline": {
+      "mutants_total": 3,
+      "killed": 1,
+      "kill_rate": 0.333333,
+      "status_counts": {
+        "cex": 1,
+        "pass": 2
+      },
+      "killed_mutants": [
+        "fifo_m2_wrong_read_lane"
+      ],
+      "survived_mutants": [
+        "fifo_m1_ready_threshold",
+        "fifo_m3_count_update"
+      ],
+      "non_success_status_counts": {}
+    },
+    "sync_fifo:fifo_generated": {
+      "mutants_total": 3,
+      "killed": 3,
+      "kill_rate": 1.0,
+      "status_counts": {
+        "cex": 3
+      },
+      "killed_mutants": [
+        "fifo_m1_ready_threshold",
+        "fifo_m2_wrong_read_lane",
+        "fifo_m3_count_update"
+      ],
+      "survived_mutants": [],
+      "non_success_status_counts": {}
+    }
+  },
+  "kill_matrix": [
+    {
+      "mutant": "arb_m1_no_grant",
+      "target": "rr_arbiter",
+      "description": "grant bit never set (no grant ever)",
+      "rr_baseline": "cex",
+      "rr_baseline_killed": true,
+      "rr_generated": "cex",
+      "rr_generated_killed": true
+    },
+    {
+      "mutant": "arb_m2_multi_grant",
+      "target": "rr_arbiter",
+      "description": "found flag ignored: multiple grant bits possible",
+      "rr_baseline": "cex",
+      "rr_baseline_killed": true,
+      "rr_generated": "cex",
+      "rr_generated_killed": true
+    },
+    {
+      "mutant": "arb_m3_ptr_frozen",
+      "target": "rr_arbiter",
+      "description": "rotating pointer never advances",
+      "rr_baseline": "pass",
+      "rr_baseline_killed": false,
+      "rr_generated": "cex",
+      "rr_generated_killed": true
+    },
+    {
+      "mutant": "fifo_m1_ready_threshold",
+      "target": "sync_fifo",
+      "description": "in_ready deasserts one slot early",
+      "fifo_baseline": "pass",
+      "fifo_baseline_killed": false,
+      "fifo_generated": "cex",
+      "fifo_generated_killed": true
+    },
+    {
+      "mutant": "fifo_m2_wrong_read_lane",
+      "target": "sync_fifo",
+      "description": "read data from tail instead of head",
+      "fifo_baseline": "cex",
+      "fifo_baseline_killed": true,
+      "fifo_generated": "cex",
+      "fifo_generated_killed": true
+    },
+    {
+      "mutant": "fifo_m3_count_update",
+      "target": "sync_fifo",
+      "description": "push decrements count instead of incrementing",
+      "fifo_baseline": "pass",
+      "fifo_baseline_killed": false,
+      "fifo_generated": "cex",
+      "fifo_generated_killed": true
+    }
+  ],
+  "inputs": [
+    {
+      "path": "rtl/rr_arbiter.sv",
+      "size": 1356,
+      "sha256": "1e9d7585e296950b1c0d87726a08a059e808b9bbf1152a76d5c2164ffc50060f",
+      "role": "pinned_input"
+    },
+    {
+      "path": "rtl/tb/tb_rr_arbiter.sv",
+      "size": 5465,
+      "sha256": "e4003d7a5a4bb75c41c5fbfcee6bff5b7a22515f1a8a6077059fc9fb9d9b3b2a",
+      "role": "pinned_input"
+    },
+    {
+      "path": "rtl/sync_fifo.sv",
+      "size": 1740,
+      "sha256": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+      "role": "pinned_input"
+    },
+    {
+      "path": "rtl/axi4_lite_slave.sv",
+      "size": 5648,
+      "sha256": "8b0f4b7d4c9b2ed5929bd3d0daa45f928ac7664ed2edda365b3d1e5a373e2c58",
+      "role": "pinned_input"
+    },
+    {
+      "path": "rtl/tb/tb_axi4_lite_slave.sv",
+      "size": 11060,
+      "sha256": "78e3983dd7c94a44be5e7073f39f4dad0599301a5eccd3dd030931896500ac02",
+      "role": "pinned_input"
+    },
+    {
+      "path": "scripts/rtl_cosim.py",
+      "size": 17113,
+      "sha256": "4031b3452e8486fb95a26805a00c896d23f7e3e4ba421242964a95eef0804b10",
+      "role": "pinned_input"
+    },
+    {
+      "path": "scripts/crosscheck/xbar-liveness.py",
+      "size": 16351,
+      "sha256": "20b22702d24069cbecb20c853737892352378862d69e3a5401ac2c37003878cd",
+      "role": "pinned_input"
+    },
+    {
+      "path": "SilicaMine/Protocol/Axi4LiteCrossbarLiveness.lean",
+      "size": 21564,
+      "sha256": "cfd26eb12b97a3b98fb0dc8aedcd1818ce8f5905eb4b8697e5f16bc128affa2d",
+      "role": "pinned_input"
+    },
+    {
+      "path": "research/tasks/xbar-liveness/contract.json",
+      "size": 15108,
+      "sha256": "27ad4e7e53f34cd8d3b3d732418b3b108e8c6eb71b45926bdf57275ac5ed71c6",
+      "role": "pinned_input"
+    },
+    {
+      "path": "research/explorations/sva-fpv/harness/rr_arbiter_baseline.sv",
+      "size": 1338,
+      "sha256": "0b758e771d6d12a6f98c7ac1f44f196396be322c30dd5c2f67bd9200fe99eb80",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "research/explorations/sva-fpv/harness/rr_arbiter_generated.sv",
+      "size": 2910,
+      "sha256": "b238952a6f5318202d544d5ee95f9aac99d9a2685d9ed23297ae3120e03376d8",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "research/explorations/sva-fpv/harness/sync_fifo_baseline.sv",
+      "size": 2118,
+      "sha256": "72db074587f2a996b62495c25ce89cb1ee54e02fa4805402df706d3ae1b4e608",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "research/explorations/sva-fpv/harness/sync_fifo_generated.sv",
+      "size": 3227,
+      "sha256": "aebc59c03cc1230ac260c5774ac2e2c88d975629207bab53baad8b6c7e74ff70",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "research/explorations/sva-fpv/sva/rr_arbiter_concurrent.sv",
+      "size": 966,
+      "sha256": "269230c1da6ba1adb1448445a1fa46276ab2d554ada59c5a7d8e67c1192f4c64",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "research/explorations/sva-fpv/sva/sync_fifo_concurrent.sv",
+      "size": 1208,
+      "sha256": "6fe8eb3671e16a233962cf572e22694fa259537f9827d5707c5a968d3e1713b0",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "scripts/crosscheck/rtl-arbiter.py",
+      "size": 6028,
+      "sha256": "d32566da5b3269a94aeaa00f4b7633f32cc11f3f74ccbcf12a5417185b32cc37",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "scripts/crosscheck/sync-fifo-rtl.py",
+      "size": 5830,
+      "sha256": "0981b8176b34707af529f5f644189f4193683503623d3d53d2ad76055c5f7640",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "scripts/crosscheck/prim-fifo-secure.py",
+      "size": 45958,
+      "sha256": "ab310bbe2b189fddd9d5b69158481ce1c9766ad79d1bd0504fad8b09c5bfe27a",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "scripts/audit_stats.py",
+      "size": 5763,
+      "sha256": "3c3f373e23085be797e960068d8babb1ac53e5fc82d8df774402f642fb2325dd",
+      "role": "harness_or_regression"
+    },
+    {
+      "path": "scripts/claims.py",
+      "size": 11177,
+      "sha256": "34b4da9c121b3c38f346ef846d33ba7c71754a9d6b18a7b9779c77ab96fdd357",
+      "role": "harness_or_regression"
+    }
+  ],
+  "scripts": [
+    {
+      "path": "research/explorations/sva-fpv/make_report.py",
+      "size": 14086,
+      "sha256": "5195124af16065859aa0579568bd5cc1fad8d48773150c7e5a748af535f3f89a"
+    },
+    {
+      "path": "research/explorations/sva-fpv/run.py",
+      "size": 7318,
+      "sha256": "61ffdb4127d1c0a3c77ae399f43faf7636cb55ca56c31b26e116f68174bc1af8"
+    },
+    {
+      "path": "research/explorations/sva-fpv/sva_probe.py",
+      "size": 48341,
+      "sha256": "61907b7b0037888d0962da04ca2f943bfd2c927a875536f125d662a6fb672864"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "research/explorations/sva-fpv/results.json",
+      "size": 64912,
+      "sha256": "e798eb4a3efdcd0d838f69ec70d92bb1f22ad0a7b05c9b2f8112605ce98b3277"
+    },
+    {
+      "path": "research/explorations/sva-fpv/REPORT.md",
+      "size": 27534,
+      "sha256": "b4dfcd9322e573471cc8f3e2abff44bf48f0dfd3fb15a0e57c617a5236170cb4"
+    },
+    {
+      "path": "research/explorations/sva-fpv/README.md",
+      "size": 4579,
+      "sha256": "d9eb2e873ca7ffcf1d5d801db9f66fbe51fc7ef33909fdb180a6073e39914a1f"
+    },
+    {
+      "path": "research/explorations/sva-fpv/kill_matrix.csv",
+      "size": 725,
+      "sha256": "47a987c1a465375e3d8a1a3d2f08960212797dbe2ae9877ba4288bccc3ec5372"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/broken_property_fifo_baseline.json",
+      "size": 931,
+      "sha256": "b3f64aa858122e32cec84ce91de4c210869564de053bd0ef50c10ff95c295b1c"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/broken_property_fifo_baseline.vcd",
+      "size": 2221,
+      "sha256": "9f9edd392df583bdc459ec866dbb588bbcc9fde8457d978c3f301e2011b4de20"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/broken_property_rr_baseline.json",
+      "size": 920,
+      "sha256": "681c8a059fd6cd0366f47692ac17eec3158d6690b1385f503e4e57577943214f"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/broken_property_rr_baseline.vcd",
+      "size": 1212,
+      "sha256": "a120bad96b236b42d2e17dabae1e5206b48b371dd3d9e2572a416514b481a4ea"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m1_no_grant_rr_baseline.json",
+      "size": 1103,
+      "sha256": "42cb6baf1e4f2dbdf3b00708d299861f57e12b862640bab9c9c2caadd09eba87"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m1_no_grant_rr_baseline.vcd",
+      "size": 1400,
+      "sha256": "94e9d95a882fe821d600b026eff5d0c21dbb21267967a16db809d33e7aa718df"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m1_no_grant_rr_generated.json",
+      "size": 1112,
+      "sha256": "c80228ae183f02f5a6dfc3e54c4fae9bfbbe608f0303c458d182c71b36bcfeff"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m1_no_grant_rr_generated.vcd",
+      "size": 2085,
+      "sha256": "ab2eaf9ce2f9734ec9f9dd2147b751f7bb6041d301667f9a2bcb9c5dee45a90f"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m2_multi_grant_rr_baseline.json",
+      "size": 1131,
+      "sha256": "997b2c0dbdceb86626f4d202f7de5eb0e607eaaffbd7ac265f6973f68ceaf9a0"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m2_multi_grant_rr_baseline.vcd",
+      "size": 1400,
+      "sha256": "37f884e191b09a4fab1ac403073c99bcfaa33bbc521f36aa13d847cf078a02af"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m2_multi_grant_rr_generated.json",
+      "size": 1140,
+      "sha256": "ef6dd9c20e9e6005b14c85a8e732fa27f1e47418c13df1d7543cb013c57332dd"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m2_multi_grant_rr_generated.vcd",
+      "size": 2085,
+      "sha256": "56c296db56f075a99051046d5bebb2d606b626831ec582e6df569c3eb342bd82"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m3_ptr_frozen_rr_generated.json",
+      "size": 1118,
+      "sha256": "093bd1dcab0cc93962e2f2209812e199fe3a6beec183643deae772e28d0baf12"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_arb_m3_ptr_frozen_rr_generated.vcd",
+      "size": 2376,
+      "sha256": "46e15db975f5253bfd9f70d71512925f1416ac8b4524e928e6d9fbf5c14970b8"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m1_ready_threshold_fifo_generated.json",
+      "size": 1163,
+      "sha256": "412b417a2b44a39bc0c9ae361a5cf2746d2f61e458f0ee21830895e7ec499fab"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m1_ready_threshold_fifo_generated.vcd",
+      "size": 4906,
+      "sha256": "2fd6f239af18fb32846980e0909e4e9082d41e030c48d20f8b3468ab89befeb4"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.json",
+      "size": 1158,
+      "sha256": "33881a459d80605cc49d753f02252696312e6e67e94e8d1a60f91d26760723fb"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.vcd",
+      "size": 2846,
+      "sha256": "b608ff56171e9ab74f2b57b2fe8a8a39d0e634dd6ad91a725751e4bb65848bf3"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.json",
+      "size": 1288,
+      "sha256": "479bb7245eebde1300d5aec74cf53061939b663051ad59a778f12d91f1a3d361"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.vcd",
+      "size": 3663,
+      "sha256": "bf4a508df0af2cc5ba1322e5bab415a74c37643a7130c2a52c0f040dbc884751"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m3_count_update_fifo_generated.json",
+      "size": 1160,
+      "sha256": "d158b24d2b4ad97d5c54f4c7314163db2a8865ca5bafd084fd03770991f05dfd"
+    },
+    {
+      "path": "research/explorations/sva-fpv/cex/mutant_fifo_m3_count_update_fifo_generated.vcd",
+      "size": 3780,
+      "sha256": "88f7b02a7d930f054a8c8e78ba2a06e0ac2527ca55f35678b8884e5a2b665050"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/broken_constraint_rr_cover.json",
+      "size": 220,
+      "sha256": "e5c11dd71be8aea26e89ccacb005631e74172539e3dbbda6ed5ff352096399a1"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_baseline_cover.json",
+      "size": 841,
+      "sha256": "001686f0d9f897d190f97515b39232feb819a3e31fd9f1ddcecb7bb1033aad81"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_baseline_cover_trace0.vcd",
+      "size": 1960,
+      "sha256": "bafcafb2db5424147c24ccb6d8f5f5ece0448cb253239220baf0f87a488fc869"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_baseline_cover_trace1.vcd",
+      "size": 2297,
+      "sha256": "25b37bbef58db98dbab613d6fc586ed4dcff04ac1cf06fda86278ae4787cd2bd"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_generated_cover.json",
+      "size": 850,
+      "sha256": "932bfb8520a38179632151df87a43545ef8a389875ab169135f8fba97dfd3b20"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_generated_cover_trace0.vcd",
+      "size": 1961,
+      "sha256": "24c65bd68b778c2e052b06ac760d25120b1aea972706849000d6c8c1b916e61a"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_fifo_generated_cover_trace1.vcd",
+      "size": 2298,
+      "sha256": "4fceea51356974c9ba04a0937aba34cfda916c0d25efb111b049459809515683"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_baseline_cover.json",
+      "size": 699,
+      "sha256": "28f6750d2715fa825a1d2b226d93363addf56657e80b06908a29c4a81a3a8d5d"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_baseline_cover_trace0.vcd",
+      "size": 1212,
+      "sha256": "218095db4d347fc8c2a44c37d2631f68f3989f4e541752b52458be69cdd2c2ce"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_baseline_cover_trace1.vcd",
+      "size": 1400,
+      "sha256": "8b2a252c12737f9dede8b5fcd6e7bd50e2df2dd11ca436f15da05c14163aab2d"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_generated_cover.json",
+      "size": 890,
+      "sha256": "8f2e4813797ab62c9e1106118c49972b4cb6fe8608a7374daaa1b2a37e7dd1c4"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_generated_cover_trace0.vcd",
+      "size": 1256,
+      "sha256": "0b78f39d370fe618b3f8d9a1ca4ef6e3bc3fe8189bb375e11f1ba173795b762c"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_generated_cover_trace1.vcd",
+      "size": 1451,
+      "sha256": "128de13e5583ca358b1255e78722cbede162472db06a52f97b98f5ea6f79e421"
+    },
+    {
+      "path": "research/explorations/sva-fpv/witnesses/golden_rr_generated_cover_trace2.vcd",
+      "size": 1451,
+      "sha256": "5cdc5a929cc377664d38aa090fc12f8d6b3788070b08165534879aab072508ae"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/arb_m1_no_grant.diff",
+      "size": 371,
+      "sha256": "af9d43268b0f45070d5d15beee460f42cac0d795b702745cf15a15eba117de76"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/arb_m2_multi_grant.diff",
+      "size": 403,
+      "sha256": "b1f5dc1ea49e8f8fd097aeebcaf610475608c3bc28c3b315f1169c6725dde065"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/arb_m3_ptr_frozen.diff",
+      "size": 367,
+      "sha256": "a94b513e3adf20be86c6fe855432c51ec8ca5982c82582574b7496849c43c39e"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/fifo_m1_ready_threshold.diff",
+      "size": 333,
+      "sha256": "4392bdc0635c14602b6eb2a36f7cd44efffe043b3e466833cb384d0df3692f03"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/fifo_m2_wrong_read_lane.diff",
+      "size": 306,
+      "sha256": "3a7970fa0e818fbfcf51ed4e4612f364f6cb890d7fd0e8738f586c4b53eb829f"
+    },
+    {
+      "path": "research/explorations/sva-fpv/mutants/fifo_m3_count_update.diff",
+      "size": 378,
+      "sha256": "158fc5643cfe3c8d861a688e84dc1ce0bb4afc948b9b9df01229609d5c2b4ecc"
+    }
+  ],
+  "regression_checks": {
+    "rtl_cosim": {
+      "command": "python3 scripts/rtl_cosim.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/rtl_cosim.log"
+    },
+    "crosscheck_rtl_arbiter": {
+      "command": "python3 scripts/crosscheck/rtl-arbiter.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_rtl_arbiter.log"
+    },
+    "crosscheck_sync_fifo": {
+      "command": "python3 scripts/crosscheck/sync-fifo-rtl.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_sync_fifo.log"
+    },
+    "crosscheck_prim_fifo_secure": {
+      "command": "python3 scripts/crosscheck/prim-fifo-secure.py",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/crosscheck_prim_fifo_secure.log"
+    },
+    "audit_stats_check": {
+      "command": "python3 scripts/audit_stats.py --check",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/audit_stats_check.log"
+    },
+    "claims_check": {
+      "command": "python3 scripts/claims.py check",
+      "exit_code": 0,
+      "timeout": false,
+      "pass": true,
+      "log": "logs/claims_check.log"
+    }
+  },
+  "controls": {
+    "tool_versions_match": {
+      "pass": true,
+      "versions": {
+        "yosys": "Yosys 0.71+164 (git sha1 9e75a4385, Release, Clang /usr/bin/clang++ 21.1.8)",
+        "sby": "SBY v0.71-7-gb21f778",
+        "verilator": "Verilator 5.055 devel rev v5.054-474-geb5a00532 (mod)",
+        "bitwuzla": "0.9.1"
+      },
+      "source": "documented_local_fallback"
+    },
+    "inputs_pinned": {
+      "pass": true,
+      "count": 20,
+      "mismatches": []
+    },
+    "verilator_concurrent_sva_lint_pass": {
+      "pass": true,
+      "results": [
+        {
+          "target": "rr_arbiter",
+          "path": "research/explorations/sva-fpv/sva/rr_arbiter_concurrent.sv",
+          "top": "rr_arbiter_concurrent",
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "log": "logs/verilator_lint_rr_arbiter.log"
+        },
+        {
+          "target": "sync_fifo",
+          "path": "research/explorations/sva-fpv/sva/sync_fifo_concurrent.sv",
+          "top": "sync_fifo_concurrent",
+          "status": "pass",
+          "pass": true,
+          "exit_code": 0,
+          "log": "logs/verilator_lint_sync_fifo.log"
+        }
+      ]
+    },
+    "yosys_concurrent_sva_rejected_recorded": {
+      "pass": true,
+      "results": [
+        {
+          "target": "rr_arbiter",
+          "path": "research/explorations/sva-fpv/sva/rr_arbiter_concurrent.sv",
+          "exit_code": 1,
+          "errors": [
+            "ERROR: syntax error, unexpected TOK_PROPERTY"
+          ],
+          "rejected_as_expected": true,
+          "log": "logs/yosys_concurrent_sva_negative_rr_arbiter.log"
+        },
+        {
+          "target": "sync_fifo",
+          "path": "research/explorations/sva-fpv/sva/sync_fifo_concurrent.sv",
+          "exit_code": 1,
+          "errors": [
+            "ERROR: syntax error, unexpected TOK_PROPERTY"
+          ],
+          "rejected_as_expected": true,
+          "log": "logs/yosys_concurrent_sva_negative_sync_fifo.log"
+        }
+      ]
+    },
+    "golden_bmc_pass": {
+      "pass": true,
+      "runs": [
+        {
+          "set": "rr_baseline",
+          "status": "pass"
+        },
+        {
+          "set": "rr_generated",
+          "status": "pass"
+        },
+        {
+          "set": "fifo_baseline",
+          "status": "pass"
+        },
+        {
+          "set": "fifo_generated",
+          "status": "pass"
+        }
+      ]
+    },
+    "golden_cover_witness_nonvacuity": {
+      "pass": true,
+      "runs": [
+        {
+          "set": "rr_baseline",
+          "status": "pass",
+          "covers_reached": 3,
+          "expected": 3
+        },
+        {
+          "set": "rr_generated",
+          "status": "pass",
+          "covers_reached": 4,
+          "expected": 4
+        },
+        {
+          "set": "fifo_baseline",
+          "status": "pass",
+          "covers_reached": 4,
+          "expected": 4
+        },
+        {
+          "set": "fifo_generated",
+          "status": "pass",
+          "covers_reached": 4,
+          "expected": 4
+        }
+      ]
+    },
+    "broken_property_control_fails": {
+      "pass": true,
+      "runs": [
+        {
+          "set": "rr_baseline",
+          "target": "rr_arbiter",
+          "expected": "cex/fail",
+          "status": "cex",
+          "detected": true,
+          "failed_assertion": [
+            "Assert failed in rr_baseline_top: wrapper.sv:24.7-24.19 (_witness_.check_wrapper_sv_24_assert_13)",
+            "failed assertion rr_baseline_top._witness_.check_wrapper_sv_24_assert_13 at wrapper.sv:24.7-24.19 step 1"
+          ],
+          "cex_json": "cex/broken_property_rr_baseline.json",
+          "cex_vcd": "cex/broken_property_rr_baseline.vcd",
+          "log": "logs/broken_property_rr_baseline.log"
+        },
+        {
+          "set": "fifo_baseline",
+          "target": "sync_fifo",
+          "expected": "cex/fail",
+          "status": "cex",
+          "detected": true,
+          "failed_assertion": [
+            "Assert failed in fifo_baseline_top: wrapper.sv:36.7-36.19 (_witness_.check_wrapper_sv_36_assert_9)",
+            "failed assertion fifo_baseline_top._witness_.check_wrapper_sv_36_assert_9 at wrapper.sv:36.7-36.19 step 1"
+          ],
+          "cex_json": "cex/broken_property_fifo_baseline.json",
+          "cex_vcd": "cex/broken_property_fifo_baseline.vcd",
+          "log": "logs/broken_property_fifo_baseline.log"
+        }
+      ]
+    },
+    "broken_constraint_vacuity_detected": {
+      "pass": true,
+      "runs": [
+        {
+          "set": "rr_baseline",
+          "target": "rr_arbiter",
+          "constraint": "assume(!rst_n) unconditionally (over-constrained reset)",
+          "expected": "cover witness unreachable / non-pass",
+          "status": "cex",
+          "covers_reached": 0,
+          "witness_json": "witnesses/broken_constraint_rr_cover.json",
+          "detected_vacuity": true,
+          "log": "logs/broken_constraint_rr_cover.log"
+        }
+      ]
+    },
+    "generated_candidates_kill_at_least_75pct": {
+      "pass": true,
+      "detail": {
+        "rr_arbiter:rr_generated": {
+          "mutants_total": 3,
+          "killed": 3,
+          "kill_rate": 1.0,
+          "status_counts": {
+            "cex": 3
+          },
+          "killed_mutants": [
+            "arb_m1_no_grant",
+            "arb_m2_multi_grant",
+            "arb_m3_ptr_frozen"
+          ],
+          "survived_mutants": [],
+          "non_success_status_counts": {}
+        },
+        "sync_fifo:fifo_generated": {
+          "mutants_total": 3,
+          "killed": 3,
+          "kill_rate": 1.0,
+          "status_counts": {
+            "cex": 3
+          },
+          "killed_mutants": [
+            "fifo_m1_ready_threshold",
+            "fifo_m2_wrong_read_lane",
+            "fifo_m3_count_update"
+          ],
+          "survived_mutants": [],
+          "non_success_status_counts": {}
+        }
+      }
+    },
+    "regression_rtl_cosim": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_rtl_arbiter": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_sync_fifo": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_crosscheck_prim_fifo_secure": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_audit_stats_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "regression_claims_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "assertion_catalog_complete": {
+      "pass": true,
+      "assertion_count": 19,
+      "by_set": {
+        "rr_baseline": 4,
+        "rr_generated": 6,
+        "fifo_baseline": 5,
+        "fifo_generated": 4
+      },
+      "llm_used": false
+    },
+    "mutants_4_to_6": {
+      "pass": true,
+      "mutants_total": 6,
+      "mutant_ids": [
+        "arb_m1_no_grant",
+        "arb_m2_multi_grant",
+        "arb_m3_ptr_frozen",
+        "fifo_m1_ready_threshold",
+        "fifo_m2_wrong_read_lane",
+        "fifo_m3_count_update"
+      ]
+    },
+    "cex_artifacts_saved_with_fields": {
+      "pass": true,
+      "cex_jsons": 11,
+      "expected_from_killed_mutants_and_broken_props": 11,
+      "missing_fields": [],
+      "cex_files": [
+        "cex/broken_property_fifo_baseline.json",
+        "cex/broken_property_fifo_baseline.vcd",
+        "cex/broken_property_rr_baseline.json",
+        "cex/broken_property_rr_baseline.vcd",
+        "cex/mutant_arb_m1_no_grant_rr_baseline.json",
+        "cex/mutant_arb_m1_no_grant_rr_baseline.vcd",
+        "cex/mutant_arb_m1_no_grant_rr_generated.json",
+        "cex/mutant_arb_m1_no_grant_rr_generated.vcd",
+        "cex/mutant_arb_m2_multi_grant_rr_baseline.json",
+        "cex/mutant_arb_m2_multi_grant_rr_baseline.vcd",
+        "cex/mutant_arb_m2_multi_grant_rr_generated.json",
+        "cex/mutant_arb_m2_multi_grant_rr_generated.vcd",
+        "cex/mutant_arb_m3_ptr_frozen_rr_generated.json",
+        "cex/mutant_arb_m3_ptr_frozen_rr_generated.vcd",
+        "cex/mutant_fifo_m1_ready_threshold_fifo_generated.json",
+        "cex/mutant_fifo_m1_ready_threshold_fifo_generated.vcd",
+        "cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.json",
+        "cex/mutant_fifo_m2_wrong_read_lane_fifo_baseline.vcd",
+        "cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.json",
+        "cex/mutant_fifo_m2_wrong_read_lane_fifo_generated.vcd",
+        "cex/mutant_fifo_m3_count_update_fifo_generated.json",
+        "cex/mutant_fifo_m3_count_update_fifo_generated.vcd"
+      ]
+    },
+    "witness_artifacts_saved": {
+      "pass": true,
+      "witness_files": [
+        "witnesses/broken_constraint_rr_cover.json",
+        "witnesses/golden_fifo_baseline_cover.json",
+        "witnesses/golden_fifo_baseline_cover_trace0.vcd",
+        "witnesses/golden_fifo_baseline_cover_trace1.vcd",
+        "witnesses/golden_fifo_generated_cover.json",
+        "witnesses/golden_fifo_generated_cover_trace0.vcd",
+        "witnesses/golden_fifo_generated_cover_trace1.vcd",
+        "witnesses/golden_rr_baseline_cover.json",
+        "witnesses/golden_rr_baseline_cover_trace0.vcd",
+        "witnesses/golden_rr_baseline_cover_trace1.vcd",
+        "witnesses/golden_rr_generated_cover.json",
+        "witnesses/golden_rr_generated_cover_trace0.vcd",
+        "witnesses/golden_rr_generated_cover_trace1.vcd",
+        "witnesses/golden_rr_generated_cover_trace2.vcd"
+      ]
+    }
+  },
+  "failures": [],
+  "determinism": {
+    "fixed_seed": true,
+    "timestamp_in_results": false,
+    "absolute_repo_path_in_results": false,
+    "expected": "results.json, REPORT.md, README.md, kill_matrix.csv and manifest.json are byte-identical across reruns and checkout paths on the same Python/platform and pinned tool versions",
+    "excluded": "logs/ and run.log contain tool output/timestamps/temp paths and are excluded"
+  },
+  "non_claims": [
+    "bounded BMC depth 8 primary; unbounded proof not claimed (induction attempt recorded separately)",
+    "no LLM generation performed; only baseline/template-generated property sets evaluated",
+    "small synthetic mutant set (7) for internal kill-rate comparison only",
+    "no complete SVA/SystemVerilog support, industrial FPV, new RTL/OpenTitan vulnerability, or publication/artifact metadata change"
+  ]
+}

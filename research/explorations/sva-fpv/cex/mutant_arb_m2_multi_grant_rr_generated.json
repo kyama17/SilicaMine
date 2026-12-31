@@ -1,0 +1,27 @@
+{
+  "name": "mutant_arb_m2_multi_grant_rr_generated",
+  "top": "rr_generated_top",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_ids": [
+    "RR_G1"
+  ],
+  "failed_assertion_messages": [
+    "Assert failed in rr_generated_top: wrapper.sv:80.7-80.33 (_witness_.check_wrapper_sv_80_assert_172)",
+    "failed assertion rr_generated_top._witness_.check_wrapper_sv_80_assert_172 at wrapper.sv:80.7-80.33 step 2"
+  ],
+  "failed_step": 2,
+  "vcd_file": "cex/mutant_arb_m2_multi_grant_rr_generated.vcd",
+  "wrapper_sha256": "b238952a6f5318202d544d5ee95f9aac99d9a2685d9ed23297ae3120e03376d8",
+  "dut_sha256": "ccc40ccd735bd79422de4a42ca20641956ad7abc1102ef9886dca68e7e3ce22b",
+  "log": "logs/mutant_arb_m2_multi_grant_rr_generated.log",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "kind": "mutant_kill",
+  "mutant": "arb_m2_multi_grant",
+  "set": "rr_generated",
+  "target": "rr_arbiter",
+  "description": "found flag ignored: multiple grant bits possible",
+  "mutant_sha256": "ccc40ccd735bd79422de4a42ca20641956ad7abc1102ef9886dca68e7e3ce22b",
+  "diff_path": "mutants/arb_m2_multi_grant.diff"
+}

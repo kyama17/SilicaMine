@@ -1,0 +1,11 @@
+--- rtl/rr_arbiter.sv
++++ mutants/arb_m1_no_grant.sv
+@@ -28,7 +28,7 @@
+       int idx;
+       idx = (ptr_q + m) % N_REQ;   // ptr_q is PTR_W bits; the sum is widened
+       if (!found && req[idx]) begin
+-        grant_d[idx] = 1'b1;
++        grant_d[idx] = 1'b0;
+         ptr_d        = (idx == N_REQ - 1) ? '0 : PTR_W'(idx + 1);
+         found        = 1'b1;
+       end

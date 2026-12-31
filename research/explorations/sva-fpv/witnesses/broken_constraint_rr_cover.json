@@ -1,0 +1,10 @@
+{
+  "name": "broken_constraint_rr_cover",
+  "top": "rr_baseline_top",
+  "mode": "cover",
+  "status": "cex",
+  "covers_reached": 0,
+  "cover_lines": [],
+  "vcd_files": [],
+  "log": "logs/broken_constraint_rr_cover.log"
+}

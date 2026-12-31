@@ -1,0 +1,42 @@
+SBY 21:20:24 [job] Removing directory '/tmp/sva-fpv-08tctr1u/golden_fifo_baseline_cover/job'.
+SBY 21:20:24 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_fifo_baseline_cover/wrapper.sv' to '/tmp/sva-fpv-08tctr1u/golden_fifo_baseline_cover/job/src/wrapper.sv'.
+SBY 21:20:24 [job] Copy '/tmp/sva-fpv-08tctr1u/golden_fifo_baseline_cover/dut.sv' to '/tmp/sva-fpv-08tctr1u/golden_fifo_baseline_cover/job/src/dut.sv'.
+SBY 21:20:24 [job] engine_0: smtbmc bitwuzla
+SBY 21:20:24 [job] base: starting process "cd job/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 21:20:24 [job] base: Warning: Replacing memory \mem with list of registers. See dut.sv:44
+SBY 21:20:24 [job] base: finished (returncode=0)
+SBY 21:20:24 [job] prep: starting process "cd job/model; yosys -ql design_prep.log design_prep.ys"
+SBY 21:20:25 [job] prep: finished (returncode=0)
+SBY 21:20:25 [job] smt2: starting process "cd job/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 21:20:25 [job] smt2: finished (returncode=0)
+SBY 21:20:25 [job] engine_0: starting process "cd job; yosys-smtbmc -s bitwuzla --presat --unroll -c --noprogress -t 8  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2"
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Reached cover statement in step 1 at fifo_baseline_top: wrapper.sv:59.7-59.36 (_witness_.check_wrapper_sv_59_cover_33)
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Reached cover statement in step 1 at fifo_baseline_top: wrapper.sv:60.7-60.32 (_witness_.check_wrapper_sv_60_cover_36)
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Reached cover statement in step 2 at fifo_baseline_top: wrapper.sv:57.7-57.47 (_witness_.check_wrapper_sv_57_cover_27)
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Reached cover statement in step 2 at fifo_baseline_top: wrapper.sv:58.7-58.37 (_witness_.check_wrapper_sv_58_cover_30)
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY 21:20:25 [job] engine_0: ##   0:00:00  Status: passed
+SBY 21:20:25 [job] engine_0: finished (returncode=0)
+SBY 21:20:25 [job] engine_0: Status returned by engine: pass
+SBY 21:20:25 [job] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:25 [job] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+SBY 21:20:25 [job] summary: engine_0 (smtbmc bitwuzla) returned pass
+SBY 21:20:25 [job] summary: cover trace: job/engine_0/trace0.vcd
+SBY 21:20:25 [job] summary:   reached cover statement fifo_baseline_top._witness_.check_wrapper_sv_59_cover_33 at wrapper.sv:59.7-59.36 step 1
+SBY 21:20:25 [job] summary:   reached cover statement fifo_baseline_top._witness_.check_wrapper_sv_60_cover_36 at wrapper.sv:60.7-60.32 step 1
+SBY 21:20:25 [job] summary: cover trace: job/engine_0/trace1.vcd
+SBY 21:20:25 [job] summary:   reached cover statement fifo_baseline_top._witness_.check_wrapper_sv_57_cover_27 at wrapper.sv:57.7-57.47 step 2
+SBY 21:20:25 [job] summary:   reached cover statement fifo_baseline_top._witness_.check_wrapper_sv_58_cover_30 at wrapper.sv:58.7-58.37 step 2
+SBY 21:20:25 [job] DONE (PASS, rc=0)

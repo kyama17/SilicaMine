@@ -1,0 +1,22 @@
+{
+  "name": "broken_property_fifo_baseline",
+  "top": "fifo_baseline_top",
+  "mode": "bmc",
+  "depth": 4,
+  "status": "cex",
+  "failed_assertion_ids": [],
+  "failed_assertion_messages": [
+    "Assert failed in fifo_baseline_top: wrapper.sv:36.7-36.19 (_witness_.check_wrapper_sv_36_assert_9)",
+    "failed assertion fifo_baseline_top._witness_.check_wrapper_sv_36_assert_9 at wrapper.sv:36.7-36.19 step 1"
+  ],
+  "failed_step": 1,
+  "vcd_file": "cex/broken_property_fifo_baseline.vcd",
+  "wrapper_sha256": "33dfc005662535ba4542128d825a0b81465a32767d98a4ef8feecb92e4d226d7",
+  "dut_sha256": "74e86b9d4c0862d2b95e37dce98c9bea66f21181b4f951e740b728a89822f385",
+  "log": "logs/broken_property_fifo_baseline.log",
+  "reproduce_command": "python3 research/explorations/sva-fpv/run.py",
+  "kind": "broken_property_control",
+  "set": "fifo_baseline",
+  "target": "sync_fifo",
+  "note": "golden RTL + intentionally appended assert(1'b0)"
+}
