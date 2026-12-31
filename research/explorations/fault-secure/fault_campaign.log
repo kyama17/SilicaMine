@@ -1,0 +1,166 @@
+{
+  "out_dir": "/home/yamamoto/SilicaMine-wt-fault-secure/research/explorations/fault-secure",
+  "elapsed_seconds": 296.08,
+  "traces": 28,
+  "trace_cycles": 480,
+  "total_fault_runs": 29300,
+  "fault_free": {
+    "traces": 28,
+    "normal_steps_checked": 480,
+    "reset_state_mismatches": 0,
+    "hand_model_gen_mismatches": 0,
+    "invariant_violations": 0,
+    "err_o_nonzero": 0,
+    "pass": true
+  },
+  "controls": {
+    "negative_fault_free_zero_detections": {
+      "pass": true,
+      "detail": {
+        "normal_steps_checked": 480,
+        "reset_state_mismatches": 0,
+        "hand_model_gen_mismatches": 0,
+        "invariant_violations": 0,
+        "err_o_nonzero": 0
+      }
+    },
+    "positive_known_primary_flip_detected": {
+      "pass": true,
+      "detail": {
+        "fault": "flip wptrPri[0]",
+        "detected": 480,
+        "runs": 480,
+        "rate": 1.0
+      }
+    },
+    "known_secondary_flip_detected_in_some_traces": {
+      "pass": true,
+      "detail": {
+        "fault": "flip wptrSec[0]",
+        "detected": 452,
+        "runs": 480
+      }
+    },
+    "known_error_flag_stuck0_undetected_negative_control": {
+      "pass": true,
+      "detail": {
+        "fault": "stuck0 wErr[0]",
+        "detected": 0,
+        "runs": 288
+      }
+    },
+    "complete_fault_matrix": {
+      "pass": true,
+      "detail": {
+        "rows": 93,
+        "class_counts": {
+          "flip": 27,
+          "stuck0": 27,
+          "stuck1": 27,
+          "arst_bitflip": 11,
+          "spurious_reset": 1
+        },
+        "expected": {
+          "flip": 27,
+          "stuck0": 27,
+          "stuck1": 27,
+          "arst_bitflip": 11,
+          "spurious_reset": 1
+        }
+      }
+    }
+  },
+  "failures": [],
+  "by_class": {
+    "flip": {
+      "faults": 27,
+      "runs": 12960,
+      "detected": 8086,
+      "detection_rate": 0.62392,
+      "err_flagged": 4576,
+      "err_flag_rate": 0.353086,
+      "functional_mismatch": 5318,
+      "silent_corruption": 3510,
+      "silent_corruption_rate": 0.270833,
+      "err_only": 2768,
+      "both_err_and_functional": 1808,
+      "undetected": 4874,
+      "state_diff": 12960,
+      "invariant_violated": 4800,
+      "faults_with_zero_detection": 0,
+      "faults_with_partial_detection": 21
+    },
+    "stuck0": {
+      "faults": 27,
+      "runs": 7776,
+      "detected": 5123,
+      "detection_rate": 0.658822,
+      "err_flagged": 2145,
+      "err_flag_rate": 0.275849,
+      "functional_mismatch": 4052,
+      "silent_corruption": 2978,
+      "silent_corruption_rate": 0.382973,
+      "err_only": 1071,
+      "both_err_and_functional": 1074,
+      "undetected": 2653,
+      "state_diff": 5762,
+      "invariant_violated": 2209,
+      "faults_with_zero_detection": 2,
+      "faults_with_partial_detection": 25
+    },
+    "stuck1": {
+      "faults": 27,
+      "runs": 7776,
+      "detected": 6071,
+      "detection_rate": 0.780736,
+      "err_flagged": 2721,
+      "err_flag_rate": 0.349923,
+      "functional_mismatch": 4397,
+      "silent_corruption": 3350,
+      "silent_corruption_rate": 0.430813,
+      "err_only": 1674,
+      "both_err_and_functional": 1047,
+      "undetected": 1705,
+      "state_diff": 6731,
+      "invariant_violated": 2785,
+      "faults_with_zero_detection": 0,
+      "faults_with_partial_detection": 25
+    },
+    "arst_bitflip": {
+      "faults": 11,
+      "runs": 308,
+      "detected": 308,
+      "detection_rate": 1.0,
+      "err_flagged": 280,
+      "err_flag_rate": 0.909091,
+      "functional_mismatch": 140,
+      "silent_corruption": 28,
+      "silent_corruption_rate": 0.090909,
+      "err_only": 168,
+      "both_err_and_functional": 112,
+      "undetected": 0,
+      "state_diff": 308,
+      "invariant_violated": 280,
+      "faults_with_zero_detection": 0,
+      "faults_with_partial_detection": 0
+    },
+    "spurious_reset": {
+      "faults": 1,
+      "runs": 480,
+      "detected": 480,
+      "detection_rate": 1.0,
+      "err_flagged": 0,
+      "err_flag_rate": 0.0,
+      "functional_mismatch": 480,
+      "silent_corruption": 480,
+      "silent_corruption_rate": 1.0,
+      "err_only": 0,
+      "both_err_and_functional": 0,
+      "undetected": 0,
+      "state_diff": 480,
+      "invariant_violated": 0,
+      "faults_with_zero_detection": 0,
+      "faults_with_partial_detection": 0
+    }
+  }
+}
