@@ -1,0 +1,154 @@
+EQY 23:44:53 [prim_fifo_sync] read_gold: starting process "yosys -ql prim_fifo_sync/gold.log prim_fifo_sync/gold.ys"
+EQY 23:44:53 [prim_fifo_sync] read_gate: starting process "yosys -ql prim_fifo_sync/gate.log prim_fifo_sync/gate.ys"
+EQY 23:44:53 [prim_fifo_sync] read_gold: finished (returncode=0)
+EQY 23:44:53 [prim_fifo_sync] read_gate: finished (returncode=0)
+EQY 23:44:53 [prim_fifo_sync] combine: starting process "yosys -ql prim_fifo_sync/combine.log prim_fifo_sync/combine.ys"
+EQY 23:44:53 [prim_fifo_sync] combine: finished (returncode=0)
+EQY 23:44:53 [prim_fifo_sync] partition: starting process "cd prim_fifo_sync; yosys -ql partition.log partition.ys"
+EQY 23:44:53 [prim_fifo_sync] partition: finished (returncode=0)
+EQY 23:44:53 [prim_fifo_sync] run: starting process "make -j1 -C prim_fifo_sync -f strategies.mk"
+EQY 23:44:53 [prim_fifo_sync] run: make: Entering directory '/tmp/fifo-equiv-s_ac5407/eqy_secure0/prim_fifo_sync'
+EQY 23:44:53 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.depth_o'..
+EQY 23:44:53 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.depth_o' using strategy 'simple'
+EQY 23:44:53 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.err_o'..
+EQY 23:44:53 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.err_o' using strategy 'simple'
+EQY 23:44:53 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.full_o'..
+EQY 23:44:53 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.full_o' using strategy 'simple'
+EQY 23:44:53 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.empty'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.empty' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.fifo_empty'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.fifo_empty' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.fifo_incr_rptr'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.fifo_incr_rptr' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.fifo_incr_wptr'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.fifo_incr_wptr' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.fifo_rptr'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.fifo_rptr' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.fifo_wptr'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.fifo_wptr' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.0'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.0' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.1'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.1' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.2'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.2' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.3'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.3' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.4'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.4' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.5'..
+EQY 23:44:54 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.5' using strategy 'simple'
+EQY 23:44:54 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.6'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.6' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.rdata_int.7'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.rdata_int.7' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.storage'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.storage' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.storage_rdata'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.storage_rdata' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clk_i'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clk_i' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clr_i'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clr_i' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.0'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.0' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.1'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.1' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.empty_o'..
+EQY 23:44:55 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.empty_o' using strategy 'simple'
+EQY 23:44:55 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.err_o'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.err_o' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.full_o'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.full_o' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_rptr_i'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_rptr_i' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_wptr_i'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_wptr_i' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_o'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_o' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.0'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.0' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.1'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.1' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rst_ni'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rst_ni' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_o'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_o' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set'..
+EQY 23:44:56 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set' using strategy 'simple'
+EQY 23:44:56 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.0'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.0' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.1'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.1' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.gen_normal_fifo.under_rst'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.gen_normal_fifo.under_rst' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.rdata_o'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.rdata_o' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.rvalid_o'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.rvalid_o' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: Running strategy 'simple' on 'prim_fifo_sync.wready_o'..
+EQY 23:44:57 [prim_fifo_sync] run: Proved equivalence of partition 'prim_fifo_sync.wready_o' using strategy 'simple'
+EQY 23:44:57 [prim_fifo_sync] run: make -f strategies.mk summary
+EQY 23:44:57 [prim_fifo_sync] run: make[1]: Entering directory '/tmp/fifo-equiv-s_ac5407/eqy_secure0/prim_fifo_sync'
+EQY 23:44:57 [prim_fifo_sync] run: make[1]: Leaving directory '/tmp/fifo-equiv-s_ac5407/eqy_secure0/prim_fifo_sync'
+EQY 23:44:57 [prim_fifo_sync] run: make: Leaving directory '/tmp/fifo-equiv-s_ac5407/eqy_secure0/prim_fifo_sync'
+EQY 23:44:57 [prim_fifo_sync] run: finished (returncode=0)
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.wready_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.rvalid_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.rdata_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.under_rst
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.1
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set_cnt.0
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_set
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_msb
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_wrap_cnt_q
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.wptr_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rst_ni
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.1
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set_cnt.0
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_set
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_msb
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_wrap_cnt_q
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.rptr_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_wptr_i
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.incr_rptr_i
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.full_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.err_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.empty_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.1
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.depth_o.0
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clr_i
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.u_fifo_cnt.clk_i
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.storage_rdata
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.storage
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.7
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.6
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.5
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.4
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.3
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.2
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.1
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.rdata_int.0
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.fifo_wptr
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.fifo_rptr
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.fifo_incr_wptr
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.fifo_incr_rptr
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.fifo_empty
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.gen_normal_fifo.empty
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.full_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.err_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved equivalence of partition prim_fifo_sync.depth_o
+EQY 23:44:57 [prim_fifo_sync] Successfully proved designs equivalent
+EQY 23:44:57 [prim_fifo_sync] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:04 (4)
+EQY 23:44:57 [prim_fifo_sync] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:02 (2)
+EQY 23:44:57 [prim_fifo_sync] DONE (PASS, rc=0)

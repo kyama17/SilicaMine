@@ -1,0 +1,136 @@
+repo=/home/yamamoto/SilicaMine
+out_dir=/home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv
+python=3.12.3 (CPython)
+seed=0 (deterministic formal probe; fixed placeholder)
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv/fifo_equiv_probe.py --repo /home/yamamoto/SilicaMine --out-dir /home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv
+[fifo_equiv_probe] exit=0 wall=103.55s
+{
+  "out_dir": "/home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv",
+  "configs": [
+    {
+      "config": "secure0",
+      "compile": true,
+      "yosys_equiv": "pass",
+      "proven_cells": 77,
+      "sby_bmc": "pass",
+      "sby_cover": "pass",
+      "covers": 5,
+      "sby_prove_plain": "inconclusive",
+      "sby_prove_dbg": "pass",
+      "eqy": "pass",
+      "eqy_parts": 45
+    },
+    {
+      "config": "secure1",
+      "compile": true,
+      "yosys_equiv": "pass",
+      "proven_cells": 233,
+      "sby_bmc": "pass",
+      "sby_cover": "pass",
+      "covers": 5,
+      "sby_prove_plain": "inconclusive",
+      "sby_prove_dbg": "pass",
+      "eqy": "pass",
+      "eqy_parts": 177
+    }
+  ],
+  "sabotage": [
+    {
+      "sabotage": "storage_read_ptr",
+      "config": "secure0",
+      "detected": true,
+      "cex": "cex/sab_storage_read_ptr_secure0_bmc.json"
+    },
+    {
+      "sabotage": "storage_read_ptr",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_storage_read_ptr_secure1_bmc.json"
+    },
+    {
+      "sabotage": "storage_write_ptr",
+      "config": "secure0",
+      "detected": true,
+      "cex": "cex/sab_storage_write_ptr_secure0_bmc.json"
+    },
+    {
+      "sabotage": "storage_write_ptr",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_storage_write_ptr_secure1_bmc.json"
+    },
+    {
+      "sabotage": "storage_write_data",
+      "config": "secure0",
+      "detected": true,
+      "cex": "cex/sab_storage_write_data_secure0_bmc.json"
+    },
+    {
+      "sabotage": "storage_write_data",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_storage_write_data_secure1_bmc.json"
+    },
+    {
+      "sabotage": "wptr_incr_ignores_ready",
+      "config": "secure0",
+      "detected": true,
+      "cex": "cex/sab_wptr_incr_ignores_ready_secure0_bmc.json"
+    },
+    {
+      "sabotage": "wptr_incr_ignores_ready",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_wptr_incr_ignores_ready_secure1_bmc.json"
+    },
+    {
+      "sabotage": "err_compare_changed",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_err_compare_changed_secure1_bmc.json"
+    },
+    {
+      "sabotage": "arst_broken",
+      "config": "secure1",
+      "detected": true,
+      "cex": "cex/sab_arst_broken_secure1_bmc.json"
+    }
+  ],
+  "controls": {
+    "tool_versions_match": true,
+    "fallback_tool_versions": true,
+    "inputs_pinned": true,
+    "source_manifest_consistency": true,
+    "transform_storage_flatten_patch": true,
+    "transform_prim_util_pkg_vbits_shim": true,
+    "transform_prim_count_pkg": true,
+    "transform_prim_flop_rename": true,
+    "transform_prim_count_representation": true,
+    "transform_sabotage_checks_detected": true,
+    "negative_builtin_parser_limits_recorded": true,
+    "golden_yosys_equiv_pass": true,
+    "golden_sby_bmc_pass": true,
+    "golden_sby_cover_witness": true,
+    "golden_sby_prove_dbg_pass": true,
+    "golden_eqy_pass": true,
+    "sabotage_detected_with_cex": true,
+    "probe3_existing_artifacts_unchanged": true,
+    "regression_crosscheck_prim_fifo_secure": true,
+    "regression_crosscheck_sync_fifo": true,
+    "regression_crosscheck_rtl_arbiter": true,
+    "regression_audit_stats_check": true,
+    "regression_claims_check": true,
+    "regression_probe3_shim_equivalence_rerun": true,
+    "cex_artifacts_saved": true,
+    "witness_artifacts_saved": true,
+    "status_policy_nonpass_never_success": true
+  },
+  "failures": []
+}
+$ /usr/bin/python3 /home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv/make_report.py --dir /home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv
+[report] exit=0 wall=0.10s
+wrote /home/yamamoto/SilicaMine/research/explorations/prim-fifo-sync-equiv/REPORT.md (290 lines)
+
+failures=[]
+total_wall_seconds=103.77
+exit_code=0

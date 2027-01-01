@@ -1,0 +1,27 @@
+{
+  "name": "sab_arst_broken_secure1_bmc",
+  "mode": "bmc",
+  "depth": 8,
+  "status": "cex",
+  "failed_assertion_messages": [
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:49.7-49.35 (_witness_.check_fifo_miter_sv_49_assert_8)",
+    "Assert failed in prim_fifo_sync_miter: fifo_miter.sv:52.7-52.33 (_witness_.check_fifo_miter_sv_52_assert_14)",
+    "failed assertion prim_fifo_sync_miter._witness_.check_fifo_miter_sv_49_assert_8 at fifo_miter.sv:49.7-49.35 step 1"
+  ],
+  "failed_step": 1,
+  "vcd_file": "cex/sab_arst_broken_secure1_bmc.vcd",
+  "gold_json_sha256": "8d83c47f69b4d62f9f6024590576554ae960383cb0473c33c0ece52fa2b27f0b",
+  "gate_json_sha256": "a5f1fd3887a5815de8c21e4564f0eb6e65cbf3f663d0ef95e30b350a26b30bea",
+  "log": "logs/sab_arst_broken_secure1_bmc.log",
+  "reproduce_command": "python3 research/explorations/prim-fifo-sync-equiv/run.py",
+  "vcd_sha256": "4ef5d8dbb36c53fff78cea94876d1d90363db391cbe56e490e0f63086a2e26b4",
+  "kind": "sabotage_control",
+  "scope": "secure1",
+  "target": "prim_flop",
+  "sabotage": "arst_broken",
+  "config": "secure1",
+  "description": "gate prim_flop ARST polarity inverted (posedge active-high reset condition mismatch)",
+  "mutation_file": "prim_flop.sv",
+  "sabotage_patch_old": "  always_ff @(posedge clk_i or negedge rst_ni) begin\n    if (!rst_ni) begin\n      q_o <= ResetValue;\n    end else begin\n      q_o <= d_i;\n    end\n  end",
+  "sabotage_patch_new": "  always_ff @(posedge clk_i or posedge rst_ni) begin\n    if (rst_ni) begin\n      q_o <= ResetValue;\n    end else begin\n      q_o <= d_i;\n    end\n  end"
+}

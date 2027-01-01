@@ -1,0 +1,2 @@
+
+research/explorations/prim-fifo-sync-equiv/inputs/upstream/prim_fifo_sync.sv:187: ERROR:Failed to detect width of signal access `\genblk1.gen_normal_fifo.storage'!
